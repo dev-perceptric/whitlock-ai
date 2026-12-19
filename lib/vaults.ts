@@ -1,4 +1,5 @@
 import "server-only";
+import { storageProblem } from "./billing";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { chunkPages, detectType, extractPages, MAX_UPLOAD_BYTES } from "./parse";
@@ -37,6 +38,8 @@ export async function ingestFile(
   if (!mime) return { filename, ok: false, error: "Unsupported file type. Use PDF, DOCX, TXT, or MD." };
   if (file.size > MAX_UPLOAD_BYTES) return { filename, ok: false, error: "File is larger than 25 MB." };
   if (file.size === 0) return { filename, ok: false, error: "File is empty." };
+  const full = await storageProblem(orgId, file.size);
+  if (full) return { filename, ok: false, error: full };
 
   const data = Buffer.from(await file.arrayBuffer());
 

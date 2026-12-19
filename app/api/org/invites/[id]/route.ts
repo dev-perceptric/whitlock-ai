@@ -8,5 +8,5 @@ export const DELETE = route<{ id: string }>(
     await cancelInvite(ctx.org.id, ctx.user.id, id);
     return json({ ok: true });
   },
-  { admin: true },
+  { admin: true, always: true },
 );

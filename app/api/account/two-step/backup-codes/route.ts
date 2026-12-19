@@ -5,4 +5,4 @@ import { json, readJson, route } from "@/lib/http";
 export const POST = route(async (req, ctx) => {
   const body = await readJson(req);
   return json({ backupCodes: await newBackupCodesFor(ctx.user.id, typeof body.code === "string" ? body.code : "") });
-});
+}, { always: true });

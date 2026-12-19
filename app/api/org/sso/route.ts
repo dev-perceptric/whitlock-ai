@@ -14,7 +14,7 @@ export const GET = route(
       sessionSso: ctx.sso,
     });
   },
-  { admin: true },
+  { admin: true, always: true },
 );
 
 /** Turn "require SSO" on or off. Owners only. */
@@ -23,5 +23,5 @@ export const PATCH = route(
     const body = await readJson(req);
     return json(await setRequireSso(ctx.org.id, ctx.user.id, ctx.sso, body.requireSso === true, body.breakGlass));
   },
-  { owner: true },
+  { owner: true, always: true },
 );

@@ -8,4 +8,4 @@ export const POST = route(async (req, ctx) => {
   const { token, expiresAt } = await issueToken(ctx.user.id, ctx.org.id, { mfaOk: ctx.mfaOk, sso: ctx.sso, userAgent: req.headers.get("user-agent") ?? "" });
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.signed_in", "Word add-in", { hours: TOKEN_HOURS }));
   return json({ token, expiresAt });
-});
+}, { always: true });

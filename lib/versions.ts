@@ -1,4 +1,5 @@
 import "server-only";
+import { checkStorage } from "./billing";
 import { withOrg, withTx, setOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { requireDoc } from "./access";
@@ -72,6 +73,7 @@ export async function uploadVersion(orgId: string, userId: string, documentId: s
   if (!mime) throw new HttpError(BAD_REQUEST, "Unsupported file type. Use PDF, DOCX, TXT, or MD.");
   if (file.size > MAX_UPLOAD_BYTES) throw new HttpError(BAD_REQUEST, `File is larger than ${MAX_MB} MB.`);
   if (file.size === 0) throw new HttpError(BAD_REQUEST, "File is empty.");
+  await checkStorage(orgId, file.size);
 
   const current = await withOrg(orgId, async (db) => {
     await requireDoc(db, userId, documentId, "edit");

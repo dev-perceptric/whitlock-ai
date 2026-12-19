@@ -26,5 +26,5 @@ export const PATCH = route(
     );
     return json({ requireMfa, sessionHours: hours, idleMinutes: idle });
   },
-  { admin: true },
+  { admin: true, always: true },
 );

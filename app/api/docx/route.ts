@@ -11,4 +11,4 @@ export const POST = route(async (req) => {
   const markdown = str(body.markdown, "Draft", MAX_MARKDOWN);
   const data = await markdownToDocx(markdown, title);
   return fileResponse(data, safeFilename(title, ".docx"), DOCX_MIME);
-});
+}, { always: true });

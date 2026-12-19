@@ -14,5 +14,5 @@ export const DELETE = route<{ userId: string }>(
     await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "member.signed_out", rows[0].email));
     return json({ ok: true });
   },
-  { admin: true },
+  { admin: true, always: true },
 );

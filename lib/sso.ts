@@ -1,4 +1,5 @@
 import "server-only";
+import { queueSeatSync, requireFeature } from "./billing";
 import crypto from "node:crypto";
 import dns from "node:dns";
 import { DOMParser } from "@xmldom/xmldom";
@@ -209,6 +210,7 @@ export async function resolveIdentity(identity: Identity, forOrg: string | null 
     return { userId, orgId: orgs.rows[0].org_id, joined: joined.rows.length > 0 };
   });
   if (result.joined) await withOrg(result.orgId, (db) => audit(db, result.orgId, result.userId, "member.joined", identity.email, { via: identity.provider }));
+  if (result.joined) await queueSeatSync(result.orgId);
   await withOrg(result.orgId, (db) => audit(db, result.orgId, result.userId, "user.signed_in", identity.provider));
   return { userId: result.userId, orgId: result.orgId };
 }
@@ -330,6 +332,7 @@ function cleanCert(cert: string): string {
 }
 
 export async function saveSamlConfig(orgId: string, userId: string, input: { metadata?: unknown; ssoUrl?: unknown; certificate?: unknown; entityId?: unknown; enabled?: unknown }): Promise<SamlConfig> {
+  await requireFeature(orgId, "saml", "SAML single sign-on");
   const fromXml = typeof input.metadata === "string" && input.metadata.trim() ? parseIdpMetadata(input.metadata) : null;
   const ssoUrl = fromXml?.ssoUrl ?? String(input.ssoUrl ?? "").trim();
   if (!ssoUrl.startsWith("https://") && !ssoUrl.startsWith("http://localhost")) throw new HttpError(BAD_REQUEST, "The sign-in URL must start with https://.");
@@ -436,6 +439,7 @@ export async function ssoSettings(orgId: string): Promise<SsoSettings> {
  */
 export async function setRequireSso(orgId: string, userId: string, sessionSso: boolean, on: boolean, breakGlass: unknown): Promise<SsoSettings> {
   if (on) {
+    await requireFeature(orgId, "require_sso", "Requiring SSO");
     const domains = await query("SELECT 1 FROM org_domains WHERE org_id = $1 AND verified_at IS NOT NULL", [orgId]);
     if (!domains.length) throw new HttpError(BAD_REQUEST, "Verify an email domain first.");
     if (!sessionSso) throw new HttpError(BAD_REQUEST, "Sign in with SSO yourself first, so you know it works.");
@@ -451,6 +455,7 @@ export async function setRequireSso(orgId: string, userId: string, sessionSso: b
 
 /** Make a new SCIM token. Shown once; only its hash is kept. */
 export async function newScimToken(orgId: string, userId: string): Promise<string> {
+  await requireFeature(orgId, "scim", "SCIM user sync");
   const token = `scim_${crypto.randomBytes(VERIFIER_BYTES).toString("base64url")}`;
   await query("UPDATE organizations SET scim_token_hash = $2 WHERE id = $1", [orgId, hashToken(token)]);
   await withOrg(orgId, (db) => audit(db, orgId, userId, "sso.scim_token_created"));

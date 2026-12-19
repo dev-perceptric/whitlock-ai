@@ -3,6 +3,9 @@ import { aiMode } from "@/lib/ai";
 import { notWalledSql } from "@/lib/access";
 import { withOrg } from "@/lib/db";
 import { Sidebar } from "@/components/Sidebar";
+import { getBilling } from "@/lib/billing";
+import { isAdmin } from "@/lib/auth";
+import Link from "next/link";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireOrgPage();
@@ -15,6 +18,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       )
     ).rows,
   );
+  const billing = await getBilling(ctx.org.id);
   return (
     <div className="shell">
       <Sidebar
@@ -25,7 +29,15 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         demo={aiMode() === "demo"}
         recents={recents}
       />
-      <div className="main">{children}</div>
+      <div className="main">
+        {billing.banner && (
+          <div className={`billing-banner ${billing.banner.kind}`} data-testid="billing-banner">
+            {billing.banner.text}{" "}
+            {isAdmin(ctx.role) ? <Link href="/settings#billing">Billing settings</Link> : <span>Ask your firm&apos;s admin.</span>}
+          </div>
+        )}
+        {children}
+      </div>
     </div>
   );
 }

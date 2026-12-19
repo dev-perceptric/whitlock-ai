@@ -1,4 +1,5 @@
 import "server-only";
+import { syncSeats } from "./billing";
 import { enqueue, registerJob, startWorker } from "./jobs";
 import { runWorkflowJob } from "./workflows";
 import { runReviewJob } from "./review";
@@ -11,6 +12,10 @@ import { syncOrg } from "./connectors";
 const HOUR_MS = 3_600_000;
 
 const id = (v: unknown): string => (typeof v === "string" ? v : "");
+
+registerJob("billing-seats", {
+  run: (job) => syncSeats(job.org_id ?? ""),
+});
 
 registerJob("workflow", {
   run: (job) => runWorkflowJob(job.org_id ?? "", id(job.payload.runId)),

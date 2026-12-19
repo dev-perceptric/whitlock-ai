@@ -6,4 +6,4 @@ export const POST = route(async (req, ctx) => {
   const ok = await switchOrg(ctx, String(body.orgId ?? ""));
   if (!ok) throw new HttpError(404, "Firm not found.");
   return json({ ok: true });
-});
+}, { always: true });

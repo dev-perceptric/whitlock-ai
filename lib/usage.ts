@@ -1,4 +1,5 @@
 import "server-only";
+import { planTokenLimit } from "./billing";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { query, withOrg } from "./db";
 
@@ -33,6 +34,8 @@ export function monthKey(now: Date): string {
 
 /** Tokens a firm may use each month. 0 means no limit. */
 export async function monthlyLimit(orgId: string): Promise<number> {
+  const fromPlan = await planTokenLimit(orgId);
+  if (fromPlan !== null) return fromPlan;
   const rows = await query<{ limit: string | null }>("SELECT settings->>'ai_token_limit' AS limit FROM organizations WHERE id = $1", [orgId]);
   const own = Number(rows[0]?.limit ?? NaN);
   if (Number.isFinite(own) && own >= 0) return own;
@@ -59,7 +62,7 @@ export async function guardUsage(): Promise<void> {
   if (!orgId) return;
   const s = await usageSummary(orgId);
   if (s.limit > 0 && s.tokens >= s.limit) {
-    throw new LimitError("Your firm has used its AI limit for this month. An admin can contact Whitlock to raise it.");
+    throw new LimitError("Your firm has used its AI allowance for this month. An admin can upgrade the plan in Settings → Billing.");
   }
 }
 

@@ -5,6 +5,8 @@ import { formatDate } from "@/lib/client";
 import { getFirmSettings, listMembers, securitySettings } from "@/lib/orgs";
 import { listInvites } from "@/lib/accounts";
 import { SsoAdmin } from "@/components/SsoAdmin";
+import { Billing } from "@/components/Billing";
+import { billingView } from "@/lib/billing-view";
 import { InviteForm, ResendInvite, SecurityForm, SignOutMember } from "@/components/MemberAdmin";
 import { SourceSettings } from "@/components/SourceSettings";
 import { DeleteButton } from "@/components/forms";
@@ -20,13 +22,14 @@ const FULL = 100;
 const ERROR_MAX = 300;
 const MONTH_FORMAT: Intl.DateTimeFormatOptions = { month: "long", year: "numeric", timeZone: "UTC" };
 
-export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ connected?: string; connector_error?: string }> }) {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ connected?: string; connector_error?: string; billing?: string }> }) {
   const sp = await searchParams;
   const ctx = await requireOrgPage();
   const admin = isAdmin(ctx.role);
   const members = await listMembers(ctx.org.id);
   const invites = admin ? await listInvites(ctx.org.id) : [];
   const security = admin ? await securitySettings(ctx.org.id) : null;
+  const billing = admin ? await billingView(ctx.org.id, ctx.role === "owner", sp.billing === "done") : null;
   const sources = await getFirmSettings(ctx.org.id);
   const usage = await usageSummary(ctx.org.id);
   const percent = usage.limit > 0 ? Math.min(FULL, Math.round((usage.tokens / usage.limit) * FULL)) : 0;
@@ -53,6 +56,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <div className="card">
           <h2>Firm</h2>
           <RenameFirm current={ctx.org.name} />
+        </div>
+      )}
+
+      {billing && (
+        <div className="card" id="billing">
+          <h2>Billing</h2>
+          <Billing view={billing} />
         </div>
       )}
 

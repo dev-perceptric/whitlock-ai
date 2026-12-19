@@ -4,7 +4,7 @@ import { endAllSessions, endSessionById, listSessions } from "@/lib/accounts";
 import { json, route } from "@/lib/http";
 
 /** Where you are signed in: browsers and Word. */
-export const GET = route(async (_req, ctx) => json({ sessions: await listSessions(ctx.user.id, ctx.sessionHash) }), { allowMfaSetup: true });
+export const GET = route(async (_req, ctx) => json({ sessions: await listSessions(ctx.user.id, ctx.sessionHash) }), { allowMfaSetup: true, always: true });
 
 /** ?id=... ends one sign-in; ?all=1 ends every one but this. */
 export const DELETE = route(
@@ -15,5 +15,5 @@ export const DELETE = route(
     await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "user.signed_out_elsewhere", url.searchParams.get("all") === "1" ? "all other sign-ins" : "one sign-in"));
     return json({ ok: true });
   },
-  { allowMfaSetup: true },
+  { allowMfaSetup: true, always: true },
 );

@@ -10,4 +10,4 @@ export const POST = route(async (req, ctx) => {
   await changePassword(ctx.user.id, ctx.sessionHash, typeof body.current === "string" ? body.current : "", typeof body.password === "string" ? body.password : "", verifyPassword);
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "user.password_changed"));
   return json({ ok: true });
-});
+}, { always: true });

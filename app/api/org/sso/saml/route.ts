@@ -7,7 +7,7 @@ export const PUT = route(
     const saved = await saveSamlConfig(ctx.org.id, ctx.user.id, await readJson(req));
     return json({ entityId: saved.idp_entity_id, ssoUrl: saved.sso_url, enabled: saved.enabled });
   },
-  { admin: true },
+  { admin: true, always: true },
 );
 
 export const DELETE = route(
@@ -15,5 +15,5 @@ export const DELETE = route(
     await removeSamlConfig(ctx.org.id, ctx.user.id);
     return json({ ok: true });
   },
-  { owner: true },
+  { owner: true, always: true },
 );

@@ -8,5 +8,5 @@ export const POST = route<{ id: string }>(
     if (!isUuid(id)) throw notFound("Domain");
     return json(await verifyDomain(ctx.org.id, ctx.user.id, id));
   },
-  { admin: true },
+  { admin: true, always: true },
 );

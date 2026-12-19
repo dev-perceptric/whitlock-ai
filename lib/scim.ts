@@ -1,4 +1,5 @@
 import "server-only";
+import { queueSeatSync } from "./billing";
 import crypto from "node:crypto";
 import { query, withOrg, withTx, isUuid } from "./db";
 import { audit } from "./audit";
@@ -135,6 +136,7 @@ export async function createUser(orgId: string, body: ScimUserInput, base: strin
     return id;
   });
   await withOrg(orgId, (db) => audit(db, orgId, null, "member.scim_added", email));
+  await queueSeatSync(orgId);
   return toScim(await member(orgId, userId), base);
 }
 
@@ -145,6 +147,7 @@ export async function removeUser(orgId: string, userId: string): Promise<void> {
   await query("DELETE FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, userId]);
   await endAllSessions(userId, orgId);
   await withOrg(orgId, (db) => audit(db, orgId, null, "member.scim_removed", m.email));
+  await queueSeatSync(orgId);
 }
 
 async function rename(orgId: string, userId: string, name: string): Promise<void> {

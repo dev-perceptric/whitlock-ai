@@ -1,4 +1,5 @@
 import "server-only";
+import { queueSeatSync } from "./billing";
 import crypto from "node:crypto";
 import QRCode from "qrcode";
 import { query, withOrg, withTx } from "./db";
@@ -181,6 +182,7 @@ export async function acceptMemberInvite(
     return { userId, orgId: invite.org_id, email: invite.email };
   });
   await withOrg(result.orgId, (db) => audit(db, result.orgId, result.userId, "member.joined", result.email));
+  await queueSeatSync(result.orgId);
   return { userId: result.userId, orgId: result.orgId };
 }
 

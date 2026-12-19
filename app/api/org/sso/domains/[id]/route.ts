@@ -9,7 +9,7 @@ export const PATCH = route<{ id: string }>(
     await setAutoJoin(ctx.org.id, ctx.user.id, id, (await readJson(req)).autoJoin === true);
     return json({ ok: true });
   },
-  { admin: true },
+  { admin: true, always: true },
 );
 
 export const DELETE = route<{ id: string }>(
@@ -18,5 +18,5 @@ export const DELETE = route<{ id: string }>(
     await removeDomain(ctx.org.id, ctx.user.id, id);
     return json({ ok: true });
   },
-  { admin: true },
+  { admin: true, always: true },
 );

@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { getOrgContext, isAdmin, type OrgContext } from "./auth";
 import { inOrg } from "./usage";
 import { HttpError } from "./errors";
+import { assertWritable } from "./billing";
 import { AiError } from "./ai";
 
 const BAD_GATEWAY = 502;
@@ -36,7 +37,8 @@ type Handler<P> = (req: Request, ctx: OrgContext, params: P) => Promise<Response
 /** Wrap an API route: checks origin, sign-in, active firm, and optional admin role. */
 export function route<P = Record<string, string>>(
   handler: Handler<P>,
-  opts: { admin?: boolean; owner?: boolean; allowMfaSetup?: boolean } = {},
+  /** always: works even when billing has made the firm read-only (billing, account, downloads). */
+  opts: { admin?: boolean; owner?: boolean; allowMfaSetup?: boolean; always?: boolean } = {},
 ) {
   return async (req: Request, routeCtx: { params: Promise<P> }) => {
     try {
@@ -46,6 +48,7 @@ export function route<P = Record<string, string>>(
       if (ctx.mfaSetupNeeded && !opts.allowMfaSetup) throw new HttpError(403, "Your firm requires two-step sign-in. Set it up in Account first.");
       if (opts.admin && !isAdmin(ctx.role)) throw new HttpError(403, "Only firm admins can do this.");
       if (opts.owner && ctx.role !== "owner") throw new HttpError(403, "Only the firm's owner can do this.");
+      if (req.method !== "GET" && !opts.always) await assertWritable(ctx.org.id);
       const params = await routeCtx.params;
       return await inOrg(ctx.org.id, () => handler(req, ctx, params));
     } catch (err) {

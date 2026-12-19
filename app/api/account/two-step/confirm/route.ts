@@ -7,5 +7,5 @@ export const POST = route(
     const body = await readJson(req);
     return json({ backupCodes: await confirmTwoStep(ctx.user.id, ctx.sessionHash, typeof body.code === "string" ? body.code : "") });
   },
-  { allowMfaSetup: true },
+  { allowMfaSetup: true, always: true },
 );
