@@ -20,6 +20,7 @@ export type MatterRow = {
   hold: boolean;
   hold_reason: string;
   hold_at: Date | null;
+  client_side: string;
 };
 
 export type MatterListRow = MatterRow & { vaults: number; team: number };
@@ -49,7 +50,7 @@ export async function listMatters(db: Db, userId: string, q = "", status = ""): 
   // https://regex101.com/?regex=%5B%5C%5C%25_%5D&flags=g&testString=50%25_off%5C
   const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
   const r = await db.query<MatterListRow>(
-    `SELECT m.id, m.number, m.name, m.client, m.status, m.opened_at, m.closed_at,
+    `SELECT m.id, m.number, m.name, m.client, m.status, m.opened_at, m.closed_at, m.client_side,
             (SELECT count(*)::int FROM vaults v WHERE v.matter_id = m.id AND ${visibleVaultSql("v", "$1")}) AS vaults,
             (SELECT count(*)::int FROM matter_members mm WHERE mm.matter_id = m.id) AS team
        FROM matters m
@@ -79,7 +80,7 @@ export async function requireLead(db: Db, userId: string, role: Role, matterId: 
 
 export async function getMatter(db: Db, matterId: string): Promise<MatterRow | null> {
   if (!isUuid(matterId)) return null;
-  const r = await db.query<MatterRow>("SELECT id, number, name, client, status, opened_at, closed_at, hold, hold_reason, hold_at FROM matters WHERE id = $1", [matterId]);
+  const r = await db.query<MatterRow>("SELECT id, number, name, client, status, opened_at, closed_at, hold, hold_reason, hold_at, client_side FROM matters WHERE id = $1", [matterId]);
   return r.rows[0] ?? null;
 }
 

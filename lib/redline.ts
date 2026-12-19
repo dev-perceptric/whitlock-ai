@@ -5,6 +5,7 @@ import { z } from "zod";
 import { aiMode, AiError, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { snapFind } from "./textmatch";
+import { withFirm } from "./firm-profile";
 
 // Redlines: Claude proposes edits as {find, replace, reason}. We write each
 // edit into the Word file as a real tracked change (w:del + w:ins by
@@ -343,10 +344,10 @@ async function claudePlan(instructions: string, filename: string, paragraphs: st
       output_config: { effort: "high", format: betaZodOutputFormat(PlanSchema) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
-      system:
+      system: await withFirm(
         "You are a careful transactional lawyer marking up a document. Propose precise edits that carry out the user's instructions. " +
         "Each edit's `find` must be copied character for character from a single paragraph and must be unique in the document. " +
-        "Keep each edit as small as it can be while still clear. Do not rewrite text that does not need to change.",
+        "Keep each edit as small as it can be while still clear. Do not rewrite text that does not need to change."),
       messages: [{ role: "user", content: `<document name="${filename}">\n${numbered}\n</document>\n\nInstructions: ${instructions}` }],
     });
     await trackUsage(res.usage);

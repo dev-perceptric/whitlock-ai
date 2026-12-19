@@ -4,6 +4,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { guardUsage, LimitError, trackUsage } from "./usage";
 import { demoRule } from "./demo-match";
+import { demoFirmLine, withFirm } from "./firm-profile";
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -132,7 +133,7 @@ export async function streamChat(
   speed: Speed = "standard",
 ): Promise<string> {
   if (aiMode() === "demo") {
-    const text = demoChat(question, sources, mode);
+    const text = demoChat(question, sources, mode) + (await demoFirmLine());
     // Send the demo answer a few words at a time so it looks like the real thing.
     const parts = text.match(/\S+\s*/g) ?? [text];
     for (let i = 0; i < parts.length; i += 3) {
@@ -146,7 +147,7 @@ export async function streamChat(
     const stream = claude().beta.messages.stream({
       model: MODEL,
       max_tokens: 16000,
-      system: CHAT_SYSTEM,
+      system: await withFirm(CHAT_SYSTEM),
       output_config: { effort: effortFor(speed) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
@@ -237,9 +238,9 @@ export async function reviewCell(question: string, filename: string, pages: stri
       output_config: { effort: "low", format: betaZodOutputFormat(CellSchema) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
-      system:
+      system: await withFirm(
         "You extract answers from legal documents for a review table. Answer only from the document. " +
-        "The quote must be copied exactly from the document text. If the document does not answer the question, set found to false.",
+        "The quote must be copied exactly from the document text. If the document does not answer the question, set found to false."),
       messages: [
         {
           role: "user",
@@ -329,7 +330,7 @@ export async function runStep(stepTitle: string, prompt: string): Promise<string
     const res = await claude().beta.messages.create({
       model: MODEL,
       max_tokens: 16000,
-      system: CHAT_SYSTEM,
+      system: await withFirm(CHAT_SYSTEM),
       output_config: { effort: EFFORT },
       betas: [FALLBACK_BETA],
       fallbacks: "default",

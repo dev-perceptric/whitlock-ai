@@ -810,3 +810,10 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .hist-filters select { width: auto; max-width: 220px; }
 .hist-date { display: inline-flex; align-items: center; gap: 6px; }
 .hist-date input { width: auto; }
+
+/* Firm profile and standard forms */
+.topbar.wrap { flex-wrap: wrap; row-gap: 8px; }
+.side-form { display: flex; align-items: center; gap: 8px; margin: 10px 0 18px; }
+.side-form label { margin: 0; color: var(--muted); }
+.side-form input { width: 220px; }
+.compare-table td { vertical-align: top; }

@@ -3,6 +3,7 @@ import { withOrg } from "@/lib/db";
 import { json, readJson, route, str } from "@/lib/http";
 import { docxParagraphs, planRedline } from "@/lib/redline";
 import { redlineSource } from "@/lib/redline-source";
+import { inScope } from "@/lib/usage";
 
 export const maxDuration = 300;
 const MAX_INSTRUCTIONS = 4000;
@@ -13,7 +14,7 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   const instructions = str(body.instructions, "Instructions", MAX_INSTRUCTIONS);
   const { doc, file } = await redlineSource(ctx.org.id, ctx.user.id, id);
   const paragraphs = await docxParagraphs(file);
-  const edits = await planRedline(instructions, doc.filename, paragraphs);
+  const edits = await inScope({ documentId: doc.id }, () => planRedline(instructions, doc.filename, paragraphs));
   await withOrg(ctx.org.id, (db) =>
     audit(db, ctx.org.id, ctx.user.id, "redline.planned", doc.filename, { documentId: doc.id, edits: edits.length }),
   );

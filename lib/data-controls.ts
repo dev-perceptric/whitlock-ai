@@ -1,4 +1,6 @@
 import "server-only";
+import { getProfile } from "./firm-profile";
+import { listForms } from "./standard-forms";
 import JSZip from "jszip";
 import { query, withOrg, withTx, type Db } from "./db";
 import { audit } from "./audit";
@@ -339,6 +341,33 @@ async function playbookFiles(db: Db): Promise<{ path: string; text: string }[]> 
   return [...bookFiles, ...checkFiles];
 }
 
+/** The firm profile, the standard forms, and how often each playbook rule's fixes were applied. */
+async function firmProfileText(db: Db): Promise<string> {
+  const p = await getProfile(db);
+  const forms = await listForms(db);
+  const stats = await db.query<{ playbook: string; clause: string; accepted: number; skipped: number }>(
+    `SELECT p.name AS playbook, r.clause, count(*) FILTER (WHERE c.accepted)::int AS accepted, count(*) FILTER (WHERE NOT c.accepted)::int AS skipped
+       FROM playbook_choices c JOIN playbook_rules r ON r.id = c.rule_id JOIN playbooks p ON p.id = c.playbook_id
+      GROUP BY p.name, r.clause ORDER BY p.name, r.clause`,
+  );
+  return [
+    "# Firm profile",
+    `- Practice areas: ${p.practice_areas}`,
+    `- Jurisdictions: ${p.jurisdictions}`,
+    `- Usual side: ${p.usual_side}`,
+    `- Client industries: ${p.industries}`,
+    `- House style: ${p.house_style}`,
+    `- Memory notes allowed: ${p.memory_on ? "yes" : "no"}`,
+    "",
+    "# Standard forms",
+    ...forms.map((f) => `- ${f.contract_type}: ${f.filename}`),
+    "",
+    "# Playbook fixes applied and skipped",
+    ...stats.rows.map((r) => `- ${r.playbook} / ${r.clause}: applied ${r.accepted}, skipped ${r.skipped}`),
+    "",
+  ].join("\n");
+}
+
 async function auditCsv(db: Db): Promise<string> {
   const r = await db.query<{ created_at: Date; actor: string; action: string; target: string; detail: unknown }>(
     "SELECT created_at, actor, action, target, detail FROM audit_events ORDER BY created_at, id",
@@ -356,9 +385,10 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
     tables: await tableFiles(db),
     playbooks: await playbookFiles(db),
     audit: await auditCsv(db),
-    matters: await db.query<{ number: string; name: string; client: string; status: string; hold: boolean; opened_at: Date; closed_at: Date | null }>(
-      "SELECT number, name, client, status, hold, opened_at, closed_at FROM matters ORDER BY opened_at",
+    matters: await db.query<{ number: string; name: string; client: string; status: string; hold: boolean; opened_at: Date; closed_at: Date | null; client_side: string }>(
+      "SELECT number, name, client, status, hold, opened_at, closed_at, client_side FROM matters ORDER BY opened_at",
     ),
+    profile: await firmProfileText(db),
   }));
   const zip = new JSZip();
   await parts.files.reduce(async (prev, f) => {
@@ -369,12 +399,13 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
   parts.tables.forEach((t) => zip.file(t.path, t.text));
   parts.playbooks.forEach((t) => zip.file(t.path, t.text));
   zip.file("audit log.csv", parts.audit);
+  zip.file("firm profile.md", parts.profile);
   zip.file(
     "matters.csv",
     CSV_BOM +
       toCsv([
-        ["Number", "Name", "Client", "Status", "Legal hold", "Opened", "Closed"],
-        ...parts.matters.rows.map((m) => [m.number, m.name, m.client, m.status, m.hold ? "yes" : "no", m.opened_at.toISOString(), m.closed_at?.toISOString() ?? ""]),
+        ["Number", "Name", "Client", "Status", "Legal hold", "Opened", "Closed", "We act for"],
+        ...parts.matters.rows.map((m) => [m.number, m.name, m.client, m.status, m.hold ? "yes" : "no", m.opened_at.toISOString(), m.closed_at?.toISOString() ?? "", m.client_side]),
       ]),
   );
   zip.file(
@@ -390,6 +421,9 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
       "playbook checks/  every check of a file against a playbook",
       "audit log.csv     every audit event",
       "matters.csv       every matter",
+      "firm profile.md   the firm profile and its standard forms",
+      "",
+      "Each person's memory notes are private to them and are not in this export.",
     ].join("\n"),
   );
   const data = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });

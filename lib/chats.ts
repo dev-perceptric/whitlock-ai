@@ -8,6 +8,8 @@ import { canSeeVault, isWalled, logWallBlock } from "./access";
 import { outsideAllowed } from "./orgs";
 import { anySource, OUTSIDE, pickSources, type OutsideSources } from "./sources";
 import { notFound } from "./errors";
+import { inScope } from "./usage";
+import { addMemory, rememberCommand } from "./firm-profile";
 
 const HISTORY_TURNS = 20;
 // The quick path (one search, one answer) is fine for a small Vault. Bigger
@@ -169,15 +171,20 @@ export async function streamMessage(
   const firstUser = recent.findIndex((t) => t.role === "user");
   const history = firstUser < 0 ? [] : recent.slice(firstUser);
 
+  // "Remember that ..." saves a note to the person's memory before the answer, so the answer can use it.
+  const note = rememberCommand(text);
   await withOrg(orgId, async (db) => {
+    if (note) await addMemory(db, orgId, userId, note, "user").catch(() => null);
     await db.query("INSERT INTO messages (org_id, chat_id, role, content, mode) VALUES ($1, $2, 'user', $3, $4)", [orgId, chatId, text, mode]);
     await db.query("UPDATE chats SET sources = sources || $2::jsonb WHERE id = $1", [chatId, JSON.stringify(sources)]);
   });
 
   const vault = vaultId ? { id: vaultId, name: data.chat.vault_name ?? "the Vault" } : null;
-  const result = (await shouldUseAgent(orgId, vaultId, text, sources))
-    ? await runAgent({ orgId, vault, sources, speed, history, question: text, mode, emit })
-    : await quickAnswer(orgId, vault, history, text, mode, emit, speed);
+  const result = await inScope({ chatId }, async () =>
+    (await shouldUseAgent(orgId, vaultId, text, sources))
+      ? runAgent({ orgId, vault, sources, speed, history, question: text, mode, emit })
+      : quickAnswer(orgId, vault, history, text, mode, emit, speed),
+  );
 
   const usedSources = citedOnly(result.answer, result.sources);
 

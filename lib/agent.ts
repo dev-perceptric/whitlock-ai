@@ -29,6 +29,7 @@ import { readOpinion, searchCases } from "./courtlistener";
 import { readEuLaw, searchEuLaw } from "./eulaw";
 import { readSection, searchStatutes } from "./govinfo";
 import type { OutsideSources } from "./sources";
+import { demoFirmLine, withFirm } from "./firm-profile";
 
 // ---------------------------------------------------------------------------
 // The agent: Claude plans its own steps. It can search and read the chat's
@@ -544,6 +545,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     step,
   };
   const question = opts.mode === "draft" ? opts.question + DRAFT_NOTE : opts.question;
+  const system = await withFirm(agentSystem(opts));
 
   // The conversation so far, how many tools ran, and the answer blocks since the last tool round.
   const messages: Anthropic.Beta.BetaMessageParam[] = [
@@ -585,7 +587,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     const stream = claude().beta.messages.stream({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      system: agentSystem(opts),
+      system,
       tools: env.tools,
       tool_choice: outOfCalls ? { type: "none" } : { type: "auto" },
       output_config: { effort: effortFor(opts.speed) },
@@ -700,7 +702,7 @@ async function demoAgent(
   if (opts.sources.caselaw) step({ kind: "case", text: "Case law search is off in demo mode" });
   if (opts.sources.eulaw) step({ kind: "eulaw", text: "EU law search is off in demo mode" });
   if (opts.sources.statutes) step({ kind: "statute", text: "US Code and CFR search is off in demo mode" });
-  const answer = demoChat(opts.question, opts.vault ? sources : null, opts.mode);
+  const answer = demoChat(opts.question, opts.vault ? sources : null, opts.mode) + (await demoFirmLine());
   // One word and the spaces after it. In "a  b" it matches "a  " then "b"; it never matches only spaces.
   // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5CS%2B%5Cs%2A&testString=a%20%20b
   const words = answer.match(/\S+\s*/g) ?? [answer];

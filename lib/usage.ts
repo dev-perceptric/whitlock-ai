@@ -8,22 +8,43 @@ import { query, withOrg } from "./db";
 // through AsyncLocalStorage, so AI helpers do not need an extra argument.
 
 type Tally = { tokens: number };
-const store = new AsyncLocalStorage<{ orgId: string; userId: string | null; tally?: Tally }>();
+/** What the work is about, so AI prompts can use the matter's side. Looked up only when a prompt needs it. */
+export type Scope = {
+  matterId?: string | null;
+  vaultId?: string | null;
+  documentId?: string | null;
+  chatId?: string | null;
+  tableId?: string | null;
+  planId?: string | null;
+  runId?: string | null;
+};
+const store = new AsyncLocalStorage<{ orgId: string; userId: string | null; tally?: Tally; scope?: Scope }>();
 
 /** Run fn with orgId as the firm (and userId as the person) that AI calls are counted against. */
 export function inOrg<T>(orgId: string, fn: () => Promise<T>, userId: string | null = null): Promise<T> {
   return store.run({ orgId, userId }, fn);
 }
 
+/** Run fn with a matter, Vault, file or thread as what the work is about. */
+export function inScope<T>(scope: Scope, fn: () => Promise<T>): Promise<T> {
+  const now = store.getStore();
+  if (!now) return fn();
+  return store.run({ ...now, scope: { ...now.scope, ...scope } }, fn);
+}
+
+export function currentScope(): Scope {
+  return store.getStore()?.scope ?? {};
+}
+
 /** Run fn and also count the tokens its AI calls use, for one task's running cost. */
 export async function withTally<T>(fn: () => Promise<T>): Promise<{ result: T; tokens: number }> {
   const tally: Tally = { tokens: 0 };
   const now = store.getStore();
-  const result = await store.run({ orgId: now?.orgId ?? "", userId: now?.userId ?? null, tally }, fn);
+  const result = await store.run({ orgId: now?.orgId ?? "", userId: now?.userId ?? null, tally, scope: now?.scope }, fn);
   return { result, tokens: tally.tokens };
 }
 
-function currentUser(): string | null {
+export function currentUser(): string | null {
   return store.getStore()?.userId ?? null;
 }
 

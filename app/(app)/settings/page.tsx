@@ -18,6 +18,9 @@ import { closingInfo, listExports, retentionView } from "@/lib/data-controls";
 import { CloseFirm, ExportPanel, RetentionForm } from "@/components/DataControls";
 import { storageKind } from "@/lib/storage";
 import { ConnectedAccounts } from "@/components/Connectors";
+import { FirmProfileForm } from "@/components/FirmProfile";
+import { getProfile, SIDE_SUGGESTIONS } from "@/lib/firm-profile";
+import { withOrg } from "@/lib/db";
 
 export const metadata = { title: "Settings · Whitlock" };
 
@@ -34,6 +37,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const security = admin ? await securitySettings(ctx.org.id) : null;
   const billing = admin ? await billingView(ctx.org.id, ctx.role === "owner", sp.billing === "done") : null;
   const sources = await getFirmSettings(ctx.org.id);
+  const profile = await withOrg(ctx.org.id, (db) => getProfile(db));
   const usage = await usageSummary(ctx.org.id);
   const owner = ctx.role === "owner";
   const people = admin ? await usageByPerson(ctx.org.id) : [];
@@ -66,6 +70,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <RenameFirm current={ctx.org.name} />
         </div>
       )}
+
+      <div className="card">
+        <h2>Firm profile</h2>
+        <p className="small muted">Whitlock adds this to every AI request, so answers fit how your firm works.</p>
+        <FirmProfileForm profile={profile} sides={SIDE_SUGGESTIONS} canEdit={admin} />
+      </div>
 
       {billing && (
         <div className="card" id="billing">

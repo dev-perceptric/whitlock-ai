@@ -9,6 +9,7 @@ import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
 import { runUploadItem } from "./uploads";
 import { embedDocument } from "./embed";
+import { inScope } from "./usage";
 import { sendTrialEmails } from "./trial-emails";
 import { buildExport, exportFailed, nightlyCleanup, NIGHTLY_MS } from "./data-controls";
 
@@ -23,7 +24,7 @@ registerJob("billing-seats", {
 });
 
 registerJob("workflow", {
-  run: (job) => runWorkflowJob(job.org_id ?? "", id(job.payload.runId)),
+  run: (job) => inScope({ runId: id(job.payload.runId) }, () => runWorkflowJob(job.org_id ?? "", id(job.payload.runId))),
 });
 
 registerJob("upload-item", {
@@ -37,11 +38,11 @@ registerJob("embed", {
 });
 
 registerJob("task-plan", {
-  run: (job) => runPlanJob(job.org_id ?? "", id(job.payload.planId)),
+  run: (job) => inScope({ planId: id(job.payload.planId) }, () => runPlanJob(job.org_id ?? "", id(job.payload.planId))),
 });
 
 registerJob("review", {
-  run: (job) => runReviewJob(job.org_id ?? "", id(job.payload.userId), id(job.payload.tableId)),
+  run: (job) => inScope({ tableId: id(job.payload.tableId) }, () => runReviewJob(job.org_id ?? "", id(job.payload.userId), id(job.payload.tableId))),
 });
 
 registerJob("ocr", {

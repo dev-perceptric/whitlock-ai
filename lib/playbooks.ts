@@ -64,6 +64,7 @@ export async function requirePlaybook(db: Db, ctx: OrgContext, id: string, need:
 function ruleInput(value: unknown): Rule {
   const r = (value ?? {}) as Record<string, unknown>;
   return {
+    ...(isUuid(r.id) ? { id: r.id } : {}),
     clause: str(r.clause, "Clause", CLAUSE_MAX),
     preferred: str(r.preferred, "Preferred position", POSITION_MAX, false),
     fallback: str(r.fallback, "Fallback position", POSITION_MAX, false),
@@ -99,15 +100,25 @@ async function firmMembers(db: Db, orgId: string, ids: string[]): Promise<string
   return r.rows.map((x) => x.user_id);
 }
 
+/** Rules keep their ids across edits, so the counts of accepted and skipped edits stay with them. */
 async function writeRules(db: Db, orgId: string, playbookId: string, rules: Rule[]): Promise<void> {
-  await db.query("DELETE FROM playbook_rules WHERE playbook_id = $1", [playbookId]);
+  const keep = rules.map((r) => r.id).filter((id): id is string => !!id);
+  await db.query("DELETE FROM playbook_rules WHERE playbook_id = $1 AND NOT (id = ANY($2::uuid[]))", [playbookId, keep]);
   await Promise.all(
-    rules.map((r, i) =>
-      db.query(
+    rules.map(async (r, i) => {
+      const values = [orgId, playbookId, i, r.clause, r.preferred, r.fallback, r.never, r.sample];
+      const updated = r.id
+        ? await db.query(
+            "UPDATE playbook_rules SET position = $3, clause = $4, preferred = $5, fallback = $6, never = $7, sample = $8 WHERE org_id = $1 AND playbook_id = $2 AND id = $9",
+            [...values, r.id],
+          )
+        : null;
+      if (updated?.rowCount) return;
+      await db.query(
         "INSERT INTO playbook_rules (org_id, playbook_id, position, clause, preferred, fallback, never, sample) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
-        [orgId, playbookId, i, r.clause, r.preferred, r.fallback, r.never, r.sample],
-      ),
-    ),
+        values,
+      );
+    }),
   );
 }
 

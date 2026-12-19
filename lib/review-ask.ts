@@ -2,6 +2,7 @@ import "server-only";
 import { AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL, EFFORT, textOf } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { stems } from "./demo-match";
+import { withFirm } from "./firm-profile";
 
 // "Ask about this table": answer a question from the filled cells. Each cell is a numbered
 // source, so the answer can cite [n] and the page can jump to that cell.
@@ -35,7 +36,7 @@ export async function askTable(tableName: string, question: string, cells: Table
     const res = await claude().beta.messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      system: SYSTEM,
+      system: await withFirm(SYSTEM),
       output_config: { effort: EFFORT },
       betas: [FALLBACK_BETA],
       fallbacks: "default",

@@ -1,4 +1,5 @@
 import "server-only";
+import { ruleStats, sortByChoices } from "./playbook-choices";
 import crypto from "node:crypto";
 import { query, withOrg } from "./db";
 import { audit } from "./audit";
@@ -165,7 +166,8 @@ export async function playbookInWord(ctx: AddinContext, body: Record<string, unk
   const playbookId = body.playbookId;
   const pb = await withOrg(ctx.org.id, (db) => getPlaybook(db, playbookId));
   if (!pb) throw new HttpError(NOT_FOUND, "Playbook not found.");
-  const results = await reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), "Word document", all.slice(0, MAX_PARAGRAPHS));
+  const found = await reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), "Word document", all.slice(0, MAX_PARAGRAPHS));
+  const results = sortByChoices(found, await withOrg(ctx.org.id, (db) => ruleStats(db, pb.id)));
   const fails = results.filter((r) => r.status === "fails" || r.status === "missing").length;
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.playbook", pb.name, { playbookId: pb.id, fails }));
   return results;

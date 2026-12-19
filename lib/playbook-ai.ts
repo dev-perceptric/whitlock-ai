@@ -6,6 +6,7 @@ import { guardUsage, trackUsage } from "./usage";
 import { snapFind } from "./textmatch";
 import { bestParagraph, demoRule } from "./demo-match";
 import { STATUSES, type Rule, type RuleResult, type RuleStatus } from "./playbooks";
+import { withFirm } from "./firm-profile";
 
 const MAX_TOKENS = 16000;
 const MAX_DOC_CHARS = 120_000;
@@ -54,10 +55,10 @@ async function claudeDraft(contractType: string, docs: ExampleDoc[]): Promise<Dr
       output_config: { effort: "high", format: betaZodOutputFormat(DraftSchema) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
-      system:
+      system: await withFirm(
         "You are a senior lawyer writing a negotiation playbook from contracts the firm has signed. " +
         "For each clause that matters, state the position the firm usually agreed to, a fallback it accepted, and what it never accepted. " +
-        "Base every rule on the contracts given. Quotes must be copied exactly.",
+        "Base every rule on the contracts given. Quotes must be copied exactly."),
       messages: [{ role: "user", content: `Contract type: ${contractType || "not given"}\n\n${body}\n\nWrite the playbook rules.` }],
     });
     await trackUsage(res.usage);
@@ -153,10 +154,10 @@ async function claudeReview(rules: Rule[], filename: string, paragraphs: string[
       output_config: { effort: "high", format: betaZodOutputFormat(ReviewSchema) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
-      system:
+      system: await withFirm(
         "You are a careful lawyer checking a contract against the firm's playbook. Give one result for every rule. " +
         "Quotes and `find` text must be copied character for character from a single paragraph. " +
-        "For a failing or missing clause, propose the smallest edit that brings it to the preferred position, using the sample wording when it fits.",
+        "For a failing or missing clause, propose the smallest edit that brings it to the preferred position, using the sample wording when it fits."),
       messages: [{ role: "user", content: `<playbook>\n${rulesBlock(rules)}\n</playbook>\n\n<document name="${escapeAttr(filename)}">\n${numbered}\n</document>` }],
     });
     await trackUsage(res.usage);

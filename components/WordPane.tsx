@@ -25,7 +25,7 @@ type Home = {
   prompts: { id: string; title: string; prompt: string }[];
   playbooks: { id: string; name: string }[];
 };
-type RuleResult = { ruleId: string; clause: string; status: string; quote: string; reason: string; edit: Edit | null };
+type RuleResult = { ruleId: string; clause: string; status: string; quote: string; reason: string; edit: Edit | null; usuallySkipped?: boolean };
 type Cited = { n: number; filename: string; page: number; text: string };
 type Edit = { find: string; replace: string; reason: string; found: boolean };
 type Tab = "ask" | "edit" | "playbook" | "draft";
@@ -320,24 +320,43 @@ function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Run
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<RuleResult[] | null>(null);
   const [applied, setApplied] = useState<Record<number, boolean>>({});
+  const [skipped, setSkipped] = useState<Record<number, boolean>>({});
+
+  /** Count which fixes were applied or skipped, for the playbook's stats. Counting is best effort. */
+  async function tell(items: { r: RuleResult; i: number }[], accepted: boolean) {
+    const choices = items.filter(({ r }) => r.ruleId).map(({ r }) => ({ ruleId: r.ruleId, accepted }));
+    if (!choices.length) return;
+    try {
+      await call(token, "/api/word/playbook/choices", { playbookId, choices });
+    } catch {
+      // Applying the fix matters more than the count.
+    }
+  }
 
   async function check(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setResults(null);
     setApplied({});
+    setSkipped({});
     const r = await run(async () => call<{ results: RuleResult[] }>(token, "/api/word/playbook", { playbookId, paragraphs: await documentParagraphs() }));
     setResults(r?.results ?? null);
     setBusy(false);
   }
 
-  const fixable = (results ?? []).map((r, i) => ({ r, i })).filter(({ r, i }) => r.edit?.found && !applied[i]);
+  const fixable = (results ?? []).map((r, i) => ({ r, i })).filter(({ r, i }) => r.edit?.found && !applied[i] && !skipped[i]);
 
   async function apply(items: { r: RuleResult; i: number }[]) {
     setBusy(true);
     const done = await run(() => applyTrackedEdits(items.map(({ r }) => r.edit as Edit)));
     if (done) setApplied((a) => items.reduce((acc, { i }, k) => ({ ...acc, [i]: done[k] }), a));
+    if (done) await tell(items.filter((_, k) => done[k]), true);
     setBusy(false);
+  }
+
+  async function skip(item: { r: RuleResult; i: number }) {
+    setSkipped((s) => ({ ...s, [item.i]: true }));
+    await tell([item], false);
   }
 
   if (!home.playbooks.length) return <p className="muted small">Your firm has no playbooks yet. Make one in Whitlock under Library → Playbooks.</p>;
@@ -361,6 +380,7 @@ function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Run
             <div key={r.ruleId || i} className="wp-edit" data-testid="word-pb-result">
               <div className="small">
                 <span className={`pill ${STATUS_PILL[r.status] ?? ""}`}>{r.status}</span> <b>{r.clause}</b>
+                {r.usuallySkipped && <span className="muted"> · usually skipped</span>}
               </div>
               <div className="muted small">{r.reason}</div>
               {r.edit?.found && (
@@ -368,12 +388,17 @@ function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Run
                   <div className="small">
                     <del>{r.edit.find.slice(0, EDIT_PREVIEW)}</del> {r.edit.replace && <ins>{r.edit.replace.slice(0, EDIT_PREVIEW)}</ins>}
                   </div>
-                  {applied[i] ? (
-                    <span className="small muted">Applied as a tracked change</span>
-                  ) : (
-                    <button className="btn secondary sm" onClick={() => apply([{ r, i }])} disabled={busy}>
-                      Apply
-                    </button>
+                  {applied[i] && <span className="small muted">Applied as a tracked change</span>}
+                  {skipped[i] && <span className="small muted">Skipped</span>}
+                  {!applied[i] && !skipped[i] && (
+                    <span className="row">
+                      <button className="btn secondary sm" onClick={() => apply([{ r, i }])} disabled={busy}>
+                        Apply
+                      </button>
+                      <button className="btn ghost sm" onClick={() => skip({ r, i })} disabled={busy} data-testid="word-pb-skip">
+                        Skip
+                      </button>
+                    </span>
                   )}
                 </>
               )}

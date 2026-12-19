@@ -16,6 +16,9 @@ import { listVersions } from "@/lib/versions";
 import { formatDate } from "@/lib/client";
 import { NewVersion } from "@/components/NewVersion";
 import { PlaybookCheck, StatusPill } from "@/components/Playbooks";
+import { CompareWithForm, MarkStandardForm } from "@/components/StandardForms";
+import { listForms } from "@/lib/standard-forms";
+import { isAdmin } from "@/lib/roles";
 import { latestReviews, listPlaybooks, STATUSES } from "@/lib/playbooks";
 
 const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint" };
@@ -62,6 +65,7 @@ export default async function DocumentPage({
       versions: await listVersions(db, docId),
       playbooks: (await listPlaybooks(db)).map((p) => ({ id: p.id, name: p.name })),
       checks: await latestReviews(db, docId),
+      forms: await listForms(db),
       // An email's attachments, the email a file came attached to, and a near copy.
       related: (
         await db.query<{ id: string; filename: string; rel: "attachment" | "parent" | "near" }>(
@@ -81,7 +85,7 @@ export default async function DocumentPage({
   return (
     <div className="doc-full">
       <div className="page" style={{ maxWidth: 980 }}>
-        <div className="topbar">
+        <div className="topbar wrap">
           <div className="crumb">
             <Link href={`/vault/${data.vault.id}`} className="back" aria-label="Back">
               <ArrowLeft size={17} />
@@ -99,6 +103,8 @@ export default async function DocumentPage({
           <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
           {caseLaw && <CitationCheck documentId={data.doc.id} />}
           <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
+          <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
+          {isAdmin(ctx.role) && <MarkStandardForm documentId={data.doc.id} current={data.forms.find((f) => f.document_id === data.doc.id)?.contract_type ?? ""} />}
           {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
           {data.vault.matter_id && !data.access.closed && <AddToSpace matterId={data.vault.matter_id} kind="document" id={data.doc.id} />}
           <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>

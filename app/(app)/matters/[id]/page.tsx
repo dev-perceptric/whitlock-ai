@@ -1,3 +1,5 @@
+import { MatterSide } from "@/components/FirmProfile";
+import { SIDE_SUGGESTIONS } from "@/lib/firm-profile";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Archive, ArrowLeft, MessageSquare, ShieldAlert, Table2, Users, Workflow } from "lucide-react";
@@ -71,6 +73,9 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           {[matter.number, matter.client, `opened ${matter.opened_at.toLocaleDateString("en-US", DATE)}`].filter(Boolean).join(" · ")}
           {matter.closed_at && ` · closed ${matter.closed_at.toLocaleDateString("en-US", DATE)}`}
         </span>
+      </div>
+      <div>
+        <MatterSide matterId={matter.id} side={matter.client_side} sides={SIDE_SUGGESTIONS} canEdit={lead && open} />
       </div>
       {matter.hold && (
         <div className="alert error" data-testid="hold-notice">

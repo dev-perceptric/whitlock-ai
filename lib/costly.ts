@@ -23,6 +23,7 @@ const COSTLY = new Set([
   "/api/citations/check",
   "/api/documents/:id/redline",
   "/api/documents/:id/redline-plan",
+  "/api/documents/:id/compare-form",
   "/api/guest/ask",
   "/api/playbooks/draft",
   "/api/playbooks/:id/review",
