@@ -109,3 +109,12 @@ Setup steps are in [CONNECTORS.md](CONNECTORS.md). Linked files are checked ever
 
 The task pane is at `/word` and the manifest at `/word/manifest.xml`. Only `/word` may be shown
 in a frame, and only by Office sites. Install steps are in [WORD-ADDIN.md](WORD-ADDIN.md).
+
+## Security monitoring
+
+- **Uptime:** point an uptime monitor (Better Stack, UptimeRobot or similar) at `https://app.askwhitlock.com/api/health` every minute, and have it page the on-call phone. It returns 200 with `{"ok": true, ...}`, or 503 when the database, the bucket or the job queue fails.
+- **Error tracker:** create a Sentry (or GlitchTip) project and set `SENTRY_DSN`. Only the error type, our code location and the route are sent, never the error message, so no client text leaves the server.
+- **Content Security Policy:** it starts as report-only. Watch the server log for lines that start with `csp` for a week (`docker compose logs app | grep "^csp"`). When there are none from normal use, set `CSP_ENFORCE=on` and restart.
+- **Rate limits:** AI and import routes allow 20 requests a minute per person and 120 per firm. Change them with `RATE_PER_PERSON_MINUTE` and `RATE_PER_FIRM_MINUTE`.
+- **CI checks:** `.github/workflows/security.yml` runs a dependency audit, a secret scan, CodeQL and the tests on every pull request. To block merges when they fail, mark them as required checks in the branch protection rule for `main`.
+- **Nightly cleanup:** a background job runs once a day to apply retention rules, delete firms past their 30 days, and remove export files after 24 hours.

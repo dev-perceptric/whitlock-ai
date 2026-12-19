@@ -1,16 +1,22 @@
 import "server-only";
+import { syncSeats } from "./billing";
 import { enqueue, registerJob, startWorker } from "./jobs";
 import { runWorkflowJob } from "./workflows";
 import { runReviewJob } from "./review";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
+import { buildExport, exportFailed, nightlyCleanup, NIGHTLY_MS } from "./data-controls";
 
 // Every kind of background job, in one place. Each payload holds ids only.
 
 const HOUR_MS = 3_600_000;
 
 const id = (v: unknown): string => (typeof v === "string" ? v : "");
+
+registerJob("billing-seats", {
+  run: (job) => syncSeats(job.org_id ?? ""),
+});
 
 registerJob("workflow", {
   run: (job) => runWorkflowJob(job.org_id ?? "", id(job.payload.runId)),
@@ -40,8 +46,20 @@ registerJob("connector-sync", {
   repeat: (job) => (job.payload.once ? null : { delayMs: HOUR_MS, uniqueKey: `sync:${job.org_id}` }),
 });
 
+registerJob("data-export", {
+  run: (job) => buildExport(job.org_id ?? "", id(job.payload.exportId)),
+  failed: (job, message) => exportFailed(job.org_id ?? "", id(job.payload.exportId), message),
+});
+
+// Retention rules, firms past their 30 days, and old export files.
+registerJob("nightly-cleanup", {
+  run: () => nightlyCleanup(),
+  repeat: () => ({ delayMs: NIGHTLY_MS, uniqueKey: "nightly-cleanup" }),
+});
+
 /** Start the worker and the jobs that repeat on their own. */
 export async function startJobs(): Promise<void> {
   startWorker();
   await enqueue("backup-upload", null, {}, { uniqueKey: "backup-upload" });
+  await enqueue("nightly-cleanup", null, {}, { uniqueKey: "nightly-cleanup", delayMs: HOUR_MS });
 }

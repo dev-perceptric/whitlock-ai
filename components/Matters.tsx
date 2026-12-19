@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Briefcase, Lock, LockOpen, Plus, ShieldOff, X } from "lucide-react";
+import { Briefcase, Lock, LockOpen, Plus, ShieldAlert, ShieldOff, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { Modal } from "./Modal";
 import { MatterSelect } from "./MatterSelect";
@@ -246,6 +246,33 @@ export function FileUnderMatter({ vaultId, matter }: { vaultId: string; matter: 
           </div>
         </Modal>
       )}
+    </>
+  );
+}
+
+/** Admin switch for legal hold on a matter. */
+export function HoldButton({ matterId, hold }: { matterId: string; hold: boolean }) {
+  const { busy, error, run } = useAction();
+  const toggle = () => {
+    if (hold) {
+      if (!window.confirm("Lift the legal hold? Files and threads in this matter can be deleted again.")) return;
+      run(async () => {
+        await api(`/api/matters/${matterId}/hold`, { method: "PUT", body: { on: false } });
+      });
+      return;
+    }
+    const reason = window.prompt("Why is this matter on hold? (for example, the case or request)", "");
+    if (reason === null) return;
+    run(async () => {
+      await api(`/api/matters/${matterId}/hold`, { method: "PUT", body: { on: true, reason } });
+    });
+  };
+  return (
+    <>
+      <button className="btn secondary" onClick={toggle} disabled={busy} data-testid="hold-button">
+        <ShieldAlert size={15} /> {hold ? "Lift legal hold" : "Legal hold"}
+      </button>
+      {error && <span className="small error-text">{error}</span>}
     </>
   );
 }

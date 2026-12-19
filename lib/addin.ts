@@ -19,6 +19,7 @@ const HOUR_MS = 3_600_000;
 export const TOKEN_HOURS = 12;
 const BAD_GATEWAY = 502;
 const UNAUTHORIZED = 401;
+const USER_AGENT_MAX = 300;
 
 /** Most text read from the Word document in one request. */
 export const MAX_DOC_CHARS = 150_000;
@@ -35,10 +36,18 @@ export type AddinContext = {
 };
 
 /** Make a token for the signed-in user's current firm. Only its hash is stored. */
-export async function issueToken(userId: string, orgId: string): Promise<{ token: string; expiresAt: Date }> {
+export async function issueToken(userId: string, orgId: string, opts: { mfaOk?: boolean; sso?: boolean; userAgent?: string } = {}): Promise<{ token: string; expiresAt: Date }> {
   const token = crypto.randomBytes(TOKEN_BYTES).toString("base64url");
   const expiresAt = new Date(Date.now() + TOKEN_HOURS * HOUR_MS);
-  await query("INSERT INTO addin_tokens (token_hash, user_id, org_id, expires_at) VALUES ($1, $2, $3, $4)", [hashToken(token), userId, orgId, expiresAt]);
+  await query("INSERT INTO addin_tokens (token_hash, user_id, org_id, expires_at, mfa_ok, user_agent, sso) VALUES ($1, $2, $3, $4, $5, $6, $7)", [
+    hashToken(token),
+    userId,
+    orgId,
+    expiresAt,
+    Boolean(opts.mfaOk),
+    (opts.userAgent ?? "").slice(0, USER_AGENT_MAX),
+    Boolean(opts.sso),
+  ]);
   await query("DELETE FROM addin_tokens WHERE expires_at < now()");
   return { token, expiresAt };
 }
@@ -49,8 +58,9 @@ export async function addinContext(req: Request): Promise<AddinContext> {
   const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
   if (!token) throw new HttpError(UNAUTHORIZED, "Sign in to Whitlock.");
   const hash = hashToken(token);
-  const rows = await query<{ user_id: string; email: string; name: string; org_id: string; org_name: string; role: Role }>(
-    `SELECT t.user_id, u.email, u.name, t.org_id, o.name AS org_name, m.role
+  const rows = await query<{ user_id: string; email: string; name: string; org_id: string; org_name: string; role: Role; blocked: boolean; needs_sso: boolean }>(
+    `SELECT t.user_id, u.email, u.name, t.org_id, o.name AS org_name, m.role, (o.require_mfa AND NOT t.mfa_ok) AS blocked,
+            (o.require_sso AND NOT t.sso AND o.break_glass_user IS DISTINCT FROM t.user_id) AS needs_sso
        FROM addin_tokens t
        JOIN users u ON u.id = t.user_id
        JOIN organizations o ON o.id = t.org_id
@@ -60,6 +70,8 @@ export async function addinContext(req: Request): Promise<AddinContext> {
   );
   const r = rows[0];
   if (!r) throw new HttpError(UNAUTHORIZED, "Your Word sign-in has ended. Sign in again.");
+  if (r.needs_sso) throw new HttpError(UNAUTHORIZED, "Your firm signs in with single sign-on. Sign in again.");
+  if (r.blocked) throw new HttpError(UNAUTHORIZED, "Your firm requires two-step sign-in. Sign in again with your code.");
   await query("UPDATE addin_tokens SET last_used_at = now() WHERE token_hash = $1", [hash]);
   return { user: { id: r.user_id, email: r.email, name: r.name }, org: { id: r.org_id, name: r.org_name }, role: r.role, tokenHash: hash };
 }

@@ -2,10 +2,15 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { getOrgContext, isAdmin, type OrgContext } from "./auth";
 import { inOrg } from "./usage";
-import { HttpError } from "./errors";
+import { HttpError, isHoldError, LOCKED } from "./errors";
+import { assertWritable } from "./billing";
+import { assertSwitchOn } from "./orgs";
+import { assertCostlyLimit, RateLimitError } from "./costly";
+import { reportError } from "./error-report";
 import { AiError } from "./ai";
 
 const BAD_GATEWAY = 502;
+const SERVER_ERROR = 500;
 
 export { BAD_REQUEST, FORBIDDEN, HttpError, NOT_FOUND, notFound, str, UNPROCESSABLE } from "./errors";
 
@@ -36,27 +41,40 @@ type Handler<P> = (req: Request, ctx: OrgContext, params: P) => Promise<Response
 /** Wrap an API route: checks origin, sign-in, active firm, and optional admin role. */
 export function route<P = Record<string, string>>(
   handler: Handler<P>,
-  opts: { admin?: boolean } = {},
+  /** always: works even when billing has made the firm read-only (billing, account, downloads). */
+  opts: { admin?: boolean; owner?: boolean; allowMfaSetup?: boolean; always?: boolean } = {},
 ) {
   return async (req: Request, routeCtx: { params: Promise<P> }) => {
     try {
       checkOrigin(req);
       const ctx = await getOrgContext();
       if (!ctx) throw new HttpError(401, "Please sign in.");
+      if (ctx.mfaSetupNeeded && !opts.allowMfaSetup) throw new HttpError(403, "Your firm requires two-step sign-in. Set it up in Account first.");
       if (opts.admin && !isAdmin(ctx.role)) throw new HttpError(403, "Only firm admins can do this.");
+      if (opts.owner && ctx.role !== "owner") throw new HttpError(403, "Only the firm's owner can do this.");
+      if (req.method !== "GET" && !opts.always) await assertWritable(ctx.org.id);
+      await assertSwitchOn(ctx.org.id, req);
+      assertCostlyLimit(req, ctx.org.id, ctx.user.id);
       const params = await routeCtx.params;
-      return await inOrg(ctx.org.id, () => handler(req, ctx, params));
+      return await inOrg(ctx.org.id, () => handler(req, ctx, params), ctx.user.id);
     } catch (err) {
-      return errorResponse(err);
+      return errorResponse(err, req);
     }
   };
 }
 
-export function errorResponse(err: unknown) {
+export function errorResponse(err: unknown, req?: Request) {
+  if (err instanceof RateLimitError) {
+    const res = json({ error: err.message }, err.status);
+    res.headers.set("Retry-After", String(err.retryAfter));
+    return res;
+  }
   if (err instanceof HttpError) return json({ error: err.message }, err.status);
+  if (isHoldError(err)) return json({ error: err.message }, LOCKED);
   if (err instanceof AiError) return json({ error: err.message }, BAD_GATEWAY);
   console.error(err);
-  return json({ error: "Something went wrong. Please try again." }, 500);
+  void reportError(err, { route: req ? new URL(req.url).pathname : undefined, method: req?.method, status: SERVER_ERROR });
+  return json({ error: "Something went wrong. Please try again." }, SERVER_ERROR);
 }
 
 export async function readJson<T = Record<string, unknown>>(req: Request): Promise<T> {

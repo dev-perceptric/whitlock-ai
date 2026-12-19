@@ -26,3 +26,12 @@ export function str(value: unknown, field: string, max = 500, required = true): 
   if (s.length > max) throw new HttpError(BAD_REQUEST, `${field} is too long (max ${max} characters).`);
   return s;
 }
+
+export const LOCKED = 423;
+/** The SQLSTATE the legal hold trigger raises (db/migrations/014_data_controls.sql). */
+const HOLD_CODE = "WL001";
+
+/** A database error from the legal hold trigger. Its message is written for people. */
+export function isHoldError(err: unknown): err is Error {
+  return err instanceof Error && (err as Error & { code?: string }).code === HOLD_CODE;
+}

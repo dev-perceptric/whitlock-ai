@@ -1,35 +1,100 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isAdmin, requireOrgPage } from "@/lib/auth";
-import { withOrg } from "@/lib/db";
 import { formatDate } from "@/lib/client";
+import { auditFilter, auditMatters, auditPeople, filterQuery, PAGE_LIMIT, searchAudit } from "@/lib/audit-search";
+import { hasFeature } from "@/lib/billing";
 
 export const metadata = { title: "Audit log · Whitlock" };
 
-export default async function AuditPage() {
+type Params = Record<string, string | string[] | undefined>;
+
+export default async function AuditPage({ searchParams }: { searchParams: Promise<Params> }) {
   const ctx = await requireOrgPage();
   if (!isAdmin(ctx.role)) notFound();
-  const events = await withOrg(ctx.org.id, async (db) =>
-    (
-      await db.query<{ id: string; action: string; target: string; created_at: Date; user_name: string | null }>(
-        `SELECT e.id, e.action, e.target, e.created_at, u.name AS user_name
-           FROM audit_events e LEFT JOIN users u ON u.id = e.user_id
-          ORDER BY e.created_at DESC, e.id DESC LIMIT 200`,
-      )
-    ).rows,
-  );
+  const filter = auditFilter(await searchParams);
+  const [events, people, matters, canExport] = await Promise.all([
+    searchAudit(ctx.org.id, filter),
+    auditPeople(ctx.org.id),
+    auditMatters(ctx.org.id),
+    hasFeature(ctx.org.id, "audit_export"),
+  ]);
+  const qs = filterQuery(filter);
+  const filtered = qs !== "";
+
   return (
     <div className="page">
       <div className="topbar">
         <div className="crumb">
           <Link href="/settings">Settings</Link> <span>/</span> <span className="here">Audit log</span>
         </div>
+        <span className="spacer" />
+        {canExport ? (
+          <a className="btn secondary" href={`/api/org/audit/export${qs ? `?${qs}` : ""}`} data-testid="audit-csv" download>
+            Export CSV
+          </a>
+        ) : (
+          <Link className="btn secondary" href="/settings#billing" title="Audit export is on the Team plan">
+            Export CSV (Team plan)
+          </Link>
+        )}
       </div>
       <div className="title-row">
         <h1 className="title">Audit log</h1>
       </div>
-      <p className="lede">The last 200 actions at {ctx.org.name}.</p>
-      <table className="dtable">
+      <p className="lede">
+        Every action at {ctx.org.name} is kept for at least 7 years, also after the person leaves the firm.
+      </p>
+
+      <form className="audit-filter" method="get" data-testid="audit-filter">
+        <label>
+          Person
+          <select name="user" defaultValue={filter.user}>
+            <option value="">Everyone</option>
+            {people.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Action
+          <input type="text" name="action" defaultValue={filter.action} placeholder="e.g. document." />
+        </label>
+        <label>
+          Matter
+          <select name="matter" defaultValue={filter.matter}>
+            <option value="">All matters</option>
+            {matters.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          From
+          <input type="date" name="from" defaultValue={filter.from} />
+        </label>
+        <label>
+          To
+          <input type="date" name="to" defaultValue={filter.to} />
+        </label>
+        <button className="btn" type="submit">
+          Search
+        </button>
+        {filtered && (
+          <Link className="btn ghost" href="/settings/audit">
+            Clear
+          </Link>
+        )}
+      </form>
+
+      <p className="muted small" data-testid="audit-count">
+        {events.length === PAGE_LIMIT ? `Showing the newest ${PAGE_LIMIT}. Narrow the search or export to see more.` : `${events.length} ${events.length === 1 ? "event" : "events"}`}
+      </p>
+      <table className="dtable" data-testid="audit-table">
         <thead>
           <tr>
             <th>When</th>
@@ -42,13 +107,11 @@ export default async function AuditPage() {
           {events.map((e) => (
             <tr key={e.id}>
               <td className="dim">{formatDate(e.created_at)}</td>
-              <td>{e.user_name ?? "—"}</td>
+              <td>{e.actor || "—"}</td>
               <td>
                 <code>{e.action}</code>
               </td>
-              <td className="dim" style={{ maxWidth: 380, overflow: "hidden", textOverflow: "ellipsis" }}>
-                {e.target}
-              </td>
+              <td className="dim audit-target">{e.target}</td>
             </tr>
           ))}
         </tbody>

@@ -1,4 +1,5 @@
 import "server-only";
+import { reportError } from "./error-report";
 import { query } from "./db";
 import { inOrg } from "./usage";
 
@@ -133,10 +134,13 @@ async function runJob(job: Job): Promise<void> {
     }
   }, HEARTBEAT_MS);
   try {
-    await (job.org_id ? inOrg(job.org_id, () => handler.run(job)) : handler.run(job));
+    await (job.org_id ? inOrg(job.org_id, () => handler.run(job), typeof job.payload.userId === "string" ? job.payload.userId : null) : handler.run(job));
     await finish(job, null);
   } catch (err) {
-    if (!(err instanceof JobError)) console.error(`job ${job.kind} ${job.id}`, err);
+    if (!(err instanceof JobError)) {
+      console.error(`job ${job.kind} ${job.id}`, err);
+      void reportError(err, { job: job.kind });
+    }
     const message = err instanceof Error ? err.message : String(err);
     await finish({ ...job, attempts: handler.repeat ? job.max_attempts : job.attempts }, message.slice(0, ERROR_MAX));
   } finally {

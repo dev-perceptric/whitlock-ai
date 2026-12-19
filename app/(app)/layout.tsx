@@ -3,6 +3,10 @@ import { aiMode } from "@/lib/ai";
 import { notWalledSql } from "@/lib/access";
 import { withOrg } from "@/lib/db";
 import { Sidebar } from "@/components/Sidebar";
+import { getBilling } from "@/lib/billing";
+import { closingInfo } from "@/lib/data-controls";
+import { isAdmin } from "@/lib/auth";
+import Link from "next/link";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireOrgPage();
@@ -15,6 +19,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       )
     ).rows,
   );
+  const billing = await getBilling(ctx.org.id);
+  const closing = await closingInfo(ctx.org.id);
   return (
     <div className="shell">
       <Sidebar
@@ -25,7 +31,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         demo={aiMode() === "demo"}
         recents={recents}
       />
-      <div className="main">{children}</div>
+      <div className="main">
+        {closing && (
+          <div className="billing-banner error" data-testid="closing-banner">
+            {ctx.org.name} is being closed and will be deleted on {closing.deleteAfter.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })}. Files stay
+            readable until then.{" "}
+            {ctx.role === "owner" ? <Link href="/settings#data">Keep the firm</Link> : <span>Ask the firm&apos;s owner if this is a mistake.</span>}
+          </div>
+        )}
+        {billing.banner && (
+          <div className={`billing-banner ${billing.banner.kind}`} data-testid="billing-banner">
+            {billing.banner.text}{" "}
+            {isAdmin(ctx.role) ? <Link href="/settings#billing">Billing settings</Link> : <span>Ask your firm&apos;s admin.</span>}
+          </div>
+        )}
+        {children}
+      </div>
     </div>
   );
 }

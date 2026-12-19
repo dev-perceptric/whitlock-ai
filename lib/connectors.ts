@@ -1,4 +1,5 @@
 import "server-only";
+import { getFirmSettings } from "./orgs";
 import crypto from "node:crypto";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
@@ -42,11 +43,11 @@ const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.doc
 // https://regex101.com/?regex=%5C%2F%24&testString=https%3A%2F%2Fx.com%2F
 const env = (name: string, fallback = "") => (process.env[name] ?? "").replace(/\/$/, "") || fallback;
 
-const googleAuthUrl = () => env("GOOGLE_AUTH_URL", "https://accounts.google.com/o/oauth2/v2/auth");
-const googleTokenUrl = () => env("GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token");
-const googleApi = () => env("GOOGLE_API_URL", "https://www.googleapis.com");
-const msLogin = () => `${env("MS_LOGIN_URL", "https://login.microsoftonline.com")}/${env("MS_TENANT", "common")}/oauth2/v2.0`;
-const msGraph = () => env("MS_GRAPH_URL", "https://graph.microsoft.com/v1.0");
+export const googleAuthUrl = () => env("GOOGLE_AUTH_URL", "https://accounts.google.com/o/oauth2/v2/auth");
+export const googleTokenUrl = () => env("GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token");
+export const googleApi = () => env("GOOGLE_API_URL", "https://www.googleapis.com");
+export const msLogin = () => `${env("MS_LOGIN_URL", "https://login.microsoftonline.com")}/${env("MS_TENANT", "common")}/oauth2/v2.0`;
+export const msGraph = () => env("MS_GRAPH_URL", "https://graph.microsoft.com/v1.0");
 
 const GOOGLE_SCOPES = "openid email profile https://www.googleapis.com/auth/drive.file";
 const MS_SCOPES = "offline_access openid email profile User.Read Files.Read.All Sites.Read.All";
@@ -457,6 +458,7 @@ async function syncConnection(orgId: string, conn: ConnectionRow & { tokens: str
 /** Job: sync every connection in the firm. One bad connection does not stop the others. */
 export async function syncOrg(orgId: string): Promise<number> {
   if (!secretsReady()) return 0;
+  if (!(await getFirmSettings(orgId)).connectors) return 0;
   const conns = await withOrg(orgId, (db) =>
     db.query<ConnectionRow & { tokens: string }>(
       "SELECT id, user_id, provider, account_email, account_name, status, last_error, last_sync_at, tokens FROM connections WHERE status = 'active'",

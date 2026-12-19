@@ -15,6 +15,7 @@ import {
   Plus,
   Search,
   Settings,
+  UserRound,
   Table2,
   Workflow,
 } from "lucide-react";
@@ -160,6 +161,9 @@ export function Sidebar({
               </button>
             ))}
             <div className="menu-sep" />
+            <Link href="/account" className="menu-item" onClick={() => setMenu(false)}>
+              <UserRound size={16} /> Account
+            </Link>
             <Link href="/settings" className="menu-item" onClick={() => setMenu(false)}>
               <Settings size={16} /> Settings
             </Link>

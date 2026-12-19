@@ -6,7 +6,7 @@ import { withOrg } from "@/lib/db";
 import { isWalled, logWallBlock } from "@/lib/access";
 import { canLead, getMatter, matterTeam, matterWalls, matterWork } from "@/lib/matters";
 import { NewVault } from "@/components/NewVault";
-import { MatterStatusButton, TeamEditor, WallEditor } from "@/components/Matters";
+import { HoldButton, MatterStatusButton, TeamEditor, WallEditor } from "@/components/Matters";
 import { NewSpace } from "@/components/Spaces";
 import { listSpaces } from "@/lib/spaces";
 
@@ -58,6 +58,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           <ArrowLeft size={15} /> Matters
         </Link>
         <span className="spacer" />
+        {admin && <HoldButton matterId={matter.id} hold={matter.hold} />}
         {lead && <MatterStatusButton matterId={matter.id} status={matter.status} />}
         {open && <NewVault matterId={matter.id} />}
       </div>
@@ -71,6 +72,12 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           {matter.closed_at && ` · closed ${matter.closed_at.toLocaleDateString("en-US", DATE)}`}
         </span>
       </div>
+      {matter.hold && (
+        <div className="alert error" data-testid="hold-notice">
+          Legal hold{matter.hold_at && ` since ${matter.hold_at.toLocaleDateString("en-US", DATE)}`}
+          {matter.hold_reason && `: ${matter.hold_reason}`}. Nothing in this matter can be deleted, by people or by retention rules.
+        </div>
+      )}
       {!open && <div className="alert warn">This matter is closed. Its Vaults are read-only.</div>}
 
       <div className="card">

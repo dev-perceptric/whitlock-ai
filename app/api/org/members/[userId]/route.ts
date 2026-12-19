@@ -1,5 +1,7 @@
 import { isUuid, query, withOrg } from "@/lib/db";
 import { audit } from "@/lib/audit";
+import { endAllSessions } from "@/lib/accounts";
+import { queueSeatSync } from "@/lib/billing";
 import { HttpError, json, route } from "@/lib/http";
 
 export const DELETE = route<{ userId: string }>(
@@ -13,8 +15,10 @@ export const DELETE = route<{ userId: string }>(
     if (!rows.length) throw new HttpError(404, "Member not found.");
     if (rows[0].role === "owner") throw new HttpError(400, "The firm owner cannot be removed.");
     await query("DELETE FROM memberships WHERE org_id = $1 AND user_id = $2", [ctx.org.id, userId]);
+    await endAllSessions(userId, ctx.org.id);
+    await queueSeatSync(ctx.org.id);
     await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "member.removed", rows[0].email));
     return json({ ok: true });
   },
-  { admin: true },
+  { admin: true, always: true },
 );

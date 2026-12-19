@@ -1,4 +1,5 @@
 import { audit } from "@/lib/audit";
+import { assertWritable } from "@/lib/billing";
 import { withOrg } from "@/lib/db";
 import { DOCX_MIME } from "@/lib/docx";
 import { BAD_REQUEST, fileResponse, HttpError, json, notFound, readJson, route } from "@/lib/http";
@@ -37,7 +38,8 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   );
   if (!body.save) return fileResponse(out, name, DOCX_MIME);
   if (!canEdit) throw notFound("Document");
+  await assertWritable(ctx.org.id);
   const result = await ingestFile(ctx.org.id, ctx.user.id, doc.vault_id, new File([new Uint8Array(out)], name, { type: DOCX_MIME }), doc.folder_id);
   if (!result.ok) throw new HttpError(BAD_REQUEST, result.error ?? "Could not save the redline.");
   return json({ documentId: result.documentId, filename: result.filename, applied });
-});
+}, { always: true });

@@ -10,7 +10,8 @@ export async function audit(
   detail: Record<string, unknown> = {},
 ): Promise<void> {
   await db.query(
-    "INSERT INTO audit_events (org_id, user_id, action, target, detail) VALUES ($1, $2, $3, $4, $5)",
+    `INSERT INTO audit_events (org_id, user_id, action, target, detail, actor)
+     VALUES ($1, $2, $3, $4, $5, coalesce((SELECT coalesce(nullif(name, ''), email) FROM users WHERE id = $2), ''))`,
     [orgId, userId, action, target, JSON.stringify(detail)],
   );
 }

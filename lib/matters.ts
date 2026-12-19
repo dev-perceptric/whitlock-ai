@@ -1,5 +1,6 @@
 import "server-only";
 import { isUuid, type Db } from "./db";
+import { audit } from "./audit";
 import { isAdmin, type Role } from "./roles";
 import { notWalledSql, requireMatter, visibleVaultSql } from "./access";
 import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
@@ -16,6 +17,9 @@ export type MatterRow = {
   status: "open" | "closed";
   opened_at: Date;
   closed_at: Date | null;
+  hold: boolean;
+  hold_reason: string;
+  hold_at: Date | null;
 };
 
 export type MatterListRow = MatterRow & { vaults: number; team: number };
@@ -75,7 +79,7 @@ export async function requireLead(db: Db, userId: string, role: Role, matterId: 
 
 export async function getMatter(db: Db, matterId: string): Promise<MatterRow | null> {
   if (!isUuid(matterId)) return null;
-  const r = await db.query<MatterRow>("SELECT id, number, name, client, status, opened_at, closed_at FROM matters WHERE id = $1", [matterId]);
+  const r = await db.query<MatterRow>("SELECT id, number, name, client, status, opened_at, closed_at, hold, hold_reason, hold_at FROM matters WHERE id = $1", [matterId]);
   return r.rows[0] ?? null;
 }
 
@@ -142,3 +146,15 @@ export async function requireFirmUsers(db: Db, orgId: string, ids: string[]): Pr
 }
 
 export { notFound };
+
+/** Put a matter on legal hold, or lift the hold. Admins only (checked by the route). */
+export async function setHold(db: Db, orgId: string, userId: string, matterId: string, on: boolean, reason: string): Promise<MatterRow> {
+  const m = await getMatter(db, matterId);
+  if (!m) throw notFound("Matter");
+  await db.query(
+    "UPDATE matters SET hold = $2, hold_reason = $3, hold_by = CASE WHEN $2 THEN $4::uuid END, hold_at = CASE WHEN $2 THEN now() END WHERE id = $1",
+    [matterId, on, on ? reason.slice(0, REASON_MAX) : "", userId],
+  );
+  await audit(db, orgId, userId, on ? "matter.hold" : "matter.hold_lifted", m.name, { matterId, reason: on ? reason : "" });
+  return (await getMatter(db, matterId)) as MatterRow;
+}
