@@ -603,6 +603,8 @@ a.link, button.link { color: var(--ink); background: none; border: 0; padding: 0
 .wp-brand { font-family: var(--serif); font-size: 20px; }
 .wp-who { color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .wp-signin p { color: var(--ink-2); }
+.wp-mail { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.wp > select { margin-bottom: 10px; }
 .wp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 .wp-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; font: inherit; color: var(--muted); cursor: pointer; }
 .wp-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
@@ -843,3 +845,11 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .apps-allowed { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
 .apps-allowed .small { flex-basis: 100%; }
 .apps-allowed .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+
+/* Inbox triage */
+.inbox-list { list-style: none; margin: 0; padding: 0; }
+.inbox-item { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.inbox-item:first-child { border-top: 0; }
+.inbox-item.done { opacity: 0.55; }
+.inbox-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.inbox-actions { display: flex; gap: 6px; align-items: flex-start; flex-shrink: 0; }

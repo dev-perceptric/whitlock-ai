@@ -50,7 +50,7 @@ export const msLogin = () => `${env("MS_LOGIN_URL", "https://login.microsoftonli
 export const msGraph = () => env("MS_GRAPH_URL", "https://graph.microsoft.com/v1.0");
 
 const GOOGLE_SCOPES = "openid email profile https://www.googleapis.com/auth/drive.file";
-const MS_SCOPES = "offline_access openid email profile User.Read Files.Read.All Sites.Read.All";
+const MS_SCOPES = "offline_access openid email profile User.Read Files.Read.All Sites.Read.All Mail.Read";
 
 export function redirectUri(provider: Provider): string {
   return `${env("APP_URL", "http://localhost:3000")}/api/connectors/${provider}/callback`;

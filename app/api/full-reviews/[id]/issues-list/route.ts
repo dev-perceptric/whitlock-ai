@@ -19,5 +19,5 @@ export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
   });
   if (!review) throw notFound("Review");
   const file = await issuesListDocx(ctx.org.name, review.filename, review.created_at, review.issues);
-  return fileResponse(file, safeFilename(`${review.filename} - issues list`, "docx"), DOCX_MIME);
+  return fileResponse(file, safeFilename(`${review.filename} - issues list`, ".docx"), DOCX_MIME);
 });

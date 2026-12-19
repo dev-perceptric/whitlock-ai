@@ -13,9 +13,9 @@ import {
   sendToPane,
   signInDialog,
 } from "@/lib/office";
+import { call, SignedOut } from "@/lib/addin-client";
 
 const TOKEN_KEY = "wl_word_token";
-const UNAUTHORIZED = 401;
 const SOURCE_PREVIEW = 200;
 const EDIT_PREVIEW = 160;
 
@@ -30,28 +30,6 @@ type RuleResult = { ruleId: string; clause: string; status: string; quote: strin
 type Cited = { n: number; filename: string; page: number; text: string };
 type Edit = { find: string; replace: string; reason: string; found: boolean };
 type Tab = "review" | "ask" | "edit" | "playbook" | "draft";
-
-class SignedOut extends Error {}
-
-async function readBody(res: Response): Promise<unknown> {
-  try {
-    return await res.json();
-  } catch {
-    return {};
-  }
-}
-
-async function call<T>(token: string, url: string, body?: unknown, method?: string): Promise<T> {
-  const res = await fetch(url, {
-    method: method ?? (body === undefined ? "GET" : "POST"),
-    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const data = (await readBody(res)) as T & { error?: string };
-  if (res.status === UNAUTHORIZED) throw new SignedOut(data.error ?? "Sign in again.");
-  if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status}).`);
-  return data;
-}
 
 /** The task pane that opens next to a document in Word. */
 export function WordPane() {
@@ -601,7 +579,7 @@ export function WordSignin({ name, firm }: { name: string; firm: string }) {
         const data = (await res.json()) as { token?: string; error?: string };
         if (!res.ok || !data.token) throw new Error(data.error ?? "Sign-in failed.");
         const office = await loadOffice();
-        if (!office) throw new Error("Open this from the Whitlock panel in Word.");
+        if (!office) throw new Error("Open this from the Whitlock panel in Word or Outlook.");
         sendToPane(office, data.token);
         setStatus("Signed in. You can close this window.");
       } catch (err) {

@@ -7,6 +7,7 @@ import {
   Archive,
   Briefcase,
   CalendarClock,
+  Inbox,
   Check,
   ChevronsUpDown,
   History,
@@ -33,6 +34,7 @@ const NAV = [
   { href: "/vault", label: "Vaults", icon: Archive },
   { href: "/review", label: "Review tables", icon: Table2 },
   { href: "/dates", label: "Key dates", icon: CalendarClock },
+  { href: "/inbox", label: "Inbox", icon: Inbox },
   { href: "/library", label: "Library", icon: Library },
   { href: "/history", label: "History", icon: History },
 ];

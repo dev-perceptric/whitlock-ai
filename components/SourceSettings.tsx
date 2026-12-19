@@ -11,7 +11,7 @@ const ROWS: { key: keyof Settings; title: string; text: string }[] = [
   ...OUTSIDE.map((k) => ({ key: k, title: OUTSIDE_NAMES[k].setting, text: OUTSIDE_NAMES[k].about })),
   { key: "connectors", title: "Google Drive and OneDrive", text: "People can link their drive accounts and bring files into Vaults." },
   { key: "spaces", title: "Spaces", text: "People can share work with clients and outside counsel in Spaces." },
-  { key: "addin", title: "Word add-in", text: "People can use Whitlock inside Microsoft Word." },
+  { key: "addin", title: "Office add-ins", text: "People can use Whitlock inside Microsoft Word and Outlook." },
 ];
 
 /** Firm-wide switches for outside sources and features. Members see them; owners and admins can change them. */

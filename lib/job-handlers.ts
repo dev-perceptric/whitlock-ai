@@ -12,6 +12,7 @@ import { runUploadItem } from "./uploads";
 import { embedDocument } from "./embed";
 import { readContract } from "./contract-terms";
 import { ALERTS_EVERY_MS, dateAlertsJob } from "./date-alerts";
+import { TRIAGE_EVERY_MS, triageJob } from "./inbox-triage";
 import { regWatchJob } from "./reg-watch";
 import { inScope } from "./usage";
 import { sendTrialEmails } from "./trial-emails";
@@ -101,6 +102,12 @@ registerJob("date-alerts", {
   repeat: () => ({ delayMs: ALERTS_EVERY_MS, uniqueKey: "date-alerts" }),
 });
 
+// Inbox triage: each person's new Microsoft 365 email, once a day.
+registerJob("inbox-triage", {
+  run: () => triageJob(),
+  repeat: () => ({ delayMs: TRIAGE_EVERY_MS, uniqueKey: "inbox-triage" }),
+});
+
 registerJob("reg-watch", {
   run: () => regWatchJob(),
   repeat: () => ({ delayMs: ALERTS_EVERY_MS, uniqueKey: "reg-watch" }),
@@ -114,4 +121,5 @@ export async function startJobs(): Promise<void> {
   await enqueue("trial-emails", null, {}, { uniqueKey: "trial-emails" });
   await enqueue("date-alerts", null, {}, { uniqueKey: "date-alerts", delayMs: HOUR_MS });
   await enqueue("reg-watch", null, {}, { uniqueKey: "reg-watch", delayMs: HOUR_MS });
+  await enqueue("inbox-triage", null, {}, { uniqueKey: "inbox-triage", delayMs: HOUR_MS });
 }
