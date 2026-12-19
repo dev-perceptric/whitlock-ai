@@ -120,6 +120,15 @@ the daily `inbox-triage` job are in [OUTLOOK-ADDIN.md](OUTLOOK-ADDIN.md).
 Clauses, closing checklists and document sets are described in [DRAFTING.md](DRAFTING.md).
 Document sets are drafted by the `document-set` job, which runs once per set (no retries).
 
+## iManage and NetDocuments
+
+Setup and the list of API paths to check against a sandbox are in [DMS.md](DMS.md).
+- The hourly `connector-sync` job first imports new files from linked matter workspaces, then checks
+  every linked file for a new version.
+- A workspace link uses the sign-in of the person who linked it. If they disconnect, the link shows
+  an error until someone links it again.
+- Saving back always uses the saving person's own sign-in.
+
 ## Litigation facts and dockets
 
 Facts, chronology and docket sync are described in [LITIGATION.md](LITIGATION.md).

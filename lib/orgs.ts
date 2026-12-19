@@ -55,7 +55,7 @@ export const SWITCH_NAMES: Record<Switch, string> = {
   caselaw: "US case law",
   eulaw: "EU law",
   statutes: "US Code and CFR",
-  connectors: "Google Drive and OneDrive",
+  connectors: "File connectors (Google Drive, OneDrive, iManage, NetDocuments)",
   spaces: "Spaces",
   addin: "Office add-ins (Word and Outlook)",
 };

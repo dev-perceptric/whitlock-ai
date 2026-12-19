@@ -4,44 +4,36 @@ import crypto from "node:crypto";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { requireVault } from "./access";
-import { BAD_GATEWAY, BAD_REQUEST, HttpError, notFound } from "./errors";
+import { BAD_REQUEST, HttpError, notFound } from "./errors";
 import { detectType, MAX_UPLOAD_BYTES } from "./parse";
 import { ingestFile } from "./vaults";
 import { uploadVersion } from "./versions";
 import { open, seal, secretsReady } from "./secretbox";
+import { call, ConnectorError, env, ERROR_MAX, getJson, redirectUri, tokenCall, toTokens, type ConnConfig, type Driver, type RemoteItem, type RemoteMeta, type Tokens } from "./connector-http";
+import { documentKey, imanageDriver, netdocsDriver } from "./dms-drivers";
 
-export type Provider = "google" | "microsoft";
-export const PROVIDERS: readonly Provider[] = ["google", "microsoft"];
+export { ConnectorError, redirectUri, type RemoteItem };
 
-export const PROVIDER_LABEL: Record<Provider, string> = { google: "Google Drive", microsoft: "Microsoft 365 (OneDrive and SharePoint)" };
+export type Provider = "google" | "microsoft" | "imanage" | "netdocuments";
+export const PROVIDERS: readonly Provider[] = ["google", "microsoft", "imanage", "netdocuments"];
+/** The document management systems: they can take files back as new versions. */
+export type DmsProvider = "imanage" | "netdocuments";
+export const isDms = (p: string): p is DmsProvider => p === "imanage" || p === "netdocuments";
 
-type Tokens = { access_token: string; refresh_token?: string; expires_at: number };
-type TokenReply = { access_token: string; refresh_token?: string; expires_in?: number };
+export const PROVIDER_LABEL: Record<Provider, string> = {
+  google: "Google Drive",
+  microsoft: "Microsoft 365 (OneDrive and SharePoint)",
+  imanage: "iManage Work",
+  netdocuments: "NetDocuments",
+};
 
-export type RemoteItem = { id: string; name: string; folder: boolean; size: number; modified: string; importable: boolean };
-type RemoteMeta = { name: string; version: string; url: string; gone: boolean; exportAs: string | null };
-
-/** A file service failed or refused. Shown to the user as a 502 with the message. */
-export class ConnectorError extends HttpError {
-  constructor(message: string) {
-    super(BAD_GATEWAY, message);
-  }
-}
-
-const SECOND_MS = 1000;
 /** Refresh an access token this long before it runs out. */
 const REFRESH_EARLY_MS = 120_000;
-const DEFAULT_TOKEN_SECONDS = 3600;
 const VERIFIER_BYTES = 32;
 const LIST_LIMIT = 200;
-const ERROR_MAX = 300;
 
 const GOOGLE_DOC = "application/vnd.google-apps.document";
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-
-// Strips one trailing slash from a URL. Matches the "/" in "https://x.com/"; leaves "https://x.com" alone.
-// https://regex101.com/?regex=%5C%2F%24&testString=https%3A%2F%2Fx.com%2F
-const env = (name: string, fallback = "") => (process.env[name] ?? "").replace(/\/$/, "") || fallback;
 
 export const googleAuthUrl = () => env("GOOGLE_AUTH_URL", "https://accounts.google.com/o/oauth2/v2/auth");
 export const googleTokenUrl = () => env("GOOGLE_TOKEN_URL", "https://oauth2.googleapis.com/token");
@@ -52,13 +44,11 @@ export const msGraph = () => env("MS_GRAPH_URL", "https://graph.microsoft.com/v1
 const GOOGLE_SCOPES = "openid email profile https://www.googleapis.com/auth/drive.file";
 const MS_SCOPES = "offline_access openid email profile User.Read Files.Read.All Sites.Read.All Mail.Read";
 
-export function redirectUri(provider: Provider): string {
-  return `${env("APP_URL", "http://localhost:3000")}/api/connectors/${provider}/callback`;
-}
-
 const CONFIGURED: Record<Provider, () => boolean> = {
   google: () => Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET),
   microsoft: () => Boolean(process.env.MS_CLIENT_ID && process.env.MS_CLIENT_SECRET),
+  imanage: () => Boolean(process.env.IMANAGE_CLIENT_ID && process.env.IMANAGE_CLIENT_SECRET),
+  netdocuments: () => Boolean(process.env.NETDOCS_CLIENT_ID && process.env.NETDOCS_CLIENT_SECRET),
 };
 
 export function isConfigured(provider: Provider): boolean {
@@ -66,54 +56,16 @@ export function isConfigured(provider: Provider): boolean {
 }
 
 export function isProvider(value: unknown): value is Provider {
-  return value === "google" || value === "microsoft";
+  return typeof value === "string" && (PROVIDERS as readonly string[]).includes(value);
 }
 
 // ---------------------------------------------------------------------------
 // HTTP helpers
 // ---------------------------------------------------------------------------
 
-async function call(url: string, token: string): Promise<Response> {
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
-  if (!res.ok) {
-    const text = (await res.text()).slice(0, ERROR_MAX);
-    throw new ConnectorError(`The file service answered ${res.status}: ${text || res.statusText}`);
-  }
-  return res;
-}
-
-async function getJson<T>(url: string, token: string): Promise<T> {
-  return (await call(url, token)).json() as Promise<T>;
-}
-
-async function postToken(url: string, form: Record<string, string>): Promise<TokenReply> {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(form) });
-  const data = (await res.json().catch(() => ({}))) as TokenReply & { error?: string; error_description?: string };
-  if (!res.ok || !data.access_token) throw new ConnectorError(data.error_description || data.error || "Sign-in failed. Try connecting again.");
-  return data;
-}
-
-function toTokens(reply: TokenReply, old?: Tokens): Tokens {
-  return {
-    access_token: reply.access_token,
-    refresh_token: reply.refresh_token ?? old?.refresh_token,
-    expires_at: Date.now() + (reply.expires_in ?? DEFAULT_TOKEN_SECONDS) * SECOND_MS,
-  };
-}
-
 // ---------------------------------------------------------------------------
 // Providers
 // ---------------------------------------------------------------------------
-
-type Driver = {
-  authUrl: (state: string, challenge: string) => string;
-  tokenUrl: () => string;
-  client: () => { client_id: string; client_secret: string };
-  account: (token: string) => Promise<{ email: string; name: string }>;
-  list: (token: string, folder: string, q: string) => Promise<RemoteItem[]>;
-  meta: (token: string, id: string) => Promise<RemoteMeta>;
-  download: (token: string, id: string, meta: RemoteMeta) => Promise<Buffer>;
-};
 
 type DriveFile = { id: string; name: string; mimeType: string; version?: string; modifiedTime?: string; trashed?: boolean; webViewLink?: string; size?: string };
 
@@ -266,7 +218,12 @@ const microsoft: Driver = {
   },
 };
 
-const DRIVERS: Record<Provider, Driver> = { google, microsoft };
+/** The driver for a provider. iManage needs the customer and library saved with the connection. */
+export function driverFor(provider: Provider, config: ConnConfig = {}): Driver {
+  if (provider === "imanage") return imanageDriver(config);
+  if (provider === "netdocuments") return netdocsDriver();
+  return provider === "google" ? google : microsoft;
+}
 
 // ---------------------------------------------------------------------------
 // Sign-in
@@ -277,33 +234,44 @@ export function startAuth(provider: Provider): { url: string; state: string; ver
   const state = crypto.randomBytes(VERIFIER_BYTES).toString("base64url");
   const verifier = crypto.randomBytes(VERIFIER_BYTES).toString("base64url");
   const challenge = crypto.createHash("sha256").update(verifier).digest("base64url");
-  return { url: DRIVERS[provider].authUrl(state, challenge), state, verifier };
+  return { url: driverFor(provider).authUrl(state, challenge), state, verifier };
 }
 
 /** Finish a sign-in: trade the code for tokens and save the connection (one per person per provider). */
 export async function finishAuth(orgId: string, userId: string, provider: Provider, code: string, verifier: string): Promise<string> {
-  const d = DRIVERS[provider];
-  const reply = await postToken(d.tokenUrl(), { ...d.client(), grant_type: "authorization_code", code, redirect_uri: redirectUri(provider), code_verifier: verifier });
+  const d = driverFor(provider);
+  const reply = await tokenCall(d, { grant_type: "authorization_code", code, redirect_uri: redirectUri(provider), code_verifier: verifier });
   const tokens = toTokens(reply);
   const who = await d.account(tokens.access_token);
   return withOrg(orgId, async (db) => {
     const r = await db.query<{ id: string }>(
-      `INSERT INTO connections (org_id, user_id, provider, account_email, account_name, tokens) VALUES ($1, $2, $3, $4, $5, $6)
+      `INSERT INTO connections (org_id, user_id, provider, account_email, account_name, tokens, config) VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (org_id, user_id, provider) DO UPDATE SET account_email = EXCLUDED.account_email, account_name = EXCLUDED.account_name,
-         tokens = EXCLUDED.tokens, status = 'active', last_error = NULL
+         tokens = EXCLUDED.tokens, config = EXCLUDED.config, status = 'active', last_error = NULL
        RETURNING id`,
-      [orgId, userId, provider, who.email, who.name, seal(tokens)],
+      [orgId, userId, provider, who.email, who.name, seal(tokens), JSON.stringify(who.config ?? {})],
     );
     await audit(db, orgId, userId, "connector.connected", PROVIDER_LABEL[provider], { connectionId: r.rows[0].id, account: who.email });
     return r.rows[0].id;
   });
 }
 
-export type ConnectionRow = { id: string; user_id: string; provider: Provider; account_email: string; account_name: string; status: string; last_error: string | null; last_sync_at: Date | null };
+export type ConnectionRow = {
+  id: string;
+  user_id: string;
+  provider: Provider;
+  account_email: string;
+  account_name: string;
+  status: string;
+  last_error: string | null;
+  last_sync_at: Date | null;
+  config: ConnConfig;
+};
+const CONN_COLUMNS = "id, user_id, provider, account_email, account_name, status, last_error, last_sync_at, config, tokens";
 
 export async function listConnections(db: Db, userId: string): Promise<(ConnectionRow & { files: number })[]> {
   const r = await db.query<ConnectionRow & { files: number }>(
-    `SELECT c.id, c.user_id, c.provider, c.account_email, c.account_name, c.status, c.last_error, c.last_sync_at,
+    `SELECT c.id, c.user_id, c.provider, c.account_email, c.account_name, c.status, c.last_error, c.last_sync_at, c.config,
             (SELECT count(*)::int FROM documents d WHERE d.source_connection_id = c.id) AS files
        FROM connections c WHERE c.user_id = $1 ORDER BY c.provider`,
     [userId],
@@ -315,7 +283,7 @@ export async function listConnections(db: Db, userId: string): Promise<(Connecti
 export async function requireConnection(db: Db, userId: string, connectionId: string): Promise<ConnectionRow & { tokens: string }> {
   const r = isUuid(connectionId)
     ? await db.query<ConnectionRow & { tokens: string }>(
-        "SELECT id, user_id, provider, account_email, account_name, status, last_error, last_sync_at, tokens FROM connections WHERE id = $1 AND user_id = $2",
+        `SELECT ${CONN_COLUMNS} FROM connections WHERE id = $1 AND user_id = $2`,
         [connectionId, userId],
       )
     : null;
@@ -324,13 +292,13 @@ export async function requireConnection(db: Db, userId: string, connectionId: st
 }
 
 /** A working access token, refreshed if it is about to run out. A failed refresh marks the connection. */
-export async function accessToken(orgId: string, conn: { id: string; provider: Provider; tokens: string }): Promise<string> {
+export async function accessToken(orgId: string, conn: { id: string; provider: Provider; tokens: string; config?: ConnConfig }): Promise<string> {
   const tokens = open<Tokens>(conn.tokens);
   if (tokens.expires_at - REFRESH_EARLY_MS > Date.now()) return tokens.access_token;
-  const d = DRIVERS[conn.provider];
+  const d = driverFor(conn.provider, conn.config);
   try {
     if (!tokens.refresh_token) throw new ConnectorError("No refresh token.");
-    const next = toTokens(await postToken(d.tokenUrl(), { ...d.client(), grant_type: "refresh_token", refresh_token: tokens.refresh_token }), tokens);
+    const next = toTokens(await tokenCall(d, { grant_type: "refresh_token", refresh_token: tokens.refresh_token }), tokens);
     await withOrg(orgId, (db) => db.query("UPDATE connections SET tokens = $2, status = 'active', last_error = NULL WHERE id = $1", [conn.id, seal(next)]));
     return next.access_token;
   } catch {
@@ -361,7 +329,7 @@ export async function disconnect(orgId: string, userId: string, connectionId: st
 
 export async function browse(orgId: string, userId: string, connectionId: string, folder: string, q: string): Promise<RemoteItem[]> {
   const conn = await withOrg(orgId, (db) => requireConnection(db, userId, connectionId));
-  return DRIVERS[conn.provider].list(await accessToken(orgId, conn), folder, q);
+  return driverFor(conn.provider, conn.config).list(await accessToken(orgId, conn), folder, q);
 }
 
 /** A short-lived access token for the Google Picker in the user's own browser. */
@@ -376,7 +344,7 @@ export type ImportResult = { id: string; filename: string; ok: boolean; error?: 
 async function fetchRemote(token: string, driver: Driver, id: string) {
   const meta = await driver.meta(token, id);
   if (meta.gone) throw new ConnectorError("This file was deleted.");
-  if (!detectType(meta.name)) throw new ConnectorError("Unsupported file type. Use PDF, DOCX, TXT, or MD (Google Docs come in as Word files).");
+  if (!detectType(meta.name)) throw new ConnectorError(`Unsupported file type (${meta.name}). Use PDF, DOCX, TXT, or MD (Google Docs come in as Word files).`);
   const data = await driver.download(token, id, meta);
   if (data.length > MAX_UPLOAD_BYTES) throw new ConnectorError("File is larger than 25 MB.");
   return { meta, data };
@@ -387,26 +355,22 @@ export async function importFiles(orgId: string, userId: string, vaultId: string
   const { conn, have } = await withOrg(orgId, async (db) => {
     await requireVault(db, userId, vaultId, "edit");
     const c = await requireConnection(db, userId, connectionId);
-    const existing = await db.query<{ source_id: string }>("SELECT source_id FROM documents WHERE vault_id = $1 AND source_provider = $2 AND source_id = ANY($3)", [
-      vaultId,
-      c.provider,
-      ids,
-    ]);
-    return { conn: c, have: new Set(existing.rows.map((r) => r.source_id)) };
+    const existing = await db.query<{ source_id: string }>("SELECT source_id FROM documents WHERE vault_id = $1 AND source_provider = $2", [vaultId, c.provider]);
+    return { conn: c, have: new Set(existing.rows.map((r) => documentKey(c.provider, r.source_id))) };
   });
-  const driver = DRIVERS[conn.provider];
+  const driver = driverFor(conn.provider, conn.config);
   const token = await accessToken(orgId, conn);
   const one = async (id: string): Promise<ImportResult> => {
-    if (have.has(id)) return { id, filename: id, ok: false, error: "Already in this Vault." };
+    if (have.has(documentKey(conn.provider, id))) return { id, filename: id, ok: false, error: "Already in this Vault." };
     try {
       const { meta, data } = await fetchRemote(token, driver, id);
       const result = await ingestFile(orgId, userId, vaultId, new File([new Uint8Array(data)], meta.name), folderId);
       if (result.documentId) {
         await withOrg(orgId, (db) =>
           db.query(
-            `UPDATE documents SET source_provider = $2, source_id = $3, source_version = $4, source_url = $5, source_connection_id = $6, source_synced_at = now()
+            `UPDATE documents SET source_provider = $2, source_id = $3, source_version = $4, source_url = $5, source_connection_id = $6, source_label = $7, source_synced_at = now()
               WHERE id = $1`,
-            [result.documentId, conn.provider, id, meta.version, meta.url, conn.id],
+            [result.documentId, conn.provider, id, meta.version, meta.url, conn.id, meta.label ?? null],
           ),
         );
       }
@@ -429,7 +393,7 @@ async function syncConnection(orgId: string, conn: ConnectionRow & { tokens: str
     db.query<LinkedDoc>("SELECT id, source_id, source_version, status FROM documents WHERE source_connection_id = $1 AND status = 'ready'", [conn.id]),
   );
   if (!docs.rows.length) return 0;
-  const driver = DRIVERS[conn.provider];
+  const driver = driverFor(conn.provider, conn.config);
   const token = await accessToken(orgId, conn);
   const one = async (doc: LinkedDoc): Promise<number> => {
     const meta = await driver.meta(token, doc.source_id);
@@ -437,7 +401,12 @@ async function syncConnection(orgId: string, conn: ConnectionRow & { tokens: str
     const { data } = await fetchRemote(token, driver, doc.source_id);
     await uploadVersion(orgId, conn.user_id, doc.id, new File([new Uint8Array(data)], meta.name));
     await withOrg(orgId, (db) =>
-      db.query("UPDATE documents SET source_version = $2, source_url = $3, source_synced_at = now() WHERE id = $1", [doc.id, meta.version, meta.url]),
+      db.query("UPDATE documents SET source_version = $2, source_url = $3, source_label = COALESCE($4, source_label), source_synced_at = now() WHERE id = $1", [
+        doc.id,
+        meta.version,
+        meta.url,
+        meta.label ?? null,
+      ]),
     );
     return 1;
   };
@@ -461,7 +430,7 @@ export async function syncOrg(orgId: string): Promise<number> {
   if (!(await getFirmSettings(orgId)).connectors) return 0;
   const conns = await withOrg(orgId, (db) =>
     db.query<ConnectionRow & { tokens: string }>(
-      "SELECT id, user_id, provider, account_email, account_name, status, last_error, last_sync_at, tokens FROM connections WHERE status = 'active'",
+      `SELECT ${CONN_COLUMNS} FROM connections WHERE status = 'active'`,
     ),
   );
   const changed = await Promise.all(conns.rows.map((c) => syncConnection(orgId, c).catch(() => 0)));

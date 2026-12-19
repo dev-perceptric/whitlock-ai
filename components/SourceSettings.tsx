@@ -9,7 +9,7 @@ type Settings = Record<OutsideKey | "connectors" | "spaces" | "addin", boolean>;
 
 const ROWS: { key: keyof Settings; title: string; text: string }[] = [
   ...OUTSIDE.map((k) => ({ key: k, title: OUTSIDE_NAMES[k].setting, text: OUTSIDE_NAMES[k].about })),
-  { key: "connectors", title: "Google Drive and OneDrive", text: "People can link their drive accounts and bring files into Vaults." },
+  { key: "connectors", title: "File connectors", text: "People can link Google Drive, OneDrive, iManage and NetDocuments, bring files into Vaults, and save drafts back to iManage and NetDocuments." },
   { key: "spaces", title: "Spaces", text: "People can share work with clients and outside counsel in Spaces." },
   { key: "addin", title: "Office add-ins", text: "People can use Whitlock inside Microsoft Word and Outlook." },
 ];

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
 import {
   applyTrackedEdits,
+  documentBase64,
+  documentName,
   documentParagraphs,
   goToText,
   inWord,
@@ -29,7 +31,7 @@ type Home = {
 type RuleResult = { ruleId: string; clause: string; status: string; quote: string; reason: string; edit: Edit | null; usuallySkipped?: boolean };
 type Cited = { n: number; filename: string; page: number; text: string };
 type Edit = { find: string; replace: string; reason: string; found: boolean };
-type Tab = "review" | "ask" | "edit" | "playbook" | "draft" | "clauses";
+type Tab = "review" | "ask" | "edit" | "playbook" | "draft" | "clauses" | "save";
 
 /** The task pane that opens next to a document in Word. */
 export function WordPane() {
@@ -129,7 +131,7 @@ export function WordPane() {
       {home && (
         <>
           <nav className="wp-tabs" role="tablist">
-            {(["review", "ask", "edit", "playbook", "draft", "clauses"] as Tab[]).map((t) => (
+            {(["review", "ask", "edit", "playbook", "draft", "clauses", "save"] as Tab[]).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
                 {TAB_LABEL[t]}
               </button>
@@ -141,13 +143,14 @@ export function WordPane() {
           {tab === "playbook" && <PlaybookTab home={home} token={token} run={run} />}
           {tab === "draft" && <DraftTab home={home} token={token} run={run} />}
           {tab === "clauses" && <ClausesTab token={token} run={run} />}
+          {tab === "save" && <SaveTab token={token} run={run} />}
         </>
       )}
     </main>
   );
 }
 
-const TAB_LABEL: Record<Tab, string> = { review: "Review", ask: "Ask", edit: "Edit", playbook: "Playbook", draft: "Draft", clauses: "Clauses" };
+const TAB_LABEL: Record<Tab, string> = { review: "Review", ask: "Ask", edit: "Edit", playbook: "Playbook", draft: "Draft", clauses: "Clauses", save: "Save" };
 const STATUS_PILL: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "" };
 
 type Runner = <T>(fn: () => Promise<T>) => Promise<T | null>;
@@ -688,5 +691,84 @@ function ClausesTab({ token, run }: { token: string; run: Runner }) {
         {saved && <p className="small muted">Saved &quot;{saved}&quot; to the clause library.</p>}
       </form>
     </div>
+  );
+}
+
+type SaveTarget = { id: string; filename: string; vault: string; label: string | null; provider: "imanage" | "netdocuments" | null };
+const DMS_LABEL: Record<string, string> = { imanage: "iManage", netdocuments: "NetDocuments" };
+
+/** Save the open document (redlines included) as a new version in Whitlock and in iManage or NetDocuments. */
+function SaveTab({ token, run }: { token: string; run: Runner }) {
+  const [initial] = useState(() => {
+    const name = documentName();
+    const dot = name.lastIndexOf(".");
+    return dot > 0 ? name.slice(0, dot) : name;
+  });
+  const [q, setQ] = useState(initial);
+  const [list, setList] = useState<SaveTarget[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const [saved, setSaved] = useState("");
+
+  const search = useCallback(
+    async (text: string) => {
+      const r = await run(() => call<{ files: SaveTarget[] }>(token, `/api/word/dms?q=${encodeURIComponent(text)}`));
+      setList(r?.files ?? []);
+    },
+    [run, token],
+  );
+
+  // Search once with the document's own name; later searches come from the form.
+  useEffect(() => {
+    const first = async () => search(initial);
+    first();
+  }, [search, initial]);
+
+  async function save(t: SaveTarget) {
+    setBusy(t.id);
+    setSaved("");
+    const r = await run(async () => call<{ label: string; whitlockVersion: number; created: boolean }>(token, "/api/word/save", { documentId: t.id, data: await documentBase64() }));
+    if (r) {
+      setSaved(`Saved as ${r.label}${r.created ? " (a new document)" : ""}. Whitlock version ${r.whitlockVersion}.`);
+      setList((old) => old?.map((x) => (x.id === t.id ? { ...x, label: r.label } : x)) ?? null);
+    }
+    setBusy("");
+  }
+
+  return (
+    <section data-testid="word-save">
+      <p className="small muted">Save this document, with its tracked changes, as a new version of a file from iManage or NetDocuments.</p>
+      <form
+        className="row"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void search(q);
+        }}
+      >
+        <input type="text" className="grow" value={q} onChange={(e) => setQ(e.target.value)} placeholder="File name" aria-label="Find the file" />
+        <button className="btn secondary" type="submit">
+          Find
+        </button>
+      </form>
+      {saved && (
+        <div className="alert success" data-testid="word-saved">
+          {saved}
+        </div>
+      )}
+      {list?.length === 0 && <p className="small muted">No matching Word files from iManage or NetDocuments.</p>}
+      {list?.map((t) => (
+        <div key={t.id} className="wp-edit" data-testid="word-save-target">
+          <div>
+            <b>{t.filename}</b>
+          </div>
+          <div className="small muted">
+            {t.vault}
+            {t.label ? ` · ${t.label}` : t.provider ? ` · ${DMS_LABEL[t.provider]}` : " · new document in the matter workspace"}
+          </div>
+          <button className="btn sm" disabled={Boolean(busy)} onClick={() => void save(t)} data-testid="word-save-btn">
+            {busy === t.id ? "Saving..." : "Save as new version"}
+          </button>
+        </div>
+      ))}
+    </section>
   );
 }

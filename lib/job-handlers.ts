@@ -7,6 +7,7 @@ import { runPlanJob } from "./task-plans";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
+import { syncDmsLinks } from "./dms";
 import { syncApps } from "./nango-files";
 import { runUploadItem } from "./uploads";
 import { embedDocument } from "./embed";
@@ -94,9 +95,11 @@ registerJob("backup-upload", {
   repeat: () => ({ delayMs: HOUR_MS, uniqueKey: "backup-upload" }),
 });
 
-// Linked Google Drive and OneDrive files: check for new versions every hour, per firm.
+// Linked Google Drive, OneDrive, iManage and NetDocuments files: check for new versions every hour, per firm.
 registerJob("connector-sync", {
   run: async (job) => {
+    // New files in linked iManage and NetDocuments workspaces first, then new versions of every linked file.
+    await syncDmsLinks(job.org_id ?? "");
     await syncOrg(job.org_id ?? "");
     await syncApps(job.org_id ?? "");
   },

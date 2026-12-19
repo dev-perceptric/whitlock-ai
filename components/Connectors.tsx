@@ -6,7 +6,7 @@ import { ChevronRight, CloudDownload, FileText, Folder, RefreshCw, Search } from
 import { api, formatDate } from "@/lib/client";
 import { Modal } from "./Modal";
 
-type Provider = "google" | "microsoft";
+type Provider = "google" | "microsoft" | "imanage" | "netdocuments";
 type Connection = {
   id: string;
   provider: Provider;
@@ -20,11 +20,14 @@ type Connection = {
 type Item = { id: string; name: string; folder: boolean; size: number; modified: string; importable: boolean };
 type Result = { id: string; filename: string; ok: boolean; error?: string };
 
-const LABEL: Record<Provider, string> = { google: "Google Drive", microsoft: "Microsoft 365" };
+const LABEL: Record<Provider, string> = { google: "Google Drive", microsoft: "Microsoft 365", imanage: "iManage Work", netdocuments: "NetDocuments" };
 const DETAIL: Record<Provider, string> = {
   google: "Import files you pick from Google Drive. Google Docs come in as Word files.",
   microsoft: "Browse OneDrive and SharePoint and import files.",
+  imanage: "Browse workspaces, import files, and save drafts back as new versions.",
+  netdocuments: "Browse cabinets and workspaces, import files, and save drafts back as new versions.",
 };
+const BROWSE_LABEL: Record<Provider, string> = { google: "Google Drive", microsoft: "OneDrive", imanage: "iManage", netdocuments: "NetDocuments" };
 const KB = 1024;
 const MB = KB * KB;
 
@@ -75,7 +78,7 @@ export function ConnectedAccounts({ notice, problem }: { notice: string; problem
   }
 
   if (!data) return <p className="muted">{error || "Loading..."}</p>;
-  const providers: Provider[] = ["google", "microsoft"];
+  const providers: Provider[] = ["google", "microsoft", "imanage", "netdocuments"];
   return (
     <div data-testid="connections">
       {notice && <div className="alert success">Connected {LABEL[notice as Provider] ?? notice}.</div>}
@@ -258,7 +261,7 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
         {!data && !error && <p className="muted">Loading...</p>}
         {data && !active.length && !apps.length && (
           <p>
-            Connect Google Drive, Microsoft 365 or another file app in{" "}
+            Connect Google Drive, Microsoft 365, iManage, NetDocuments or another file app in{" "}
             <a href="/settings#connections" className="link">
               Settings
             </a>{" "}
@@ -301,7 +304,7 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
                 </div>
               </div>
             ) : (
-              <Browser key={conn.id} base={`/api/connections/${conn.id}/browse`} label="OneDrive" busy={busy} onImport={run} onCancel={onClose} />
+              <Browser key={conn.id} base={`/api/connections/${conn.id}/browse`} label={BROWSE_LABEL[conn.provider]} busy={busy} onImport={run} onCancel={onClose} />
             )}
           </>
         )}

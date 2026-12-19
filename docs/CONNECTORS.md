@@ -51,6 +51,10 @@ Google Docs are imported as Word files.
 | `MS_CLIENT_SECRET` | Client secret value |
 | `MS_TENANT` | Optional. Defaults to `common` (any work account). |
 
+## iManage and NetDocuments
+
+See [DMS.md](DMS.md).
+
 ## 4. Restart and check
 
 Restart the app. In Settings, each service shows **Connect** once its variables and `CONNECTOR_KEY` are set.

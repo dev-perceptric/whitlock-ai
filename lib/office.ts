@@ -24,6 +24,11 @@ export type WordContext = {
   sync: () => Promise<void>;
 };
 type AsyncResult<T> = { status: string; value: T; error?: { message: string } };
+type OfficeFile = {
+  sliceCount: number;
+  getSliceAsync: (index: number, cb: (r: AsyncResult<{ data: number[] | Uint8Array }>) => void) => void;
+  closeAsync: () => void;
+};
 export type Dialog = { addEventHandler: (type: string, fn: (arg: { message?: string; error?: number }) => void) => void; close: () => void };
 type OfficeApi = {
   onReady: () => Promise<{ host: string | null }>;
@@ -32,7 +37,12 @@ type OfficeApi = {
       displayDialogAsync: (url: string, opts: { height: number; width: number; displayInIframe?: boolean }, cb: (r: AsyncResult<Dialog>) => void) => void;
       messageParent: (message: string) => void;
     };
+    document?: {
+      url?: string;
+      getFileAsync: (type: string, opts: { sliceSize: number }, cb: (r: AsyncResult<OfficeFile>) => void) => void;
+    };
   };
+  FileType?: { Compressed: string };
   EventType: { DialogMessageReceived: string; DialogEventReceived: string };
 };
 type WordApi = { run: <T>(fn: (ctx: WordContext) => Promise<T>) => Promise<T> };
@@ -43,6 +53,10 @@ const OFFICE_JS = "https://appsforoffice.microsoft.com/lib/1/hosted/office.js";
 const MAX_SEARCH = 255;
 const DIALOG_HEIGHT = 60;
 const DIALOG_WIDTH = 30;
+/** Office.js reads the file in slices of at most 4 MB. */
+const SLICE_BYTES = 4_194_304;
+/** Turn bytes into base64 this many at a time, to keep String.fromCharCode within its argument limit. */
+const B64_CHUNK = 32_768;
 
 const win = () => window as OfficeWindow;
 
@@ -193,4 +207,42 @@ export function signInDialog(office: OfficeApi, url: string): Promise<string> {
 /** In the dialog: send the token back to the task pane. */
 export function sendToPane(office: OfficeApi, token: string): void {
   office.context.ui.messageParent(JSON.stringify({ token }));
+}
+
+/** The open document's file name, from its URL ("Lease.docx"), or "" for a new unsaved file. */
+export function documentName(): string {
+  const url = win().Office?.context.document?.url ?? "";
+  // Splits a path on "/" or "\\". Matches the "/" in "docs/Lease.docx" and the "\\" in "C:\\Lease.docx"; nothing in "Lease.docx".
+  // https://regex101.com/?regex=%5B%5C%5C%2F%5D&testString=C%3A%5CLease.docx
+  const last = url.split(/[\\/]/).pop() ?? "";
+  return decodeURIComponent(last);
+}
+
+function readSlice(file: OfficeFile, index: number): Promise<Uint8Array> {
+  return new Promise((resolve, reject) =>
+    file.getSliceAsync(index, (r) => (r.status === "succeeded" ? resolve(Uint8Array.from(r.value.data)) : reject(new Error(r.error?.message ?? "Word could not read the file.")))),
+  );
+}
+
+/** The open Word document as a .docx file, base64-encoded. */
+export async function documentBase64(): Promise<string> {
+  const office = win().Office;
+  const doc = office?.context.document;
+  if (!office?.FileType || !doc) throw new Error("Open this panel inside Microsoft Word.");
+  const fileType = office.FileType.Compressed;
+  const file = await new Promise<OfficeFile>((resolve, reject) =>
+    doc.getFileAsync(fileType, { sliceSize: SLICE_BYTES }, (r) => (r.status === "succeeded" ? resolve(r.value) : reject(new Error(r.error?.message ?? "Word could not read the file.")))),
+  );
+  try {
+    // One slice at a time, in order, as Office.js expects.
+    const slices = await Array.from({ length: file.sliceCount }, (_, i) => i).reduce<Promise<Uint8Array[]>>(
+      async (prev, i) => [...(await prev), await readSlice(file, i)],
+      Promise.resolve([]),
+    );
+    const bytes = Uint8Array.from(slices.flatMap((sl) => Array.from(sl)));
+    const chunks = Array.from({ length: Math.ceil(bytes.length / B64_CHUNK) }, (_, i) => String.fromCharCode(...bytes.subarray(i * B64_CHUNK, (i + 1) * B64_CHUNK)));
+    return btoa(chunks.join(""));
+  } finally {
+    file.closeAsync();
+  }
 }

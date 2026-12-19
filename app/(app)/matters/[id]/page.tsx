@@ -16,6 +16,9 @@ import { DatesList } from "@/components/ContractTracking";
 import { Dockets } from "@/components/Dockets";
 import { docketsFor } from "@/lib/dockets";
 import { caseLawConfigured } from "@/lib/courtlistener";
+import { DmsWorkspaces } from "@/components/DmsWorkspaces";
+import { dmsConnections, dmsLinksFor } from "@/lib/dms";
+import { isConfigured } from "@/lib/connectors";
 
 const COMING_UP_DAYS = 120;
 
@@ -53,6 +56,8 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       work: await matterWork(db, ctx.user.id, matter.id),
       spaces: await listSpaces(db, matter.id),
       dockets: await docketsFor(db, matter.id),
+      dmsLinks: await dmsLinksFor(db, matter.id),
+      dmsAccounts: await dmsConnections(db, ctx.user.id),
       dates: (await upcomingDates(db, ctx.user.id, { matterId: matter.id, days: COMING_UP_DAYS })).filter((d) => !d.done),
       people: people.rows,
       everyone: everyone.rows,
@@ -138,6 +143,17 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           dockets={JSON.parse(JSON.stringify(data.dockets))}
           vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))}
           canLink={open && caseLawConfigured()}
+        />
+      )}
+
+      {(data.dmsLinks.length > 0 || (open && (isConfigured("imanage") || isConfigured("netdocuments")))) && (
+        <DmsWorkspaces
+          matterId={matter.id}
+          links={JSON.parse(JSON.stringify(data.dmsLinks))}
+          accounts={data.dmsAccounts}
+          vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))}
+          canLink={open}
+          defaultSearch={matter.number}
         />
       )}
 
