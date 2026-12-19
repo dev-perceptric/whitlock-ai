@@ -4,6 +4,12 @@ Phase 5 (playbooks, review tables for teams, case law, plan mode, Vaults at deal
 Phase 6 closes the next gaps with Harvey and Spellbook. Whitlock learns how each firm and lawyer works, reviews a contract in one click, watches signed contracts after closing, and reaches the places lawyers keep their work: email, iManage, NetDocuments and the long tail of other apps.
 It has 10 parts, split into small steps. Each step can be built, tested and merged by itself.
 
+## Status
+
+- **Built:** Parts 1 to 9, step 0.2 (bucket CORS check) and step 10.3 (a firm's own Anthropic key and zero retention).
+- **Waiting on a decision:** step 0.3 (leakproof search index), step 9.1 (state statute source), Nango hosting, and paid PACER downloads (7.4).
+- **Outside the code:** step 0.1 (keys in `deploy/app.env`), 10.1 (SOC 2 through Vanta or Drata), 10.2 (EU server, when the first EU firm asks), and the iManage and NetDocuments partner checks in docs/DMS.md.
+
 Size: **S** = under half a day, **M** = about a day, **L** = 2–3 days.
 
 Rules for every step (same as Phase 5):

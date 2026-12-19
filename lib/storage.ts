@@ -223,6 +223,26 @@ export async function presignUpload(key: string, expiresSec: number): Promise<st
   return cfg ? presignS3(cfg, key, expiresSec) : null;
 }
 
+const CORS_CHECK_KEY = "health/cors-check";
+const CORS_CHECK_SECONDS = 60;
+
+/**
+ * With cloud storage: does the bucket let the browser upload from `origin`? It asks the way a
+ * browser does before an upload (a CORS preflight for PUT). Null with local disk, where uploads go
+ * through the app. Needs a bucket CORS rule that allows PUT from APP_URL (docs/OPERATIONS.md).
+ */
+export async function browserUploadsReady(origin: string): Promise<boolean | null> {
+  const cfg = s3Config();
+  if (!cfg) return null;
+  const res = await fetch(await presignS3(cfg, CORS_CHECK_KEY, CORS_CHECK_SECONDS), {
+    method: "OPTIONS",
+    headers: { Origin: origin, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type" },
+  });
+  const allowOrigin = res.headers.get("access-control-allow-origin") ?? "";
+  const allowMethods = (res.headers.get("access-control-allow-methods") ?? "").toUpperCase();
+  return res.ok && (allowOrigin === origin || allowOrigin === "*") && allowMethods.includes("PUT");
+}
+
 export class TooLargeError extends Error {}
 
 /**

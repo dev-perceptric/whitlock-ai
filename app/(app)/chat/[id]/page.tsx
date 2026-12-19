@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { requireOrgPage } from "@/lib/auth";
-import { aiMode } from "@/lib/ai";
+import { firmAiMode } from "@/lib/firm-ai";
 import { getSharedChat } from "@/lib/chats";
 import { canEditVault, visibleVaultSql } from "@/lib/access";
 import { query, withOrg } from "@/lib/db";
@@ -45,7 +45,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   return (
     <ThreadView
       key={data.chat.id}
-      demo={aiMode() === "demo"}
+      demo={(await firmAiMode(ctx.org.id)) === "demo"}
       allowed={allowed}
       readOnly={!mine}
       canSave={canSave}

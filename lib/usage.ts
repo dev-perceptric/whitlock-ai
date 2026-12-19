@@ -2,6 +2,7 @@ import "server-only";
 import { planTokenLimit } from "./billing";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { query, withOrg } from "./db";
+import { firmAi, type FirmAi } from "./firm-ai";
 
 // AI tokens used per firm per month, and the monthly limit.
 // The firm for each AI call comes from the request (route() sets it) or the job,
@@ -18,11 +19,33 @@ export type Scope = {
   planId?: string | null;
   runId?: string | null;
 };
-const store = new AsyncLocalStorage<{ orgId: string; userId: string | null; tally?: Tally; scope?: Scope }>();
+type Ctx = { orgId: string; userId: string | null; tally?: Tally; scope?: Scope; ai?: FirmAi | null };
+const store = new AsyncLocalStorage<Ctx>();
 
-/** Run fn with orgId as the firm (and userId as the person) that AI calls are counted against. */
+/**
+ * Run fn with orgId as the firm (and userId as the person) that AI calls are counted against.
+ * Also loads the firm's own Anthropic key, if it set one, for claude() to use.
+ */
 export function inOrg<T>(orgId: string, fn: () => Promise<T>, userId: string | null = null): Promise<T> {
-  return store.run({ orgId, userId }, fn);
+  return store.run({ orgId, userId }, async () => {
+    const ctx = store.getStore();
+    if (ctx) ctx.ai = await loadFirmAi(orgId);
+    return fn();
+  });
+}
+
+async function loadFirmAi(orgId: string): Promise<FirmAi | null> {
+  try {
+    return await firmAi(orgId);
+  } catch (err) {
+    console.error("could not load the firm's AI key", err);
+    return null;
+  }
+}
+
+/** The current firm's own Anthropic key, when it set one. */
+export function currentFirmAi(): FirmAi | null {
+  return store.getStore()?.ai ?? null;
 }
 
 /** Run fn with a matter, Vault, file or thread as what the work is about. */
@@ -40,7 +63,7 @@ export function currentScope(): Scope {
 export async function withTally<T>(fn: () => Promise<T>): Promise<{ result: T; tokens: number }> {
   const tally: Tally = { tokens: 0 };
   const now = store.getStore();
-  const result = await store.run({ orgId: now?.orgId ?? "", userId: now?.userId ?? null, tally, scope: now?.scope }, fn);
+  const result = await store.run({ orgId: now?.orgId ?? "", userId: now?.userId ?? null, tally, scope: now?.scope, ai: now?.ai }, fn);
   return { result, tokens: tally.tokens };
 }
 
@@ -93,7 +116,8 @@ export async function usageSummary(orgId: string): Promise<UsageSummary> {
 /** Throw LimitError when the current firm has used its tokens for this month. */
 export async function guardUsage(): Promise<void> {
   const orgId = currentOrg();
-  if (!orgId) return;
+  // A firm with its own key pays Anthropic directly, so Whitlock's allowance does not apply.
+  if (!orgId || currentFirmAi()) return;
   const s = await usageSummary(orgId);
   if (s.limit > 0 && s.tokens >= s.limit) {
     throw new LimitError("Your firm has used its AI allowance for this month. An admin can upgrade the plan in Settings → Billing.");

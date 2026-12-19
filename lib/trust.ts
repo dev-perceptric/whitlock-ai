@@ -16,7 +16,7 @@ export const SECURITY_POINTS: { title: string; text: string }[] = [
   { title: "Ethical walls and access", text: "Owners, admins and members, Vault sharing, and ethical walls that block people from a matter, admins included." },
   { title: "Audit log", text: "Every sign-in, file action, share and setting change is logged, kept at least 7 years, searchable and exportable." },
   { title: "Data controls", text: "Legal hold, retention rules, full export at any time, and deletion of all data 30 days after a firm closes." },
-  { title: "AI use", text: "Whitlock uses Anthropic's API. Your content is not used to train AI models. Each firm has usage limits." },
+  { title: "AI use", text: "Whitlock uses Anthropic's API. Your content is not used to train AI models. Firms can bring their own Anthropic key, including one under a zero data retention agreement." },
   { title: "Secure development", text: "Dependency audit, secret scanning, static code scanning and tests on every change. Content Security Policy on every page." },
 ];
 
@@ -113,6 +113,8 @@ export const QUESTIONNAIRE: [string, string, string][] = [
   ["Backups", "How are backups made?", "Nightly database dumps, copied to object storage and kept 30 days."],
   ["AI", "Which AI provider is used?", "Anthropic, through its commercial API."],
   ["AI", "Is customer data used to train AI models?", "No. Anthropic's commercial terms do not allow API data to be used for training."],
+  ["AI", "Can the firm use its own AI account?", "Yes. The firm owner can add the firm's own Anthropic API key in Settings. AI then runs on the firm's Anthropic account, Anthropic bills the firm directly, and the key is stored encrypted and never shown again."],
+  ["AI", "Is zero data retention available?", "Yes. A firm whose Anthropic organization has a zero data retention agreement can use its own key and mark it in Settings. Settings shows which retention terms apply to the firm's AI use."],
   ["AI", "What data is sent to the AI provider?", "Only what each request needs: the question, earlier turns of the thread, and passages from the firm's own files."],
   ["AI", "Can the firm turn off outside sources?", "Yes. Admins can turn off web search, SEC filings, Drive and OneDrive import, Spaces and the Word add-in. The server enforces each switch."],
   ["Development", "How is code checked for security?", "Every change runs a dependency audit, secret scan, static code scan (CodeQL) and the test suite before it can merge."],

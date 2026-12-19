@@ -1,5 +1,5 @@
 import { listUserOrgs, requireOrgPage } from "@/lib/auth";
-import { aiMode } from "@/lib/ai";
+import { firmAiMode } from "@/lib/firm-ai";
 import { notWalledSql } from "@/lib/access";
 import { withOrg } from "@/lib/db";
 import { Sidebar } from "@/components/Sidebar";
@@ -30,7 +30,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         activeOrg={ctx.org.id}
         userName={ctx.user.name}
         userEmail={ctx.user.email}
-        demo={aiMode() === "demo"}
+        demo={(await firmAiMode(ctx.org.id)) === "demo"}
         recents={recents}
         badges={{ "/review": forYou }}
       />
