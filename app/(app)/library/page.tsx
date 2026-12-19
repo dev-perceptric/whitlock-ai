@@ -18,7 +18,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
   const ctx = await requireOrgPage();
   await ensureLibrary(ctx.org.id);
   const { workflows, prompts, sets } = await withOrg(ctx.org.id, async (db) => ({
-    workflows: (await db.query<{ id: string; name: string; description: string; steps: WorkflowStep[] }>("SELECT id, name, description, steps FROM workflows ORDER BY name")).rows,
+    workflows: (await db.query<{ id: string; name: string; description: string; steps: WorkflowStep[] }>("SELECT id, name, description, steps FROM workflows WHERE NOT draft ORDER BY name")).rows,
     prompts: await listPrompts(db),
     sets: await listColumnSets(db),
   }));

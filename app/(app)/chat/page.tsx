@@ -15,7 +15,7 @@ export default async function AssistantHome({ searchParams }: { searchParams: Pr
   const { vaults, workflows, prompt } = await withOrg(ctx.org.id, async (db) => {
     const vaults = await db.query<{ id: string; name: string }>(`SELECT v.id, v.name FROM vaults v WHERE ${visibleVaultSql("v", "$1")} ORDER BY v.name`, [ctx.user.id]);
     const workflows = await db.query<{ id: string; name: string; description: string; steps: WorkflowStep[] }>(
-      "SELECT id, name, description, steps FROM workflows ORDER BY updated_at DESC LIMIT 6",
+      "SELECT id, name, description, steps FROM workflows WHERE NOT draft ORDER BY updated_at DESC LIMIT 6",
     );
     const prompt = isUuid(sp.prompt)
       ? (await db.query<{ prompt: string }>("SELECT prompt FROM saved_prompts WHERE id = $1", [sp.prompt])).rows[0]?.prompt

@@ -33,7 +33,7 @@ export const GET = route(async (req, ctx) => {
       [like, ctx.user.id],
     );
     for (const t of tables.rows) out.push({ kind: "review", id: t.id, title: t.name, sub: t.vault, href: `/vault/${t.vault_id}/review/${t.id}` });
-    const wfs = await db.query<{ id: string; name: string }>("SELECT id, name FROM workflows WHERE name ILIKE $1 ORDER BY name LIMIT 6", [like]);
+    const wfs = await db.query<{ id: string; name: string }>("SELECT id, name FROM workflows WHERE NOT draft AND name ILIKE $1 ORDER BY name LIMIT 6", [like]);
     for (const w of wfs.rows) out.push({ kind: "workflow", id: w.id, title: w.name, sub: "Workflow", href: `/workflows/${w.id}` });
     return out;
   });

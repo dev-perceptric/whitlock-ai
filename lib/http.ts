@@ -3,6 +3,9 @@ import { NextResponse } from "next/server";
 import { getOrgContext, isAdmin, type OrgContext } from "./auth";
 import { inOrg } from "./usage";
 import { HttpError } from "./errors";
+import { AiError } from "./ai";
+
+const BAD_GATEWAY = 502;
 
 export { BAD_REQUEST, FORBIDDEN, HttpError, NOT_FOUND, notFound, str, UNPROCESSABLE } from "./errors";
 
@@ -51,6 +54,7 @@ export function route<P = Record<string, string>>(
 
 export function errorResponse(err: unknown) {
   if (err instanceof HttpError) return json({ error: err.message }, err.status);
+  if (err instanceof AiError) return json({ error: err.message }, BAD_GATEWAY);
   console.error(err);
   return json({ error: "Something went wrong. Please try again." }, 500);
 }

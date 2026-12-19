@@ -562,3 +562,16 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .matter-add { flex-wrap: nowrap; }
 .matter-add input { flex: 1; min-width: 0; }
 .guest-main .title { margin-bottom: 20px; }
+
+/* Agent Builder */
+.builder textarea { min-height: 90px; margin-bottom: 10px; }
+.wf-step { max-width: none; padding: 14px; }
+.wf-step.has-issue { border-color: var(--red, #c0392b); }
+.wf-prompt { min-height: 140px; font-family: var(--mono); font-size: 13px; }
+.wf-improve { display: flex; gap: 8px; margin-top: 8px; }
+.wf-improve input { flex: 1; }
+.test-run-row { flex-wrap: nowrap; gap: 8px; }
+.test-run-row select { max-width: 320px; }
+.test-run-row input { flex: 1; }
+.test-output { margin-top: 12px; }
+.test-output details { border-top: 1px solid var(--line); padding: 8px 0; }

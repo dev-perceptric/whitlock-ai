@@ -418,3 +418,32 @@ export function fillPrompt(template: string, values: Record<string, string>, pre
   const withInputs = Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{{${key}}}`, value), template);
   return withInputs.replaceAll("{{previous}}", previous);
 }
+
+export type NameIssue = { step: number; name: string; message: string };
+
+/** The {{names}} a prompt uses, in order, without repeats. */
+export function promptNames(prompt: string): string[] {
+  // A {{name}} placeholder. Matches "{{client_name}}" in "For {{client_name}}."; rejects "{client_name}".
+  // https://regex101.com/?regex=%5C%7B%5C%7B%5Cs*(%5B%5E%7B%7D%5Cs%5D%2B)%5Cs*%5C%7D%5C%7D&flags=g&testString=For%20%7B%7Bclient_name%7D%7D.
+  return Array.from(new Set(Array.from(prompt.matchAll(/\{\{\s*([^{}\s]+)\s*\}\}/g), (m) => m[1])));
+}
+
+/**
+ * Checks every {{name}} in the steps. A name must be an input's name, or
+ * {{previous}} in any step but the first. Returns one issue per bad name.
+ */
+export function checkNames(inputKeys: string[], steps: { prompt: string }[]): NameIssue[] {
+  const known = new Set(inputKeys.length ? inputKeys : DEFAULT_INPUTS.map((i) => i.key));
+  return steps.flatMap((s, i) =>
+    promptNames(s.prompt)
+      .filter((name) => !known.has(name) && !(name === "previous" && i > 0))
+      .map((name) => ({
+        step: i,
+        name,
+        message:
+          name === "previous"
+            ? `Step ${i + 1}: {{previous}} has no step before it.`
+            : `Step ${i + 1}: {{${name}}} is not an input. Add an input with that name or change the prompt.`,
+      })),
+  );
+}

@@ -14,7 +14,7 @@ import {
   type WorkflowStep,
 } from "./templates";
 import { getDocumentPages } from "./vaults";
-import { canSeeVault, isWalled, logWallBlock, requireMatter } from "./access";
+import { canSeeVault, isWalled, logWallBlock, requireMatter, visibleVaultSql } from "./access";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { enqueue } from "./jobs";
 
@@ -138,7 +138,7 @@ export async function ensureGallery(orgId: string): Promise<void> {
   );
   if (!claimed.length) return;
   await withOrg(orgId, async (db) => {
-    const have = await db.query<{ name: string }>("SELECT name FROM workflows");
+    const have = await db.query<{ name: string }>("SELECT name FROM workflows WHERE NOT draft");
     const names = new Set(have.rows.map((r) => r.name));
     await Promise.all(
       TEMPLATES.filter((t) => names.has(t.name)).map((t) =>
@@ -345,4 +345,21 @@ export async function getRun(orgId: string, userId: string, runId: string): Prom
 /** True when a running run has not saved anything for STALL_MS (the server likely restarted). */
 export function isStalled(run: { status: string; updated_at: Date }, now: number): boolean {
   return run.status === "running" && now - new Date(run.updated_at).getTime() > STALL_MS;
+}
+
+const SAMPLE_LIMIT = 200;
+
+/** Ready files the user can see, newest first, for a workflow test run. */
+export async function sampleFiles(orgId: string, userId: string) {
+  return withOrg(orgId, async (db) =>
+    (
+      await db.query<{ id: string; filename: string; vault_id: string; vault_name: string }>(
+        `SELECT d.id, d.filename, d.vault_id, v.name AS vault_name
+           FROM documents d JOIN vaults v ON v.id = d.vault_id
+          WHERE d.status = 'ready' AND ${visibleVaultSql("v", "$1")}
+          ORDER BY d.created_at DESC LIMIT $2`,
+        [userId, SAMPLE_LIMIT],
+      )
+    ).rows,
+  );
 }
