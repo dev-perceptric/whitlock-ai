@@ -92,7 +92,7 @@ export function emailFilename(e: OutlookEmail): string {
   return `${(safe || "Email").slice(0, SUBJECT_MAX - ".eml".length)}.eml`;
 }
 
-export type SavedEmail = { documentId: string | null; files: UploadResult[] };
+export type SavedEmail = { documentId: string | null; vaultId: string; files: UploadResult[] };
 
 /** Save the email to a Vault, then each attachment as a file linked to it. */
 export async function saveEmail(ctx: AddinContext, body: Record<string, unknown>): Promise<SavedEmail> {
@@ -102,7 +102,7 @@ export async function saveEmail(ctx: AddinContext, body: Record<string, unknown>
   await withOrg(ctx.org.id, (db) => requireVault(db, ctx.user.id, vaultId, "edit"));
   const base = { orgId: ctx.org.id, userId: ctx.user.id, vaultId };
   const main = await ingestBuffer({ ...base, filename: emailFilename(email), data: toEml(email) });
-  if (!main.ok || !main.documentId) return { documentId: null, files: [main] };
+  if (!main.ok || !main.documentId) return { documentId: null, vaultId, files: [main] };
   const parentId = main.documentId;
   const files = await email.attachments.reduce<Promise<UploadResult[]>>(async (prev, a) => {
     const done = await prev;
@@ -111,7 +111,7 @@ export async function saveEmail(ctx: AddinContext, body: Record<string, unknown>
   await withOrg(ctx.org.id, (db) =>
     audit(db, ctx.org.id, ctx.user.id, "outlook.saved", email.subject || "(no subject)", { vaultId, documentId: parentId, attachments: files.length }),
   );
-  return { documentId: parentId, files: [{ ...main, attachments: undefined }, ...files] };
+  return { documentId: parentId, vaultId, files: [{ ...main, attachments: undefined }, ...files] };
 }
 
 /** The text of one attachment, or "" for a file type Whitlock cannot read. */

@@ -17,7 +17,7 @@ type Home = {
   playbooks: { id: string; name: string }[];
 };
 type Cited = { n: number; filename: string; page: number; text: string };
-type Saved = { documentId: string | null; files: { filename: string; ok: boolean; error?: string; documentId?: string }[] };
+type Saved = { documentId: string | null; vaultId: string; files: { filename: string; ok: boolean; error?: string; documentId?: string }[] };
 type Issue = { id: string; severity: "high" | "medium" | "low"; title: string; reason: string; position: string; source: string };
 type Review = { reviewId: string; issuesUrl: string; issues: Issue[]; playbook: { id: string; name: string } | null };
 type Tab = "save" | "ask" | "reply" | "review";
@@ -196,8 +196,8 @@ function SaveTab({ email, vaultId, token, run }: TabProps) {
               {f.error && <span className="muted"> · {f.error}</span>}
             </div>
           ))}
-          {saved.documentId && vaultId && (
-            <a className="small" href={`/vault/${vaultId}`} target="_blank" rel="noreferrer">
+          {saved.documentId && (
+            <a className="small" href={`/vault/${encodeURIComponent(saved.vaultId)}`} target="_blank" rel="noreferrer">
               Open the Vault
             </a>
           )}
