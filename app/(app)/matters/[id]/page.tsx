@@ -11,6 +11,10 @@ import { NewVault } from "@/components/NewVault";
 import { HoldButton, MatterStatusButton, TeamEditor, WallEditor } from "@/components/Matters";
 import { NewSpace } from "@/components/Spaces";
 import { listSpaces } from "@/lib/spaces";
+import { upcomingDates } from "@/lib/contract-terms";
+import { DatesList } from "@/components/ContractTracking";
+
+const COMING_UP_DAYS = 120;
 
 export const metadata = { title: "Matter · Whitlock" };
 
@@ -45,6 +49,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       walls: admin ? await matterWalls(db, matter.id) : [],
       work: await matterWork(db, ctx.user.id, matter.id),
       spaces: await listSpaces(db, matter.id),
+      dates: (await upcomingDates(db, ctx.user.id, { matterId: matter.id, days: COMING_UP_DAYS })).filter((d) => !d.done),
       people: people.rows,
       everyone: everyone.rows,
     };
@@ -84,6 +89,18 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
         </div>
       )}
       {!open && <div className="alert warn">This matter is closed. Its Vaults are read-only.</div>}
+
+      {data.dates.length > 0 && (
+        <div className="card" data-testid="coming-up">
+          <div className="card-head">
+            <h2>Coming up</h2>
+            <Link href="/dates" className="small">
+              All key dates
+            </Link>
+          </div>
+          <DatesList dates={data.dates} empty="" />
+        </div>
+      )}
 
       <div className="card">
         <h2>Vaults</h2>

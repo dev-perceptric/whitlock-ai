@@ -817,3 +817,24 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .side-form label { margin: 0; color: var(--muted); }
 .side-form input { width: 220px; }
 .compare-table td { vertical-align: top; }
+
+/* Contract tracking */
+.term-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.term-edit input[type="text"] { min-width: 220px; flex: 1; }
+.term-quote { margin-top: 4px; max-width: 560px; }
+.dates-table td { vertical-align: middle; }
+.dates-table tr.done td { opacity: 0.6; }
+.date-actions { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+.row-actions { display: flex; gap: 8px; margin-top: 10px; }
+.calendar-url { display: flex; gap: 8px; margin: 8px 0; }
+.calendar-url input { flex: 1; font-family: var(--mono, monospace); font-size: 12.5px; }
+.watch-form { display: flex; gap: 8px; margin: 10px 0 14px; flex-wrap: wrap; }
+.watch-form input { flex: 1; min-width: 200px; width: auto; }
+.watch-form select { width: auto; }
+.watch-form .btn { flex: none; }
+.watch { border-top: 1px solid var(--line); padding: 10px 0; }
+.watch-head { display: flex; align-items: center; gap: 8px; }
+.watch-head .spacer { flex: 1; }
+.watch-hit { margin: 8px 0 0 12px; }
+.watch-hit ul { margin: 4px 0 0 16px; padding: 0; }
+.dates-table .date-cell { width: 130px; }

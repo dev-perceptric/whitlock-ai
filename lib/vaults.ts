@@ -11,6 +11,7 @@ import type { Source } from "./ai";
 import { guessDocType } from "./doctype";
 import { canOcr, needsOcr } from "./ocr";
 import { enqueue } from "./jobs";
+import { readIfTracked } from "./contract-terms";
 
 const MAX_NAME = 255;
 
@@ -159,6 +160,7 @@ export async function ingestBuffer(input: IngestInput): Promise<UploadResult> {
       await audit(db, orgId, userId, "document.uploaded", filename, { documentId, vaultId, pages: pages.length, duplicateOf: other?.id ?? null });
       if (ocr) await enqueue("ocr", orgId, { documentId, userId }, { uniqueKey: `ocr:${documentId}` });
       if (!ocr && embeddingsOn()) await enqueue("embed", orgId, { documentId }, { uniqueKey: `embed:${documentId}` });
+      if (!ocr) await readIfTracked(db, orgId, documentId);
       return other;
     });
     return { filename, ok: true, documentId, duplicateOf: dupe ?? undefined, attachments: mail?.attachments };

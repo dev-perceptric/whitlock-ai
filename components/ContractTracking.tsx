@@ -1,0 +1,557 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import {
+  CalendarCheck,
+  CalendarClock,
+  Check,
+  Copy,
+  Eye,
+  Pencil,
+  RotateCcw,
+  Trash2,
+  X,
+} from "lucide-react";
+import { api } from "@/lib/client";
+import { useAction } from "./Matters";
+
+type Kind = "start" | "end" | "renewal" | "notice" | "payment" | "obligation";
+export type Term = {
+  id: string;
+  document_id: string;
+  filename: string;
+  vault_id: string;
+  kind: Kind;
+  label: string;
+  value: string;
+  due_on: string | null;
+  party: string;
+  quote: string;
+  edited_by: string | null;
+};
+export type DateRow = Term & {
+  vault: string;
+  matter_id: string | null;
+  matter: string | null;
+  done: boolean;
+  snoozed_until: string | null;
+};
+type Hit = {
+  id: string;
+  ref: string;
+  title: string;
+  url: string;
+  published_on: string;
+  affected: {
+    document_id: string;
+    filename: string;
+    vault_id: string;
+    reason: string;
+  }[];
+};
+export type Watch = {
+  id: string;
+  source: "federal_register" | "eurlex";
+  topic: string;
+  checked_at: string | null;
+  hits: Hit[];
+};
+
+const KIND_LABEL: Record<Kind, string> = {
+  start: "Start",
+  end: "End",
+  renewal: "Renewal",
+  notice: "Notice",
+  payment: "Payment",
+  obligation: "Obligation",
+};
+const SOURCE_LABEL: Record<Watch["source"], string> = {
+  federal_register: "Federal Register",
+  eurlex: "EUR-Lex",
+};
+const SNOOZE_DAYS = 7;
+const TOPIC_MIN = 3;
+const SOON_DAYS = 30;
+const DAY_MS = 86_400_000;
+
+const daysUntil = (iso: string) =>
+  Math.round(
+    (Date.parse(iso) -
+      Date.parse(new Date().toISOString().slice(0, "YYYY-MM-DD".length))) /
+      DAY_MS,
+  );
+const niceDate = (iso: string) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+/** Vault top bar: turn tracking on or off, and open the key dates. */
+export function TrackContracts({
+  vaultId,
+  on,
+  canManage,
+}: {
+  vaultId: string;
+  on: boolean;
+  canManage: boolean;
+}) {
+  const { busy, error, run } = useAction();
+  const toggle = () =>
+    run(
+      async () =>
+        void (await api(`/api/vaults/${vaultId}/terms`, {
+          method: "PUT",
+          body: { on: !on },
+        })),
+    );
+  return (
+    <>
+      {on && (
+        <Link
+          className="btn secondary"
+          href={`/vault/${vaultId}/terms`}
+          data-testid="key-dates-link"
+        >
+          <CalendarClock size={15} /> Key dates
+        </Link>
+      )}
+      {canManage && (
+        <button
+          className="btn secondary"
+          onClick={toggle}
+          disabled={busy}
+          data-testid="track-toggle"
+          title={error || undefined}
+        >
+          <CalendarCheck size={15} />{" "}
+          {on ? "Stop tracking" : "Track signed contracts"}
+        </button>
+      )}
+    </>
+  );
+}
+
+function TermRow({ term, canEdit }: { term: Term; canEdit: boolean }) {
+  const [editing, setEditing] = useState(false);
+  const [value, setValue] = useState(term.value);
+  const [due, setDue] = useState(term.due_on ?? "");
+  const { busy, error, run } = useAction();
+  const save = (e: React.FormEvent) => {
+    e.preventDefault();
+    run(async () => {
+      await api(`/api/contract-terms/${term.id}`, {
+        method: "PATCH",
+        body: { value, due_on: due },
+      });
+      setEditing(false);
+    });
+  };
+  return (
+    <tr id={term.id} data-testid="term-row">
+      <td className="dim">{term.filename}</td>
+      <td>
+        <span className="pill">{KIND_LABEL[term.kind]}</span> {term.label}
+      </td>
+      <td>
+        {editing ? (
+          <form className="term-edit" onSubmit={save}>
+            <input
+              type="text"
+              value={value}
+              maxLength={300}
+              onChange={(e) => setValue(e.target.value)}
+              aria-label="Value"
+            />
+            <input
+              type="date"
+              value={due}
+              onChange={(e) => setDue(e.target.value)}
+              aria-label="Date"
+            />
+            <button className="btn" type="submit" disabled={busy}>
+              Save
+            </button>
+            <button
+              className="btn secondary"
+              type="button"
+              onClick={() => setEditing(false)}
+            >
+              Cancel
+            </button>
+            {error && <span className="small error-text">{error}</span>}
+          </form>
+        ) : (
+          <>
+            {term.value !== term.due_on && (
+              <div>{term.value || <span className="muted">—</span>}</div>
+            )}
+            {term.due_on && (
+              <div className="small" data-testid="term-date">
+                {niceDate(term.due_on)}
+              </div>
+            )}
+            {term.quote && (
+              <div className="small muted term-quote">
+                &ldquo;{term.quote}&rdquo;
+              </div>
+            )}
+          </>
+        )}
+      </td>
+      <td className="dim small">
+        {term.edited_by ? "Fixed by a person" : "Read by AI"}
+      </td>
+      <td>
+        {canEdit && !editing && (
+          <button
+            className="btn ghost"
+            onClick={() => setEditing(true)}
+            aria-label={`Fix ${term.label}`}
+            data-testid="term-fix"
+          >
+            <Pencil size={14} />
+          </button>
+        )}
+      </td>
+    </tr>
+  );
+}
+
+/** Every key date and obligation in a Vault, with the quote it came from. */
+export function TermsTable({
+  terms,
+  canEdit,
+}: {
+  terms: Term[];
+  canEdit: boolean;
+}) {
+  if (!terms.length)
+    return (
+      <div className="empty">
+        No dates or obligations found yet. Files are read in the background
+        after tracking is turned on.
+      </div>
+    );
+  return (
+    <table className="dtable" data-testid="terms-table">
+      <thead>
+        <tr>
+          <th>File</th>
+          <th>Term</th>
+          <th>Value</th>
+          <th>Source</th>
+          <th />
+        </tr>
+      </thead>
+      <tbody>
+        {terms.map((t) => (
+          <TermRow
+            key={`${t.id}:${t.value}:${t.due_on}`}
+            term={t}
+            canEdit={canEdit}
+          />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+const pillTone = (done: boolean, left: number) =>
+  [done && "green", !done && left <= SOON_DAYS && "amber"].find(Boolean) || "";
+
+function DateItem({ d }: { d: DateRow }) {
+  const { busy, run } = useAction();
+  const left = daysUntil(d.due_on ?? "");
+  const act = (body: Record<string, unknown>) =>
+    run(
+      async () =>
+        void (await api(`/api/contract-terms/${d.id}/alert`, { body })),
+    );
+  const snoozed =
+    d.snoozed_until && !d.done
+      ? ` · snoozed to ${niceDate(d.snoozed_until)}`
+      : "";
+  return (
+    <tr data-testid="date-row" className={d.done ? "done" : ""}>
+      <td className="date-cell">
+        <span className={`pill ${pillTone(d.done, left)}`}>
+          {niceDate(d.due_on ?? "")}
+        </span>
+      </td>
+      <td>
+        <div>
+          {d.label}
+          <span className="muted small">
+            {" "}
+            · in {left} day{left === 1 ? "" : "s"}
+            {snoozed}
+          </span>
+        </div>
+        <div className="small dim">
+          <Link href={`/vault/${d.vault_id}/terms#${d.id}`}>{d.filename}</Link>
+          {d.matter && ` · ${d.matter}`}
+        </div>
+      </td>
+      <td>
+        <div className="date-actions">
+          {d.done ? (
+            <button
+              className="btn ghost"
+              disabled={busy}
+              onClick={() => act({ done: false })}
+              data-testid="date-reopen"
+            >
+              <RotateCcw size={14} /> Reopen
+            </button>
+          ) : (
+            <>
+              <button
+                className="btn secondary"
+                disabled={busy}
+                onClick={() => act({ done: true })}
+                data-testid="date-done"
+              >
+                <Check size={14} /> Done
+              </button>
+              <button
+                className="btn ghost"
+                disabled={busy}
+                onClick={() => act({ snoozeDays: SNOOZE_DAYS })}
+                data-testid="date-snooze"
+              >
+                Snooze a week
+              </button>
+            </>
+          )}
+        </div>
+      </td>
+    </tr>
+  );
+}
+
+/** Dates coming up, soonest first. */
+export function DatesList({
+  dates,
+  empty,
+}: {
+  dates: DateRow[];
+  empty: string;
+}) {
+  if (!dates.length) return <div className="muted small">{empty}</div>;
+  return (
+    <table className="dtable dates-table" data-testid="dates-list">
+      <tbody>
+        {dates.map((d) => (
+          <DateItem key={d.id} d={d} />
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+/** A private calendar link that Outlook, Google Calendar or Apple Calendar can subscribe to. */
+export function CalendarLink({ on }: { on: boolean }) {
+  const [url, setUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+  const { busy, error, run } = useAction();
+  const make = () =>
+    run(async () => {
+      const r = await api<{ url: string }>("/api/calendar-link", { body: {} });
+      setUrl(r.url);
+    });
+  const remove = () =>
+    run(async () => {
+      await api("/api/calendar-link", { method: "DELETE" });
+      setUrl("");
+    });
+  const copy = async () => {
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+  };
+  return (
+    <div className="card" data-testid="calendar-card">
+      <h2>Calendar link</h2>
+      <p className="small muted">
+        Add these dates to Outlook, Google Calendar or Apple Calendar. The link
+        is private: anyone who has it can see the dates, so keep it to yourself.
+      </p>
+      {error && <div className="alert error">{error}</div>}
+      {url && (
+        <div className="calendar-url">
+          <input
+            type="text"
+            readOnly
+            value={url}
+            aria-label="Calendar link"
+            data-testid="calendar-url"
+            onFocus={(e) => e.target.select()}
+          />
+          <button className="btn secondary" onClick={copy}>
+            <Copy size={14} /> {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
+      )}
+      <div className="row-actions">
+        <button
+          className="btn secondary"
+          onClick={make}
+          disabled={busy}
+          data-testid="calendar-make"
+        >
+          {on || url ? "Make a new link" : "Make a calendar link"}
+        </button>
+        {(on || url) && (
+          <button className="btn ghost" onClick={remove} disabled={busy}>
+            <Trash2 size={14} /> Turn off
+          </button>
+        )}
+      </div>
+      {(on || url) && (
+        <p className="small dim">
+          {url
+            ? "Copy it now. It is shown only once."
+            : "A link is on. Making a new one stops the old one."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Topics the firm watches in new rules, and the signed contracts each new rule may touch. */
+export function RegWatchCard({ watches }: { watches: Watch[] }) {
+  const [topic, setTopic] = useState("");
+  const [source, setSource] = useState<Watch["source"]>("federal_register");
+  const [note, setNote] = useState("");
+  const { busy, error, run } = useAction();
+  const add = (e: React.FormEvent) => {
+    e.preventDefault();
+    run(async () => {
+      await api("/api/reg-watches", { body: { topic, source } });
+      setTopic("");
+    });
+  };
+  const check = () =>
+    run(async () => {
+      const r = await api<{ added: number }>("/api/reg-watches/check", {
+        body: {},
+      });
+      setNote(
+        r.added
+          ? `${r.added} new document${r.added === 1 ? "" : "s"} found.`
+          : "Nothing new.",
+      );
+    });
+  const remove = (id: string) =>
+    run(
+      async () =>
+        void (await api(`/api/reg-watches/${id}`, { method: "DELETE" })),
+    );
+  return (
+    <div className="card" id="watch" data-testid="watch-card">
+      <div className="card-head">
+        <h2>Regulation watch</h2>
+        {watches.length > 0 && (
+          <button
+            className="btn ghost"
+            onClick={check}
+            disabled={busy}
+            data-testid="watch-check"
+          >
+            <Eye size={14} /> Check now
+          </button>
+        )}
+      </div>
+      <p className="small muted">
+        New rules in the Federal Register or EUR-Lex on these topics are checked
+        every day. Signed contracts in tracked Vaults that talk about the topic
+        are listed with each one.
+      </p>
+      {error && <div className="alert error">{error}</div>}
+      {note && (
+        <div className="small" data-testid="watch-note">
+          {note}
+        </div>
+      )}
+      <form className="watch-form" onSubmit={add}>
+        <input
+          type="text"
+          value={topic}
+          placeholder="e.g. data privacy"
+          maxLength={120}
+          onChange={(e) => setTopic(e.target.value)}
+          aria-label="Topic"
+          data-testid="watch-topic"
+        />
+        <select
+          value={source}
+          onChange={(e) =>
+            setSource(
+              e.target.value === "eurlex" ? "eurlex" : "federal_register",
+            )
+          }
+          aria-label="Source"
+        >
+          <option value="federal_register">Federal Register</option>
+          <option value="eurlex">EUR-Lex</option>
+        </select>
+        <button
+          className="btn"
+          type="submit"
+          disabled={busy || topic.trim().length < TOPIC_MIN}
+          data-testid="watch-add"
+        >
+          Watch
+        </button>
+      </form>
+      {watches.map((w) => (
+        <div className="watch" key={w.id} data-testid="watch">
+          <div className="watch-head">
+            <strong>{w.topic}</strong>
+            <span className="pill">{SOURCE_LABEL[w.source]}</span>
+            <span className="small dim">
+              {w.checked_at
+                ? `Checked ${new Date(w.checked_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
+                : "Not checked yet"}
+            </span>
+            <span className="spacer" />
+            <button
+              className="btn ghost"
+              onClick={() => remove(w.id)}
+              aria-label={`Stop watching ${w.topic}`}
+            >
+              <X size={14} />
+            </button>
+          </div>
+          {w.hits.map((h) => (
+            <div className="watch-hit" key={h.id} data-testid="watch-hit">
+              <a href={h.url} target="_blank" rel="noreferrer">
+                {h.title}
+              </a>
+              <span className="small dim">
+                {" "}
+                · {h.published_on ? niceDate(h.published_on) : h.ref}
+              </span>
+              {h.affected.length > 0 && (
+                <ul className="small" data-testid="watch-affected">
+                  {h.affected.map((a) => (
+                    <li key={a.document_id}>
+                      <Link
+                        href={`/vault/${a.vault_id}/documents/${a.document_id}`}
+                      >
+                        {a.filename}
+                      </Link>
+                      <span className="muted"> · &ldquo;{a.reason}&rdquo;</span>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}

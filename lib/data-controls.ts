@@ -389,6 +389,16 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
       "SELECT number, name, client, status, hold, opened_at, closed_at, client_side FROM matters ORDER BY opened_at",
     ),
     profile: await firmProfileText(db),
+    terms: await db.query<{ vault: string; filename: string; kind: string; label: string; value: string; due_on: string | null; party: string; quote: string; fixed: boolean; done: boolean }>(
+      `SELECT v.name AS vault, d.filename, t.kind, t.label, t.value, to_char(t.due_on, 'YYYY-MM-DD') AS due_on, t.party, t.quote, (t.edited_by IS NOT NULL) AS fixed,
+              EXISTS (SELECT 1 FROM date_alerts a WHERE a.term_id = t.id AND a.due_on = t.due_on AND a.done_at IS NOT NULL) AS done
+         FROM contract_terms t JOIN documents d ON d.id = t.document_id JOIN vaults v ON v.id = d.vault_id
+        ORDER BY v.name, d.filename, t.due_on NULLS LAST`,
+    ),
+    watches: await db.query<{ topic: string; source: string; ref: string | null; title: string | null; url: string | null; published_on: string | null }>(
+      `SELECT w.topic, w.source, h.ref, h.title, h.url, to_char(h.published_on, 'YYYY-MM-DD') AS published_on
+         FROM reg_watches w LEFT JOIN reg_hits h ON h.watch_id = w.id ORDER BY w.topic, h.published_on DESC NULLS LAST`,
+    ),
   }));
   const zip = new JSZip();
   await parts.files.reduce(async (prev, f) => {
@@ -409,6 +419,22 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
       ]),
   );
   zip.file(
+    "contract dates.csv",
+    CSV_BOM +
+      toCsv([
+        ["Vault", "File", "Kind", "Term", "Value", "Date", "Party", "Quote", "Fixed by a person", "Done"],
+        ...parts.terms.rows.map((t) => [t.vault, t.filename, t.kind, t.label, t.value, t.due_on ?? "", t.party, t.quote, t.fixed ? "yes" : "no", t.done ? "yes" : "no"]),
+      ]),
+  );
+  zip.file(
+    "regulation watch.csv",
+    CSV_BOM +
+      toCsv([
+        ["Topic", "Source", "Reference", "Title", "Link", "Published"],
+        ...parts.watches.rows.map((w) => [w.topic, w.source, w.ref ?? "", w.title ?? "", w.url ?? "", w.published_on ?? ""]),
+      ]),
+  );
+  zip.file(
     "README.txt",
     [
       `Full export of ${org.name} from Whitlock, made ${new Date().toISOString()}.`,
@@ -422,6 +448,8 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
       "audit log.csv     every audit event",
       "matters.csv       every matter",
       "firm profile.md   the firm profile and its standard forms",
+      "contract dates.csv     key dates and obligations read from signed contracts",
+      "regulation watch.csv   watched topics and the new rules found",
       "",
       "Each person's memory notes are private to them and are not in this export.",
     ].join("\n"),

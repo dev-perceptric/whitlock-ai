@@ -9,6 +9,9 @@ import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
 import { runUploadItem } from "./uploads";
 import { embedDocument } from "./embed";
+import { readContract } from "./contract-terms";
+import { ALERTS_EVERY_MS, dateAlertsJob } from "./date-alerts";
+import { regWatchJob } from "./reg-watch";
 import { inScope } from "./usage";
 import { sendTrialEmails } from "./trial-emails";
 import { buildExport, exportFailed, nightlyCleanup, NIGHTLY_MS } from "./data-controls";
@@ -50,6 +53,12 @@ registerJob("ocr", {
   failed: (job, message) => ocrFailed(job.org_id ?? "", id(job.payload.documentId), message),
 });
 
+registerJob("contract-terms", {
+  run: async (job) => {
+    await inScope({ documentId: id(job.payload.documentId) }, () => readContract(job.org_id ?? "", id(job.payload.documentId)));
+  },
+});
+
 registerJob("backup-upload", {
   run: async () => {
     await uploadBackups();
@@ -84,10 +93,23 @@ registerJob("nightly-cleanup", {
   repeat: () => ({ delayMs: NIGHTLY_MS, uniqueKey: "nightly-cleanup" }),
 });
 
+// Contract date alerts (90, 30 and 7 days before) and regulation watch, once a day.
+registerJob("date-alerts", {
+  run: () => dateAlertsJob(),
+  repeat: () => ({ delayMs: ALERTS_EVERY_MS, uniqueKey: "date-alerts" }),
+});
+
+registerJob("reg-watch", {
+  run: () => regWatchJob(),
+  repeat: () => ({ delayMs: ALERTS_EVERY_MS, uniqueKey: "reg-watch" }),
+});
+
 /** Start the worker and the jobs that repeat on their own. */
 export async function startJobs(): Promise<void> {
   startWorker();
   await enqueue("backup-upload", null, {}, { uniqueKey: "backup-upload" });
   await enqueue("nightly-cleanup", null, {}, { uniqueKey: "nightly-cleanup", delayMs: HOUR_MS });
   await enqueue("trial-emails", null, {}, { uniqueKey: "trial-emails" });
+  await enqueue("date-alerts", null, {}, { uniqueKey: "date-alerts", delayMs: HOUR_MS });
+  await enqueue("reg-watch", null, {}, { uniqueKey: "reg-watch", delayMs: HOUR_MS });
 }
