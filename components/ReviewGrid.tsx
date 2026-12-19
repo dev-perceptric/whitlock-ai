@@ -2,42 +2,106 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  Calendar,
+  CircleCheck,
+  DollarSign,
+  ExternalLink,
+  Flag,
+  Hash,
+  List,
+  Plus,
+  Quote,
+  Sparkles,
+  ToggleLeft,
+  Trash2,
+  Type,
+  X,
+} from "lucide-react";
 import { api } from "@/lib/client";
+import { COLUMN_SETS, KIND_LABEL, KINDS, type ColumnKind } from "@/lib/presets";
+import { FileIcon } from "./FileIcon";
 
-type Column = { id: string; label: string; question: string };
-type Doc = { id: string; filename: string; status: string };
+type Column = { id: string; label: string; question: string; kind: string };
+type Doc = { id: string; filename: string; status: string; doc_type: string };
 type Cell = { column_id: string; document_id: string; status: string; answer: string; quote: string; page_no: number | null; found: boolean; note: string };
+type RowMark = { document_id: string; status: "verified" | "flagged" };
 
-const PRESETS: { label: string; question: string }[] = [
-  { label: "Parties", question: "Who are the parties to this document?" },
-  { label: "Effective date", question: "What is the effective date?" },
-  { label: "Governing law", question: "What law governs this agreement?" },
-  { label: "Term", question: "How long does the agreement last, and does it renew?" },
-  { label: "Termination", question: "How can a party terminate, and how much notice is required?" },
-  { label: "Liability cap", question: "Is liability capped? If so, at what amount?" },
-  { label: "Assignment", question: "Can the agreement be assigned without consent?" },
-];
+const KIND_ICON: Record<string, typeof Type> = {
+  text: Type,
+  verbatim: Quote,
+  date: Calendar,
+  money: DollarSign,
+  yes_no: ToggleLeft,
+  number: Hash,
+  list: List,
+};
 
-export function ReviewGrid({ tableId, vaultId, columns, docs, cells }: { tableId: string; vaultId: string; columns: Column[]; docs: Doc[]; cells: Cell[] }) {
+export function ReviewGrid({
+  tableId,
+  vaultId,
+  columns,
+  docs,
+  cells,
+  rows,
+}: {
+  tableId: string;
+  vaultId: string;
+  columns: Column[];
+  docs: Doc[];
+  cells: Cell[];
+  rows: RowMark[];
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
+  const [form, setForm] = useState(false);
   const [label, setLabel] = useState("");
   const [question, setQuestion] = useState("");
+  const [kind, setKind] = useState<ColumnKind>("text");
+  const [open, setOpen] = useState<{ col: string; doc: string } | null>(null);
+  const [filter, setFilter] = useState<"all" | "flagged" | "verified">("all");
+  const [marks, setMarks] = useState<Map<string, RowMark["status"]>>(new Map(rows.map((r) => [r.document_id, r.status])));
+  const formRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => setMarks(new Map(rows.map((r) => [r.document_id, r.status]))), [rows]);
+
+  useEffect(() => {
+    const f = (e: MouseEvent) => formRef.current && !formRef.current.contains(e.target as Node) && setForm(false);
+    window.addEventListener("mousedown", f);
+    return () => window.removeEventListener("mousedown", f);
+  }, []);
 
   const cell = new Map(cells.map((c) => [`${c.column_id}:${c.document_id}`, c]));
   const readyDocs = docs.filter((d) => d.status === "ready");
   const empty = readyDocs.length * columns.length - readyDocs.reduce((n, d) => n + columns.filter((c) => cell.has(`${c.id}:${d.id}`)).length, 0);
+  const shown = docs.filter((d) => filter === "all" || marks.get(d.id) === filter);
+  const flagged = docs.filter((d) => marks.get(d.id) === "flagged").length;
+  const verified = docs.filter((d) => marks.get(d.id) === "verified").length;
 
   async function addColumn(e: React.FormEvent) {
     e.preventDefault();
     setError("");
     try {
-      await api(`/api/review-tables/${tableId}/columns`, { body: { label, question } });
+      await api(`/api/review-tables/${tableId}/columns`, { body: { label, question, kind } });
       setLabel("");
       setQuestion("");
+      setKind("text");
+      setForm(false);
+      router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function addSet(preset: string) {
+    setError("");
+    try {
+      await api(`/api/review-tables/${tableId}/columns`, { body: { preset } });
+      setForm(false);
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -50,6 +114,7 @@ export function ReviewGrid({ tableId, vaultId, columns, docs, cells }: { tableId
     try {
       // The server fills cells in batches; keep calling until none are left.
       for (let i = 0; i < 100; i++) {
+        if (i === 0) setProgress("Reading files...");
         const r = await api<{ processed: number; remaining: number; error: string | null }>(`/api/review-tables/${tableId}/run`, { body: {} });
         router.refresh();
         if (r.error) throw new Error(r.error);
@@ -69,125 +134,256 @@ export function ReviewGrid({ tableId, vaultId, columns, docs, cells }: { tableId
     if (!window.confirm("Delete this column and its answers?")) return;
     try {
       await api(`/api/review-columns/${id}`, { method: "DELETE" });
+      if (open?.col === id) setOpen(null);
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
     }
   }
 
-  return (
-    <div className="stack">
-      {error && <div className="alert error">{error}</div>}
-      <div className="card">
-        <form onSubmit={addColumn}>
-          <div className="row" style={{ alignItems: "flex-end" }}>
-            <div style={{ width: 200 }}>
-              <label htmlFor="col-label">Column</label>
-              <input id="col-label" type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Governing law" required maxLength={60} />
-            </div>
-            <div style={{ flex: 1, minWidth: 240 }}>
-              <label htmlFor="col-q">Question to ask each file</label>
-              <input id="col-q" type="text" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What law governs this agreement?" required maxLength={1000} />
-            </div>
-            <button className="btn secondary" type="submit">
-              Add column
-            </button>
-          </div>
-        </form>
-        <div className="row" style={{ marginTop: 10 }}>
-          <span className="muted small">Quick add:</span>
-          {PRESETS.filter((p) => !columns.some((c) => c.label === p.label)).map((p) => (
-            <button
-              key={p.label}
-              className="btn ghost sm"
-              onClick={() => {
-                setLabel(p.label);
-                setQuestion(p.question);
-              }}
-            >
-              + {p.label}
-            </button>
-          ))}
-        </div>
-      </div>
+  async function mark(docId: string, status: "verified" | "flagged") {
+    const next = marks.get(docId) === status ? "clear" : status;
+    setMarks((m) => {
+      const n = new Map(m);
+      if (next === "clear") n.delete(docId);
+      else n.set(docId, next);
+      return n;
+    });
+    try {
+      await api(`/api/review-tables/${tableId}/rows`, { body: { documentId: docId, status: next } });
+      router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
 
-      <div className="row">
-        <button className="btn" onClick={run} disabled={busy || empty === 0 || columns.length === 0}>
-          {busy ? "Running..." : empty > 0 ? `Fill ${empty} empty ${empty === 1 ? "cell" : "cells"}` : "All cells filled"}
-        </button>
-        {progress && <span className="muted small">{progress}</span>}
+  const openCol = open ? columns.find((c) => c.id === open.col) : null;
+  const openDoc = open ? docs.find((d) => d.id === open.doc) : null;
+  const openCell = open ? cell.get(`${open.col}:${open.doc}`) : null;
+
+  return (
+    <div>
+      {error && <div className="alert error">{error}</div>}
+      <div className="rt-toolbar">
+        <div className="rel" ref={formRef}>
+          <button className="btn secondary" onClick={() => setForm((f) => !f)}>
+            <Plus size={15} /> Add column
+          </button>
+          {form && (
+            <div className="colform">
+              <form onSubmit={addColumn}>
+                <div className="field">
+                  <label htmlFor="col-label">Column name</label>
+                  <input id="col-label" type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Governing law" required maxLength={60} autoFocus autoComplete="off" />
+                </div>
+                <div className="field">
+                  <label htmlFor="col-q">Question to ask each file</label>
+                  <textarea id="col-q" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What law governs this agreement?" required maxLength={1000} style={{ minHeight: 64 }} />
+                </div>
+                <div className="field">
+                  <label>Answer format</label>
+                  <div className="kinds">
+                    {KINDS.map((k) => {
+                      const Icon = KIND_ICON[k];
+                      return (
+                        <button type="button" key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>
+                          <Icon size={13} /> {KIND_LABEL[k]}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+                <div className="row">
+                  <span className="spacer" />
+                  <button type="button" className="btn secondary sm" onClick={() => setForm(false)}>
+                    Cancel
+                  </button>
+                  <button className="btn sm" type="submit">
+                    Add column
+                  </button>
+                </div>
+              </form>
+              <div className="menu-sep" style={{ margin: "14px 0 8px" }} />
+              <div className="menu-label" style={{ padding: "0 0 6px" }}>
+                Or add a column set
+              </div>
+              <div className="row">
+                {COLUMN_SETS.map((s) => (
+                  <button key={s.id} type="button" className="chip" style={{ cursor: "pointer" }} onClick={() => addSet(s.id)} title={s.description}>
+                    <Plus size={12} /> {s.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+        <div className="seg">
+          <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>
+            All {docs.length}
+          </button>
+          <button className={filter === "flagged" ? "on" : ""} onClick={() => setFilter("flagged")}>
+            <Flag size={12} /> Flagged {flagged}
+          </button>
+          <button className={filter === "verified" ? "on" : ""} onClick={() => setFilter("verified")}>
+            <CircleCheck size={12} /> Verified {verified}
+          </button>
+        </div>
         <span className="spacer" />
-        <a className="btn secondary" href={`/api/review-tables/${tableId}/export`}>
-          Export CSV
-        </a>
+        {progress && (
+          <span className="step-line">
+            <span className="spin" /> {progress}
+          </span>
+        )}
+        <button className="btn" onClick={run} disabled={busy || empty === 0 || columns.length === 0}>
+          <Sparkles size={15} />
+          {busy ? "Running..." : empty > 0 ? `Fill ${empty} ${empty === 1 ? "cell" : "cells"}` : "All cells filled"}
+        </button>
       </div>
 
       {docs.length === 0 ? (
         <div className="empty">
-          This Vault has no files yet. <Link href={`/vault/${vaultId}`}>Upload files</Link> first.
+          <div className="em-title">No files in this Vault</div>
+          <Link href={`/vault/${vaultId}`}>Upload files</Link> first, then come back to fill the table.
         </div>
       ) : (
-        <div className="table-wrap">
-          <table className="review">
-            <thead>
-              <tr>
-                <th>Document</th>
-                {columns.map((c) => (
-                  <th key={c.id}>
-                    <div className="row" style={{ flexWrap: "nowrap" }}>
-                      <span style={{ flex: 1 }}>{c.label}</span>
-                      <button className="btn ghost sm" title="Delete column" aria-label={`Delete column ${c.label}`} onClick={() => removeColumn(c.id)}>
-                        ×
-                      </button>
-                    </div>
-                    <div className="col-q">{c.question}</div>
+        <div className={`rt-wrap ${open ? "with-panel" : ""}`}>
+          <div className="rt-scroll">
+            <table className="rt">
+              <thead>
+                <tr>
+                  <th className="rn">#</th>
+                  <th className="docc">
+                    <div className="th">Document</div>
                   </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {docs.map((d) => (
-                <tr key={d.id}>
-                  <td>
-                    <Link href={`/vault/${vaultId}/documents/${d.id}`}>{d.filename}</Link>
-                    {d.status !== "ready" && <div className="muted small">{d.status}</div>}
-                  </td>
                   {columns.map((c) => {
-                    const v = cell.get(`${c.id}:${d.id}`);
+                    const Icon = KIND_ICON[c.kind] ?? Type;
                     return (
-                      <td key={c.id}>
-                        {!v ? (
-                          <span className="cell-none">{busy ? "..." : "—"}</span>
-                        ) : v.status === "error" ? (
-                          <span className="badge red">Error</span>
-                        ) : !v.found ? (
-                          <span className="cell-none">Not found</span>
-                        ) : (
-                          <>
-                            <div className="cell-answer">{v.answer}</div>
-                            {v.quote && (
-                              <div className="cell-quote">
-                                “{v.quote.length > 220 ? v.quote.slice(0, 220) + "..." : v.quote}”
-                                {v.page_no && (
-                                  <>
-                                    {" "}
-                                    <Link href={`/vault/${vaultId}/documents/${d.id}?page=${v.page_no}&q=${encodeURIComponent(v.quote.slice(0, 500))}#page-${v.page_no}`}>
-                                      p. {v.page_no}
-                                    </Link>
-                                  </>
-                                )}
-                              </div>
-                            )}
-                          </>
-                        )}
-                        {v?.note && <div className="hint">{v.note}</div>}
-                      </td>
+                      <th key={c.id}>
+                        <div className="th" title={c.question}>
+                          <Icon size={14} />
+                          <span>{c.label}</span>
+                          <span className="spacer" />
+                          <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={`Delete column ${c.label}`} onClick={() => removeColumn(c.id)}>
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </th>
                     );
                   })}
+                  {columns.length === 0 && (
+                    <th>
+                      <div className="th muted" style={{ fontWeight: 400 }}>
+                        Add a column to start
+                      </div>
+                    </th>
+                  )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {shown.map((d) => {
+                  const m = marks.get(d.id);
+                  return (
+                    <tr key={d.id} className={m ?? ""}>
+                      <td className="rn">
+                        {m === "verified" ? <CircleCheck size={15} /> : m === "flagged" ? <Flag size={14} color="#d4a017" fill="#f6d56a" /> : docs.indexOf(d) + 1}
+                      </td>
+                      <td className="docc">
+                        <div className="in">
+                          <FileIcon name={d.filename} />
+                          <Link href={`/vault/${vaultId}/documents/${d.id}`} title={d.filename}>
+                            {d.filename}
+                          </Link>
+                          <span className={`row-acts ${m ? "show" : ""}`}>
+                            <button className={`icon-btn ${m === "verified" ? "on" : ""}`} style={{ width: 24, height: 24 }} title="Mark verified" aria-label={`Verify ${d.filename}`} onClick={() => mark(d.id, "verified")}>
+                              <CircleCheck size={14} />
+                            </button>
+                            <button className={`icon-btn ${m === "flagged" ? "on" : ""}`} style={{ width: 24, height: 24 }} title="Flag" aria-label={`Flag ${d.filename}`} onClick={() => mark(d.id, "flagged")}>
+                              <Flag size={13} />
+                            </button>
+                          </span>
+                        </div>
+                      </td>
+                      {columns.map((c) => {
+                        const v = cell.get(`${c.id}:${d.id}`);
+                        const isOn = open?.col === c.id && open.doc === d.id;
+                        return (
+                          <td key={c.id}>
+                            <div className={`cell ${isOn ? "on" : ""}`} onClick={() => setOpen(isOn ? null : { col: c.id, doc: d.id })} data-testid="cell">
+                              {d.status !== "ready" ? (
+                                <span className="none">{d.status === "failed" ? "File failed" : "Processing..."}</span>
+                              ) : !v ? (
+                                <span className="none">{busy ? "..." : "—"}</span>
+                              ) : v.status === "error" ? (
+                                <span className="err">Error</span>
+                              ) : !v.found ? (
+                                <span className="none">Not found</span>
+                              ) : (
+                                <span className="txt">{v.answer}</span>
+                              )}
+                              {v?.note && !v.note.startsWith("Demo mode") && <AlertTriangle size={13} className="warn" />}
+                            </div>
+                          </td>
+                        );
+                      })}
+                      {columns.length === 0 && <td />}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {open && openCol && openDoc && (
+            <aside className="rt-panel">
+              <div className="sec row" style={{ flexWrap: "nowrap" }}>
+                <FileIcon name={openDoc.filename} />
+                <b className="ellipsis" style={{ flex: 1, fontWeight: 500 }}>
+                  {openDoc.filename}
+                </b>
+                <button className="icon-btn" onClick={() => setOpen(null)} aria-label="Close">
+                  <X size={16} />
+                </button>
+              </div>
+              <div className="sec">
+                <div className="lbl">{openCol.label}</div>
+                <div className="small muted" style={{ marginBottom: 10 }}>
+                  {openCol.question}
+                </div>
+                <div style={{ fontSize: 15 }}>
+                  {!openCell ? <span className="muted">Not filled yet.</span> : !openCell.found ? <span className="muted">Not found in this document.</span> : openCell.answer}
+                </div>
+              </div>
+              {openCell?.quote && (
+                <div className="sec">
+                  <div className="lbl">Source{openCell.page_no ? ` · page ${openCell.page_no}` : ""}</div>
+                  <div className="quote">“{openCell.quote}”</div>
+                  {openCell.page_no && (
+                    <Link
+                      className="btn secondary sm"
+                      style={{ marginTop: 12 }}
+                      href={`/vault/${vaultId}/documents/${openDoc.id}?page=${openCell.page_no}&q=${encodeURIComponent(openCell.quote.slice(0, 500))}#page-${openCell.page_no}`}
+                    >
+                      <ExternalLink size={13} /> Open in document
+                    </Link>
+                  )}
+                </div>
+              )}
+              {openCell?.note && openCell.note !== "Demo mode" && (
+                <div className="sec">
+                  <div className="alert warn" style={{ margin: 0 }}>
+                    {openCell.note}
+                  </div>
+                </div>
+              )}
+              <div className="sec row" style={{ borderBottom: 0 }}>
+                <button className={`btn sm ${marks.get(openDoc.id) === "verified" ? "" : "secondary"}`} onClick={() => mark(openDoc.id, "verified")}>
+                  <CircleCheck size={14} /> {marks.get(openDoc.id) === "verified" ? "Verified" : "Mark row verified"}
+                </button>
+                <button className={`btn sm ${marks.get(openDoc.id) === "flagged" ? "" : "secondary"}`} onClick={() => mark(openDoc.id, "flagged")}>
+                  <Flag size={13} /> {marks.get(openDoc.id) === "flagged" ? "Flagged" : "Flag"}
+                </button>
+              </div>
+            </aside>
+          )}
         </div>
       )}
     </div>

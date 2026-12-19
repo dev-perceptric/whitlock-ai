@@ -13,13 +13,17 @@ export async function getReviewTable(orgId: string, tableId: string) {
       [tableId],
     );
     if (!t.rows.length) return null;
-    const columns = await db.query<{ id: string; label: string; question: string }>(
-      "SELECT id, label, question FROM review_columns WHERE table_id = $1 ORDER BY position, created_at",
+    const columns = await db.query<{ id: string; label: string; question: string; kind: string }>(
+      "SELECT id, label, question, kind FROM review_columns WHERE table_id = $1 ORDER BY position, created_at",
       [tableId],
     );
-    const documents = await db.query<{ id: string; filename: string; status: string; page_count: number }>(
-      "SELECT id, filename, status, page_count FROM documents WHERE vault_id = $1 ORDER BY created_at",
+    const documents = await db.query<{ id: string; filename: string; status: string; page_count: number; doc_type: string }>(
+      "SELECT id, filename, status, page_count, doc_type FROM documents WHERE vault_id = $1 ORDER BY created_at",
       [t.rows[0].vault_id],
+    );
+    const rows = await db.query<{ document_id: string; status: "verified" | "flagged" }>(
+      "SELECT document_id, status FROM review_rows WHERE table_id = $1",
+      [tableId],
     );
     const cells = await db.query<{
       column_id: string;
@@ -36,7 +40,7 @@ export async function getReviewTable(orgId: string, tableId: string) {
         WHERE col.table_id = $1`,
       [tableId],
     );
-    return { table: t.rows[0], columns: columns.rows, documents: documents.rows, cells: cells.rows };
+    return { table: t.rows[0], columns: columns.rows, documents: documents.rows, cells: cells.rows, rows: rows.rows };
   });
 }
 
@@ -68,7 +72,7 @@ export async function runReviewBatch(orgId: string, userId: string, tableId: str
       const { column, doc } = batch[index++];
       try {
         const pages = await pagesFor(doc.id);
-        const r = await reviewCell(column.question, doc.filename, pages);
+        const r = await reviewCell(column.question, doc.filename, pages, column.kind);
         await saveCell(orgId, column.id, doc.id, "done", r.answer, r.quote, r.page, r.found, r.note);
       } catch (err) {
         // Stop the batch on AI service errors (bad key, rate limit) instead of filling every cell with errors.

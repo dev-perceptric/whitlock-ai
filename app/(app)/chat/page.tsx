@@ -1,51 +1,56 @@
 import Link from "next/link";
+import { ArrowUpRight, Workflow } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
-import { formatDate } from "@/lib/client";
-import { StartChat } from "@/components/StartChat";
+import type { WorkflowStep } from "@/lib/templates";
+import { StartThread } from "@/components/StartThread";
 
-export const metadata = { title: "Chat · Whitlock" };
+export const metadata = { title: "Assistant · Whitlock" };
 
-export default async function ChatHome() {
+export default async function AssistantHome({ searchParams }: { searchParams: Promise<{ vault?: string; mode?: string }> }) {
+  const sp = await searchParams;
   const ctx = await requireOrgPage();
-  const { vaults, chats } = await withOrg(ctx.org.id, async (db) => {
+  const { vaults, workflows } = await withOrg(ctx.org.id, async (db) => {
     const vaults = await db.query<{ id: string; name: string }>("SELECT id, name FROM vaults ORDER BY name");
-    const chats = await db.query<{ id: string; title: string; updated_at: Date; vault_name: string | null }>(
-      `SELECT c.id, c.title, c.updated_at, v.name AS vault_name
-         FROM chats c LEFT JOIN vaults v ON v.id = c.vault_id
-        WHERE c.user_id = $1 ORDER BY c.updated_at DESC LIMIT 50`,
-      [ctx.user.id],
+    const workflows = await db.query<{ id: string; name: string; description: string; steps: WorkflowStep[] }>(
+      "SELECT id, name, description, steps FROM workflows ORDER BY updated_at DESC LIMIT 6",
     );
-    return { vaults: vaults.rows, chats: chats.rows };
+    return { vaults: vaults.rows, workflows: workflows.rows };
   });
+  const fixed = vaults.find((v) => v.id === sp.vault) ?? null;
 
   return (
-    <div className="page">
-      <div className="page-head">
-        <div>
-          <h1>Good to see you, {ctx.user.name.split(" ")[0]}.</h1>
-          <div className="sub">Ask a question. Pick a Vault to get answers with citations from your files.</div>
-        </div>
-      </div>
-      <div className="card" style={{ marginBottom: 24 }}>
-        <StartChat vaults={vaults} />
-      </div>
-      <h2 style={{ marginBottom: 10 }}>Recent chats</h2>
-      {chats.length === 0 ? (
-        <div className="empty">No chats yet.</div>
-      ) : (
-        <div className="list">
-          {chats.map((c) => (
-            <div className="list-item" key={c.id}>
-              <Link href={`/chat/${c.id}`} className="title" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                {c.title}
+    <div className="assist-home">
+      <div className="assist-brand">Whitlock</div>
+      <div className="assist-col">
+        <StartThread vaults={vaults} fixedVault={fixed} autoFocus initialMode={sp.mode === "draft" ? "draft" : "ask"} />
+        <div className="disclaimer">Whitlock can make mistakes. Check answers against the cited sources.</div>
+
+        {workflows.length > 0 && (
+          <div className="assist-section">
+            <div className="assist-section-head">
+              <h4>Workflows</h4>
+              <Link href="/workflows" className="btn ghost sm">
+                View all <ArrowUpRight size={14} />
               </Link>
-              {c.vault_name && <span className="badge">{c.vault_name}</span>}
-              <span className="muted small">{formatDate(c.updated_at)}</span>
             </div>
-          ))}
-        </div>
-      )}
+            <div className="wf-cards">
+              {workflows.map((w) => (
+                <Link key={w.id} href={`/workflows/${w.id}`} className="wf-card">
+                  <div className="wf-top">
+                    <span className="node-ic purple" style={{ width: 20, height: 20 }}>
+                      <Workflow size={12} />
+                    </span>
+                    Workflow · {w.steps.length} {w.steps.length === 1 ? "step" : "steps"}
+                  </div>
+                  <div className="wf-name">{w.name}</div>
+                  <div className="wf-desc">{w.description}</div>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }

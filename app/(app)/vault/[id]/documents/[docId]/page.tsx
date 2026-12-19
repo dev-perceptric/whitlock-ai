@@ -1,22 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, ChevronRight, Download, MessageSquare } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
+import { findQuote } from "@/lib/highlight";
 import { getDocumentPages, getVault } from "@/lib/vaults";
-
-function escapeRegex(s: string) {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-}
-
-/** Find the quote in the page text, ignoring differences in spaces and case. */
-function highlight(text: string, quote: string) {
-  const words = quote.trim().split(/\s+/).filter(Boolean).slice(0, 80);
-  if (!words.length) return [text];
-  const re = new RegExp(words.map(escapeRegex).join("\\s+"), "i");
-  const m = re.exec(text);
-  if (!m) return [text];
-  return [text.slice(0, m.index), <mark key="m">{m[0]}</mark>, text.slice(m.index + m[0].length)];
-}
+import { docTypeColor } from "@/lib/doctype";
+import { FileIcon } from "@/components/FileIcon";
 
 export default async function DocumentPage({
   params,
@@ -32,8 +22,8 @@ export default async function DocumentPage({
   const data = await withOrg(ctx.org.id, async (db) => {
     const vault = await getVault(db, id);
     if (!vault) return null;
-    const d = await db.query<{ id: string; filename: string; page_count: number }>(
-      "SELECT id, filename, page_count FROM documents WHERE id = $1 AND vault_id = $2",
+    const d = await db.query<{ id: string; filename: string; page_count: number; doc_type: string; size_bytes: number }>(
+      "SELECT id, filename, page_count, doc_type, size_bytes FROM documents WHERE id = $1 AND vault_id = $2",
       [docId, id],
     );
     if (!d.rows.length) return null;
@@ -44,28 +34,63 @@ export default async function DocumentPage({
   const quote = typeof sp.q === "string" ? sp.q.slice(0, 2000) : "";
 
   return (
-    <div className="page">
-      <div className="crumbs">
-        <Link href="/vault">Vault</Link> / <Link href={`/vault/${data.vault.id}`}>{data.vault.name}</Link> /
-      </div>
-      <div className="page-head">
-        <div>
-          <h1>{data.doc.filename}</h1>
-          <div className="sub">
-            {data.pages.length} {data.pages.length === 1 ? "page" : "pages"} · extracted text
-            {quote && target ? ` · showing quote on page ${target}` : ""}
+    <div className="doc-full">
+      <div className="page" style={{ maxWidth: 980 }}>
+        <div className="topbar">
+          <div className="crumb">
+            <Link href={`/vault/${data.vault.id}`} className="back" aria-label="Back">
+              <ArrowLeft size={17} />
+            </Link>
+            <Link href="/vault">Vaults</Link>
+            <ChevronRight size={14} />
+            <Link href={`/vault/${data.vault.id}`}>{data.vault.name}</Link>
+            <ChevronRight size={14} />
+            <span className="here">{data.doc.filename}</span>
           </div>
+          <span className="spacer" />
+          <Link className="btn secondary" href={`/chat?vault=${data.vault.id}`}>
+            <MessageSquare size={15} /> Ask about this Vault
+          </Link>
+          <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>
+            <Download size={15} /> Download
+          </a>
         </div>
-        <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>
-          Download original
-        </a>
+        <div className="row" style={{ marginBottom: 8, flexWrap: "nowrap" }}>
+          <FileIcon name={data.doc.filename} />
+          <h1 className="title" style={{ fontSize: 30, overflowWrap: "anywhere" }}>
+            {data.doc.filename}
+          </h1>
+        </div>
+        <div className="row" style={{ marginBottom: 24 }}>
+          <span className="pill">
+            <span className="dot" style={{ background: docTypeColor(data.doc.doc_type) }} />
+            {data.doc.doc_type || "Other"}
+          </span>
+          <span className="muted small">
+            {data.pages.length} {data.pages.length === 1 ? "page" : "pages"} · extracted text
+            {quote && target ? ` · quote highlighted on page ${target}` : ""}
+          </span>
+        </div>
+        {data.pages.map((text, i) => {
+          const hit = quote && target === i + 1 ? findQuote(text, quote) : null;
+          return (
+            <div className="doc-page" id={`page-${i + 1}`} key={i}>
+              <div className="pno">Page {i + 1}</div>
+              {!text.trim() ? (
+                <span className="muted">(No text on this page)</span>
+              ) : hit ? (
+                <>
+                  {text.slice(0, hit[0])}
+                  <mark>{text.slice(hit[0], hit[1])}</mark>
+                  {text.slice(hit[1])}
+                </>
+              ) : (
+                text
+              )}
+            </div>
+          );
+        })}
       </div>
-      {data.pages.map((text, i) => (
-        <div className="doc-page" id={`page-${i + 1}`} key={i}>
-          <div className="pno">Page {i + 1}</div>
-          {text.trim() ? (quote && target === i + 1 ? highlight(text, quote) : text) : <span className="muted">(No text on this page)</span>}
-        </div>
-      ))}
     </div>
   );
 }
