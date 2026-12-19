@@ -1,0 +1,98 @@
+# Security checks on every pull request and every push to main.
+# To make a failing check block the merge, mark these three jobs as required in
+# GitHub: Settings → Branches → Branch protection rule for main → Require status checks.
+name: Security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    # Weekly, to catch new advisories in packages we already use.
+    - cron: "17 6 * * 1"
+
+permissions:
+  contents: read
+
+jobs:
+  dependencies:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --ignore-scripts
+      # Fails on any high or critical advisory in a package the app ships.
+      - run: npm audit --omit=dev --audit-level=high
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        env:
+          VERSION: 8.24.3
+        run: |
+          curl -sSL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz"
+          tar xzf gitleaks.tgz gitleaks
+          rm gitleaks.tgz
+      # Scans every commit on the branch. Exits with an error when it finds a key, token or password.
+      - run: ./gitleaks git --redact --no-banner --config .gitleaks.toml .
+
+  static:
+    name: Static code scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v3
+        with:
+          category: "/language:javascript-typescript"
+
+  typecheck-and-test:
+    name: Types and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgres://whitlock:whitlock@localhost:5432/whitlock_test
+      DATABASE_URL: postgres://whitlock:whitlock@localhost:5432/whitlock_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Tests run as a plain user, like the app in production, so Row-Level Security applies.
+      - name: Make the test database
+        env:
+          PGPASSWORD: postgres
+        run: |
+          psql -h localhost -U postgres -v ON_ERROR_STOP=1 \
+            -c "CREATE ROLE whitlock LOGIN NOSUPERUSER NOBYPASSRLS PASSWORD 'whitlock'" \
+            -c "CREATE DATABASE whitlock_test OWNER whitlock"
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm test

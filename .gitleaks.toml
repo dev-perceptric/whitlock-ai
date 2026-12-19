@@ -1,0 +1,12 @@
+# Secret scan settings (see .github/workflows/security.yml).
+# Uses gitleaks' standard rules. The paths below hold test fixtures, not real keys.
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Test fixtures and build output"
+paths = [
+  '''^tests/helpers/''',
+  '''^\.next/''',
+]
