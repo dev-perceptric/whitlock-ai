@@ -620,3 +620,20 @@ a.link, button.link { color: var(--ink); background: none; border: 0; padding: 0
 .wp-edit del { background: #fbe4e2; color: #a12a1e; }
 .wp-edit ins { background: #e3f4e6; color: #1d6b2c; text-decoration: none; }
 #word-edits .btn, [data-testid=word-edits] .btn { margin-top: 10px; }
+
+/* Sign-in extras */
+.auth-foot { margin-top: 18px; }
+.sso-buttons { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
+.sso-btn { justify-content: center; width: 100%; }
+.sso-buttons .or { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+.codes { display: grid; grid-template-columns: repeat(2, max-content); gap: 6px 18px; margin-top: 10px; }
+.codes code, code.secret { font-family: var(--mono); font-size: 13.5px; letter-spacing: 0.04em; }
+code.secret { display: inline-block; background: var(--bg-2); padding: 6px 8px; border-radius: 6px; word-break: break-all; }
+.two-step-setup { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; }
+.two-step-setup img { border: 1px solid var(--line); border-radius: 8px; }
+.code-input { max-width: 160px; }
+.space-top { margin-top: 12px; }
+.sub-head { margin-bottom: 10px; font-family: var(--serif); font-size: 18px; }
+.space-bottom { margin-bottom: 24px; }
+label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
+.alert code.secret { display: block; margin-top: 8px; }

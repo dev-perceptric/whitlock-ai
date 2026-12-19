@@ -34,8 +34,8 @@ export async function createFirmWithOwner(input: {
 }
 
 export async function listMembers(orgId: string) {
-  return query<{ user_id: string; name: string; email: string; role: string; created_at: Date }>(
-    `SELECT u.id AS user_id, u.name, u.email, m.role, m.created_at
+  return query<{ user_id: string; name: string; email: string; role: string; created_at: Date; two_step: boolean }>(
+    `SELECT u.id AS user_id, u.name, u.email, m.role, m.created_at, (u.totp_enabled_at IS NOT NULL) AS two_step
        FROM memberships m JOIN users u ON u.id = m.user_id
       WHERE m.org_id = $1 ORDER BY m.created_at`,
     [orgId],
@@ -57,4 +57,11 @@ export async function setFirmSettings(orgId: string, userId: string, next: FirmS
     await setOrg(db, orgId);
     await audit(db, orgId, userId, "firm.settings", `Web search ${next.web ? "on" : "off"}, SEC filings ${next.edgar ? "on" : "off"}`, { ...next });
   });
+}
+
+export type SecuritySettings = { require_mfa: boolean; session_hours: number; idle_minutes: number | null };
+
+export async function securitySettings(orgId: string): Promise<SecuritySettings> {
+  const rows = await query<SecuritySettings>("SELECT require_mfa, session_hours, idle_minutes FROM organizations WHERE id = $1", [orgId]);
+  return rows[0];
 }

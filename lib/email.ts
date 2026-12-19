@@ -1,7 +1,8 @@
 // Send email through Resend's HTTP API when RESEND_API_KEY is set.
 // Without a key nothing is sent and callers show the link on screen instead.
 
-const RESEND_URL = "https://api.resend.com/emails";
+/** RESEND_API_URL can point at a test server. */
+const resendUrl = () => process.env.RESEND_API_URL || "https://api.resend.com/emails";
 const DEFAULT_FROM = "Whitlock <no-reply@askwhitlock.com>";
 
 export type Email = { to: string; subject: string; text: string; html: string };
@@ -15,7 +16,7 @@ export async function sendEmail(email: Email): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   try {
-    const res = await fetch(RESEND_URL, {
+    const res = await fetch(resendUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: process.env.EMAIL_FROM || DEFAULT_FROM, ...email }),

@@ -2,9 +2,11 @@ import Link from "next/link";
 import { isAdmin, requireOrgPage } from "@/lib/auth";
 import { aiMode, MODEL } from "@/lib/ai";
 import { formatDate } from "@/lib/client";
-import { getFirmSettings, listMembers } from "@/lib/orgs";
+import { getFirmSettings, listMembers, securitySettings } from "@/lib/orgs";
+import { listInvites } from "@/lib/accounts";
+import { InviteForm, ResendInvite, SecurityForm, SignOutMember } from "@/components/MemberAdmin";
 import { SourceSettings } from "@/components/SourceSettings";
-import { DeleteButton, QuickForm } from "@/components/forms";
+import { DeleteButton } from "@/components/forms";
 import { RenameFirm } from "@/components/RenameFirm";
 import { initials } from "@/lib/initials";
 import { usageSummary } from "@/lib/usage";
@@ -22,6 +24,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const ctx = await requireOrgPage();
   const admin = isAdmin(ctx.role);
   const members = await listMembers(ctx.org.id);
+  const invites = admin ? await listInvites(ctx.org.id) : [];
+  const security = admin ? await securitySettings(ctx.org.id) : null;
   const sources = await getFirmSettings(ctx.org.id);
   const usage = await usageSummary(ctx.org.id);
   const percent = usage.limit > 0 ? Math.min(FULL, Math.round((usage.tokens / usage.limit) * FULL)) : 0;
@@ -51,6 +55,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         </div>
       )}
 
+      {admin && security && (
+        <div className="card" id="security">
+          <h2>Sign-in security</h2>
+          <SecurityForm
+            initial={{ requireMfa: security.require_mfa, sessionHours: security.session_hours, idleMinutes: security.idle_minutes }}
+            adminHasTwoStep={ctx.mfaOk}
+          />
+        </div>
+      )}
+
       <div className="card" id="connections">
         <h2>Connected accounts</h2>
         <ConnectedAccounts notice={sp.connected ?? ""} problem={(sp.connector_error ?? "").slice(0, ERROR_MAX)} />
@@ -63,11 +77,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <div className="card">
         <h2>Members</h2>
-        <table className="dtable" style={{ marginBottom: admin ? 24 : 0 }}>
+        <table className={admin ? "dtable space-bottom" : "dtable"}>
           <thead>
             <tr>
               <th>Name</th>
               <th>Role</th>
+              <th>Two-step</th>
               <th>Joined</th>
               <th />
             </tr>
@@ -87,8 +102,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <td>
                   <span className="pill">{m.role}</span>
                 </td>
+                <td className="dim">{m.two_step ? "On" : "Off"}</td>
                 <td className="dim">{formatDate(m.created_at)}</td>
                 <td className="num">
+                  {admin && m.user_id !== ctx.user.id && <SignOutMember userId={m.user_id} name={m.name} />}
                   {admin && m.role !== "owner" && m.user_id !== ctx.user.id && (
                     <DeleteButton
                       url={`/api/org/members/${m.user_id}`}
@@ -101,43 +118,35 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             ))}
           </tbody>
         </table>
+        {admin && invites.length > 0 && (
+          <>
+            <h3 className="sub-head">Pending invites</h3>
+            <table className="dtable space-bottom" data-testid="pending-invites">
+              <tbody>
+                {invites.map((i) => (
+                  <tr key={i.id}>
+                    <td>
+                      <div>{i.name || i.email}</div>
+                      <div className="muted small">{i.email}</div>
+                    </td>
+                    <td>
+                      <span className="pill">{i.role}</span>
+                    </td>
+                    <td className="dim">{new Date(i.expires_at) < new Date() ? "Expired" : `Until ${formatDate(i.expires_at)}`}</td>
+                    <td className="num">
+                      <ResendInvite email={i.email} name={i.name} role={i.role} />
+                      <DeleteButton url={`/api/org/invites/${i.id}`} confirmText={`Cancel the invite for ${i.email}?`} label="Cancel" />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
         {admin && (
           <>
-            <h3
-              style={{
-                marginBottom: 10,
-                fontFamily: "var(--serif)",
-                fontSize: 18,
-              }}
-            >
-              Add a member
-            </h3>
-            <QuickForm
-              action="/api/org/members"
-              submitLabel="Add member"
-              fields={[
-                {
-                  name: "email",
-                  label: "Email",
-                  type: "email",
-                  required: true,
-                  autoComplete: "off",
-                },
-                {
-                  name: "name",
-                  label: "Name",
-                  hint: "Needed only if they don't have a Whitlock account yet.",
-                  autoComplete: "off",
-                },
-                {
-                  name: "password",
-                  label: "Temporary password",
-                  type: "password",
-                  autoComplete: "new-password",
-                  hint: "Needed only for a new account. Share it with them privately.",
-                },
-              ]}
-            />
+            <h3 className="sub-head">Invite a member</h3>
+            <InviteForm />
           </>
         )}
       </div>

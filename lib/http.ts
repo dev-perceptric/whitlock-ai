@@ -36,14 +36,16 @@ type Handler<P> = (req: Request, ctx: OrgContext, params: P) => Promise<Response
 /** Wrap an API route: checks origin, sign-in, active firm, and optional admin role. */
 export function route<P = Record<string, string>>(
   handler: Handler<P>,
-  opts: { admin?: boolean } = {},
+  opts: { admin?: boolean; owner?: boolean; allowMfaSetup?: boolean } = {},
 ) {
   return async (req: Request, routeCtx: { params: Promise<P> }) => {
     try {
       checkOrigin(req);
       const ctx = await getOrgContext();
       if (!ctx) throw new HttpError(401, "Please sign in.");
+      if (ctx.mfaSetupNeeded && !opts.allowMfaSetup) throw new HttpError(403, "Your firm requires two-step sign-in. Set it up in Account first.");
       if (opts.admin && !isAdmin(ctx.role)) throw new HttpError(403, "Only firm admins can do this.");
+      if (opts.owner && ctx.role !== "owner") throw new HttpError(403, "Only the firm's owner can do this.");
       const params = await routeCtx.params;
       return await inOrg(ctx.org.id, () => handler(req, ctx, params));
     } catch (err) {
