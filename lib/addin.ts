@@ -1,5 +1,6 @@
 import "server-only";
 import { ruleStats, sortByChoices } from "./playbook-choices";
+import { fullReview, pickPlaybook, saveFullReview, type FullReview } from "./full-review";
 import crypto from "node:crypto";
 import { query, withOrg } from "./db";
 import { audit } from "./audit";
@@ -29,6 +30,7 @@ const USER_AGENT_MAX = 300;
 export const MAX_DOC_CHARS = 150_000;
 const PIECE_CHARS = 4_000;
 const MAX_PARAGRAPHS = 3_000;
+const FILENAME_MAX = 200;
 const QUESTION_MAX = 4_000;
 const NO_OP = () => {};
 
@@ -171,4 +173,20 @@ export async function playbookInWord(ctx: AddinContext, body: Record<string, unk
   const fails = results.filter((r) => r.status === "fails" || r.status === "missing").length;
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.playbook", pb.name, { playbookId: pb.id, fails }));
   return results;
+}
+
+/** Full review of the open Word document. The playbook is the one picked, or the one for the file's type. */
+export async function reviewInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<FullReview & { reviewId: string }> {
+  const all = Array.isArray(body.paragraphs) ? body.paragraphs.filter((p): p is string => typeof p === "string") : [];
+  if (!all.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "The document is empty.");
+  const paragraphs = all.slice(0, MAX_PARAGRAPHS);
+  const filename = typeof body.filename === "string" && body.filename.trim() ? body.filename.trim().slice(0, FILENAME_MAX) : "Word document";
+  const pb = await withOrg(ctx.org.id, (db) => pickPlaybook(db, isUuid(body.playbookId) ? body.playbookId : null, "", filename));
+  const review = await fullReview(paragraphs, filename, pb, () => (pb ? withOrg(ctx.org.id, (db) => ruleStats(db, pb.id)) : Promise.resolve({})));
+  const reviewId = await withOrg(ctx.org.id, async (db) => {
+    const rid = await saveFullReview(db, ctx.org.id, ctx.user.id, { id: null, filename }, review);
+    await audit(db, ctx.org.id, ctx.user.id, "word.review", filename, { reviewId: rid, issues: review.issues.length, playbookId: pb?.id ?? null });
+    return rid;
+  });
+  return { reviewId, ...review };
 }

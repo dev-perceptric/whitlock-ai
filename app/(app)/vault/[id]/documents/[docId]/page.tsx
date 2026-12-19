@@ -17,6 +17,7 @@ import { formatDate } from "@/lib/client";
 import { NewVersion } from "@/components/NewVersion";
 import { PlaybookCheck, StatusPill } from "@/components/Playbooks";
 import { CompareWithForm, MarkStandardForm } from "@/components/StandardForms";
+import { FullReview } from "@/components/FullReview";
 import { listForms } from "@/lib/standard-forms";
 import { isAdmin } from "@/lib/roles";
 import { latestReviews, listPlaybooks, STATUSES } from "@/lib/playbooks";
@@ -102,6 +103,7 @@ export default async function DocumentPage({
           </Link>
           <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
           {caseLaw && <CitationCheck documentId={data.doc.id} />}
+          <FullReview documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
           <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
           <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
           {isAdmin(ctx.role) && <MarkStandardForm documentId={data.doc.id} current={data.forms.find((f) => f.document_id === data.doc.id)?.contract_type ?? ""} />}

@@ -5,6 +5,7 @@ import { Markdown } from "./Markdown";
 import {
   applyTrackedEdits,
   documentParagraphs,
+  goToText,
   inWord,
   insertAtCursor,
   loadOffice,
@@ -28,7 +29,7 @@ type Home = {
 type RuleResult = { ruleId: string; clause: string; status: string; quote: string; reason: string; edit: Edit | null; usuallySkipped?: boolean };
 type Cited = { n: number; filename: string; page: number; text: string };
 type Edit = { find: string; replace: string; reason: string; found: boolean };
-type Tab = "ask" | "edit" | "playbook" | "draft";
+type Tab = "review" | "ask" | "edit" | "playbook" | "draft";
 
 class SignedOut extends Error {}
 
@@ -150,12 +151,13 @@ export function WordPane() {
       {home && (
         <>
           <nav className="wp-tabs" role="tablist">
-            {(["ask", "edit", "playbook", "draft"] as Tab[]).map((t) => (
+            {(["review", "ask", "edit", "playbook", "draft"] as Tab[]).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
                 {TAB_LABEL[t]}
               </button>
             ))}
           </nav>
+          {tab === "review" && <ReviewTab home={home} token={token} run={run} />}
           {tab === "ask" && <AskTab home={home} token={token} run={run} />}
           {tab === "edit" && <EditTab token={token} run={run} />}
           {tab === "playbook" && <PlaybookTab home={home} token={token} run={run} />}
@@ -166,7 +168,7 @@ export function WordPane() {
   );
 }
 
-const TAB_LABEL: Record<Tab, string> = { ask: "Ask", edit: "Edit", playbook: "Playbook", draft: "Draft" };
+const TAB_LABEL: Record<Tab, string> = { review: "Review", ask: "Ask", edit: "Edit", playbook: "Playbook", draft: "Draft" };
 const STATUS_PILL: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "" };
 
 type Runner = <T>(fn: () => Promise<T>) => Promise<T | null>;
@@ -407,6 +409,130 @@ function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Run
           {fixable.length > 1 && (
             <button className="btn" onClick={() => apply(fixable)} disabled={busy} data-testid="word-pb-apply-all">
               Apply all {fixable.length} fixes as tracked changes
+            </button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+type ReviewIssue = {
+  id: string;
+  source: "playbook" | "risk" | "proofread";
+  severity: "high" | "medium" | "low";
+  title: string;
+  quote: string;
+  reason: string;
+  edit: Edit | null;
+  ruleId: string | null;
+  usuallySkipped?: boolean;
+};
+const SEVERITY_PILL: Record<string, string> = { high: "red", medium: "amber", low: "" };
+const SOURCE_WORD: Record<string, string> = { playbook: "Playbook", risk: "Risk", proofread: "Proofread" };
+
+/** One button: playbook, risks and proofread for the open document. */
+function ReviewTab({ home, token, run }: { home: Home; token: string; run: Runner }) {
+  const [playbookId, setPlaybookId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [review, setReview] = useState<{ issues: ReviewIssue[]; playbook: { id: string; name: string } | null } | null>(null);
+  const [done, setDone] = useState<Record<string, "applied" | "skipped">>({});
+
+  async function start(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setReview(null);
+    setDone({});
+    const r = await run(async () =>
+      call<{ issues: ReviewIssue[]; playbook: { id: string; name: string } | null }>(token, "/api/word/review", { playbookId: playbookId || undefined, paragraphs: await documentParagraphs() }),
+    );
+    setReview(r);
+    setBusy(false);
+  }
+
+  /** Count playbook fixes applied or skipped. Best effort. */
+  async function tell(items: ReviewIssue[], accepted: boolean) {
+    const choices = items.filter((i) => i.source === "playbook" && i.ruleId).map((i) => ({ ruleId: i.ruleId, accepted }));
+    if (!choices.length || !review?.playbook) return;
+    try {
+      await call(token, "/api/word/playbook/choices", { playbookId: review.playbook.id, choices });
+    } catch {
+      // Applying the fix matters more than the count.
+    }
+  }
+
+  const open = (review?.issues ?? []).filter((i) => i.edit?.found && !done[i.id] && !i.usuallySkipped);
+
+  async function apply(items: ReviewIssue[]) {
+    setBusy(true);
+    const result = await run(() => applyTrackedEdits(items.map((i) => i.edit as Edit)));
+    if (result) {
+      setDone((d) => items.reduce((acc, i, k) => (result[k] ? { ...acc, [i.id]: "applied" as const } : acc), d));
+      await tell(items.filter((_, k) => result[k]), true);
+    }
+    setBusy(false);
+  }
+
+  async function skip(issue: ReviewIssue) {
+    setDone((d) => ({ ...d, [issue.id]: "skipped" }));
+    await tell([issue], false);
+  }
+
+  return (
+    <div className="wp-form" data-testid="word-review">
+      <form onSubmit={start} className="wp-form">
+        <select value={playbookId} onChange={(e) => setPlaybookId(e.target.value)} aria-label="Playbook">
+          <option value="">Playbook: pick by contract type</option>
+          {home.playbooks.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <button className="btn" disabled={busy}>
+          {busy && !review ? "Reviewing..." : "Review this document"}
+        </button>
+      </form>
+      {review && (
+        <div data-testid="word-review-results">
+          <p className="small muted">
+            {review.issues.length} issues{review.playbook ? ` · Playbook: ${review.playbook.name}` : ""}
+          </p>
+          {review.issues.map((i) => (
+            <div key={i.id} className="wp-edit" data-testid="word-review-issue">
+              <div className="small">
+                <span className={`pill ${SEVERITY_PILL[i.severity]}`}>{i.severity}</span> <span className="muted">{SOURCE_WORD[i.source]}</span> <b>{i.title}</b>
+              </div>
+              <div className="muted small">{i.reason}</div>
+              {(i.edit?.find || i.quote) && (
+                <button className="btn ghost sm" onClick={() => run(() => goToText(i.edit?.find || i.quote))}>
+                  Show in document
+                </button>
+              )}
+              {i.edit?.found && (
+                <>
+                  <div className="small">
+                    <del>{i.edit.find.slice(0, EDIT_PREVIEW)}</del> {i.edit.replace && <ins>{i.edit.replace.slice(0, EDIT_PREVIEW)}</ins>}
+                  </div>
+                  {done[i.id] === "applied" && <span className="small muted">Applied as a tracked change</span>}
+                  {done[i.id] === "skipped" && <span className="small muted">Skipped</span>}
+                  {!done[i.id] && (
+                    <span className="row">
+                      <button className="btn secondary sm" onClick={() => apply([i])} disabled={busy}>
+                        Apply
+                      </button>
+                      <button className="btn ghost sm" onClick={() => skip(i)} disabled={busy}>
+                        Skip
+                      </button>
+                    </span>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+          {open.length > 1 && (
+            <button className="btn" onClick={() => apply(open)} disabled={busy} data-testid="word-review-apply-all">
+              Apply all {open.length} fixes as tracked changes
             </button>
           )}
         </div>

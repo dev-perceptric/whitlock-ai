@@ -1,5 +1,6 @@
 // Small typed wrapper over Office.js for the Word task pane. Browser only.
 // Office.js is loaded from Microsoft's CDN when the pane opens inside Word.
+import { narrowEdit } from "./narrow-edit";
 
 type SearchOptions = { matchCase: boolean };
 export type WordRange = {
@@ -9,6 +10,8 @@ export type WordRange = {
   insertComment: (text: string) => unknown;
   expandTo: (other: WordRange) => WordRange;
   delete: () => void;
+  search: (text: string, o: SearchOptions) => RangeList;
+  select: () => void;
 };
 type RangeList = { items: WordRange[]; load: (props: string) => RangeList };
 type ParagraphList = { items: { text: string }[]; load: (props: string) => ParagraphList };
@@ -113,18 +116,42 @@ export function applyTrackedEdits(edits: EditToApply[]): Promise<boolean[]> {
       return { e, head, tail };
     });
     await ctx.sync();
-    const applied = found.map(({ e, head, tail }) => {
+    // Inside each found span, look for just the words that change, so the rest of the clause is left alone.
+    const spans = found.map(({ e, head, tail }) => {
       const start = head.items[0];
       const end = tail ? tail.items[0] : start;
-      if (!start || !end) return false;
+      if (!start || !end) return null;
       const range = tail ? start.expandTo(end) : start;
-      range.insertComment(e.reason);
-      if (e.replace) range.insertText(e.replace, "Replace");
+      const small = narrowEdit(e.find, e.replace);
+      const inner = small.find !== e.find && small.find.length <= MAX_SEARCH ? range.search(escapeSearch(small.find), opts).load("text") : null;
+      return { e, range, small, inner };
+    });
+    await ctx.sync();
+    const applied = spans.map((x) => {
+      if (!x) return false;
+      const target = x.inner?.items[0];
+      const range = target ?? x.range;
+      const replace = target ? x.small.replace : x.e.replace;
+      range.insertComment(x.e.reason);
+      if (replace) range.insertText(replace, "Replace");
       else range.delete();
       return true;
     });
     await ctx.sync();
     return applied;
+  });
+}
+
+/** Select the first place the text appears, so the lawyer can see the issue in the document. */
+export function goToText(text: string): Promise<boolean> {
+  return word().run(async (ctx) => {
+    const hits = ctx.document.body.search(escapeSearch(text.slice(0, MAX_SEARCH)), { matchCase: true }).load("text");
+    await ctx.sync();
+    const first = hits.items[0];
+    if (!first) return false;
+    first.select();
+    await ctx.sync();
+    return true;
   });
 }
 
