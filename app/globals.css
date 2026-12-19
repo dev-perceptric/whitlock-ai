@@ -285,7 +285,9 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: #b9b5ab
 .prop { display: grid; grid-template-columns: 92px 1fr; gap: 10px; font-size: 13.5px; padding: 5px 0; align-items: center; }
 .prop .k { color: var(--muted); }
 .progress-item { display: flex; gap: 10px; font-size: 13.5px; padding: 5px 0; color: var(--ink-2); }
-.progress-item.done span { color: var(--faint); text-decoration: line-through; }
+.progress-item.done span { color: var(--muted); }
+.progress-item .meta { font-size: 12px; color: var(--faint); margin-top: 1px; }
+.progress-item.done svg { color: var(--green); }
 .progress-item svg { color: var(--faint); margin-top: 2px; }
 
 /* Document viewer (panel and full page) */
@@ -394,3 +396,48 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
   .auth { grid-template-columns: 1fr; }
   .auth-art { display: none; }
 }
+
+/* ---------- Phase 2: agent chat ---------- */
+.pill.blue { background: #eef3fb; border-color: #d5e1f3; color: #2c5596; }
+.pill.purple { background: #f3effa; border-color: #e1d8f1; color: #5b3f94; }
+.chip.chip-sm { height: 24px; font-size: 12px; }
+.menu.menu-right { right: 0; top: 34px; width: 240px; }
+.rp-ic { color: var(--muted); margin-top: 2px; flex: none; }
+.step-detail { color: var(--faint); font-size: 12.5px; margin-left: 4px; }
+.step-detail::before { content: "·"; margin-right: 6px; }
+.steps-done { margin: 0 0 10px; }
+.steps-toggle { display: inline-flex; align-items: center; gap: 6px; border: 0; background: none; padding: 2px 0; font-size: 13px; color: var(--muted); cursor: pointer; font-family: var(--sans); }
+.steps-toggle:hover { color: var(--ink); }
+.steps-toggle .rot { transform: rotate(90deg); }
+.steps-toggle svg { transition: transform .15s; }
+.steps-done .steps { margin: 8px 0 4px 6px; padding-left: 12px; border-left: 1px solid var(--line); }
+.cite.web { background: #eef3fb; color: #2c5596; }
+.cite.web:hover { background: #2c5596; color: #fff; }
+.icon-btn.on { background: var(--bg-3); color: var(--ink); }
+
+/* ---------- Phase 2: draft panel ---------- */
+.draftview { height: 100vh; display: flex; flex-direction: column; border-left: 1px solid var(--line); background: var(--bg-2); min-width: 0; }
+.draftview .docview-head { gap: 8px; }
+.draft-paper { max-width: 720px; margin: 0 auto; background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 48px 56px; box-shadow: 0 1px 2px rgba(0,0,0,.04); font-family: var(--serif); font-size: 15px; line-height: 1.65; }
+.draft-paper h1 { font-family: var(--serif); font-size: 22px; text-align: center; margin: 0 0 18px; }
+.draft-paper h2 { font-family: var(--serif); font-size: 17px; margin: 22px 0 8px; }
+.draft-paper h3 { font-family: var(--serif); font-size: 15.5px; margin: 18px 0 6px; }
+.draft-actions { display: flex; gap: 6px; align-items: center; }
+.alert.success { background: var(--green-soft); color: var(--green); }
+
+/* ---------- Phase 2: redline ---------- */
+.modal.wide { max-width: 760px; max-height: 88vh; overflow-y: auto; }
+.modal .row h3 { margin-bottom: 0; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.preset-row .chip { cursor: pointer; height: auto; min-height: 28px; padding: 4px 10px; white-space: normal; text-align: left; }
+.preset-row .chip:hover { border-color: var(--ink-2); }
+.edit-list { display: flex; flex-direction: column; gap: 10px; margin-top: 12px; }
+.edit-item { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; background: #fff; }
+.edit-item.on { border-color: #cfe3d6; background: #fbfdfb; }
+.edit-item.missing { opacity: .65; }
+.edit-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.edit-diff { font-family: var(--serif); font-size: 14.5px; line-height: 1.55; }
+.edit-diff del { color: var(--red); background: var(--red-soft); text-decoration: line-through; }
+.edit-diff ins { color: var(--green); background: var(--green-soft); text-decoration: underline; }
+.edit-reason { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.edit-reason::before { content: "Comment: "; font-weight: 600; color: var(--ink-2); }

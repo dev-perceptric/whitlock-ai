@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Archive, ArrowUp, Check, MessageSquare, PenLine, Plus, Square, X } from "lucide-react";
+import { Archive, ArrowUp, Check, Globe, Landmark, MessageSquare, PenLine, Plus, Square, X } from "lucide-react";
 
 export type Mode = "ask" | "draft";
+export type OutsideSources = { web: boolean; edgar: boolean };
 type Vault = { id: string; name: string };
+
+const NO_SOURCES: OutsideSources = { web: false, edgar: false };
+const MAX_BOX_PX = 280;
 
 /** The message box used on the home page, in threads and in Vaults. */
 export function Composer({
@@ -16,8 +20,10 @@ export function Composer({
   placeholder = "Ask Whitlock anything...",
   autoFocus = false,
   initialMode = "ask",
+  allowed,
+  initialSources = NO_SOURCES,
 }: {
-  onSend: (text: string, opts: { vaultId: string | null; mode: Mode }) => void;
+  onSend: (text: string, opts: { vaultId: string | null; mode: Mode; sources: OutsideSources }) => void;
   busy?: boolean;
   onStop?: () => void;
   /** Vaults the user can pick from. Leave out to hide the picker. */
@@ -27,11 +33,16 @@ export function Composer({
   placeholder?: string;
   autoFocus?: boolean;
   initialMode?: Mode;
+  /** Outside sources the firm allows. Leave out to hide the source picker. */
+  allowed?: OutsideSources;
+  initialSources?: OutsideSources;
 }) {
   const [text, setText] = useState("");
   const [mode, setMode] = useState<Mode>(initialMode);
   const [vault, setVault] = useState<Vault | null>(null);
   const [menu, setMenu] = useState(false);
+  const [sources, setSources] = useState<OutsideSources>(initialSources);
+  const [srcMenu, setSrcMenu] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
 
@@ -43,12 +54,15 @@ export function Composer({
     const el = area.current;
     if (!el) return;
     el.style.height = "auto";
-    el.style.height = Math.min(el.scrollHeight, 280) + "px";
+    el.style.height = Math.min(el.scrollHeight, MAX_BOX_PX) + "px";
   }, [text]);
 
   useEffect(() => {
     function onClick(e: MouseEvent) {
-      if (wrap.current && !wrap.current.contains(e.target as Node)) setMenu(false);
+      if (wrap.current && !wrap.current.contains(e.target as Node)) {
+        setMenu(false);
+        setSrcMenu(false);
+      }
     }
     window.addEventListener("mousedown", onClick);
     return () => window.removeEventListener("mousedown", onClick);
@@ -57,7 +71,8 @@ export function Composer({
   function submit() {
     const t = text.trim();
     if (!t || busy) return;
-    onSend(t, { vaultId: fixedVault?.id ?? vault?.id ?? null, mode });
+    const on = { web: !!allowed?.web && sources.web, edgar: !!allowed?.edgar && sources.edgar };
+    onSend(t, { vaultId: fixedVault?.id ?? vault?.id ?? null, mode, sources: on });
     setText("");
   }
 
@@ -120,6 +135,54 @@ export function Composer({
                 <X size={13} />
               </button>
             )}
+          </span>
+        )}
+        {allowed && (allowed.web || allowed.edgar) && (
+          <div className="rel">
+            <button
+              type="button"
+              className={`icon-btn ${sources.web || sources.edgar ? "on" : ""}`}
+              aria-label="Outside sources"
+              title="Outside sources"
+              onClick={() => setSrcMenu((m) => !m)}
+            >
+              <Globe size={17} />
+            </button>
+            {srcMenu && (
+              <div className="menu" style={{ bottom: 38, left: 0, width: 270 }}>
+                <div className="menu-label">Also search</div>
+                {allowed.web && (
+                  <button type="button" className="menu-item" onClick={() => setSources((x) => ({ ...x, web: !x.web }))}>
+                    <Globe size={15} />
+                    <span>Web search</span>
+                    {sources.web && <Check size={15} className="check" />}
+                  </button>
+                )}
+                {allowed.edgar && (
+                  <button type="button" className="menu-item" onClick={() => setSources((x) => ({ ...x, edgar: !x.edgar }))}>
+                    <Landmark size={15} />
+                    <span>SEC filings (EDGAR)</span>
+                    {sources.edgar && <Check size={15} className="check" />}
+                  </button>
+                )}
+              </div>
+            )}
+          </div>
+        )}
+        {allowed?.web && sources.web && (
+          <span className="chip">
+            <Globe size={13} /> Web
+            <button type="button" aria-label="Turn off web search" onClick={() => setSources((x) => ({ ...x, web: false }))}>
+              <X size={13} />
+            </button>
+          </span>
+        )}
+        {allowed?.edgar && sources.edgar && (
+          <span className="chip">
+            <Landmark size={13} /> SEC filings
+            <button type="button" aria-label="Turn off SEC filings" onClick={() => setSources((x) => ({ ...x, edgar: false }))}>
+              <X size={13} />
+            </button>
           </span>
         )}
         <span className="spacer" />

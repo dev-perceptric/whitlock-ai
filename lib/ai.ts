@@ -11,25 +11,25 @@ import { z } from "zod";
 // documents, so the whole app can be clicked through and tested without a key.
 
 export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
-const EFFORT = (process.env.ANTHROPIC_EFFORT || "medium") as "low" | "medium" | "high" | "xhigh" | "max";
+export const EFFORT = (process.env.ANTHROPIC_EFFORT || "medium") as "low" | "medium" | "high" | "xhigh" | "max";
 
 // Server-side refusal fallback: if the model declines a request, the API retries it
 // on a fallback model in the same call.
-const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
 export function aiMode(): "claude" | "demo" {
   return process.env.ANTHROPIC_API_KEY ? "claude" : "demo";
 }
 
 let client: Anthropic | null = null;
-function claude(): Anthropic {
+export function claude(): Anthropic {
   if (!client) client = new Anthropic();
   return client;
 }
 
 export class AiError extends Error {}
 
-function textOf(content: Anthropic.Beta.BetaContentBlock[]): string {
+export function textOf(content: Anthropic.Beta.BetaContentBlock[]): string {
   return content
     .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
     .map((b) => b.text)
@@ -37,12 +37,12 @@ function textOf(content: Anthropic.Beta.BetaContentBlock[]): string {
     .trim();
 }
 
-function checkStop(stopReason: string | null): void {
+export function checkStop(stopReason: string | null): void {
   if (stopReason === "refusal") throw new AiError("The AI declined this request. Try rewording it.");
   if (stopReason === "max_tokens") throw new AiError("The answer was too long and got cut off. Try a narrower request.");
 }
 
-function friendly(err: unknown): never {
+export function friendly(err: unknown): never {
   if (err instanceof AiError) throw err;
   if (err instanceof Anthropic.AuthenticationError) throw new AiError("The Anthropic API key is not valid.");
   if (err instanceof Anthropic.RateLimitError) throw new AiError("The AI is busy (rate limited). Try again in a minute.");
@@ -55,6 +55,12 @@ function friendly(err: unknown): never {
 // Chat
 // ---------------------------------------------------------------------------
 
+/**
+ * One numbered source an answer can cite. Vault sources point at a page of a
+ * document. Web and SEC filing sources carry a url instead (documentId is "").
+ * `whole` means the source is a whole page, so the viewer jumps to the page
+ * instead of highlighting a quote.
+ */
 export type Source = {
   n: number;
   documentId: string;
@@ -62,11 +68,14 @@ export type Source = {
   filename: string;
   page: number;
   text: string;
+  kind?: "vault" | "web" | "filing";
+  url?: string;
+  whole?: boolean;
 };
 
 export type ChatTurn = { role: "user" | "assistant"; content: string };
 
-const CHAT_SYSTEM = `You are Whitlock, an AI assistant for lawyers and legal staff.
+export const CHAT_SYSTEM = `You are Whitlock, an AI assistant for lawyers and legal staff.
 
 How to answer:
 - Be accurate, clear, and direct. Use plain English and short paragraphs or lists.
@@ -80,13 +89,13 @@ function formatSources(sources: Source[]): string {
     .join("\n\n");
 }
 
-function escapeAttr(s: string): string {
+export function escapeAttr(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
 export type ChatMode = "ask" | "draft";
 
-const DRAFT_NOTE =
+export const DRAFT_NOTE =
   "\n\nThe user wants a draft. Write the full document they asked for, ready to edit, with headings and numbered sections where they fit. " +
   "Use [brackets] for facts you do not have. Keep any short note to the user after the draft.";
 
@@ -144,7 +153,7 @@ export async function streamChat(
   }
 }
 
-function demoChat(question: string, sources: Source[] | null, mode: ChatMode): string {
+export function demoChat(question: string, sources: Source[] | null, mode: ChatMode): string {
   const note = "_Demo mode: no ANTHROPIC_API_KEY is set, so this answer was built without AI._";
   if (mode === "draft") {
     return `${note}\n\n# Draft\n\nWith an API key, Whitlock would write the full draft you asked for here:\n\n> ${question.slice(0, 300)}\n\n1. **Parties.** [Party A] and [Party B].\n2. **Purpose.** [Describe the purpose.]\n3. **Terms.** [Key terms go here.]\n4. **Governing law.** [State.]`;

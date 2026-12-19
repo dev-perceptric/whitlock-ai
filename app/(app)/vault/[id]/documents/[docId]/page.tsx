@@ -7,6 +7,8 @@ import { findQuote } from "@/lib/highlight";
 import { getDocumentPages, getVault } from "@/lib/vaults";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon } from "@/components/FileIcon";
+import { Redline } from "@/components/Redline";
+import { vaultAccess } from "@/lib/access";
 
 export default async function DocumentPage({
   params,
@@ -22,12 +24,14 @@ export default async function DocumentPage({
   const data = await withOrg(ctx.org.id, async (db) => {
     const vault = await getVault(db, id);
     if (!vault) return null;
+    const access = await vaultAccess(db, ctx.user.id, id);
+    if (!access.see) return null;
     const d = await db.query<{ id: string; filename: string; page_count: number; doc_type: string; size_bytes: number }>(
       "SELECT id, filename, page_count, doc_type, size_bytes FROM documents WHERE id = $1 AND vault_id = $2",
       [docId, id],
     );
     if (!d.rows.length) return null;
-    return { vault, doc: d.rows[0], pages: await getDocumentPages(db, docId) };
+    return { vault, access, doc: d.rows[0], pages: await getDocumentPages(db, docId) };
   });
   if (!data) notFound();
   const target = Number(sp.page);
@@ -51,6 +55,7 @@ export default async function DocumentPage({
           <Link className="btn secondary" href={`/chat?vault=${data.vault.id}`}>
             <MessageSquare size={15} /> Ask about this Vault
           </Link>
+          <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
           <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>
             <Download size={15} /> Download
           </a>

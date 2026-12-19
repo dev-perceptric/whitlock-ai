@@ -74,3 +74,25 @@ export function str(value: unknown, field: string, max = 500, required = true): 
   if (s.length > max) throw new HttpError(400, `${field} is too long (max ${max} characters).`);
   return s;
 }
+
+export const NOT_FOUND = 404;
+export const FORBIDDEN = 403;
+export const BAD_REQUEST = 400;
+export const UNPROCESSABLE = 422;
+
+/** A 404 for something missing or out of reach. We never say which, so ids cannot be probed. */
+export function notFound(what: string): HttpError {
+  return new HttpError(NOT_FOUND, `${what} not found.`);
+}
+
+/** Send a file as a download. */
+export function fileResponse(data: Uint8Array | Buffer, filename: string, mime: string): Response {
+  return new Response(new Uint8Array(data), {
+    headers: {
+      "Content-Type": mime,
+      "Content-Disposition": `attachment; filename*=UTF-8''${encodeURIComponent(filename)}`,
+      "X-Content-Type-Options": "nosniff",
+      "Cache-Control": "private, no-store",
+    },
+  });
+}

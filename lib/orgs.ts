@@ -51,3 +51,20 @@ export async function listMembers(orgId: string) {
     [orgId],
   );
 }
+
+export type FirmSettings = { web: boolean; edgar: boolean };
+
+/** Firm-wide switches for outside sources. Both are on unless an admin turns them off. */
+export async function getFirmSettings(orgId: string): Promise<FirmSettings> {
+  const rows = await query<{ settings: Partial<FirmSettings> }>("SELECT settings FROM organizations WHERE id = $1", [orgId]);
+  const s = rows[0]?.settings ?? {};
+  return { web: s.web !== false, edgar: s.edgar !== false };
+}
+
+export async function setFirmSettings(orgId: string, userId: string, next: FirmSettings): Promise<void> {
+  await withTx(async (db) => {
+    await db.query("UPDATE organizations SET settings = $2 WHERE id = $1", [orgId, JSON.stringify(next)]);
+    await setOrg(db, orgId);
+    await audit(db, orgId, userId, "firm.settings", `Web search ${next.web ? "on" : "off"}, SEC filings ${next.edgar ? "on" : "off"}`, { ...next });
+  });
+}

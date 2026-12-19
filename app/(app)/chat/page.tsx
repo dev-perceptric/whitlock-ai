@@ -4,6 +4,8 @@ import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import type { WorkflowStep } from "@/lib/templates";
 import { StartThread } from "@/components/StartThread";
+import { visibleVaultSql } from "@/lib/access";
+import { getFirmSettings } from "@/lib/orgs";
 
 export const metadata = { title: "Assistant · Whitlock" };
 
@@ -11,19 +13,20 @@ export default async function AssistantHome({ searchParams }: { searchParams: Pr
   const sp = await searchParams;
   const ctx = await requireOrgPage();
   const { vaults, workflows } = await withOrg(ctx.org.id, async (db) => {
-    const vaults = await db.query<{ id: string; name: string }>("SELECT id, name FROM vaults ORDER BY name");
+    const vaults = await db.query<{ id: string; name: string }>(`SELECT v.id, v.name FROM vaults v WHERE ${visibleVaultSql("v", "$1")} ORDER BY v.name`, [ctx.user.id]);
     const workflows = await db.query<{ id: string; name: string; description: string; steps: WorkflowStep[] }>(
       "SELECT id, name, description, steps FROM workflows ORDER BY updated_at DESC LIMIT 6",
     );
     return { vaults: vaults.rows, workflows: workflows.rows };
   });
+  const allowed = await getFirmSettings(ctx.org.id);
   const fixed = vaults.find((v) => v.id === sp.vault) ?? null;
 
   return (
     <div className="assist-home">
       <div className="assist-brand">Whitlock</div>
       <div className="assist-col">
-        <StartThread vaults={vaults} fixedVault={fixed} autoFocus initialMode={sp.mode === "draft" ? "draft" : "ask"} />
+        <StartThread vaults={vaults} fixedVault={fixed} autoFocus initialMode={sp.mode === "draft" ? "draft" : "ask"} allowed={allowed} />
         <div className="disclaimer">Whitlock can make mistakes. Check answers against the cited sources.</div>
 
         {workflows.length > 0 && (
