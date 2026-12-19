@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  BookCheck,
   Calendar,
   CircleCheck,
   DollarSign,
@@ -12,6 +13,10 @@ import {
   Flag,
   Hash,
   List,
+  MessageSquare,
+  MessagesSquare,
+  Pencil,
+  UserRound,
   Plus,
   Quote,
   Sparkles,
@@ -23,10 +28,11 @@ import {
 import { api } from "@/lib/client";
 import { KIND_LABEL, KINDS, type ColumnKind } from "@/lib/presets";
 import { FileIcon } from "./FileIcon";
+import { AskTable, AssignSelect, CellTeamPanel, TeamProgress, type Assignment, type Member, type TeamComment } from "./ReviewTeam";
 
 type Column = { id: string; label: string; question: string; kind: string };
 type Doc = { id: string; filename: string; status: string; doc_type: string };
-type Cell = { column_id: string; document_id: string; status: string; answer: string; quote: string; page_no: number | null; found: boolean; note: string; stale?: boolean };
+type Cell = { column_id: string; document_id: string; status: string; answer: string; quote: string; page_no: number | null; found: boolean; note: string; stale?: boolean; manual?: boolean; ai_answer?: string };
 type RowMark = { document_id: string; status: "verified" | "flagged" };
 
 const POLL_MS = 2000;
@@ -39,7 +45,23 @@ const KIND_ICON: Record<string, typeof Type> = {
   yes_no: ToggleLeft,
   number: Hash,
   list: List,
+  playbook: BookCheck,
 };
+
+const PLAYBOOK_STATUS: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "" };
+
+/** A playbook cell: the status as a colored pill, then the reason. */
+function PlaybookAnswer({ text }: { text: string }) {
+  const first = text.split(" ")[0] ?? "";
+  const word = Array.from(first.toLowerCase()).filter((ch) => ch >= "a" && ch <= "z").join("");
+  const known = word in PLAYBOOK_STATUS;
+  const rest = known ? text.slice(first.length).trim() : text;
+  return (
+    <span className="txt" data-testid="playbook-cell" data-status={known ? word : ""}>
+      {known && <span className={`pill ${PLAYBOOK_STATUS[word]}`}>{word[0].toUpperCase() + word.slice(1)}</span>} {rest}
+    </span>
+  );
+}
 
 export function ReviewGrid({
   tableId,
@@ -49,8 +71,23 @@ export function ReviewGrid({
   cells,
   rows,
   sets,
+  me,
+  canEdit,
+  team,
+  assignments,
+  comments,
+  editors,
+  initialOpen,
 }: {
   tableId: string;
+  me: string;
+  canEdit: boolean;
+  team: Member[];
+  assignments: Assignment[];
+  comments: TeamComment[];
+  editors: { column_id: string; document_id: string; editor: string | null }[];
+  /** From a notification link: the row (and cell) to open. */
+  initialOpen: { doc: string; col: string | null } | null;
   /** Column sets from the firm's Library. */
   sets: { id: string; name: string; description: string }[];
   vaultId: string;
@@ -67,12 +104,18 @@ export function ReviewGrid({
   const [label, setLabel] = useState("");
   const [question, setQuestion] = useState("");
   const [kind, setKind] = useState<ColumnKind>("text");
-  const [open, setOpen] = useState<{ col: string; doc: string } | null>(null);
-  const [filter, setFilter] = useState<"all" | "flagged" | "verified">("all");
+  const [open, setOpen] = useState<{ col: string; doc: string } | null>(initialOpen?.col ? { col: initialOpen.col, doc: initialOpen.doc } : null);
+  const [filter, setFilter] = useState<"all" | "flagged" | "verified" | "mine">("all");
+  const [asking, setAsking] = useState(false);
   const [marks, setMarks] = useState<Map<string, RowMark["status"]>>(new Map(rows.map((r) => [r.document_id, r.status])));
   const formRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => setMarks(new Map(rows.map((r) => [r.document_id, r.status]))), [rows]);
+
+  // Opened from a notification: scroll to the row.
+  useEffect(() => {
+    if (initialOpen) document.getElementById(`row-${initialOpen.doc}`)?.scrollIntoView({ block: "center" });
+  }, [initialOpen]);
 
   useEffect(() => {
     const f = (e: MouseEvent) => formRef.current && !formRef.current.contains(e.target as Node) && setForm(false);
@@ -83,7 +126,12 @@ export function ReviewGrid({
   const cell = new Map(cells.map((c) => [`${c.column_id}:${c.document_id}`, c]));
   const readyDocs = docs.filter((d) => d.status === "ready");
   const empty = readyDocs.length * columns.length - readyDocs.reduce((n, d) => n + columns.filter((c) => { const x = cell.get(`${c.id}:${d.id}`); return !!x && !x.stale; }).length, 0);
-  const shown = docs.filter((d) => filter === "all" || marks.get(d.id) === filter);
+  const reviewer = new Map(assignments.map((a) => [a.document_id, a.user_id]));
+  const mine = docs.filter((d) => reviewer.get(d.id) === me);
+  const shown = docs.filter((d) => filter === "all" || (filter === "mine" ? reviewer.get(d.id) === me : marks.get(d.id) === filter));
+  const openNotes = new Map<string, number>();
+  comments.filter((c) => !c.resolved_at && c.column_id).forEach((c) => openNotes.set(`${c.column_id}:${c.document_id}`, (openNotes.get(`${c.column_id}:${c.document_id}`) ?? 0) + 1));
+  const editorOf = new Map(editors.map((e) => [`${e.column_id}:${e.document_id}`, e.editor]));
   const flagged = docs.filter((d) => marks.get(d.id) === "flagged").length;
   const verified = docs.filter((d) => marks.get(d.id) === "verified").length;
 
@@ -207,7 +255,7 @@ export function ReviewGrid({
                 <div className="field">
                   <label>Answer format</label>
                   <div className="kinds">
-                    {KINDS.map((k) => {
+                    {KINDS.filter((k) => k !== "playbook").map((k) => {
                       const Icon = KIND_ICON[k];
                       return (
                         <button type="button" key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>
@@ -252,6 +300,9 @@ export function ReviewGrid({
           <button className={filter === "verified" ? "on" : ""} onClick={() => setFilter("verified")}>
             <CircleCheck size={12} /> Verified {verified}
           </button>
+          <button className={filter === "mine" ? "on" : ""} onClick={() => setFilter("mine")} data-testid="filter-mine">
+            <UserRound size={12} /> Assigned to me {mine.length}
+          </button>
         </div>
         <span className="spacer" />
         {progress && (
@@ -259,12 +310,17 @@ export function ReviewGrid({
             <span className="spin" /> {progress}
           </span>
         )}
+        <button className="btn secondary" onClick={() => setAsking(true)} disabled={cells.length === 0} data-testid="ask-open">
+          <MessagesSquare size={15} /> Ask about this table
+        </button>
         <button className="btn" onClick={run} disabled={busy || empty === 0 || columns.length === 0}>
           <Sparkles size={15} />
           {busy ? "Running..." : empty > 0 ? `Fill ${empty} ${empty === 1 ? "cell" : "cells"}` : "All cells filled"}
         </button>
       </div>
 
+      {docs.length > 0 && <TeamProgress docIds={docs.map((d) => d.id)} marks={marks} assignments={assignments} team={team} />}
+      {asking && <AskTable tableId={tableId} onClose={() => setAsking(false)} onOpenCell={(col, doc) => { setFilter("all"); setOpen({ col, doc }); setTimeout(() => document.getElementById(`row-${doc}`)?.scrollIntoView({ block: "center" })); }} />}
       {docs.length === 0 ? (
         <div className="empty">
           <div className="em-title">No files in this Vault</div>
@@ -279,6 +335,9 @@ export function ReviewGrid({
                   <th className="rn">#</th>
                   <th className="docc">
                     <div className="th">Document</div>
+                  </th>
+                  <th className="revc">
+                    <div className="th">Reviewer</div>
                   </th>
                   {columns.map((c) => {
                     const Icon = KIND_ICON[c.kind] ?? Type;
@@ -308,7 +367,7 @@ export function ReviewGrid({
                 {shown.map((d) => {
                   const m = marks.get(d.id);
                   return (
-                    <tr key={d.id} className={m ?? ""}>
+                    <tr key={d.id} id={`row-${d.id}`} className={`${m ?? ""} ${initialOpen?.doc === d.id ? "pinged" : ""}`}>
                       <td className="rn">
                         {m === "verified" ? <CircleCheck size={15} /> : m === "flagged" ? <Flag size={14} color="#d4a017" fill="#f6d56a" /> : docs.indexOf(d) + 1}
                       </td>
@@ -328,6 +387,13 @@ export function ReviewGrid({
                           </span>
                         </div>
                       </td>
+                      <td className="revc">
+                        {canEdit ? (
+                          <AssignSelect tableId={tableId} docId={d.id} filename={d.filename} value={reviewer.get(d.id) ?? ""} team={team} onError={setError} />
+                        ) : (
+                          <span className="small muted">{team.find((t) => t.id === reviewer.get(d.id))?.name ?? ""}</span>
+                        )}
+                      </td>
                       {columns.map((c) => {
                         const v = cell.get(`${c.id}:${d.id}`);
                         const isOn = open?.col === c.id && open.doc === d.id;
@@ -340,6 +406,8 @@ export function ReviewGrid({
                                 <span className="none">{busy ? "..." : "—"}</span>
                               ) : v.status === "error" ? (
                                 <span className="err">Error</span>
+                              ) : c.kind === "playbook" ? (
+                                <PlaybookAnswer text={v.found ? v.answer : "Missing"} />
                               ) : !v.found ? (
                                 <span className="none">Not found</span>
                               ) : (
@@ -347,6 +415,12 @@ export function ReviewGrid({
                               )}
                               {v?.note && !v.note.startsWith("Demo mode") && <AlertTriangle size={13} className="warn" />}
                               {v?.stale && <span className="stale-tag">Out of date — rerun</span>}
+                              {v?.manual && <Pencil size={12} className="cell-mark" aria-label="Edited by hand" />}
+                              {(openNotes.get(`${c.id}:${d.id}`) ?? 0) > 0 && (
+                                <span className="cell-mark notes" data-testid="cell-notes">
+                                  <MessageSquare size={12} /> {openNotes.get(`${c.id}:${d.id}`)}
+                                </span>
+                              )}
                             </div>
                           </td>
                         );
@@ -378,6 +452,20 @@ export function ReviewGrid({
                   {!openCell ? <span className="muted">Not filled yet.</span> : !openCell.found ? <span className="muted">Not found in this document.</span> : openCell.answer}
                 </div>
               </div>
+              <CellTeamPanel
+                key={`${openCol.id}:${openDoc.id}:${openCell?.answer ?? ""}`}
+                tableId={tableId}
+                columnId={openCol.id}
+                docId={openDoc.id}
+                answer={openCell?.found ? openCell.answer : ""}
+                manual={!!openCell?.manual}
+                aiAnswer={openCell?.ai_answer ?? ""}
+                editor={editorOf.get(`${openCol.id}:${openDoc.id}`) ?? null}
+                canEdit={canEdit}
+                comments={comments.filter((c) => c.column_id === openCol.id && c.document_id === openDoc.id)}
+                team={team}
+                me={me}
+              />
               {openCell?.quote && (
                 <div className="sec">
                   <div className="lbl">Source{openCell.page_no ? ` · page ${openCell.page_no}` : ""}</div>

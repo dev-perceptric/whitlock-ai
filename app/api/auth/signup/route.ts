@@ -1,6 +1,7 @@
 import { startSession } from "@/lib/auth";
 import { checkOrigin, errorResponse, HttpError, json, readJson, str } from "@/lib/http";
 import { createFirmWithOwner } from "@/lib/orgs";
+import { seedSample } from "@/lib/onboarding";
 
 export async function POST(req: Request) {
   try {
@@ -15,6 +16,12 @@ export async function POST(req: Request) {
     if (password.length > 200) throw new HttpError(400, "Password is too long.");
     const result = await createFirmWithOwner({ firm, name, email, password });
     if ("error" in result) throw new HttpError(409, result.error);
+    // A new firm starts with the sample Vault. Signup still works if this fails.
+    try {
+      await seedSample(result.orgId, result.userId);
+    } catch (err) {
+      console.error("sample vault", err);
+    }
     await startSession(result.userId, result.orgId);
     return json({ ok: true });
   } catch (err) {

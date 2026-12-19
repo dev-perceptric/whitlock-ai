@@ -7,7 +7,11 @@ export const ACCEPTED = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
   "text/plain": [".txt"],
   "text/markdown": [".md"],
+  "message/rfc822": [".eml"],
+  "application/vnd.ms-outlook": [".msg"],
 } as const;
+
+export const MAIL_TYPES: readonly string[] = ["message/rfc822", "application/vnd.ms-outlook"];
 
 export function detectType(filename: string): keyof typeof ACCEPTED | null {
   const lower = filename.toLowerCase();
@@ -21,7 +25,7 @@ export function detectType(filename: string): keyof typeof ACCEPTED | null {
 // many characters so citations still point somewhere useful.
 const TEXT_PAGE_CHARS = 3000;
 
-function splitTextPages(text: string): string[] {
+export function splitTextPages(text: string): string[] {
   const clean = text.replace(/\r\n/g, "\n");
   if (clean.length <= TEXT_PAGE_CHARS) return [clean];
   const pages: string[] = [];
@@ -42,6 +46,10 @@ function splitTextPages(text: string): string[] {
 
 /** Extract text, one string per page. Throws a readable error for bad files. */
 export async function extractPages(data: Buffer, mime: keyof typeof ACCEPTED): Promise<string[]> {
+  if (MAIL_TYPES.includes(mime)) {
+    const { parseMail, mailText } = await import("./mail");
+    return splitTextPages(mailText(await parseMail(mime === "application/vnd.ms-outlook" ? "x.msg" : "x.eml", data)));
+  }
   if (mime === "application/pdf") {
     const { extractText, getDocumentProxy } = await import("unpdf");
     const pdf = await getDocumentProxy(new Uint8Array(data));

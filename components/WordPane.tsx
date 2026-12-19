@@ -23,10 +23,12 @@ type Home = {
   org: { name: string };
   vaults: { id: string; name: string }[];
   prompts: { id: string; title: string; prompt: string }[];
+  playbooks: { id: string; name: string }[];
 };
+type RuleResult = { ruleId: string; clause: string; status: string; quote: string; reason: string; edit: Edit | null };
 type Cited = { n: number; filename: string; page: number; text: string };
 type Edit = { find: string; replace: string; reason: string; found: boolean };
-type Tab = "ask" | "edit" | "draft";
+type Tab = "ask" | "edit" | "playbook" | "draft";
 
 class SignedOut extends Error {}
 
@@ -148,7 +150,7 @@ export function WordPane() {
       {home && (
         <>
           <nav className="wp-tabs" role="tablist">
-            {(["ask", "edit", "draft"] as Tab[]).map((t) => (
+            {(["ask", "edit", "playbook", "draft"] as Tab[]).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
                 {TAB_LABEL[t]}
               </button>
@@ -156,6 +158,7 @@ export function WordPane() {
           </nav>
           {tab === "ask" && <AskTab home={home} token={token} run={run} />}
           {tab === "edit" && <EditTab token={token} run={run} />}
+          {tab === "playbook" && <PlaybookTab home={home} token={token} run={run} />}
           {tab === "draft" && <DraftTab home={home} token={token} run={run} />}
         </>
       )}
@@ -163,7 +166,8 @@ export function WordPane() {
   );
 }
 
-const TAB_LABEL: Record<Tab, string> = { ask: "Ask", edit: "Edit", draft: "Draft" };
+const TAB_LABEL: Record<Tab, string> = { ask: "Ask", edit: "Edit", playbook: "Playbook", draft: "Draft" };
+const STATUS_PILL: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "" };
 
 type Runner = <T>(fn: () => Promise<T>) => Promise<T | null>;
 
@@ -304,6 +308,81 @@ function EditTab({ token, run }: { token: string; run: Runner }) {
             <div className="alert success" data-testid="word-applied">
               {done} of {applied.length} applied as tracked changes, each with a comment. Review them in Word (Review → Accept or Reject).
             </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Runner }) {
+  const [playbookId, setPlaybookId] = useState(home.playbooks[0]?.id ?? "");
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState<RuleResult[] | null>(null);
+  const [applied, setApplied] = useState<Record<number, boolean>>({});
+
+  async function check(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setResults(null);
+    setApplied({});
+    const r = await run(async () => call<{ results: RuleResult[] }>(token, "/api/word/playbook", { playbookId, paragraphs: await documentParagraphs() }));
+    setResults(r?.results ?? null);
+    setBusy(false);
+  }
+
+  const fixable = (results ?? []).map((r, i) => ({ r, i })).filter(({ r, i }) => r.edit?.found && !applied[i]);
+
+  async function apply(items: { r: RuleResult; i: number }[]) {
+    setBusy(true);
+    const done = await run(() => applyTrackedEdits(items.map(({ r }) => r.edit as Edit)));
+    if (done) setApplied((a) => items.reduce((acc, { i }, k) => ({ ...acc, [i]: done[k] }), a));
+    setBusy(false);
+  }
+
+  if (!home.playbooks.length) return <p className="muted small">Your firm has no playbooks yet. Make one in Whitlock under Library → Playbooks.</p>;
+  return (
+    <div className="wp-form" data-testid="word-playbook">
+      <form onSubmit={check} className="wp-form">
+        <select value={playbookId} onChange={(e) => setPlaybookId(e.target.value)} aria-label="Playbook">
+          {home.playbooks.map((p) => (
+            <option key={p.id} value={p.id}>
+              {p.name}
+            </option>
+          ))}
+        </select>
+        <button className="btn" disabled={busy || !playbookId}>
+          {busy && !results ? "Checking..." : "Check this document"}
+        </button>
+      </form>
+      {results && (
+        <div data-testid="word-pb-results">
+          {results.map((r, i) => (
+            <div key={r.ruleId || i} className="wp-edit" data-testid="word-pb-result">
+              <div className="small">
+                <span className={`pill ${STATUS_PILL[r.status] ?? ""}`}>{r.status}</span> <b>{r.clause}</b>
+              </div>
+              <div className="muted small">{r.reason}</div>
+              {r.edit?.found && (
+                <>
+                  <div className="small">
+                    <del>{r.edit.find.slice(0, EDIT_PREVIEW)}</del> {r.edit.replace && <ins>{r.edit.replace.slice(0, EDIT_PREVIEW)}</ins>}
+                  </div>
+                  {applied[i] ? (
+                    <span className="small muted">Applied as a tracked change</span>
+                  ) : (
+                    <button className="btn secondary sm" onClick={() => apply([{ r, i }])} disabled={busy}>
+                      Apply
+                    </button>
+                  )}
+                </>
+              )}
+            </div>
+          ))}
+          {fixable.length > 1 && (
+            <button className="btn" onClick={() => apply(fixable)} disabled={busy} data-testid="word-pb-apply-all">
+              Apply all {fixable.length} fixes as tracked changes
+            </button>
           )}
         </div>
       )}

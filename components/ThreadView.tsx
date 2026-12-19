@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import {
   Archive,
   ArrowLeft,
@@ -24,12 +24,16 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { Markdown } from "./Markdown";
-import { Composer, type Mode, type OutsideSources } from "./Composer";
+import { Composer, SOURCE_ICONS, type Mode, type OutsideSources } from "./Composer";
+import { OUTSIDE, OUTSIDE_NAMES } from "@/lib/sources";
 import { DocPanel, type DocTarget } from "./DocPanel";
 import { SavePromptButton } from "./PromptDialog";
 import { SaveFiling } from "./SaveFiling";
 import { AddToSpace } from "./Spaces";
 import { DraftPanel } from "./DraftPanel";
+import { CitationCheck } from "./CitationCheck";
+import { PlanCard, planActive, TaskNotes, type PlanData, type UsageNow } from "./PlanCard";
+import type { Speed } from "./Composer";
 
 export type Source = {
   n: number;
@@ -38,7 +42,7 @@ export type Source = {
   filename: string;
   page: number;
   text: string;
-  kind?: "vault" | "web" | "filing";
+  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute";
   url?: string;
   whole?: boolean;
 };
@@ -46,7 +50,8 @@ export type AgentStep = { kind: string; text: string; detail?: string };
 export type Message = { id: string; role: "user" | "assistant"; content: string; sources: Source[]; steps: AgentStep[]; mode: Mode };
 type LiveStep = { text: string; detail?: string; done: boolean };
 type Pending = { question: string; steps: LiveStep[]; text: string };
-type FirstMessage = { message: string; mode: Mode; sources?: OutsideSources };
+type FirstMessage = { message: string; mode: Mode; sources?: OutsideSources; speed?: Speed; plan?: boolean };
+const POLL_MS = 2500;
 type Draft = { title: string; markdown: string };
 
 type Props = {
@@ -72,21 +77,25 @@ type Props = {
   canSave?: boolean;
   /** Vaults the user can add files to, for saving SEC filings. */
   saveVaults?: { id: string; name: string }[];
+  /** Plans in this thread, oldest first. */
+  plans?: PlanData[];
 };
 
 const QUOTE_CHARS = 400;
 const COPIED_MS = 1500;
 const DRAFT_TITLE_CHARS = 60;
 
-const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark };
+const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes };
 
-export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, canSave = false, saveVaults = [] }: Props) {
+export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, canSave = false, saveVaults = [], plans: initialPlans = [] }: Props) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>(initial);
+  const [plans, setPlans] = useState<PlanData[]>(initialPlans);
+  const [usage, setUsage] = useState<UsageNow | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [lastSteps, setLastSteps] = useState<LiveStep[]>([]);
   const [error, setError] = useState("");
-  const [panel, setPanel] = useState(!!chat.vault_id);
+  const [panel, setPanel] = useState(!!chat.vault_id || initialPlans.some((p) => planActive(p.status)));
   const [doc, setDoc] = useState<DocTarget | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [menu, setMenu] = useState(false);
@@ -100,6 +109,53 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     bottom.current?.scrollIntoView({ block: "end" });
   }, [messages.length, pending?.text, pending?.steps.length]);
 
+  // Running plans: check on them until they finish, then show the answer.
+  const activeIds = plans
+    .filter((p) => planActive(p.status))
+    .map((p) => p.id)
+    .join(",");
+  const latestPlan = plans.at(-1)?.id ?? "";
+  useEffect(() => {
+    if (!latestPlan) return;
+    const check = async () => {
+      try {
+        const ids = activeIds ? activeIds.split(",") : [latestPlan];
+        const views = await Promise.all(ids.map((id) => api<{ plan: PlanData; usage: UsageNow }>(`/api/plans/${id}`)));
+        setUsage(views[0]?.usage ?? null);
+        setPlans((all) => all.map((p) => views.find((v) => v.plan.id === p.id)?.plan ?? p));
+        if (views.some((v) => !planActive(v.plan.status))) {
+          const r = await api<{ messages: Message[] }>(`/api/chats/${chat.id}`);
+          setMessages(r.messages);
+        }
+      } catch {
+        // Try again on the next tick.
+      }
+    };
+    check();
+    if (!activeIds) return;
+    const t = setInterval(check, POLL_MS);
+    return () => clearInterval(t);
+  }, [activeIds, latestPlan, chat.id]);
+
+  function updatePlan(p: PlanData) {
+    setPlans((all) => all.map((x) => (x.id === p.id ? p : x)));
+    if (planActive(p.status)) setPanel(true);
+  }
+
+  async function startPlan(question: string, mode: Mode, sources: OutsideSources | undefined, speed: Speed) {
+    setError("");
+    setPending({ question, steps: [{ text: "Writing a plan", done: false }], text: "" });
+    try {
+      const r = await api<{ plan: PlanData }>(`/api/chats/${chat.id}/plans`, { body: { message: question, mode, sources, speed } });
+      setMessages((m) => [...m, { id: r.plan.message_id ?? `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], mode }]);
+      setPlans((all) => [...all, r.plan]);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setPending(null);
+    }
+  }
+
   // A new thread: the home page left the first message in sessionStorage.
   useEffect(() => {
     if (started.current) return;
@@ -109,12 +165,13 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     sessionStorage.removeItem(key);
     if (!raw || initial.length) return;
     const first = parseFirst(raw);
-    if (first) send(first.message, first.mode, first.sources);
+    if (first) send(first.message, first.mode, first.sources, first.speed, first.plan);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function send(question: string, mode: Mode, sources?: OutsideSources) {
+  async function send(question: string, mode: Mode, sources?: OutsideSources, speed: Speed = "standard", plan = false) {
     if (pending) return;
+    if (plan) return startPlan(question, mode, sources, speed);
     setError("");
     setPending({ question, steps: [], text: "" });
     const update = (fn: (p: Pending) => Pending) => setPending((cur) => (cur ? fn(cur) : cur));
@@ -152,7 +209,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       const res = await fetch(`/api/chats/${chat.id}/stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: question, mode, sources }),
+        body: JSON.stringify({ message: question, mode, sources, speed }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
@@ -298,12 +355,19 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
           <div className="thread-inner">
             {messages.map((m) =>
               m.role === "user" ? (
-                <div className="msg-user" key={m.id}>
-                  <div className="bubble">{m.content}</div>
-                  <div className="msg-tools">
-                    <SavePromptButton text={m.content} />
+                <Fragment key={m.id}>
+                  <div className="msg-user">
+                    <div className="bubble">{m.content}</div>
+                    <div className="msg-tools">
+                      <SavePromptButton text={m.content} />
+                    </div>
                   </div>
-                </div>
+                  {plans
+                    .filter((p) => p.message_id === m.id)
+                    .map((p) => (
+                      <PlanCard key={p.id} plan={p} canEdit={!readOnly} vaultId={chat.vault_id} onChange={updatePlan} />
+                    ))}
+                </Fragment>
               ) : (
                 <div className="msg-ai" key={m.id}>
                   {m.steps.length > 0 && <StepList steps={m.steps} />}
@@ -316,6 +380,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                       <PenLine size={14} /> {m.mode === "draft" ? "Open draft" : "Open as document"}
                     </button>
                     {chat.matter_id && m.mode === "draft" && !readOnly && <AddToSpace matterId={chat.matter_id} kind="draft" id={m.id} small />}
+                    {allowed.caselaw && m.mode === "draft" && <CitationCheck text={m.content} small />}
                   </div>
                 </div>
               ),
@@ -356,7 +421,8 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
           <div className="thread-composer">
             <div className="assist-col">
               <Composer
-                onSend={(t, o) => send(t, o.mode, o.sources)}
+                onSend={(t, o) => send(t, o.mode, o.sources, o.speed, o.plan)}
+                canPlan
                 busy={!!pending}
                 onStop={() => abort.current?.abort()}
                 fixedVault={chat.vault_id ? { id: chat.vault_id, name: chat.vault_name ?? "Vault" } : null}
@@ -374,6 +440,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       {draft && <DraftPanel draft={draft} vaultId={canSave ? chat.vault_id : null} onClose={() => setDraft(null)} />}
       {!doc && !draft && panel && (
         <aside className="rpanel">
+          {plans.length > 0 && <TaskNotes plan={plans[plans.length - 1]} usage={usage} />}
           <div className="rp-sec">
             <div className="rp-head">
               Progress
@@ -401,7 +468,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
             <div className="rp-head">
               Sources <span className="count">{allSources.length}</span>
             </div>
-            {!allSources.length && <div className="muted small">{chat.vault_id ? "Cited files show here." : "Add a Vault or turn on web search to get cited sources."}</div>}
+            {!allSources.length && <div className="muted small">{chat.vault_id ? "Cited files show here." : "Add a Vault or turn on an outside source to get cited sources."}</div>}
             {allSources.map((s) => (
               <div key={s.url ?? s.documentId} className="rp-row">
                 <SourceRow source={s} onOpen={() => openSource(s)} />
@@ -473,7 +540,7 @@ function parseFirst(raw: string): FirstMessage | null {
 }
 
 function sourceLabel(on: OutsideSources, allowed: OutsideSources): string {
-  const names = [on.web && allowed.web ? "Web" : "", on.edgar && allowed.edgar ? "SEC filings" : ""].filter(Boolean);
+  const names = OUTSIDE.filter((k) => on[k] && allowed[k]).map((k) => OUTSIDE_NAMES[k].chip);
   return names.length ? names.join(", ") : "Nothing else";
 }
 
@@ -511,7 +578,7 @@ function StepList({ steps }: { steps: AgentStep[] }) {
 
 function SourceRow({ source: s, onOpen }: { source: Source; onOpen: () => void }) {
   if (s.url) {
-    const Icon = s.kind === "filing" ? Landmark : Globe;
+    const Icon = STEP_ICONS[s.kind ?? "web"] ?? Globe;
     return (
       <button className="rp-file" onClick={onOpen}>
         <Icon size={16} className="rp-ic" />

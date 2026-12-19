@@ -6,4 +6,6 @@ CREATE ROLE whitlock_app LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE P
 GRANT ALL ON SCHEMA public TO whitlock_app;
 ALTER DATABASE whitlock OWNER TO whitlock_app;
 ALTER SCHEMA public OWNER TO whitlock_app;
+-- Vault vector search. Only a superuser can add extensions.
+CREATE EXTENSION IF NOT EXISTS vector;
 SQL

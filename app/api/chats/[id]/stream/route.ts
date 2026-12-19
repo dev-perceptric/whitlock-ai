@@ -1,5 +1,5 @@
 import { getChat, parseSources, streamMessage, type ChatEvent } from "@/lib/chats";
-import { AiError } from "@/lib/ai";
+import { AiError, parseSpeed } from "@/lib/ai";
 import { HttpError, readJson, route, str } from "@/lib/http";
 
 export const maxDuration = 300;
@@ -26,7 +26,7 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
         }
       };
       try {
-        await streamMessage(ctx.org.id, ctx.user.id, id, message, mode, body.sources === undefined ? null : parseSources(body.sources), emit);
+        await streamMessage(ctx.org.id, ctx.user.id, id, message, mode, body.sources === undefined ? null : parseSources(body.sources), emit, parseSpeed(body.speed));
       } catch (err) {
         if (!(err instanceof AiError) && !(err instanceof HttpError)) console.error(err);
         const error = err instanceof AiError || err instanceof HttpError ? err.message : "Something went wrong. Please try again.";

@@ -136,7 +136,7 @@ test("a walled person cannot file new work under the matter", opts, async () => 
     () => lib.workflows.startRun(org, walledMember, ids.workflow, {}, ids.matter),
     (err: { status?: number }) => err.status === NOT_FOUND || err.status === BAD_REQUEST,
   );
-  await assert.rejects(() => lib.chats.createChat(org, walledMember, ids.vault, "hi", { web: false, edgar: false }), (err: { status?: number }) => err.status === NOT_FOUND);
+  await assert.rejects(() => lib.chats.createChat(org, walledMember, ids.vault, "hi", { web: false, edgar: false, caselaw: false, eulaw: false, statutes: false }), (err: { status?: number }) => err.status === NOT_FOUND);
 });
 
 test("blocked tries are written to the audit log", opts, async () => {

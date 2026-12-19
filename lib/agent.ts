@@ -11,19 +11,24 @@ import {
   claude,
   demoChat,
   DRAFT_NOTE,
-  EFFORT,
   escapeAttr,
   FALLBACK_BETA,
   friendly,
   MODEL,
   textOf,
+  effortFor,
   type ChatMode,
   type ChatTurn,
   type Source,
+  type Speed,
 } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { searchChunks } from "./vaults";
 import { readFiling, searchFilings, urlForFilingId } from "./edgar";
+import { readOpinion, searchCases } from "./courtlistener";
+import { readEuLaw, searchEuLaw } from "./eulaw";
+import { readSection, searchStatutes } from "./govinfo";
+import type { OutsideSources } from "./sources";
 
 // ---------------------------------------------------------------------------
 // The agent: Claude plans its own steps. It can search and read the chat's
@@ -38,7 +43,7 @@ export type AgentStep = {
   detail?: string;
 };
 
-export type StepKind = "search" | "list" | "read" | "table" | "web" | "filing" | "plan";
+export type StepKind = "search" | "list" | "read" | "table" | "web" | "filing" | "case" | "eulaw" | "statute" | "plan";
 
 export type AgentEvent =
   | { type: "step"; step: AgentStep }
@@ -48,8 +53,12 @@ export type AgentEvent =
 export type AgentOptions = {
   orgId: string;
   vault: { id: string; name: string } | null;
-  web: boolean;
-  edgar: boolean;
+  sources: OutsideSources;
+  speed?: Speed;
+  /** Sources found earlier in the same task, so their numbers stay the same. */
+  startSources?: Source[];
+  /** Replaces the usual system prompt rules, for one step of a plan. */
+  extraSystem?: string;
   history: ChatTurn[];
   question: string;
   mode: ChatMode;
@@ -71,6 +80,8 @@ const MAX_TABLE_CELLS = 400;
 const FILING_CHARS = 80_000;
 const FILING_PAGE_CHARS = 4000;
 const WEB_MAX_USES = 5;
+const OPINION_CHARS = 80_000;
+const LAW_PART_CHARS = 6000;
 const STEP_QUERY_CHARS = 80;
 
 // ---------------------------------------------------------------------------
@@ -80,6 +91,10 @@ const STEP_QUERY_CHARS = 80;
 const SearchVaultInput = z.object({
   query: z.string().min(1).describe("Words to search for, like 'termination for convenience notice period'."),
   file_id: z.string().optional().describe("Only search this file (an id from list_files)."),
+  folder: z.string().optional().describe("Only search files in the folder with this name."),
+  file_type: z.string().optional().describe("Only search this kind of file: an extension like pdf, docx or eml, or a type from list_files like Email or NDA."),
+  uploaded_after: z.string().optional().describe("Only files added on or after this date (YYYY-MM-DD)."),
+  uploaded_before: z.string().optional().describe("Only files added on or before this date (YYYY-MM-DD)."),
 });
 const ListFilesInput = z.object({
   folder: z.string().optional().describe("Only list files in the folder with this name."),
@@ -101,6 +116,30 @@ const SearchFilingsInput = z.object({
 });
 const ReadFilingInput = z.object({
   filing_id: z.string().describe("The id from a search_filings result."),
+});
+
+const SearchCasesInput = z.object({
+  query: z.string().min(1).describe("Words or a quoted phrase to find in US court opinions, like '\"implied covenant of good faith\" termination'."),
+  court: z.string().optional().describe("CourtListener court ids separated by spaces, like 'scotus ca2 nyappdiv del'."),
+  after: z.string().optional().describe("Earliest decision date, YYYY-MM-DD."),
+  before: z.string().optional().describe("Latest decision date, YYYY-MM-DD."),
+});
+const ReadOpinionInput = z.object({
+  opinion_id: z.string().describe("The opinion_id from a search_case_law result."),
+});
+const SearchEuInput = z.object({
+  query: z.string().min(1).describe("A few words from the title of the EU law or ruling, like 'protection of natural persons personal data'. Titles are searched, not full text."),
+});
+const ReadEuInput = z.object({
+  celex: z.string().describe("The CELEX number from search_eu_law, like '32016R0679'."),
+  articles: z.array(z.string()).optional().describe("Article numbers to read, like ['6', '28']. Leave out to read the first articles."),
+});
+const SearchStatutesInput = z.object({
+  query: z.string().min(1).describe("Words or a quoted phrase to find, like '\"beneficial owner\" definition'."),
+  code: z.enum(["USCODE", "CFR"]).describe("USCODE for the United States Code (statutes), CFR for the Code of Federal Regulations."),
+});
+const ReadSectionInput = z.object({
+  section_id: z.string().describe("The section_id from a search_statutes result."),
 });
 
 type ToolCtx = {
@@ -141,7 +180,13 @@ const searchVault = defineTool({
     "Use several short searches with different words rather than one long one.",
   schema: SearchVaultInput,
   run: async (input, ctx) => {
-    const hits = await withOrg(ctx.orgId, (db) => searchChunks(db, ctx.vaultId, input.query, SEARCH_HITS, input.file_id && isId(input.file_id) ? input.file_id : undefined));
+    const hits = await withOrg(ctx.orgId, (db) => searchChunks(db, ctx.vaultId, input.query, SEARCH_HITS, {
+        documentId: input.file_id && isId(input.file_id) ? input.file_id : undefined,
+        folder: input.folder,
+        fileType: input.file_type,
+        after: input.uploaded_after,
+        before: input.uploaded_before,
+      }),);
     const parts = hits.map((h) => {
       const s = { documentId: h.document_id, vaultId: ctx.vaultId, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const };
       return sourceTag(ctx.addSource(s), s, h.text) + `\n(file_id: ${h.document_id})`;
@@ -293,8 +338,109 @@ const readFilingTool = defineTool({
   },
 });
 
+const searchCaseLaw = defineTool({
+  name: "search_case_law",
+  description: "Search US court opinions (CourtListener). Returns cases with court, date, citation and an opinion_id to read.",
+  schema: SearchCasesInput,
+  run: async (input) => {
+    const hits = await searchCases(input.query, { court: input.court, after: input.after, before: input.before });
+    const lines = hits.map((h) => `- opinion_id: ${h.opinionId} | ${h.name}${h.citation ? `, ${h.citation}` : ""} | ${h.court} | decided ${h.date}\n  ${h.snippet}`);
+    return {
+      content: lines.length ? `Cases:\n${lines.join("\n")}` : "No cases matched. Try fewer or different words.",
+      step: { kind: "case", text: `Searched case law for "${short(input.query)}"`, detail: `${hits.length} cases` },
+    };
+  },
+});
+
+const readOpinionTool = defineTool({
+  name: "read_opinion",
+  description: "Read the text of one court opinion from search_case_law. Long opinions are cut off; each part is a source number.",
+  schema: ReadOpinionInput,
+  run: async (input, ctx) => {
+    const o = await readOpinion(input.opinion_id.trim());
+    const chunks = splitText(o.text.slice(0, OPINION_CHARS), FILING_PAGE_CHARS);
+    const parts = chunks.map((chunk, i) => {
+      const s = { documentId: "", vaultId: "", filename: o.name, page: i + 1, text: chunk, kind: "case" as const, url: o.url };
+      return sourceTag(ctx.addSource(s), s, chunk);
+    });
+    return {
+      content: parts.length ? parts.join("\n\n") : "The opinion had no readable text.",
+      step: { kind: "case", text: `Read ${o.name}`, detail: `${chunks.length} parts` },
+    };
+  },
+});
+
+const searchEuLawTool = defineTool({
+  name: "search_eu_law",
+  description: "Search the titles of EU regulations, directives, decisions and EU court rulings (EUR-Lex). Returns CELEX numbers to read, newest first.",
+  schema: SearchEuInput,
+  run: async (input) => {
+    const hits = await searchEuLaw(input.query);
+    const lines = hits.map((h) => `- celex: ${h.celex} | ${h.date} | ${h.title}`);
+    return {
+      content: lines.length ? `EU law:\n${lines.join("\n")}` : "Nothing matched. Use fewer words from the law's title, like 'general data protection'.",
+      step: { kind: "eulaw", text: `Searched EU law for "${short(input.query)}"`, detail: `${hits.length} results` },
+    };
+  },
+});
+
+const readEuLawTool = defineTool({
+  name: "read_eu_law",
+  description: "Read articles of an EU law or ruling by CELEX number. Each article is its own source number.",
+  schema: ReadEuInput,
+  run: async (input, ctx) => {
+    const law = await readEuLaw(input.celex.trim(), input.articles ?? []);
+    const parts = law.parts.map((p) => {
+      const text = p.text.slice(0, LAW_PART_CHARS);
+      const s = { documentId: "", vaultId: "", filename: `${law.celex} ${p.label}`, page: 0, text, kind: "eulaw" as const, url: p.url };
+      return sourceTag(ctx.addSource(s), s, text);
+    });
+    const more = law.articles > law.parts.length ? `\n\n(This law has ${law.articles} articles. Ask for others with the articles field.)` : "";
+    return {
+      content: parts.join("\n\n") + more,
+      step: { kind: "eulaw", text: `Read ${law.celex}`, detail: law.parts.map((p) => p.label).join(", ") },
+    };
+  },
+});
+
+const searchStatutesTool = defineTool({
+  name: "search_statutes",
+  description: "Search the United States Code or the Code of Federal Regulations (govinfo). Returns sections with a section_id to read.",
+  schema: SearchStatutesInput,
+  run: async (input) => {
+    const hits = await searchStatutes(input.query, input.code);
+    const lines = hits.map((h) => `- section_id: ${h.sectionId} | ${h.citation} | ${h.title} | edition ${h.date}`);
+    const name = input.code === "CFR" ? "the CFR" : "the US Code";
+    return {
+      content: lines.length ? `Sections:\n${lines.join("\n")}` : "No sections matched. Try fewer or different words.",
+      step: { kind: "statute", text: `Searched ${name} for "${short(input.query)}"`, detail: `${hits.length} sections` },
+    };
+  },
+});
+
+const readSectionTool = defineTool({
+  name: "read_section",
+  description: "Read one section of the US Code or the CFR from search_statutes.",
+  schema: ReadSectionInput,
+  run: async (input, ctx) => {
+    const sec = await readSection(input.section_id.trim());
+    const chunks = splitText(sec.text.slice(0, FILING_CHARS), FILING_PAGE_CHARS);
+    const parts = chunks.map((chunk, i) => {
+      const s = { documentId: "", vaultId: "", filename: sec.citation, page: i + 1, text: chunk, kind: "statute" as const, url: sec.url };
+      return sourceTag(ctx.addSource(s), s, chunk);
+    });
+    return {
+      content: parts.length ? parts.join("\n\n") : "The section had no readable text.",
+      step: { kind: "statute", text: `Read ${sec.citation}`, detail: `${chunks.length} parts` },
+    };
+  },
+});
+
 const VAULT_TOOLS = [searchVault, listFiles, readFile, readTable];
 const EDGAR_TOOLS = [searchFilingsTool, readFilingTool];
+const CASE_TOOLS = [searchCaseLaw, readOpinionTool];
+const EU_TOOLS = [searchEuLawTool, readEuLawTool];
+const STATUTE_TOOLS = [searchStatutesTool, readSectionTool];
 
 class ToolInputError extends Error {}
 
@@ -340,8 +486,11 @@ function toolParam(t: ToolDef): Anthropic.Beta.BetaTool {
 function agentSystem(opts: AgentOptions): string {
   const have = [
     opts.vault ? `the Vault "${opts.vault.name}" (search_vault, list_files, read_file, read_review_table)` : "",
-    opts.web ? "the web (web_search)" : "",
-    opts.edgar ? "SEC EDGAR filings (search_filings, read_filing)" : "",
+    opts.sources.web ? "the web (web_search)" : "",
+    opts.sources.edgar ? "SEC EDGAR filings (search_filings, read_filing)" : "",
+    opts.sources.caselaw ? "US case law (search_case_law, read_opinion)" : "",
+    opts.sources.eulaw ? "EU law (search_eu_law, read_eu_law)" : "",
+    opts.sources.statutes ? "the US Code and the CFR (search_statutes, read_section)" : "",
   ].filter(Boolean);
   return `${CHAT_SYSTEM}
 
@@ -351,7 +500,8 @@ How to work:
 - Plan briefly, then use the tools. Search with a few different phrasings. Read the full pages when a passage looks relevant, since key terms are often defined elsewhere.
 - For questions about every file or a comparison, list the files first, then check each one.
 - Cite every fact from a tool result with its source number in square brackets, like [3]. Only use numbers that appear in tool results. Web results carry their own citations.
-- Stop using tools once you have what you need, then write the answer for the user.`;
+- When you cite a case, give its name, court and year. When you cite a statute or an EU law, give the section or article. Never cite a case, statute or article you did not read in a tool result.
+- Stop using tools once you have what you need, then write the answer for the user.${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -359,7 +509,7 @@ How to work:
 // ---------------------------------------------------------------------------
 
 export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
-  const sources: Source[] = [];
+  const sources: Source[] = [...(opts.startSources ?? [])];
   const steps: AgentStep[] = [];
   const addSource = (s: Omit<Source, "n">): number => {
     const found = sources.find((x) => x.documentId && x.documentId === s.documentId && x.page === s.page && x.text === s.text);
@@ -375,12 +525,19 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
 
   if (aiMode() === "demo") return demoAgent(opts, addSource, step, sources, steps);
 
-  const tools = [...(opts.vault ? VAULT_TOOLS : []), ...(opts.edgar ? EDGAR_TOOLS : [])];
+  const on = opts.sources;
+  const tools = [
+    ...(opts.vault ? VAULT_TOOLS : []),
+    ...(on.edgar ? EDGAR_TOOLS : []),
+    ...(on.caselaw ? CASE_TOOLS : []),
+    ...(on.eulaw ? EU_TOOLS : []),
+    ...(on.statutes ? STATUTE_TOOLS : []),
+  ];
   const env: TurnEnv = {
     opts,
     tools: [
       ...tools.map(toolParam),
-      ...(opts.web ? [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: WEB_MAX_USES }] : []),
+      ...(on.web ? [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: WEB_MAX_USES }] : []),
     ],
     byName: new Map(tools.map((t) => [t.name, t])),
     ctx: { orgId: opts.orgId, vaultId: opts.vault?.id ?? "", addSource },
@@ -431,7 +588,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       system: agentSystem(opts),
       tools: env.tools,
       tool_choice: outOfCalls ? { type: "none" } : { type: "auto" },
-      output_config: { effort: EFFORT },
+      output_config: { effort: effortFor(opts.speed) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
       messages,
@@ -538,8 +695,11 @@ async function demoAgent(
     step((await listFiles.run({} as never, ctx)).step);
     step((await searchVault.run({ query: opts.question } as never, ctx)).step);
   }
-  if (opts.web) step({ kind: "web", text: "Web search is off in demo mode" });
-  if (opts.edgar) step({ kind: "filing", text: "SEC search is off in demo mode" });
+  if (opts.sources.web) step({ kind: "web", text: "Web search is off in demo mode" });
+  if (opts.sources.edgar) step({ kind: "filing", text: "SEC search is off in demo mode" });
+  if (opts.sources.caselaw) step({ kind: "case", text: "Case law search is off in demo mode" });
+  if (opts.sources.eulaw) step({ kind: "eulaw", text: "EU law search is off in demo mode" });
+  if (opts.sources.statutes) step({ kind: "statute", text: "US Code and CFR search is off in demo mode" });
   const answer = demoChat(opts.question, opts.vault ? sources : null, opts.mode);
   // One word and the spaces after it. In "a  b" it matches "a  " then "b"; it never matches only spaces.
   // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5CS%2B%5Cs%2A&testString=a%20%20b
@@ -557,4 +717,20 @@ const DEMO_WORD_MS = 6;
 /** Shrink sources before saving: the viewer only needs a short quote. */
 export function storedSources(sources: Source[]): Source[] {
   return sources.map((s) => ({ ...s, text: s.text.slice(0, STORED_SOURCE_CHARS) }));
+}
+
+/**
+ * Demo mode for one plan step: list the Vault and search it, with the real tools.
+ * Returns every source so far (start sources first) and the steps it took.
+ */
+export async function demoResearch(orgId: string, vault: { id: string; name: string } | null, query: string, startSources: Source[]): Promise<{ sources: Source[]; steps: AgentStep[] }> {
+  if (!vault) return { sources: startSources, steps: [] };
+  const found = await withOrg(orgId, (db) => searchChunks(db, vault.id, query, SEARCH_HITS));
+  const fresh = found.filter((h) => !startSources.some((s) => s.documentId === h.document_id && s.page === h.page_no));
+  const added = fresh.map((h, i) => ({ documentId: h.document_id, vaultId: vault.id, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const, n: startSources.length + i + 1 }));
+  const files = new Set(found.map((h) => h.filename)).size;
+  return {
+    sources: storedSources([...startSources, ...added]),
+    steps: [{ kind: "search", text: `Searched for "${short(query)}"`, detail: found.length ? `${found.length} passages in ${files} ${files === 1 ? "file" : "files"}` : "No matches" }],
+  };
 }

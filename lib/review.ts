@@ -39,8 +39,11 @@ export async function getReviewTable(orgId: string, userId: string, tableId: str
       found: boolean;
       note: string;
       stale: boolean;
+      manual: boolean;
+      ai_answer: string;
+      ai_found: boolean;
     }>(
-      `SELECT c.column_id, c.document_id, c.status, c.answer, c.quote, c.page_no, c.found, c.note, c.stale
+      `SELECT c.column_id, c.document_id, c.status, c.answer, c.quote, c.page_no, c.found, c.note, c.stale, c.manual, c.ai_answer, c.ai_found
          FROM review_cells c JOIN review_columns col ON col.id = c.column_id
         WHERE col.table_id = $1`,
       [tableId],
@@ -112,7 +115,8 @@ async function saveCell(
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        ON CONFLICT (column_id, document_id) DO UPDATE
          SET status = EXCLUDED.status, answer = EXCLUDED.answer, quote = EXCLUDED.quote,
-             page_no = EXCLUDED.page_no, found = EXCLUDED.found, note = EXCLUDED.note, stale = false, updated_at = now()`,
+             page_no = EXCLUDED.page_no, found = EXCLUDED.found, note = EXCLUDED.note, stale = false, updated_at = now(),
+             manual = false, ai_answer = '', ai_found = false, edited_by = NULL, edited_at = NULL`,
       [orgId, columnId, documentId, status, answer, quote, page, found, note],
     ),
   );

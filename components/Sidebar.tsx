@@ -42,7 +42,10 @@ export function Sidebar({
   userEmail,
   demo,
   recents,
+  badges = {},
 }: {
+  /** Counts shown next to nav items, by href. */
+  badges?: Record<string, number>;
   orgs: Org[];
   activeOrg: string;
   userName: string;
@@ -126,6 +129,11 @@ export function Sidebar({
           <Link key={n.href} href={n.href} className={`side-item ${active(n.href) ? "active" : ""}`} title={n.label}>
             <n.icon size={17} />
             <span>{n.label}</span>
+            {(badges[n.href] ?? 0) > 0 && (
+              <span className="side-badge" data-testid={`badge-${n.href.slice(1)}`} aria-label={`${badges[n.href]} waiting for you`}>
+                {badges[n.href]}
+              </span>
+            )}
           </Link>
         ))}
 

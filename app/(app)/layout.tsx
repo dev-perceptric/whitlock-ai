@@ -3,6 +3,7 @@ import { aiMode } from "@/lib/ai";
 import { notWalledSql } from "@/lib/access";
 import { withOrg } from "@/lib/db";
 import { Sidebar } from "@/components/Sidebar";
+import { reviewWaiting } from "@/lib/review-team";
 import { getBilling } from "@/lib/billing";
 import { closingInfo } from "@/lib/data-controls";
 import { isAdmin } from "@/lib/auth";
@@ -21,6 +22,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
   const billing = await getBilling(ctx.org.id);
   const closing = await closingInfo(ctx.org.id);
+  const forYou = await withOrg(ctx.org.id, (db) => reviewWaiting(db, ctx.user.id));
   return (
     <div className="shell">
       <Sidebar
@@ -30,6 +32,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         userEmail={ctx.user.email}
         demo={aiMode() === "demo"}
         recents={recents}
+        badges={{ "/review": forYou }}
       />
       <div className="main">
         {closing && (

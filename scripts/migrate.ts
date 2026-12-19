@@ -22,6 +22,23 @@ async function applyFile(client: pg.Client, file: string): Promise<void> {
   }
 }
 
+/** Size of one embedding (voyage-law-2 and voyage-3.5 both use 1024). */
+const EMBED_DIMS = 1024;
+
+/**
+ * Vector search needs the pgvector extension, which only a database superuser can
+ * install (deploy.sh does). Once it is there, add the embedding column. Runs on every
+ * migrate, so a server that gets pgvector later picks it up. Returns true if it added the column.
+ */
+async function addVectors(client: pg.Client): Promise<boolean> {
+  const ext = await client.query("SELECT 1 FROM pg_extension WHERE extname = 'vector'");
+  if (!ext.rows.length) return false;
+  const col = await client.query("SELECT 1 FROM information_schema.columns WHERE table_name = 'chunks' AND column_name = 'embedding'");
+  if (col.rows.length) return false;
+  await client.query(`ALTER TABLE chunks ADD COLUMN embedding vector(${EMBED_DIMS})`);
+  return true;
+}
+
 export async function migrate(connectionString: string): Promise<string[]> {
   const client = new pg.Client({
     connectionString,
@@ -54,6 +71,7 @@ export async function migrate(connectionString: string): Promise<string[]> {
       await applyFile(client, file);
       applied.push(file);
     }, Promise.resolve());
+    if (await addVectors(client)) applied.push("vector search");
   } finally {
     await client.end();
   }

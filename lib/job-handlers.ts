@@ -3,9 +3,13 @@ import { syncSeats } from "./billing";
 import { enqueue, registerJob, startWorker } from "./jobs";
 import { runWorkflowJob } from "./workflows";
 import { runReviewJob } from "./review";
+import { runPlanJob } from "./task-plans";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
+import { runUploadItem } from "./uploads";
+import { embedDocument } from "./embed";
+import { sendTrialEmails } from "./trial-emails";
 import { buildExport, exportFailed, nightlyCleanup, NIGHTLY_MS } from "./data-controls";
 
 // Every kind of background job, in one place. Each payload holds ids only.
@@ -20,6 +24,20 @@ registerJob("billing-seats", {
 
 registerJob("workflow", {
   run: (job) => runWorkflowJob(job.org_id ?? "", id(job.payload.runId)),
+});
+
+registerJob("upload-item", {
+  run: (job) => runUploadItem(job.org_id ?? "", id(job.payload.itemId), id(job.payload.userId)),
+});
+
+registerJob("embed", {
+  run: async (job) => {
+    await embedDocument(job.org_id ?? "", id(job.payload.documentId));
+  },
+});
+
+registerJob("task-plan", {
+  run: (job) => runPlanJob(job.org_id ?? "", id(job.payload.planId)),
 });
 
 registerJob("review", {
@@ -51,6 +69,14 @@ registerJob("data-export", {
   failed: (job, message) => exportFailed(job.org_id ?? "", id(job.payload.exportId), message),
 });
 
+// Trial emails: day 1, day 7 and 2 days before the trial ends. Checked every hour.
+registerJob("trial-emails", {
+  run: async () => {
+    await sendTrialEmails();
+  },
+  repeat: () => ({ delayMs: HOUR_MS, uniqueKey: "trial-emails" }),
+});
+
 // Retention rules, firms past their 30 days, and old export files.
 registerJob("nightly-cleanup", {
   run: () => nightlyCleanup(),
@@ -62,4 +88,5 @@ export async function startJobs(): Promise<void> {
   startWorker();
   await enqueue("backup-upload", null, {}, { uniqueKey: "backup-upload" });
   await enqueue("nightly-cleanup", null, {}, { uniqueKey: "nightly-cleanup", delayMs: HOUR_MS });
+  await enqueue("trial-emails", null, {}, { uniqueKey: "trial-emails" });
 }

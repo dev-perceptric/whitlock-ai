@@ -1,4 +1,5 @@
 import { vaultAccess } from "@/lib/access";
+import { DdMemoButton } from "@/components/DdMemoButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Table2 } from "lucide-react";
@@ -8,11 +9,16 @@ import { getVault } from "@/lib/vaults";
 import { VaultActions } from "@/components/VaultActions";
 import { FileUnderMatter } from "@/components/Matters";
 import { FileTable } from "@/components/FileTable";
+import { UploadQueue } from "@/components/UploadQueue";
 import { ensureLibrary, listColumnSets } from "@/lib/library";
+import { SampleBanner } from "@/components/Onboarding";
 
 function size(b: number) {
   return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
 }
+
+/** A data room can hold many thousands of files; the page lists the newest this many. */
+const MAX_LISTED = 2000;
 
 export default async function VaultPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ folder?: string }> }) {
   const { id } = await params;
@@ -46,9 +52,19 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
       doc_type: string;
       created_at: Date;
       version: number;
+      duplicate_name: string | null;
+      parent_name: string | null;
+      attachments: number;
     }>(
-      `SELECT id, filename, status, error, page_count, size_bytes, doc_type, created_at, version FROM documents
-        WHERE vault_id = $1 AND ${folderId ? "folder_id = $2" : "folder_id IS NULL"} ORDER BY created_at DESC`,
+      `SELECT d.id, d.filename, d.status, d.error, d.page_count, d.size_bytes, d.doc_type, d.created_at, d.version,
+              dup.filename AS duplicate_name, par.filename AS parent_name,
+              (SELECT count(*)::int FROM documents a WHERE a.parent_id = d.id) AS attachments
+         FROM documents d
+         LEFT JOIN documents dup ON dup.id = d.duplicate_of
+         LEFT JOIN documents par ON par.id = d.parent_id
+        WHERE d.vault_id = $1 AND ${folderId ? "d.folder_id = $2" : "d.folder_id IS NULL"}
+        ORDER BY d.created_at DESC
+        LIMIT ${MAX_LISTED}`,
       folderId ? [id, folderId] : [id],
     );
     const totals = await db.query<{ n: number; bytes: string; last: Date | null }>(
@@ -65,10 +81,12 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
       "SELECT m.id, m.name, m.status FROM vaults v JOIN matters m ON m.id = v.matter_id WHERE v.id = $1",
       [id],
     );
-    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows, matter: matter.rows[0] ?? null };
+    const sample = (await db.query<{ sample: boolean }>("SELECT sample FROM vaults WHERE id = $1", [id])).rows[0]?.sample ?? false;
+    const sampleThread = sample ? (await db.query<{ id: string }>("SELECT id FROM chats WHERE sample AND vault_id = $1 LIMIT 1", [id])).rows[0]?.id ?? null : null;
+    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows, matter: matter.rows[0] ?? null, sample, sampleThread };
   });
   if (!data) notFound();
-  const { vault, access, folder, folders, docs, totals, tables, matter } = data;
+  const { vault, access, folder, folders, docs, totals, tables, matter, sample, sampleThread } = data;
   const iso = <T extends { created_at: Date }>(r: T) => ({ ...r, created_at: r.created_at.toISOString() });
 
   return (
@@ -92,9 +110,13 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         </div>
         <span className="spacer" />
         {access.manage && !folder && <FileUnderMatter vaultId={vault.id} matter={matter} />}
+        {access.edit && !folder && <DdMemoButton vaultId={vault.id} />}
         <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} sets={sets} />
       </div>
 
+      {sample && !folder && (
+        <SampleBanner tableHref={tables[0] ? `/vault/${vault.id}/review/${tables[0].id}` : null} threadHref={sampleThread ? `/chat/${sampleThread}` : null} />
+      )}
       <div className="title-row">
         <h1 className="title">{folder ? folder.name : vault.name}</h1>
         <span className="title-meta">
@@ -112,6 +134,7 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
       </div>
       {vault.description && !folder && <p className="lede" style={{ marginBottom: 0 }}>{vault.description}</p>}
 
+      {access.edit && <UploadQueue vaultId={vault.id} folderId={folder?.id ?? null} />}
       <div className="section-title">Files</div>
       <div className="section-sub">{totals.last ? `Last upload ${new Date(totals.last).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "Drop files anywhere on this list to upload."}</div>
       <FileTable
@@ -122,6 +145,9 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         allFolders={folders.map((f) => ({ id: f.id, name: f.name }))}
         inFolder={!!folder}
       />
+      {docs.length >= MAX_LISTED && (
+        <p className="small muted">Showing the newest {MAX_LISTED.toLocaleString("en-US")} files here. Open a folder, or ask Whitlock, to reach the rest.</p>
+      )}
 
       {!folder && (
         <>

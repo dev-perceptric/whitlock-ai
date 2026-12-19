@@ -113,7 +113,10 @@ async function clearMatter(db: Db, orgId: string, matter: DueMatter, userId: str
     [matter.id],
   );
   const uploads = await db.query<{ storage_key: string }>(
-    "SELECT u.storage_key FROM space_uploads u JOIN spaces s ON s.id = u.space_id WHERE s.matter_id = $1",
+    `SELECT u.storage_key FROM space_uploads u JOIN spaces s ON s.id = u.space_id WHERE s.matter_id = $1
+     UNION ALL
+     SELECT i.storage_key FROM upload_items i JOIN vaults v ON v.id = i.vault_id
+      WHERE v.matter_id = $1 AND i.status IN ('waiting', 'uploaded', 'processing', 'failed')`,
     [matter.id],
   );
   const chats = await db.query<{ id: string; title: string }>(
@@ -269,6 +272,13 @@ async function tableFiles(db: Db): Promise<{ path: string; text: string }[]> {
     `SELECT c.column_id, c.document_id, d.filename, c.answer, c.quote, c.page_no, c.found, c.status
        FROM review_cells c JOIN documents d ON d.id = c.document_id ORDER BY d.filename`,
   );
+  const comments = await db.query<{ table_id: string; filename: string; label: string | null; author: string | null; body: string; created_at: Date; resolved_at: Date | null }>(
+    `SELECT c.table_id, d.filename, col.label, u.name AS author, c.body, c.created_at, c.resolved_at
+       FROM review_comments c JOIN documents d ON d.id = c.document_id
+       LEFT JOIN review_columns col ON col.id = c.column_id LEFT JOIN users u ON u.id = c.user_id
+      ORDER BY c.created_at`,
+  );
+  const commentsByTable = Map.groupBy(comments.rows, (c) => c.table_id);
   const colsByTable = Map.groupBy(columns.rows, (c) => c.table_id);
   const cellAt = new Map(cells.rows.map((c) => [`${c.column_id}:${c.document_id}`, c]));
   return tables.rows.map((t) => {
@@ -285,8 +295,48 @@ async function tableFiles(db: Db): Promise<{ path: string; text: string }[]> {
         return [cell.found ? cell.answer : "Not found", cell.quote, cell.page_no ? String(cell.page_no) : ""];
       }),
     ]);
-    return { path: uniquePath(used, `review tables/${safeName(t.vault)}/${safeName(t.name)}.csv`), text: CSV_BOM + toCsv([header, ...rows]) };
-  });
+    const notes = (commentsByTable.get(t.id) ?? []).map((c) => [c.filename, c.label ?? "", c.author ?? "", c.created_at.toISOString(), c.resolved_at ? "Resolved" : "Open", c.body]);
+    const files = [{ path: uniquePath(used, `review tables/${safeName(t.vault)}/${safeName(t.name)}.csv`), text: CSV_BOM + toCsv([header, ...rows]) }];
+    if (!notes.length) return files;
+    const noteHeader = ["Document", "Column", "Author", "Written", "Status", "Comment"];
+    return [...files, { path: uniquePath(used, `review tables/${safeName(t.vault)}/${safeName(t.name)} - comments.csv`), text: CSV_BOM + toCsv([noteHeader, ...notes]) }];
+  }).flat();
+}
+
+const STATUS_WORD: Record<string, string> = { meets: "Meets", fallback: "Fallback", fails: "Fails", missing: "Missing" };
+
+/** Each playbook as Markdown, and each playbook check of a file. */
+async function playbookFiles(db: Db): Promise<{ path: string; text: string }[]> {
+  const used = new Map<string, number>();
+  const books = await db.query<{ id: string; name: string; contract_type: string; description: string }>("SELECT id, name, contract_type, description FROM playbooks ORDER BY name");
+  const rules = await db.query<{ playbook_id: string; clause: string; preferred: string; fallback: string; never: string; sample: string }>(
+    "SELECT playbook_id, clause, preferred, fallback, never, sample FROM playbook_rules ORDER BY position",
+  );
+  const byBook = Map.groupBy(rules.rows, (r) => r.playbook_id);
+  const bookFiles = books.rows.map((b) => ({
+    path: uniquePath(used, `playbooks/${safeName(b.name)}.md`),
+    text: [
+      `# ${b.name}`,
+      b.contract_type && `Contract type: ${b.contract_type}`,
+      b.description,
+      "",
+      ...(byBook.get(b.id) ?? []).flatMap((r) => [`## ${r.clause}`, `- Preferred: ${r.preferred}`, `- Fallback: ${r.fallback}`, `- Never OK: ${r.never}`, r.sample && `- Sample: ${r.sample}`, ""]),
+    ].join("\n"),
+  }));
+  const checks = await db.query<{ playbook: string; created_at: Date; results: { clause: string; status: string; quote: string; reason: string }[]; filename: string; vault: string }>(
+    `SELECT r.playbook, r.created_at, r.results, d.filename, v.name AS vault
+       FROM playbook_reviews r JOIN documents d ON d.id = r.document_id JOIN vaults v ON v.id = d.vault_id ORDER BY r.created_at`,
+  );
+  const checkFiles = checks.rows.map((c) => ({
+    path: uniquePath(used, `playbook checks/${safeName(c.vault)}/${safeName(c.filename)} - ${safeName(c.playbook)}.md`),
+    text: [
+      `# ${c.filename} checked against ${c.playbook}`,
+      `Checked on ${c.created_at.toISOString()}`,
+      "",
+      ...c.results.flatMap((r) => [`## ${r.clause}: ${STATUS_WORD[r.status] ?? r.status}`, r.reason, r.quote && `> ${r.quote}`, ""]),
+    ].join("\n"),
+  }));
+  return [...bookFiles, ...checkFiles];
 }
 
 async function auditCsv(db: Db): Promise<string> {
@@ -304,6 +354,7 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
     files: await exportFiles(db),
     threads: await threadFiles(db),
     tables: await tableFiles(db),
+    playbooks: await playbookFiles(db),
     audit: await auditCsv(db),
     matters: await db.query<{ number: string; name: string; client: string; status: string; hold: boolean; opened_at: Date; closed_at: Date | null }>(
       "SELECT number, name, client, status, hold, opened_at, closed_at FROM matters ORDER BY opened_at",
@@ -316,6 +367,7 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
   }, Promise.resolve());
   parts.threads.forEach((t) => zip.file(t.path, t.text));
   parts.tables.forEach((t) => zip.file(t.path, t.text));
+  parts.playbooks.forEach((t) => zip.file(t.path, t.text));
   zip.file("audit log.csv", parts.audit);
   zip.file(
     "matters.csv",
@@ -333,7 +385,9 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
       "files/            every file, by Vault, with older versions in an 'older versions' folder",
       "space uploads/    files guests uploaded to Spaces",
       "threads/          every thread as a Markdown file",
-      "review tables/    every review table as a CSV file",
+      "review tables/    every review table as a CSV file, plus its comments",
+      "playbooks/        every playbook as a Markdown file",
+      "playbook checks/  every check of a file against a playbook",
       "audit log.csv     every audit event",
       "matters.csv       every matter",
     ].join("\n"),

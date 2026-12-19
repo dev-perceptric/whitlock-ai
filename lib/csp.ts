@@ -23,6 +23,17 @@ export function isWordPath(path: string): boolean {
   return path === "/word" || path.startsWith("/word/");
 }
 
+/** With cloud storage, browsers upload files straight to the bucket, so its address is allowed. */
+export function storageOrigin(): string[] {
+  if (!process.env.S3_BUCKET) return [];
+  const endpoint = process.env.S3_ENDPOINT || `https://s3.${process.env.S3_REGION || "auto"}.amazonaws.com`;
+  try {
+    return [new URL(endpoint).origin];
+  } catch {
+    return [];
+  }
+}
+
 export function cspEnforced(): boolean {
   return process.env.CSP_ENFORCE === "on";
 }
@@ -41,7 +52,7 @@ export function buildCsp(nonce: string, path: string, dev = false): string {
     ["style-src", ["'self'", "'unsafe-inline'"]],
     ["img-src", ["'self'", "data:", "blob:", "https:"]],
     ["font-src", ["'self'", "data:"]],
-    ["connect-src", word ? ["'self'", "https:"] : ["'self'", ...GOOGLE]],
+    ["connect-src", word ? ["'self'", "https:"] : ["'self'", ...GOOGLE, ...storageOrigin()]],
     ["frame-src", ["'self'", ...GOOGLE_FRAMES]],
     ["worker-src", ["'self'", "blob:"]],
     ["object-src", ["'none'"]],

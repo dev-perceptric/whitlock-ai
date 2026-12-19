@@ -5,6 +5,8 @@ import { hashPassword, normalizeEmail } from "./passwords";
 import { seedWorkflows } from "./workflows";
 import { seedLibrary } from "./library";
 import { FORBIDDEN, HttpError } from "./errors";
+import { caseLawConfigured } from "./courtlistener";
+import type { OutsideSources } from "./sources";
 
 /** Sign-up: create a firm, its first user (owner), and starter workflows. */
 export async function createFirmWithOwner(input: {
@@ -43,13 +45,16 @@ export async function listMembers(orgId: string) {
   );
 }
 
-export const SWITCHES = ["web", "edgar", "connectors", "spaces", "addin"] as const;
+export const SWITCHES = ["web", "edgar", "caselaw", "eulaw", "statutes", "connectors", "spaces", "addin"] as const;
 export type Switch = (typeof SWITCHES)[number];
 export type FirmSettings = Record<Switch, boolean>;
 
 export const SWITCH_NAMES: Record<Switch, string> = {
   web: "Web search",
   edgar: "SEC filings",
+  caselaw: "US case law",
+  eulaw: "EU law",
+  statutes: "US Code and CFR",
   connectors: "Google Drive and OneDrive",
   spaces: "Spaces",
   addin: "Word add-in",
@@ -71,6 +76,12 @@ export async function setFirmSettings(orgId: string, userId: string, next: FirmS
   });
 }
 
+/** The outside sources threads may use: on for the firm, and set up on this server. */
+export async function outsideAllowed(orgId: string): Promise<OutsideSources> {
+  const s = await getFirmSettings(orgId);
+  return { web: s.web, edgar: s.edgar, caselaw: s.caselaw && caseLawConfigured(), eulaw: s.eulaw, statutes: s.statutes };
+}
+
 // API paths that belong to a switch. A path matches its prefix exactly or with more after a slash.
 const SWITCH_PATHS: { prefix: string; key: Switch }[] = [
   { prefix: "/api/spaces", key: "spaces" },
@@ -78,6 +89,7 @@ const SWITCH_PATHS: { prefix: string; key: Switch }[] = [
   { prefix: "/api/connectors", key: "connectors" },
   { prefix: "/api/connections", key: "connectors" },
   { prefix: "/api/word", key: "addin" },
+  { prefix: "/api/citations", key: "caselaw" },
 ];
 
 export function switchForPath(path: string): Switch | null {

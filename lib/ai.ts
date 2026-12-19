@@ -3,6 +3,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { guardUsage, LimitError, trackUsage } from "./usage";
+import { demoRule } from "./demo-match";
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -70,7 +71,7 @@ export type Source = {
   filename: string;
   page: number;
   text: string;
-  kind?: "vault" | "web" | "filing";
+  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute";
   url?: string;
   whole?: boolean;
 };
@@ -96,6 +97,11 @@ export function escapeAttr(s: string): string {
 }
 
 export type ChatMode = "ask" | "draft";
+
+/** Fast answers use lower effort. Standard uses the server's setting. */
+export type Speed = "fast" | "standard";
+export const effortFor = (speed: Speed = "standard") => (speed === "fast" ? "low" : EFFORT);
+export const parseSpeed = (v: unknown): Speed => (v === "fast" ? "fast" : "standard");
 
 export const DRAFT_NOTE =
   "\n\nThe user wants a draft. Write the full document they asked for, ready to edit, with headings and numbered sections where they fit. " +
@@ -123,6 +129,7 @@ export async function streamChat(
   sources: Source[] | null,
   mode: ChatMode,
   onText: (delta: string) => void,
+  speed: Speed = "standard",
 ): Promise<string> {
   if (aiMode() === "demo") {
     const text = demoChat(question, sources, mode);
@@ -140,7 +147,7 @@ export async function streamChat(
       model: MODEL,
       max_tokens: 16000,
       system: CHAT_SYSTEM,
-      output_config: { effort: EFFORT },
+      output_config: { effort: effortFor(speed) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
       messages: buildMessages(history, question, sources, mode),
@@ -212,6 +219,7 @@ const KIND_RULES: Record<string, string> = {
   yes_no: "Start the answer with \"Yes\" or \"No\", then give a short reason.",
   number: "Answer with the number only, plus its unit if it has one.",
   list: "Answer as a short list, items separated by semicolons.",
+  playbook: "Start the answer with one word: Meets, Fallback, Fails or Missing. Then give a short reason. For Missing, set found to true and leave the quote empty.",
 };
 
 export async function reviewCell(question: string, filename: string, pages: string[], kind = "text"): Promise<CellResult> {
@@ -219,7 +227,7 @@ export async function reviewCell(question: string, filename: string, pages: stri
   if (!text.trim() || pages.every((p) => !p.trim())) {
     return { found: false, answer: "", quote: "", page: null, note: "No text could be read from this document." };
   }
-  if (aiMode() === "demo") return { ...demoCell(question, pages, kind), note: joinNotes("Demo mode", note) };
+  if (aiMode() === "demo") return { ...(kind === "playbook" ? demoPlaybookCell(question, pages) : demoCell(question, pages, kind)), note: joinNotes("Demo mode", note) };
 
   try {
     await guardUsage();
@@ -273,6 +281,19 @@ function keywords(q: string): string[] {
   return Array.from(new Set(words.map((w) => w.slice(0, 5))));
 }
 
+const STATUS_WORD = { meets: "Meets", fails: "Fails", missing: "Missing" };
+
+/** Demo playbook cell: reads the clause name and the "never" line out of the rule question. */
+function demoPlaybookCell(question: string, pages: string[]): Omit<CellResult, "note"> {
+  const lines = question.split("\n");
+  const clause = (lines[0] ?? "").split('"')[1] ?? "";
+  const never = lines.find((l) => l.startsWith("Never acceptable:"))?.slice("Never acceptable:".length) ?? "";
+  const paragraphs = pages.flatMap((p) => p.split("\n"));
+  const { status, paragraph } = demoRule(paragraphs, clause, never);
+  const page = paragraph ? pages.findIndex((p) => p.includes(paragraph)) + 1 : 0;
+  return { found: true, answer: `${STATUS_WORD[status]}. Demo mode: matched by keywords.`, quote: paragraph, page: page || null };
+}
+
 function demoCell(question: string, pages: string[], kind: string): Omit<CellResult, "note"> {
   const words = keywords(question);
   let best = { score: 0, sentence: "", page: 0 };
@@ -287,6 +308,7 @@ function demoCell(question: string, pages: string[], kind: string): Omit<CellRes
   let answer = best.sentence.slice(0, 200);
   if (kind === "verbatim") answer = best.sentence;
   else if (kind === "yes_no") answer = `Yes. ${answer}`;
+  else if (kind === "playbook") answer = `Meets. ${answer}`;
   else if (kind === "date") answer = best.sentence.match(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4}|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i)?.[0] ?? answer;
   else if (kind === "money") answer = best.sentence.match(/[$€£]\s?[\d,]+(?:\.\d+)?(?:\s?(?:million|billion))?/i)?.[0] ?? answer;
   return { found: true, answer, quote: best.sentence, page: best.page };

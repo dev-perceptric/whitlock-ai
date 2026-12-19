@@ -9,6 +9,7 @@ import { Billing } from "@/components/Billing";
 import { billingView } from "@/lib/billing-view";
 import { InviteForm, ResendInvite, SecurityForm, SignOutMember } from "@/components/MemberAdmin";
 import { SourceSettings } from "@/components/SourceSettings";
+import { caseLawConfigured } from "@/lib/courtlistener";
 import { DeleteButton } from "@/components/forms";
 import { RenameFirm } from "@/components/RenameFirm";
 import { initials } from "@/lib/initials";
@@ -97,10 +98,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <div className="card">
         <h2>AI sources and features</h2>
-        <SourceSettings initial={sources} canChange={admin} />
+        <SourceSettings
+          initial={sources}
+          canChange={admin}
+          notReady={caseLawConfigured() ? [] : [{ key: "caselaw", text: "Not set up on this server yet. It needs a free CourtListener token (COURTLISTENER_TOKEN)." }]}
+        />
       </div>
 
-      <div className="card">
+      <div className="card" id="members">
         <h2>Members</h2>
         <table className={admin ? "dtable space-bottom" : "dtable"}>
           <thead>
