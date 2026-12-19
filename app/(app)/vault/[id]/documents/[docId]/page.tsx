@@ -7,6 +7,11 @@ import { findQuote } from "@/lib/highlight";
 import { getDocumentPages, getVault } from "@/lib/vaults";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon } from "@/components/FileIcon";
+import { Redline } from "@/components/Redline";
+import { vaultAccess } from "@/lib/access";
+import { listVersions } from "@/lib/versions";
+import { formatDate } from "@/lib/client";
+import { NewVersion } from "@/components/NewVersion";
 
 export default async function DocumentPage({
   params,
@@ -22,12 +27,14 @@ export default async function DocumentPage({
   const data = await withOrg(ctx.org.id, async (db) => {
     const vault = await getVault(db, id);
     if (!vault) return null;
+    const access = await vaultAccess(db, ctx.user.id, id);
+    if (!access.see) return null;
     const d = await db.query<{ id: string; filename: string; page_count: number; doc_type: string; size_bytes: number }>(
       "SELECT id, filename, page_count, doc_type, size_bytes FROM documents WHERE id = $1 AND vault_id = $2",
       [docId, id],
     );
     if (!d.rows.length) return null;
-    return { vault, doc: d.rows[0], pages: await getDocumentPages(db, docId) };
+    return { vault, access, doc: d.rows[0], pages: await getDocumentPages(db, docId), versions: await listVersions(db, docId) };
   });
   if (!data) notFound();
   const target = Number(sp.page);
@@ -51,6 +58,8 @@ export default async function DocumentPage({
           <Link className="btn secondary" href={`/chat?vault=${data.vault.id}`}>
             <MessageSquare size={15} /> Ask about this Vault
           </Link>
+          <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
+          {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
           <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>
             <Download size={15} /> Download
           </a>
@@ -70,6 +79,53 @@ export default async function DocumentPage({
             {data.pages.length} {data.pages.length === 1 ? "page" : "pages"} · extracted text
             {quote && target ? ` · quote highlighted on page ${target}` : ""}
           </span>
+        </div>
+        <div className="card" id="versions">
+          <h2>
+            Versions <span className="count muted small">{data.versions.length}</span>
+          </h2>
+          <div className="ver-list">
+            {data.versions.map((v) => (
+              <div className="ver-row" key={v.version}>
+                <span className={`pill ${v.current ? "green" : ""}`}>v{v.version}</span>
+                <span className="grow">
+                  <div className="ellipsis">
+                    {v.filename}
+                    {v.current && <span className="muted small"> · current</span>}
+                  </div>
+                  <div className="who">
+                    {v.author ?? "Former member"} · {formatDate(v.created_at)} · {v.page_count} {v.page_count === 1 ? "page" : "pages"}
+                  </div>
+                </span>
+                <a className="btn ghost sm" href={`/api/documents/${data.doc.id}/versions/${v.version}/file`} aria-label={`Download version ${v.version}`}>
+                  <Download size={14} /> Download
+                </a>
+              </div>
+            ))}
+          </div>
+          {data.versions.length > 1 && (
+            <form className="compare-bar" action={`/vault/${data.vault.id}/documents/${data.doc.id}/compare`}>
+              <span className="small muted">Compare</span>
+              <select name="from" defaultValue={data.versions[1].version} aria-label="Older version">
+                {data.versions.map((v) => (
+                  <option key={v.version} value={v.version}>
+                    v{v.version}
+                  </option>
+                ))}
+              </select>
+              <span className="small muted">with</span>
+              <select name="to" defaultValue={data.versions[0].version} aria-label="Newer version">
+                {data.versions.map((v) => (
+                  <option key={v.version} value={v.version}>
+                    v{v.version}
+                  </option>
+                ))}
+              </select>
+              <button className="btn secondary sm" type="submit">
+                Show changes
+              </button>
+            </form>
+          )}
         </div>
         {data.pages.map((text, i) => {
           const hit = quote && target === i + 1 ? findQuote(text, quote) : null;

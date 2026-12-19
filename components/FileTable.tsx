@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowUp, Download, FolderInput, Trash2, X } from "lucide-react";
+import { NewVersion } from "./NewVersion";
 import { api } from "@/lib/client";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon, FolderIcon } from "./FileIcon";
@@ -18,6 +19,7 @@ type Doc = {
   size_bytes: number;
   doc_type: string;
   created_at: string;
+  version?: number;
 };
 
 function when(s: string) {
@@ -32,7 +34,21 @@ function size(b: number) {
   return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function FileTable({ vaultId, folders, docs, allFolders, inFolder }: { vaultId: string; folders: Folder[]; docs: Doc[]; allFolders: { id: string; name: string }[]; inFolder: boolean }) {
+export function FileTable({
+  vaultId,
+  folders,
+  docs,
+  allFolders,
+  inFolder,
+  readOnly = false,
+}: {
+  vaultId: string;
+  folders: Folder[];
+  docs: Doc[];
+  allFolders: { id: string; name: string }[];
+  inFolder: boolean;
+  readOnly?: boolean;
+}) {
   const router = useRouter();
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [asc, setAsc] = useState(true);
@@ -80,18 +96,20 @@ export function FileTable({ vaultId, folders, docs, allFolders, inFolder }: { va
   return (
     <div
       onDragOver={(e) => {
+        if (readOnly) return;
         e.preventDefault();
         setDrag(true);
       }}
       onDragLeave={() => setDrag(false)}
       onDrop={(e) => {
+        if (readOnly) return;
         e.preventDefault();
         setDrag(false);
         window.dispatchEvent(new CustomEvent("wl-drop-files", { detail: e.dataTransfer.files }));
       }}
       style={drag ? { outline: "2px dashed var(--line-2)", outlineOffset: 6, borderRadius: 12 } : undefined}
     >
-      {sel.size > 0 && (
+      {!readOnly && sel.size > 0 && (
         <div className="bulk">
           <span>{sel.size} selected</span>
           <span className="spacer" />
@@ -173,6 +191,11 @@ export function FileTable({ vaultId, folders, docs, allFolders, inFolder }: { va
                     ) : (
                       <span>{d.filename}</span>
                     )}
+                    {(d.version ?? 1) > 1 && (
+                      <span className="pill" title={`Version ${d.version}`}>
+                        v{d.version}
+                      </span>
+                    )}
                   </div>
                   {d.error && <div className="small" style={{ color: d.status === "failed" ? "var(--red)" : "#7a5512", marginLeft: 28 }}>{d.error}</div>}
                 </td>
@@ -190,9 +213,12 @@ export function FileTable({ vaultId, folders, docs, allFolders, inFolder }: { va
                 <td className="num">{size(d.size_bytes)}</td>
                 <td className="dim">{when(d.created_at)}</td>
                 <td className="num">
-                  <a className="icon-btn" href={`/api/documents/${d.id}/file`} aria-label={`Download ${d.filename}`} title="Download">
-                    <Download size={15} />
-                  </a>
+                  <span className="row" style={{ gap: 2, justifyContent: "flex-end", flexWrap: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+                    {!readOnly && d.status === "ready" && <NewVersion documentId={d.id} filename={d.filename} small />}
+                    <a className="icon-btn" href={`/api/documents/${d.id}/file`} aria-label={`Download ${d.filename}`} title="Download">
+                      <Download size={15} />
+                    </a>
+                  </span>
                 </td>
               </tr>
             ))}

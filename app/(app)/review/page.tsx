@@ -1,3 +1,4 @@
+import { visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
 import { Archive, Table2 } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
@@ -15,7 +16,9 @@ export default async function ReviewIndex() {
                 (SELECT count(*)::int FROM documents d WHERE d.vault_id = t.vault_id) AS files,
                 (SELECT count(*)::int FROM review_cells rc JOIN review_columns c ON c.id = rc.column_id WHERE c.table_id = t.id) AS filled
            FROM review_tables t JOIN vaults v ON v.id = t.vault_id
+          WHERE ${visibleVaultSql("v", "$1")}
           ORDER BY t.created_at DESC`,
+        [ctx.user.id],
       )
     ).rows,
   );

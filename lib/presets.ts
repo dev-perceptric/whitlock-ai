@@ -85,3 +85,15 @@ export const COLUMN_SETS: ColumnSet[] = [
     ],
   },
 ];
+
+export type StarterPrompt = { title: string; prompt: string };
+
+/** Prompts every new firm starts with in its Library. */
+export const STARTER_PROMPTS: StarterPrompt[] = [
+  { title: "Summarize a contract", prompt: "Summarize the key terms of this agreement in a table: parties, term, payment, termination, liability, and governing law." },
+  { title: "Find change of control", prompt: "Which agreements have a change of control clause? Quote each one and say what triggers it." },
+  { title: "Draft a client email", prompt: "Draft a short email to the client explaining the main risks in these documents, in plain English." },
+  { title: "Compare two versions", prompt: "Compare the indemnification clauses across these agreements and list the differences." },
+  { title: "Build a chronology", prompt: "Build a timeline of key events with dates, from all the documents in this Vault, citing each one." },
+  { title: "Spot missing terms", prompt: "Which standard terms are missing from these NDAs (term, exclusions, return of information, remedies)?" },
+];

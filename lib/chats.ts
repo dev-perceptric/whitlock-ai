@@ -1,39 +1,103 @@
 import "server-only";
-import { isUuid, withOrg } from "./db";
+import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { streamChat, type ChatMode, type ChatTurn, type Source } from "./ai";
-import { findSources, getVault } from "./vaults";
-import { HttpError } from "./http";
+import { runAgent, storedSources, type AgentStep } from "./agent";
+import { findSources, getVault, WHOLE_VAULT_CHARS } from "./vaults";
+import { canSeeVault } from "./access";
+import { getFirmSettings } from "./orgs";
+import { notFound } from "./http";
 
 const HISTORY_TURNS = 20;
+// The quick path (one search, one answer) is fine for a small Vault. Bigger
+// Vaults and questions about many files go to the agent.
+const QUICK_MAX_DOCS = 3;
+// Words that mean the question covers many files. Matches "compare the leases" and "list every NDA"; rejects "what is the term".
+// Test: https://regex101.com/?flavor=javascript&flags=i&regex=%5Cb%28compare%7Ccomparison%7Call%7Cevery%7Ceach%7Cwhich%7Clist%7Cacross%7Cdifferences%3F%29%5Cb&testString=compare%20the%20leases%0Alist%20every%20NDA%0Awhat%20is%20the%20term
+const MANY_FILES_RE = /\b(compare|comparison|all|every|each|which|list|across|differences?)\b/i;
+// A citation mark in an answer. In "see [2][14]" it matches "[2]" (captures "2") and "[14]"; rejects "[a]".
+// Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5C%5B%28%5Cd%7B1%2C3%7D%29%5C%5D&testString=see%20%5B2%5D%5B14%5D%20and%20%5Ba%5D
+const CITE_RE = /\[(\d{1,3})\]/g;
+// Runs of whitespace. Matches "  \n "; rejects "a".
+// Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5Cs%2B&testString=a%20%20%0A%20b
+const SPACES_RE = /\s+/g;
+const TITLE_CHARS = 80;
 
+export type ChatSources = { web: boolean; edgar: boolean };
+
+/** Read { web, edgar } from a request body. Anything else counts as off. */
+export function parseSources(value: unknown): ChatSources {
+  const v = (value && typeof value === "object" ? value : {}) as Record<string, unknown>;
+  return { web: v.web === true, edgar: v.edgar === true };
+}
+
+export type ChatRow = {
+  id: string;
+  title: string;
+  user_id: string;
+  vault_id: string | null;
+  vault_name: string | null;
+  created_at: Date;
+  shared: boolean;
+  sources: ChatSources;
+};
+
+export type MessageRow = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  sources: Source[];
+  steps: AgentStep[];
+  mode: ChatMode;
+  created_at: Date;
+};
+
+async function loadChat(db: Db, chatId: string): Promise<{ chat: ChatRow; messages: MessageRow[] } | null> {
+  const c = await db.query<ChatRow>(
+    `SELECT c.id, c.title, c.user_id, c.vault_id, v.name AS vault_name, c.created_at, c.shared, c.sources
+       FROM chats c LEFT JOIN vaults v ON v.id = c.vault_id
+      WHERE c.id = $1`,
+    [chatId],
+  );
+  if (!c.rows.length) return null;
+  const m = await db.query<MessageRow>(
+    "SELECT id, role, content, sources, steps, mode, created_at FROM messages WHERE chat_id = $1 ORDER BY created_at, id",
+    [chatId],
+  );
+  return { chat: c.rows[0], messages: m.rows };
+}
+
+/** The signed-in user's own thread. */
 export async function getChat(orgId: string, userId: string, chatId: string) {
   if (!isUuid(chatId)) return null;
   return withOrg(orgId, async (db) => {
-    const c = await db.query<{ id: string; title: string; vault_id: string | null; vault_name: string | null; created_at: Date }>(
-      `SELECT c.id, c.title, c.vault_id, v.name AS vault_name, c.created_at
-         FROM chats c LEFT JOIN vaults v ON v.id = c.vault_id
-        WHERE c.id = $1 AND c.user_id = $2`,
-      [chatId, userId],
-    );
-    if (!c.rows.length) return null;
-    const m = await db.query<{ id: string; role: "user" | "assistant"; content: string; sources: Source[]; created_at: Date }>(
-      "SELECT id, role, content, sources, created_at FROM messages WHERE chat_id = $1 ORDER BY created_at, id",
-      [chatId],
-    );
-    return { chat: c.rows[0], messages: m.rows };
+    const data = await loadChat(db, chatId);
+    return data && data.chat.user_id === userId ? data : null;
   });
 }
 
-export async function createChat(orgId: string, userId: string, vaultId: string | null, firstMessage: string) {
-  const title = firstMessage.replace(/\s+/g, " ").trim().slice(0, 80);
+/** A thread someone shared with the firm. Read-only, and only if the reader can see its Vault. */
+export async function getSharedChat(orgId: string, userId: string, chatId: string) {
+  if (!isUuid(chatId)) return null;
   return withOrg(orgId, async (db) => {
-    if (vaultId && !(await getVault(db, vaultId))) throw new HttpError(404, "Vault not found.");
+    const data = await loadChat(db, chatId);
+    if (!data) return null;
+    if (data.chat.user_id === userId) return data;
+    if (!data.chat.shared) return null;
+    if (data.chat.vault_id && !(await canSeeVault(db, userId, data.chat.vault_id))) return null;
+    return data;
+  });
+}
+
+export async function createChat(orgId: string, userId: string, vaultId: string | null, firstMessage: string, sources: ChatSources) {
+  const title = firstMessage.replace(SPACES_RE, " ").trim().slice(0, TITLE_CHARS);
+  return withOrg(orgId, async (db) => {
+    if (vaultId && !((await getVault(db, vaultId)) && (await canSeeVault(db, userId, vaultId)))) throw notFound("Vault");
     const r = await db.query<{ id: string }>(
-      "INSERT INTO chats (org_id, user_id, vault_id, title) VALUES ($1, $2, $3, $4) RETURNING id",
-      [orgId, userId, vaultId, title],
+      "INSERT INTO chats (org_id, user_id, vault_id, title, sources) VALUES ($1, $2, $3, $4, $5) RETURNING id",
+      [orgId, userId, vaultId, title, JSON.stringify({ vault: !!vaultId, ...sources })],
     );
-    await audit(db, orgId, userId, "chat.created", title, { chatId: r.rows[0].id, vaultId });
+    await audit(db, orgId, userId, "chat.created", title, { chatId: r.rows[0].id, vaultId, ...sources });
     return r.rows[0].id;
   });
 }
@@ -41,13 +105,28 @@ export async function createChat(orgId: string, userId: string, vaultId: string 
 export type ChatEvent =
   | { type: "status"; text: string }
   | { type: "files"; files: { documentId: string; filename: string }[] }
+  | { type: "step"; step: AgentStep }
   | { type: "delta"; text: string }
-  | { type: "done"; sources: Source[] }
+  | { type: "retract" }
+  | { type: "done"; content: string; sources: Source[]; steps: AgentStep[] }
   | { type: "error"; error: string };
 
+async function shouldUseAgent(orgId: string, vaultId: string | null, question: string, sources: ChatSources): Promise<boolean> {
+  if (sources.web || sources.edgar) return true;
+  if (!vaultId) return false;
+  if (MANY_FILES_RE.test(question)) return true;
+  const size = await withOrg(orgId, (db) =>
+    db.query<{ docs: string; chars: string }>(
+      "SELECT count(*) AS docs, COALESCE(SUM(char_count), 0) AS chars FROM documents WHERE vault_id = $1 AND status = 'ready'",
+      [vaultId],
+    ),
+  );
+  return Number(size.rows[0].docs) > QUICK_MAX_DOCS || Number(size.rows[0].chars) > WHOLE_VAULT_CHARS;
+}
+
 /**
- * Save the user's message, stream the AI answer (with Vault passages if the
- * chat has a Vault), then save the answer. Events go to `emit` as they happen.
+ * Save the user's message, answer it (quick path or agent), then save the
+ * answer. Events go to `emit` as they happen.
  */
 export async function streamMessage(
   orgId: string,
@@ -55,42 +134,73 @@ export async function streamMessage(
   chatId: string,
   text: string,
   mode: ChatMode,
+  requested: Partial<ChatSources> | null,
   emit: (e: ChatEvent) => void,
 ) {
   const data = await getChat(orgId, userId, chatId);
-  if (!data) throw new HttpError(404, "Chat not found.");
-
-  const history: ChatTurn[] = data.messages.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, content: m.content }));
-  // The API needs the history to start with a user turn.
-  while (history.length && history[0].role !== "user") history.shift();
-
-  await withOrg(orgId, (db) =>
-    db.query("INSERT INTO messages (org_id, chat_id, role, content) VALUES ($1, $2, 'user', $3)", [orgId, chatId, text]),
-  );
-
+  if (!data) throw notFound("Chat");
   const vaultId = data.chat.vault_id;
-  let sources: Source[] | null = null;
-  if (vaultId) {
-    emit({ type: "status", text: `Searching ${data.chat.vault_name ?? "the Vault"}` });
-    sources = await withOrg(orgId, (db) => findSources(db, vaultId, text));
-    const files = new Map<string, string>();
-    for (const s of sources) files.set(s.documentId, s.filename);
-    emit({ type: "files", files: Array.from(files, ([documentId, filename]) => ({ documentId, filename })) });
-  }
-  emit({ type: "status", text: mode === "draft" ? "Drafting" : "Writing the answer" });
+  if (vaultId && !(await withOrg(orgId, (db) => canSeeVault(db, userId, vaultId)))) throw notFound("Chat");
 
-  const answer = await streamChat(history, text, sources, mode, (delta) => emit({ type: "delta", text: delta }));
+  // Outside sources: what the user picked, limited by the firm's settings.
+  const firm = await getFirmSettings(orgId);
+  const want = { ...data.chat.sources, ...(requested ?? {}) };
+  const sources: ChatSources = { web: firm.web && !!want.web, edgar: firm.edgar && !!want.edgar };
+
+  const recent: ChatTurn[] = data.messages.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, content: m.content }));
+  // The API needs the history to start with a user turn.
+  const firstUser = recent.findIndex((t) => t.role === "user");
+  const history = firstUser < 0 ? [] : recent.slice(firstUser);
+
+  await withOrg(orgId, async (db) => {
+    await db.query("INSERT INTO messages (org_id, chat_id, role, content, mode) VALUES ($1, $2, 'user', $3, $4)", [orgId, chatId, text, mode]);
+    await db.query("UPDATE chats SET sources = sources || $2::jsonb WHERE id = $1", [chatId, JSON.stringify(sources)]);
+  });
+
+  const vault = vaultId ? { id: vaultId, name: data.chat.vault_name ?? "the Vault" } : null;
+  const result = (await shouldUseAgent(orgId, vaultId, text, sources))
+    ? await runAgent({ orgId, vault, web: sources.web, edgar: sources.edgar, history, question: text, mode, emit })
+    : await quickAnswer(orgId, vault, history, text, mode, emit);
+
   // Keep only the sources the answer actually cites.
-  const cited = new Set(Array.from(answer.matchAll(/\[(\d{1,3})\]/g), (m) => Number(m[1])));
-  const usedSources = (sources ?? []).filter((s) => cited.has(s.n));
+  const cited = new Set(Array.from(result.answer.matchAll(CITE_RE), (m) => Number(m[1])));
+  const usedSources = result.sources.filter((s) => cited.has(s.n));
 
   await withOrg(orgId, async (db) => {
     await db.query(
-      "INSERT INTO messages (org_id, chat_id, role, content, sources) VALUES ($1, $2, 'assistant', $3, $4)",
-      [orgId, chatId, answer, JSON.stringify(usedSources)],
+      "INSERT INTO messages (org_id, chat_id, role, content, sources, steps, mode) VALUES ($1, $2, 'assistant', $3, $4, $5, $6)",
+      [orgId, chatId, result.answer, JSON.stringify(usedSources), JSON.stringify(result.steps), mode],
     );
     await db.query("UPDATE chats SET updated_at = now() WHERE id = $1", [chatId]);
-    await audit(db, orgId, userId, "chat.message", data.chat.title, { chatId, vaultId, mode, sources: usedSources.length });
+    await audit(db, orgId, userId, "chat.message", data.chat.title, {
+      chatId,
+      vaultId,
+      mode,
+      agent: result.steps.length > 0,
+      web: sources.web,
+      edgar: sources.edgar,
+      sources: usedSources.length,
+    });
   });
-  emit({ type: "done", sources: usedSources });
+  emit({ type: "done", content: result.answer, sources: usedSources, steps: result.steps });
+}
+
+/** One search, one answer. Used for small Vaults and plain chats. */
+async function quickAnswer(
+  orgId: string,
+  vault: { id: string; name: string } | null,
+  history: ChatTurn[],
+  text: string,
+  mode: ChatMode,
+  emit: (e: ChatEvent) => void,
+): Promise<{ answer: string; sources: Source[]; steps: AgentStep[] }> {
+  const found = vault ? await withOrg(orgId, (db) => findSources(db, vault.id, text)) : null;
+  if (vault && found) {
+    emit({ type: "status", text: `Searching ${vault.name}` });
+    const files = new Map(found.map((s) => [s.documentId, s.filename]));
+    emit({ type: "files", files: Array.from(files, ([documentId, filename]) => ({ documentId, filename })) });
+  }
+  emit({ type: "status", text: mode === "draft" ? "Drafting" : "Writing the answer" });
+  const answer = await streamChat(history, text, found, mode, (delta) => emit({ type: "delta", text: delta }));
+  return { answer, sources: storedSources(found ?? []), steps: [] };
 }

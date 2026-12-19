@@ -1,3 +1,4 @@
+import { visibleVaultSql } from "@/lib/access";
 import { withOrg } from "@/lib/db";
 import { json, route } from "@/lib/http";
 
@@ -15,18 +16,21 @@ export const GET = route(async (req, ctx) => {
       [ctx.user.id, like],
     );
     for (const c of chats.rows) out.push({ kind: "chat", id: c.id, title: c.title, sub: c.vault ?? "Thread", href: `/chat/${c.id}` });
-    const vaults = await db.query<{ id: string; name: string }>("SELECT id, name FROM vaults WHERE name ILIKE $1 ORDER BY name LIMIT 6", [like]);
+    const vaults = await db.query<{ id: string; name: string }>(
+      `SELECT v.id, v.name FROM vaults v WHERE v.name ILIKE $1 AND ${visibleVaultSql("v", "$2")} ORDER BY v.name LIMIT 6`,
+      [like, ctx.user.id],
+    );
     for (const v of vaults.rows) out.push({ kind: "vault", id: v.id, title: v.name, sub: "Vault", href: `/vault/${v.id}` });
     const docs = await db.query<{ id: string; filename: string; vault_id: string; vault: string }>(
       `SELECT d.id, d.filename, d.vault_id, v.name AS vault FROM documents d JOIN vaults v ON v.id = d.vault_id
-        WHERE d.filename ILIKE $1 AND d.status = 'ready' ORDER BY d.created_at DESC LIMIT 8`,
-      [like],
+        WHERE d.filename ILIKE $1 AND d.status = 'ready' AND ${visibleVaultSql("v", "$2")} ORDER BY d.created_at DESC LIMIT 8`,
+      [like, ctx.user.id],
     );
     for (const d of docs.rows) out.push({ kind: "document", id: d.id, title: d.filename, sub: d.vault, href: `/vault/${d.vault_id}/documents/${d.id}` });
     const tables = await db.query<{ id: string; name: string; vault_id: string; vault: string }>(
       `SELECT t.id, t.name, t.vault_id, v.name AS vault FROM review_tables t JOIN vaults v ON v.id = t.vault_id
-        WHERE t.name ILIKE $1 ORDER BY t.created_at DESC LIMIT 6`,
-      [like],
+        WHERE t.name ILIKE $1 AND ${visibleVaultSql("v", "$2")} ORDER BY t.created_at DESC LIMIT 6`,
+      [like, ctx.user.id],
     );
     for (const t of tables.rows) out.push({ kind: "review", id: t.id, title: t.name, sub: t.vault, href: `/vault/${t.vault_id}/review/${t.id}` });
     const wfs = await db.query<{ id: string; name: string }>("SELECT id, name FROM workflows WHERE name ILIKE $1 ORDER BY name LIMIT 6", [like]);

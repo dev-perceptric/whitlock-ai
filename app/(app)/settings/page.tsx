@@ -2,7 +2,8 @@ import Link from "next/link";
 import { isAdmin, requireOrgPage } from "@/lib/auth";
 import { aiMode, MODEL } from "@/lib/ai";
 import { formatDate } from "@/lib/client";
-import { listMembers } from "@/lib/orgs";
+import { getFirmSettings, listMembers } from "@/lib/orgs";
+import { SourceSettings } from "@/components/SourceSettings";
 import { DeleteButton, QuickForm } from "@/components/forms";
 import { RenameFirm } from "@/components/RenameFirm";
 import { initials } from "@/lib/initials";
@@ -13,6 +14,7 @@ export default async function SettingsPage() {
   const ctx = await requireOrgPage();
   const admin = isAdmin(ctx.role);
   const members = await listMembers(ctx.org.id);
+  const sources = await getFirmSettings(ctx.org.id);
 
   return (
     <div className="page narrow">
@@ -38,6 +40,11 @@ export default async function SettingsPage() {
           <RenameFirm current={ctx.org.name} />
         </div>
       )}
+
+      <div className="card">
+        <h2>Outside sources</h2>
+        <SourceSettings initial={sources} canChange={admin} />
+      </div>
 
       <div className="card">
         <h2>Members</h2>

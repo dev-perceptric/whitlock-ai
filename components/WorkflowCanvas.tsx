@@ -1,26 +1,37 @@
-import { FileUp, MessageSquare, Sparkles } from "lucide-react";
+import { Archive, Files, FileUp, MessageSquare, Sparkles, Type } from "lucide-react";
+import { INPUT_TYPE_LABEL, type InputType, type WorkflowInput } from "@/lib/templates";
+
+const INPUT_ICON: Record<InputType, typeof FileUp> = { file: FileUp, files: Files, vault: Archive, text: Type };
 
 const COLORS = ["purple", "orange", "green", "blue"];
 
-/** Read-only picture of a workflow: an input node, then one node per step. */
-export function WorkflowCanvas({ steps }: { steps: { title: string; prompt: string }[] }) {
+/** Read-only picture of a workflow: one node per input, then one node per step. */
+export function WorkflowCanvas({ steps, inputs }: { steps: { title: string; prompt: string }[]; inputs: WorkflowInput[] }) {
   return (
     <div className="canvas">
-      <div className="node">
-        <div className="node-head">
-          <span className="node-ic blue">
-            <FileUp size={14} />
-          </span>
-          Input
-          <span className="spacer" />
-          <span className="muted small" style={{ fontWeight: 400 }}>
-            File or pasted text
-          </span>
-        </div>
-        <div className="node-body">
-          Output <span className="tag">input</span>
-        </div>
-      </div>
+      {inputs.map((x, i) => {
+        const Icon = INPUT_ICON[x.type];
+        return (
+          <div key={x.key} style={{ display: "contents" }}>
+            {i > 0 && <div className="connector" />}
+            <div className="node">
+              <div className="node-head">
+                <span className="node-ic blue">
+                  <Icon size={14} />
+                </span>
+                <span className="ellipsis">{x.label}</span>
+                <span className="spacer" />
+                <span className="muted small" style={{ fontWeight: 400 }}>
+                  {INPUT_TYPE_LABEL[x.type]}
+                </span>
+              </div>
+              <div className="node-body">
+                Output <span className="tag">{x.key}</span>
+              </div>
+            </div>
+          </div>
+        );
+      })}
       {steps.map((s, i) => (
         <div key={i} style={{ display: "contents" }}>
           <div className="connector" />

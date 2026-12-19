@@ -1,3 +1,4 @@
+import { visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
 import { Archive } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
@@ -15,12 +16,14 @@ export default async function VaultsPage() {
   const ctx = await requireOrgPage();
   const vaults = await withOrg(ctx.org.id, async (db) =>
     (
-      await db.query<{ id: string; name: string; description: string; created_at: Date; docs: number; bytes: string; types: string[] }>(
-        `SELECT v.id, v.name, v.description, v.created_at, count(d.id)::int AS docs,
+      await db.query<{ id: string; name: string; description: string; created_at: Date; docs: number; bytes: string; types: string[]; visibility: string }>(
+        `SELECT v.id, v.name, v.description, v.created_at, v.visibility, count(d.id)::int AS docs,
                 COALESCE(sum(d.size_bytes), 0) AS bytes,
                 COALESCE(array_agg(DISTINCT d.doc_type) FILTER (WHERE d.doc_type <> '' AND d.doc_type <> 'Other'), '{}') AS types
            FROM vaults v LEFT JOIN documents d ON d.vault_id = v.id
+          WHERE ${visibleVaultSql("v", "$1")}
           GROUP BY v.id ORDER BY v.created_at DESC`,
+        [ctx.user.id],
       )
     ).rows,
   );
@@ -46,7 +49,7 @@ export default async function VaultsPage() {
             <div className="tile-body">
               <div className="tile-title">{v.name}</div>
               <div className="tile-meta">
-                {v.docs} {v.docs === 1 ? "file" : "files"} · {size(Number(v.bytes))}
+                {v.docs} {v.docs === 1 ? "file" : "files"} · {size(Number(v.bytes))} · {v.visibility === "private" ? "Private" : "Firm"}
               </div>
               {(v.description || v.types.length > 0) && <div className="tile-desc">{v.description || v.types.slice(0, 3).join(", ")}</div>}
             </div>

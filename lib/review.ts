@@ -3,10 +3,13 @@ import { isUuid, withOrg } from "./db";
 import { audit } from "./audit";
 import { reviewCell, AiError } from "./ai";
 import { getDocumentPages } from "./vaults";
+import { vaultAccess } from "./access";
 
-export async function getReviewTable(orgId: string, tableId: string) {
+export async function getReviewTable(orgId: string, userId: string, tableId: string, need: "see" | "edit" = "see") {
   if (!isUuid(tableId)) return null;
   return withOrg(orgId, async (db) => {
+    const t0 = await db.query<{ vault_id: string }>("SELECT vault_id FROM review_tables WHERE id = $1", [tableId]);
+    if (!t0.rows.length || !(await vaultAccess(db, userId, t0.rows[0].vault_id))[need]) return null;
     const t = await db.query<{ id: string; name: string; vault_id: string; vault_name: string }>(
       `SELECT t.id, t.name, t.vault_id, v.name AS vault_name
          FROM review_tables t JOIN vaults v ON v.id = t.vault_id WHERE t.id = $1`,
@@ -34,8 +37,9 @@ export async function getReviewTable(orgId: string, tableId: string) {
       page_no: number | null;
       found: boolean;
       note: string;
+      stale: boolean;
     }>(
-      `SELECT c.column_id, c.document_id, c.status, c.answer, c.quote, c.page_no, c.found, c.note
+      `SELECT c.column_id, c.document_id, c.status, c.answer, c.quote, c.page_no, c.found, c.note, c.stale
          FROM review_cells c JOIN review_columns col ON col.id = c.column_id
         WHERE col.table_id = $1`,
       [tableId],
@@ -49,9 +53,10 @@ const PARALLEL = 4;
 
 /** Fill empty cells (ready documents x columns). Returns how many are still empty. */
 export async function runReviewBatch(orgId: string, userId: string, tableId: string) {
-  const data = await getReviewTable(orgId, tableId);
+  const data = await getReviewTable(orgId, userId, tableId, "edit");
   if (!data) return null;
-  const have = new Set(data.cells.map((c) => `${c.column_id}:${c.document_id}`));
+  // Cells from an older version of a file are out of date, so they run again.
+  const have = new Set(data.cells.filter((c) => !c.stale).map((c) => `${c.column_id}:${c.document_id}`));
   const todo: { column: (typeof data.columns)[number]; doc: (typeof data.documents)[number] }[] = [];
   for (const doc of data.documents) {
     if (doc.status !== "ready") continue;
@@ -106,7 +111,7 @@ async function saveCell(
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        ON CONFLICT (column_id, document_id) DO UPDATE
          SET status = EXCLUDED.status, answer = EXCLUDED.answer, quote = EXCLUDED.quote,
-             page_no = EXCLUDED.page_no, found = EXCLUDED.found, note = EXCLUDED.note, updated_at = now()`,
+             page_no = EXCLUDED.page_no, found = EXCLUDED.found, note = EXCLUDED.note, stale = false, updated_at = now()`,
       [orgId, columnId, documentId, status, answer, quote, page, found, note],
     ),
   );

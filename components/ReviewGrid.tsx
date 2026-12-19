@@ -21,12 +21,12 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/client";
-import { COLUMN_SETS, KIND_LABEL, KINDS, type ColumnKind } from "@/lib/presets";
+import { KIND_LABEL, KINDS, type ColumnKind } from "@/lib/presets";
 import { FileIcon } from "./FileIcon";
 
 type Column = { id: string; label: string; question: string; kind: string };
 type Doc = { id: string; filename: string; status: string; doc_type: string };
-type Cell = { column_id: string; document_id: string; status: string; answer: string; quote: string; page_no: number | null; found: boolean; note: string };
+type Cell = { column_id: string; document_id: string; status: string; answer: string; quote: string; page_no: number | null; found: boolean; note: string; stale?: boolean };
 type RowMark = { document_id: string; status: "verified" | "flagged" };
 
 const KIND_ICON: Record<string, typeof Type> = {
@@ -46,8 +46,11 @@ export function ReviewGrid({
   docs,
   cells,
   rows,
+  sets,
 }: {
   tableId: string;
+  /** Column sets from the firm's Library. */
+  sets: { id: string; name: string; description: string }[];
   vaultId: string;
   columns: Column[];
   docs: Doc[];
@@ -77,7 +80,7 @@ export function ReviewGrid({
 
   const cell = new Map(cells.map((c) => [`${c.column_id}:${c.document_id}`, c]));
   const readyDocs = docs.filter((d) => d.status === "ready");
-  const empty = readyDocs.length * columns.length - readyDocs.reduce((n, d) => n + columns.filter((c) => cell.has(`${c.id}:${d.id}`)).length, 0);
+  const empty = readyDocs.length * columns.length - readyDocs.reduce((n, d) => n + columns.filter((c) => { const x = cell.get(`${c.id}:${d.id}`); return !!x && !x.stale; }).length, 0);
   const shown = docs.filter((d) => filter === "all" || marks.get(d.id) === filter);
   const flagged = docs.filter((d) => marks.get(d.id) === "flagged").length;
   const verified = docs.filter((d) => marks.get(d.id) === "verified").length;
@@ -208,7 +211,8 @@ export function ReviewGrid({
                 Or add a column set
               </div>
               <div className="row">
-                {COLUMN_SETS.map((s) => (
+                {sets.length === 0 && <span className="small muted">No column sets in the Library yet.</span>}
+                {sets.map((s) => (
                   <button key={s.id} type="button" className="chip" style={{ cursor: "pointer" }} onClick={() => addSet(s.id)} title={s.description}>
                     <Plus size={12} /> {s.name}
                   </button>
@@ -308,7 +312,7 @@ export function ReviewGrid({
                         const isOn = open?.col === c.id && open.doc === d.id;
                         return (
                           <td key={c.id}>
-                            <div className={`cell ${isOn ? "on" : ""}`} onClick={() => setOpen(isOn ? null : { col: c.id, doc: d.id })} data-testid="cell">
+                            <div className={`cell ${isOn ? "on" : ""} ${v?.stale ? "stale" : ""}`} onClick={() => setOpen(isOn ? null : { col: c.id, doc: d.id })} data-testid="cell">
                               {d.status !== "ready" ? (
                                 <span className="none">{d.status === "failed" ? "File failed" : "Processing..."}</span>
                               ) : !v ? (
@@ -321,6 +325,7 @@ export function ReviewGrid({
                                 <span className="txt">{v.answer}</span>
                               )}
                               {v?.note && !v.note.startsWith("Demo mode") && <AlertTriangle size={13} className="warn" />}
+                              {v?.stale && <span className="stale-tag">Out of date — rerun</span>}
                             </div>
                           </td>
                         );

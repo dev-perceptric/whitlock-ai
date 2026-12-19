@@ -46,8 +46,8 @@ export async function ingestFile(
       if (!f.rows.length) folderId = null;
     }
     const row = await db.query<{ id: string }>(
-      `INSERT INTO documents (org_id, vault_id, folder_id, filename, mime_type, size_bytes, storage_key, status, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, '', 'processing', $7) RETURNING id`,
+      `INSERT INTO documents (org_id, vault_id, folder_id, filename, mime_type, size_bytes, storage_key, status, created_by, version_by)
+       VALUES ($1, $2, $3, $4, $5, $6, '', 'processing', $7, $7) RETURNING id`,
       [orgId, vaultId, folderId, filename, mime, data.length, userId],
     );
     const id = row.rows[0].id;
@@ -110,7 +110,7 @@ export async function getDocumentPages(db: Db, documentId: string): Promise<stri
 }
 
 // If a whole Vault is this small, send all of it to the AI instead of searching.
-const WHOLE_VAULT_CHARS = 120_000;
+export const WHOLE_VAULT_CHARS = 120_000;
 const SEARCH_LIMIT = 12;
 
 /**
@@ -135,21 +135,7 @@ export async function findSources(db: Db, vaultId: string, question: string): Pr
       )
     ).rows;
   } else {
-    const words = Array.from(new Set(question.toLowerCase().match(/[a-z0-9]{2,}/g) ?? [])).slice(0, 30);
-    if (!words.length) return [];
-    // OR the words together; to_tsquery stems them and drops stop words.
-    const tsquery = words.join(" | ");
-    rows = (
-      await db.query<Row>(
-        `SELECT c.document_id, d.filename, c.page_no, c.text
-           FROM chunks c JOIN documents d ON d.id = c.document_id,
-                to_tsquery('english', $2) q
-          WHERE c.vault_id = $1 AND d.status = 'ready' AND c.tsv @@ q
-          ORDER BY ts_rank_cd(c.tsv, q) DESC
-          LIMIT ${SEARCH_LIMIT}`,
-        [vaultId, tsquery],
-      )
-    ).rows;
+    rows = await searchChunks(db, vaultId, question, SEARCH_LIMIT);
   }
   return rows.map((r, i) => ({
     n: i + 1,
@@ -159,4 +145,31 @@ export async function findSources(db: Db, vaultId: string, question: string): Pr
     page: r.page_no,
     text: r.text,
   }));
+}
+
+export type ChunkHit = { document_id: string; filename: string; page_no: number; text: string };
+
+/** Full-text search over a Vault's chunks. The query's words are OR'd and ranked. */
+export async function searchChunks(db: Db, vaultId: string, query: string, limit: number, documentId?: string): Promise<ChunkHit[]> {
+  const words = Array.from(new Set(query.toLowerCase().match(/[a-z0-9]{2,}/g) ?? [])).slice(0, 30);
+  if (!words.length) return [];
+  // to_tsquery stems the words and drops stop words.
+  const tsquery = words.join(" | ");
+  const params: unknown[] = [vaultId, tsquery, Math.max(1, Math.min(limit, 50))];
+  let docFilter = "";
+  if (documentId) {
+    params.push(documentId);
+    docFilter = "AND c.document_id = $4";
+  }
+  return (
+    await db.query<ChunkHit>(
+      `SELECT c.document_id, d.filename, c.page_no, c.text
+         FROM chunks c JOIN documents d ON d.id = c.document_id,
+              to_tsquery('english', $2) q
+        WHERE c.vault_id = $1 AND d.status = 'ready' AND c.tsv @@ q ${docFilter}
+        ORDER BY ts_rank_cd(c.tsv, q) DESC
+        LIMIT $3`,
+      params,
+    )
+  ).rows;
 }

@@ -1,10 +1,12 @@
+import { visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Pencil } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { formatDate } from "@/lib/client";
-import { getWorkflow } from "@/lib/workflows";
+import { getWorkflow, inputsOf, isStalled } from "@/lib/workflows";
+import { RunStatus } from "@/components/RunActions";
 import { RunWorkflow } from "@/components/RunWorkflow";
 import { WorkflowCanvas } from "@/components/WorkflowCanvas";
 import { DeleteButton } from "@/components/forms";
@@ -14,18 +16,27 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
   const ctx = await requireOrgPage();
   const wf = await getWorkflow(ctx.org.id, id);
   if (!wf) notFound();
-  const { docs, runs } = await withOrg(ctx.org.id, async (db) => {
-    const docs = await db.query<{ id: string; filename: string; vault_name: string }>(
-      `SELECT d.id, d.filename, v.name AS vault_name
+  const { docs, vaults, runs } = await withOrg(ctx.org.id, async (db) => {
+    const docs = await db.query<{ id: string; filename: string; vault_name: string; pages: number }>(
+      `SELECT d.id, d.filename, v.name AS vault_name, d.page_count AS pages
          FROM documents d JOIN vaults v ON v.id = d.vault_id
-        WHERE d.status = 'ready' ORDER BY v.name, d.filename LIMIT 500`,
+        WHERE d.status = 'ready' AND ${visibleVaultSql("v", "$1")} ORDER BY v.name, d.filename LIMIT 500`,
+      [ctx.user.id],
     );
-    const runs = await db.query<{ id: string; status: string; input_label: string; created_at: Date }>(
-      "SELECT id, status, input_label, created_at FROM workflow_runs WHERE workflow_id = $1 ORDER BY created_at DESC LIMIT 20",
-      [id],
+    const vaults = await db.query<{ id: string; name: string; files: number; pages: number }>(
+      `SELECT v.id, v.name, count(d.id)::int AS files, COALESCE(sum(d.page_count), 0)::int AS pages
+         FROM vaults v LEFT JOIN documents d ON d.vault_id = v.id AND d.status = 'ready'
+        WHERE ${visibleVaultSql("v", "$1")} GROUP BY v.id ORDER BY v.name`,
+      [ctx.user.id],
     );
-    return { docs: docs.rows, runs: runs.rows };
+    const runs = await db.query<{ id: string; status: string; input_label: string; created_at: Date; updated_at: Date }>(
+      "SELECT id, status, input_label, created_at, updated_at FROM workflow_runs WHERE workflow_id = $1 AND created_by = $2 ORDER BY created_at DESC LIMIT 20",
+      [id, ctx.user.id],
+    );
+    return { docs: docs.rows, vaults: vaults.rows, runs: runs.rows };
   });
+
+  const now = Date.now();
 
   return (
     <div className="page">
@@ -47,20 +58,20 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
       <div className="title-row">
         <h1 className="title">{wf.name}</h1>
         <span className="title-meta">
-          {wf.steps.length} {wf.steps.length === 1 ? "step" : "steps"}
+          {wf.practice_area} · {wf.steps.length} {wf.steps.length === 1 ? "step" : "steps"}
         </span>
       </div>
       {wf.description && <p className="lede">{wf.description}</p>}
 
       <div className="run-grid">
-        <WorkflowCanvas steps={wf.steps} />
+        <WorkflowCanvas steps={wf.steps} inputs={inputsOf(wf)} />
         <div>
           <div className="card">
             <h2>Run</h2>
-            <RunWorkflow workflowId={wf.id} docs={docs} />
+            <RunWorkflow workflowId={wf.id} steps={wf.steps.map((x) => x.title)} inputs={inputsOf(wf)} docs={docs} vaults={vaults} />
           </div>
           <div className="card">
-            <h2>Recent runs</h2>
+            <h2>Your recent runs</h2>
             {runs.length === 0 ? (
               <div className="muted small">No runs yet.</div>
             ) : (
@@ -70,7 +81,7 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
                     <div className="ellipsis">{r.input_label}</div>
                     <div className="meta">{formatDate(r.created_at)}</div>
                   </span>
-                  <span className={`pill ${r.status === "done" ? "green" : r.status === "failed" ? "red" : "amber"}`}>{r.status}</span>
+                  <RunStatus status={isStalled(r, now) ? "stalled" : r.status} />
                 </Link>
               ))
             )}

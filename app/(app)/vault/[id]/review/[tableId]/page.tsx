@@ -5,12 +5,17 @@ import { requireOrgPage } from "@/lib/auth";
 import { getReviewTable } from "@/lib/review";
 import { ReviewGrid } from "@/components/ReviewGrid";
 import { DeleteButton } from "@/components/forms";
+import { SaveColumnSet } from "@/components/SaveColumnSet";
+import { withOrg } from "@/lib/db";
+import { ensureLibrary, listColumnSets } from "@/lib/library";
 
 export default async function ReviewPage({ params }: { params: Promise<{ id: string; tableId: string }> }) {
   const { id, tableId } = await params;
   const ctx = await requireOrgPage();
-  const data = await getReviewTable(ctx.org.id, tableId);
+  const data = await getReviewTable(ctx.org.id, ctx.user.id, tableId);
   if (!data || data.table.vault_id !== id) notFound();
+  await ensureLibrary(ctx.org.id);
+  const sets = await withOrg(ctx.org.id, listColumnSets);
 
   return (
     <div className="page full">
@@ -26,6 +31,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
           <span className="here">{data.table.name}</span>
         </div>
         <span className="spacer" />
+        <SaveColumnSet tableId={tableId} tableName={data.table.name} columnCount={data.columns.length} />
         <a className="btn secondary" href={`/api/review-tables/${tableId}/export`}>
           <Download size={15} /> Export CSV
         </a>
@@ -38,7 +44,7 @@ export default async function ReviewPage({ params }: { params: Promise<{ id: str
         </span>
       </div>
       <p className="lede">Each column is a question. Whitlock answers it for every file, with the exact quote and page. Click a cell to check the source.</p>
-      <ReviewGrid tableId={tableId} vaultId={id} columns={data.columns} docs={data.documents} cells={data.cells} rows={data.rows} />
+      <ReviewGrid tableId={tableId} vaultId={id} columns={data.columns} docs={data.documents} cells={data.cells} rows={data.rows} sets={sets.map((x) => ({ id: x.id, name: x.name, description: x.description }))} />
     </div>
   );
 }

@@ -1,11 +1,13 @@
+import { vaultAccess } from "@/lib/access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Table2 } from "lucide-react";
-import { isAdmin, requireOrgPage } from "@/lib/auth";
+import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { getVault } from "@/lib/vaults";
 import { VaultActions } from "@/components/VaultActions";
 import { FileTable } from "@/components/FileTable";
+import { ensureLibrary, listColumnSets } from "@/lib/library";
 
 function size(b: number) {
   return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
@@ -16,9 +18,13 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const ctx = await requireOrgPage();
   const folderId = isUuid(sp.folder) ? sp.folder : null;
+  await ensureLibrary(ctx.org.id);
+  const sets = (await withOrg(ctx.org.id, listColumnSets)).map((x) => ({ id: x.id, name: x.name, count: x.columns.length }));
   const data = await withOrg(ctx.org.id, async (db) => {
     const vault = await getVault(db, id);
     if (!vault) return null;
+    const access = await vaultAccess(db, ctx.user.id, id);
+    if (!access.see) return null;
     const folder = folderId
       ? (await db.query<{ id: string; name: string }>("SELECT id, name FROM folders WHERE id = $1 AND vault_id = $2", [folderId, id])).rows[0] ?? null
       : null;
@@ -38,8 +44,9 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
       size_bytes: number;
       doc_type: string;
       created_at: Date;
+      version: number;
     }>(
-      `SELECT id, filename, status, error, page_count, size_bytes, doc_type, created_at FROM documents
+      `SELECT id, filename, status, error, page_count, size_bytes, doc_type, created_at, version FROM documents
         WHERE vault_id = $1 AND ${folderId ? "folder_id = $2" : "folder_id IS NULL"} ORDER BY created_at DESC`,
       folderId ? [id, folderId] : [id],
     );
@@ -53,10 +60,10 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         WHERE t.vault_id = $1 GROUP BY t.id ORDER BY t.created_at DESC`,
       [id],
     );
-    return { vault, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows };
+    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows };
   });
   if (!data) notFound();
-  const { vault, folder, folders, docs, totals, tables } = data;
+  const { vault, access, folder, folders, docs, totals, tables } = data;
   const iso = <T extends { created_at: Date }>(r: T) => ({ ...r, created_at: r.created_at.toISOString() });
 
   return (
@@ -79,7 +86,7 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
           )}
         </div>
         <span className="spacer" />
-        <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} admin={isAdmin(ctx.role)} />
+        <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} sets={sets} />
       </div>
 
       <div className="title-row">
@@ -93,6 +100,7 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
       <div className="section-title">Files</div>
       <div className="section-sub">{totals.last ? `Last upload ${new Date(totals.last).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "Drop files anywhere on this list to upload."}</div>
       <FileTable
+        readOnly={!access.edit}
         vaultId={vault.id}
         folders={folder ? [] : folders.map(iso)}
         docs={docs.map(iso)}

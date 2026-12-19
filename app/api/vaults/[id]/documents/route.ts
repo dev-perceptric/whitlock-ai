@@ -1,3 +1,4 @@
+import { requireDoc, requireFolder, requireTable, requireVault } from "@/lib/access";
 import { isUuid, withOrg } from "@/lib/db";
 import { getVault, ingestFile, type UploadResult } from "@/lib/vaults";
 import { HttpError, json, route } from "@/lib/http";
@@ -5,7 +6,10 @@ import { HttpError, json, route } from "@/lib/http";
 const MAX_FILES = 20;
 
 export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
-  const vault = await withOrg(ctx.org.id, (db) => getVault(db, id));
+  const vault = await withOrg(ctx.org.id, async (db) => {
+    await requireVault(db, ctx.user.id, id, "edit");
+    return getVault(db, id);
+  });
   if (!vault) throw new HttpError(404, "Vault not found.");
   let form: FormData;
   try {

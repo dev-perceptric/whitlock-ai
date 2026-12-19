@@ -2,7 +2,7 @@ import { getReviewTable, toCsv } from "@/lib/review";
 import { HttpError, route } from "@/lib/http";
 
 export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
-  const data = await getReviewTable(ctx.org.id, id);
+  const data = await getReviewTable(ctx.org.id, ctx.user.id, id);
   if (!data) throw new HttpError(404, "Table not found.");
   const cell = new Map(data.cells.map((c) => [`${c.column_id}:${c.document_id}`, c]));
   const mark = new Map(data.rows.map((r) => [r.document_id, r.status]));

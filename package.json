@@ -12,11 +12,14 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
-    "test": "tsx --test tests/*.test.ts"
+    "test": "tsx --conditions=react-server --test tests/*.test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
     "bcryptjs": "^3.0.3",
+    "diff": "^9.0.0",
+    "docx": "^9.18.0",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.94.0",
     "mammoth": "^1.13.1",
     "next": "^16.5.3",
