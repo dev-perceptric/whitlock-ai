@@ -42,6 +42,8 @@ test("CSP reports become one line without query strings, and floods are capped",
   const modern = cspReportLine(JSON.stringify([{ type: "csp-violation", body: { documentURL: "https://app.test/chat", effectiveDirective: "img-src", blockedURL: "inline", disposition: "enforce" } }]), 0);
   assert.equal(modern, "csp blocked: img-src blocked inline on https://app.test/chat");
   assert.equal(cspReportLine("not json", 0), null);
+  const forged = cspReportLine(JSON.stringify({ "csp-report": { "violated-directive": "img-src\ncsp blocked: fake line\r", "blocked-uri": "inline" } }), 0);
+  assert.equal(forged?.includes("\n") || forged?.includes("\r"), false, "line breaks are removed");
   const lines = Array.from({ length: BURST }, () => cspReportLine(JSON.stringify({ "csp-report": { "violated-directive": "x" } }), MINUTE_MS));
   assert.ok(lines.filter(Boolean).length < BURST, "at most a set number of lines per minute");
 });

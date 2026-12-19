@@ -8,6 +8,18 @@ const LINES_PER_MINUTE = 60;
 
 type Report = Record<string, unknown>;
 
+/**
+ * Line breaks and other control characters. Removing them keeps a fake report from adding fake log lines.
+ * Matches: "\n", "\r", "\u001b". Rejects: "a", " ", "/".
+ * Test at https://regex101.com/ with the pattern below and the "g" flag.
+ */
+const CONTROL_CHARS = /[\n\r\x00-\x1f\x7f]/g;
+
+/** The value as one safe log line: control characters become spaces. */
+function oneLine(value: string): string {
+  return value.replace(CONTROL_CHARS, " ");
+}
+
 let windowStart = 0;
 let linesInWindow = 0;
 
@@ -47,7 +59,7 @@ export function cspReportLine(body: string, now: number): string | null {
     const blocked = bare(pick(r, "blockedURL", "blocked-uri"));
     const page = bare(pick(r, "documentURL", "document-uri"));
     const mode = pick(r, "disposition") === "enforce" ? "blocked" : "report-only";
-    return `csp ${mode}: ${directive} blocked ${blocked || "(inline)"} on ${page}`;
+    return oneLine(`csp ${mode}: ${directive} blocked ${blocked || "(inline)"} on ${page}`);
   } catch {
     return null;
   }
