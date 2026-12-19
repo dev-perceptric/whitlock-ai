@@ -33,6 +33,7 @@ const COSTLY = new Set([
   "/api/review-tables/:id/ask",
   "/api/review-tables/:id/run",
   "/api/vaults/:id/import",
+  "/api/vaults/:id/import-app",
   "/api/vaults/:id/drafts",
   "/api/vaults/:id/dd-memo",
   "/api/word/ask",

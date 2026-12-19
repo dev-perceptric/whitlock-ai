@@ -838,3 +838,8 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .watch-hit { margin: 8px 0 0 12px; }
 .watch-hit ul { margin: 4px 0 0 16px; padding: 0; }
 .dates-table .date-cell { width: 130px; }
+
+/* Connected apps */
+.apps-allowed { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
+.apps-allowed .small { flex-basis: 100%; }
+.apps-allowed .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }

@@ -18,6 +18,7 @@ import { closingInfo, listExports, retentionView } from "@/lib/data-controls";
 import { CloseFirm, ExportPanel, RetentionForm } from "@/components/DataControls";
 import { storageKind } from "@/lib/storage";
 import { ConnectedAccounts } from "@/components/Connectors";
+import { ConnectedApps } from "@/components/ConnectedApps";
 import { FirmProfileForm } from "@/components/FirmProfile";
 import { getProfile, SIDE_SUGGESTIONS } from "@/lib/firm-profile";
 import { withOrg } from "@/lib/db";
@@ -104,6 +105,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <div className="card" id="connections">
         <h2>Connected accounts</h2>
         <ConnectedAccounts notice={sp.connected ?? ""} problem={(sp.connector_error ?? "").slice(0, ERROR_MAX)} />
+      </div>
+
+      <div className="card" id="apps">
+        <h2>Connected apps</h2>
+        <ConnectedApps owner={owner} />
       </div>
 
       <div className="card">

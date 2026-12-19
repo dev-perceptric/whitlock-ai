@@ -1,4 +1,5 @@
 import "server-only";
+import { forgetNango } from "./nango";
 import { queueSeatSync } from "./billing";
 import crypto from "node:crypto";
 import { query, withOrg, withTx, isUuid } from "./db";
@@ -146,6 +147,7 @@ export async function removeUser(orgId: string, userId: string): Promise<void> {
   if (m.role === "owner") throw new ScimError(BAD_REQUEST, "Owners cannot be removed through SCIM. Change their role in Whitlock first.");
   await query("DELETE FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, userId]);
   await endAllSessions(userId, orgId);
+  await forgetNango(orgId, userId);
   await withOrg(orgId, (db) => audit(db, orgId, null, "member.scim_removed", m.email));
   await queueSeatSync(orgId);
 }

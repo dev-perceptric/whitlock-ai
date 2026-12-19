@@ -1,4 +1,5 @@
 import "server-only";
+import { forgetNango } from "./nango";
 import { getProfile } from "./firm-profile";
 import { listForms } from "./standard-forms";
 import JSZip from "jszip";
@@ -550,6 +551,7 @@ export async function undoClose(orgId: string, userId: string): Promise<void> {
 /** Delete a closed firm for good: every file in the bucket, every row, and members who belong to no other firm. */
 export async function purgeFirm(orgId: string): Promise<void> {
   await logged("cancel subscription", () => cancelNow(orgId));
+  await logged("delete Nango connections", () => forgetNango(orgId, null));
   const keys = await listFiles(`org/${orgId}/`);
   await keys.reduce(async (prev, k) => {
     await prev;

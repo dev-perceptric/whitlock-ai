@@ -46,6 +46,10 @@ services:
       # Case law and federal law sources (Phase 5 Part 3).
       COURTLISTENER_TOKEN: "${COURTLISTENER_TOKEN:-}"
       GOVINFO_API_KEY: "${GOVINFO_API_KEY:-}"
+      NANGO_SECRET_KEY: "${NANGO_SECRET_KEY:-}"
+      NANGO_URL: "${NANGO_URL:-}"
+      NANGO_CONNECT_URL: "${NANGO_CONNECT_URL:-}"
+      NANGO_WEBHOOK_KEY: "${NANGO_WEBHOOK_KEY:-}"
       # Billing (Stripe), error reports (Sentry), the staff numbers page and SEC requests.
       STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"

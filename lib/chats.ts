@@ -6,6 +6,7 @@ import { runAgent, storedSources, type AgentStep } from "./agent";
 import { findSources, getVault, WHOLE_VAULT_CHARS } from "./vaults";
 import { canSeeVault, isWalled, logWallBlock } from "./access";
 import { outsideAllowed } from "./orgs";
+import { mentionsApp, searchAppsFor } from "./nango-search";
 import { anySource, OUTSIDE, pickSources, type OutsideSources } from "./sources";
 import { notFound } from "./errors";
 import { inScope } from "./usage";
@@ -180,9 +181,11 @@ export async function streamMessage(
   });
 
   const vault = vaultId ? { id: vaultId, name: data.chat.vault_name ?? "the Vault" } : null;
+  // Connected apps (Notion, Confluence, Slack) are searched when the question names one.
+  const apps = await searchAppsFor(orgId, userId);
   const result = await inScope({ chatId }, async () =>
-    (await shouldUseAgent(orgId, vaultId, text, sources))
-      ? runAgent({ orgId, vault, sources, speed, history, question: text, mode, emit })
+    mentionsApp(text, apps) || (await shouldUseAgent(orgId, vaultId, text, sources))
+      ? runAgent({ orgId, vault, sources, apps, speed, history, question: text, mode, emit })
       : quickAnswer(orgId, vault, history, text, mode, emit, speed),
   );
 

@@ -7,6 +7,7 @@ import { runPlanJob } from "./task-plans";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
+import { syncApps } from "./nango-files";
 import { runUploadItem } from "./uploads";
 import { embedDocument } from "./embed";
 import { readContract } from "./contract-terms";
@@ -70,6 +71,7 @@ registerJob("backup-upload", {
 registerJob("connector-sync", {
   run: async (job) => {
     await syncOrg(job.org_id ?? "");
+    await syncApps(job.org_id ?? "");
   },
   repeat: (job) => (job.payload.once ? null : { delayMs: HOUR_MS, uniqueKey: `sync:${job.org_id}` }),
 });

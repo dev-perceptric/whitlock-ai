@@ -1,6 +1,7 @@
 import "server-only";
 import { query } from "./db";
 import { deleteFile, getFile, putFile } from "./storage";
+import { nangoUp } from "./nango";
 
 // The health check behind /api/health: database, file storage and job queue.
 
@@ -9,7 +10,8 @@ const TIMEOUT_MS = 5000;
 const STUCK_MINUTES = 15;
 const HEALTH_KEY = "health/check";
 
-export type Health = { ok: boolean; database: boolean; storage: boolean; jobs: boolean };
+/** nango is left out when Nango is not set up. It does not change ok: a down Nango only stops connected apps. */
+export type Health = { ok: boolean; database: boolean; storage: boolean; jobs: boolean; nango?: boolean };
 
 async function within<T>(ms: number, work: Promise<T>): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -49,5 +51,6 @@ export async function healthCheck(): Promise<Health> {
       return Number(r[0]?.n ?? 0) === 0;
     }),
   ]);
-  return { ok: database && storage && jobs, database, storage, jobs };
+  const nango = await nangoUp();
+  return { ok: database && storage && jobs, database, storage, jobs, ...(nango === null ? {} : { nango }) };
 }

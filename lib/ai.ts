@@ -72,7 +72,7 @@ export type Source = {
   filename: string;
   page: number;
   text: string;
-  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute";
+  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute" | "app";
   url?: string;
   whole?: boolean;
 };

@@ -215,19 +215,23 @@ export function ImportFiles({ vaultId, folderId }: { vaultId: string; folderId: 
 
 function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; folderId: string | null; onClose: () => void; onDone: () => void }) {
   const { data, error } = useConnections();
+  const apps = useFileApps();
   const [connId, setConnId] = useState("");
   const [results, setResults] = useState<Result[] | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState("");
   const active = (data?.connections ?? []).filter((c) => c.status === "active");
-  const conn = active.find((c) => c.id === connId) ?? active[0];
+  const appConn = apps.find((a) => `app:${a.id}` === connId) ?? (active.length ? undefined : apps[0]);
+  const conn = appConn ? undefined : (active.find((c) => c.id === connId) ?? active[0]);
 
   async function run(ids: string[]) {
-    if (!conn || !ids.length) return;
+    if ((!conn && !appConn) || !ids.length) return;
     setBusy(true);
     setProblem("");
     try {
-      const r = await api<{ results: Result[] }>(`/api/vaults/${vaultId}/import`, { body: { connectionId: conn.id, items: ids, folderId } });
+      const r = appConn
+        ? await api<{ results: Result[] }>(`/api/vaults/${vaultId}/import-app`, { body: { connectionId: appConn.id, ids, folderId } })
+        : await api<{ results: Result[] }>(`/api/vaults/${vaultId}/import`, { body: { connectionId: conn?.id, items: ids, folderId } });
       if (r.results.every((x) => x.ok)) return onDone();
       setResults(r.results);
     } catch (err) {
@@ -252,9 +256,9 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
       <div data-testid="import-modal">
         {(error || problem) && <div className="alert error">{error || problem}</div>}
         {!data && !error && <p className="muted">Loading...</p>}
-        {data && !active.length && (
+        {data && !active.length && !apps.length && (
           <p>
-            Connect Google Drive or Microsoft 365 in{" "}
+            Connect Google Drive, Microsoft 365 or another file app in{" "}
             <a href="/settings#connections" className="link">
               Settings
             </a>{" "}
@@ -275,20 +279,15 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
             </div>
           </div>
         )}
+        {!results && appConn && (
+          <>
+            {active.length + apps.length > 1 && <AccountPick active={active} apps={apps} value={`app:${appConn.id}`} onChange={setConnId} />}
+            <Browser key={appConn.id} base={`/api/apps/${appConn.id}/browse`} label={appConn.label} busy={busy} onImport={run} onCancel={onClose} />
+          </>
+        )}
         {!results && conn && (
           <>
-            {active.length > 1 && (
-              <div className="field">
-                <label htmlFor="imp-acct">Account</label>
-                <select id="imp-acct" value={conn.id} onChange={(e) => setConnId(e.target.value)}>
-                  {active.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {LABEL[c.provider]} · {c.account_email}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
+            {active.length + apps.length > 1 && <AccountPick active={active} apps={apps} value={conn.id} onChange={setConnId} />}
             {conn.provider === "google" ? (
               <div>
                 <p className="muted small">Pick files in Google Drive. Whitlock can read only the files you pick.</p>
@@ -302,7 +301,7 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
                 </div>
               </div>
             ) : (
-              <Browser connectionId={conn.id} busy={busy} onImport={run} onCancel={onClose} />
+              <Browser key={conn.id} base={`/api/connections/${conn.id}/browse`} label="OneDrive" busy={busy} onImport={run} onCancel={onClose} />
             )}
           </>
         )}
@@ -311,7 +310,48 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
   );
 }
 
-function Browser({ connectionId, busy, onImport, onCancel }: { connectionId: string; busy: boolean; onImport: (ids: string[]) => void; onCancel: () => void }) {
+type FileApp = { id: string; app: string; label: string };
+
+/** The person's file app connections made through Nango (Box, Dropbox, OneDrive personal). */
+function useFileApps(): FileApp[] {
+  const [apps, setApps] = useState<FileApp[]>([]);
+  useEffect(() => {
+    const load = async () => {
+      try {
+        const r = await api<{ connections: { id: string; app: string; status: string }[] }>("/api/apps");
+        setApps(r.connections.filter((c) => c.status === "active" && FILE_APPS[c.app]).map((c) => ({ id: c.id, app: c.app, label: FILE_APPS[c.app] })));
+      } catch {
+        setApps([]);
+      }
+    };
+    load();
+  }, []);
+  return apps;
+}
+
+const FILE_APPS: Record<string, string> = { box: "Box", dropbox: "Dropbox", "one-drive-personal": "OneDrive (personal)" };
+
+function AccountPick({ active, apps, value, onChange }: { active: Connection[]; apps: FileApp[]; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="field">
+      <label htmlFor="imp-acct">Account</label>
+      <select id="imp-acct" value={value} onChange={(e) => onChange(e.target.value)} data-testid="import-account">
+        {active.map((c) => (
+          <option key={c.id} value={c.id}>
+            {LABEL[c.provider]} · {c.account_email}
+          </option>
+        ))}
+        {apps.map((a) => (
+          <option key={a.id} value={`app:${a.id}`}>
+            {a.label}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+function Browser({ base, label, busy, onImport, onCancel }: { base: string; label: string; busy: boolean; onImport: (ids: string[]) => void; onCancel: () => void }) {
   const [trail, setTrail] = useState<{ id: string; name: string }[]>([{ id: "", name: "My files" }]);
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
@@ -326,13 +366,13 @@ function Browser({ connectionId, busy, onImport, onCancel }: { connectionId: str
     setError("");
     const load = async () => {
       try {
-        setItems((await api<{ items: Item[] }>(`/api/connections/${connectionId}/browse?${params}`)).items);
+        setItems((await api<{ items: Item[] }>(`${base}?${params}`)).items);
       } catch (err) {
         setError((err as Error).message);
       }
     };
     load();
-  }, [connectionId, folder, search]);
+  }, [base, folder, search]);
 
   function toggle(id: string) {
     const next = new Set(picked);
@@ -351,7 +391,7 @@ function Browser({ connectionId, busy, onImport, onCancel }: { connectionId: str
         }}
       >
         <Search size={14} />
-        <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search OneDrive" aria-label="Search OneDrive" />
+        <input type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder={`Search ${label}`} aria-label={`Search ${label}`} />
       </form>
       <div className="crumbs small">
         {search ? (
