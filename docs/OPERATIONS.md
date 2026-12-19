@@ -104,3 +104,8 @@ A Space shares chosen files, threads and drafts from one matter with people outs
 Google Drive and Microsoft 365 imports need `CONNECTOR_KEY` and each service's app keys.
 Setup steps are in [CONNECTORS.md](CONNECTORS.md). Linked files are checked every hour by the
 `connector-sync` job.
+
+## Word add-in
+
+The task pane is at `/word` and the manifest at `/word/manifest.xml`. Only `/word` may be shown
+in a frame, and only by Office sites. Install steps are in [WORD-ADDIN.md](WORD-ADDIN.md).

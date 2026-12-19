@@ -1,0 +1,142 @@
+import "server-only";
+import crypto from "node:crypto";
+import { query, withOrg } from "./db";
+import { audit } from "./audit";
+import { requireVault, visibleVaultSql } from "./access";
+import { hashToken } from "./passwords";
+import { BAD_REQUEST, HttpError, str } from "./errors";
+import { AiError, streamChat, type Source } from "./ai";
+import { findSources } from "./vaults";
+import { planRedline, type PlannedEdit } from "./redline";
+import type { Role } from "./roles";
+import { ensureLibrary } from "./library";
+
+// The Word add-in signs in through an Office dialog and then calls the API with a bearer token.
+
+const TOKEN_BYTES = 32;
+const HOUR_MS = 3_600_000;
+/** A Word sign-in lasts one working day and a bit. */
+export const TOKEN_HOURS = 12;
+const BAD_GATEWAY = 502;
+const UNAUTHORIZED = 401;
+
+/** Most text read from the Word document in one request. */
+export const MAX_DOC_CHARS = 150_000;
+const PIECE_CHARS = 4_000;
+const MAX_PARAGRAPHS = 3_000;
+const QUESTION_MAX = 4_000;
+const NO_OP = () => {};
+
+export type AddinContext = {
+  user: { id: string; email: string; name: string };
+  org: { id: string; name: string };
+  role: Role;
+  tokenHash: string;
+};
+
+/** Make a token for the signed-in user's current firm. Only its hash is stored. */
+export async function issueToken(userId: string, orgId: string): Promise<{ token: string; expiresAt: Date }> {
+  const token = crypto.randomBytes(TOKEN_BYTES).toString("base64url");
+  const expiresAt = new Date(Date.now() + TOKEN_HOURS * HOUR_MS);
+  await query("INSERT INTO addin_tokens (token_hash, user_id, org_id, expires_at) VALUES ($1, $2, $3, $4)", [hashToken(token), userId, orgId, expiresAt]);
+  await query("DELETE FROM addin_tokens WHERE expires_at < now()");
+  return { token, expiresAt };
+}
+
+/** Read "Authorization: Bearer <token>". Membership is checked every time, so removing someone works at once. */
+export async function addinContext(req: Request): Promise<AddinContext> {
+  const header = req.headers.get("authorization") ?? "";
+  const token = header.startsWith("Bearer ") ? header.slice("Bearer ".length).trim() : "";
+  if (!token) throw new HttpError(UNAUTHORIZED, "Sign in to Whitlock.");
+  const hash = hashToken(token);
+  const rows = await query<{ user_id: string; email: string; name: string; org_id: string; org_name: string; role: Role }>(
+    `SELECT t.user_id, u.email, u.name, t.org_id, o.name AS org_name, m.role
+       FROM addin_tokens t
+       JOIN users u ON u.id = t.user_id
+       JOIN organizations o ON o.id = t.org_id
+       JOIN memberships m ON m.org_id = t.org_id AND m.user_id = t.user_id
+      WHERE t.token_hash = $1 AND t.expires_at > now()`,
+    [hash],
+  );
+  const r = rows[0];
+  if (!r) throw new HttpError(UNAUTHORIZED, "Your Word sign-in has ended. Sign in again.");
+  await query("UPDATE addin_tokens SET last_used_at = now() WHERE token_hash = $1", [hash]);
+  return { user: { id: r.user_id, email: r.email, name: r.name }, org: { id: r.org_id, name: r.org_name }, role: r.role, tokenHash: hash };
+}
+
+export async function revokeToken(tokenHash: string): Promise<void> {
+  await query("DELETE FROM addin_tokens WHERE token_hash = $1", [tokenHash]);
+}
+
+/** What the task pane needs at start: who you are, Vaults you can see, and Library prompts. */
+export async function addinHome(ctx: AddinContext) {
+  await ensureLibrary(ctx.org.id);
+  return withOrg(ctx.org.id, async (db) => {
+    const vaults = await db.query<{ id: string; name: string }>(`SELECT v.id, v.name FROM vaults v WHERE ${visibleVaultSql("v", "$1")} ORDER BY v.name`, [ctx.user.id]);
+    const prompts = await db.query<{ id: string; title: string; prompt: string }>("SELECT id, title, prompt FROM saved_prompts ORDER BY title");
+    return { user: ctx.user, org: ctx.org, vaults: vaults.rows, prompts: prompts.rows };
+  });
+}
+
+function docText(value: unknown): string {
+  return typeof value === "string" ? value.slice(0, MAX_DOC_CHARS) : "";
+}
+
+/** Split the Word text into numbered sources so the answer can cite them. */
+function wordSources(text: string, label: string): Source[] {
+  const count = text.trim() ? Math.ceil(text.length / PIECE_CHARS) : 0;
+  const pieces = Array.from({ length: count }, (_, i) => text.slice(i * PIECE_CHARS, (i + 1) * PIECE_CHARS));
+  return pieces.map((piece, i) => ({ n: i + 1, documentId: "", vaultId: "", filename: label, page: i + 1, text: piece, whole: true }));
+}
+
+async function answer(...args: Parameters<typeof streamChat>): Promise<string> {
+  try {
+    return await streamChat(...args);
+  } catch (err) {
+    if (err instanceof AiError) throw new HttpError(BAD_GATEWAY, err.message);
+    throw err;
+  }
+}
+
+export type WordAnswer = { answer: string; sources: { n: number; filename: string; page: number; text: string; documentId: string; vaultId: string }[] };
+
+/** Ask about the selection or the whole document, and optionally a Vault too. */
+export async function askInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<WordAnswer> {
+  const question = str(body.question, "Question", QUESTION_MAX);
+  const text = docText(body.text);
+  const scope = body.scope === "selection" ? "Selected text" : "This Word document";
+  const vaultId = typeof body.vaultId === "string" && body.vaultId ? body.vaultId : null;
+  const local = wordSources(text, scope);
+  const fromVault = vaultId
+    ? await withOrg(ctx.org.id, async (db) => {
+        await requireVault(db, ctx.user.id, vaultId, "see");
+        return findSources(db, vaultId, question);
+      })
+    : [];
+  const sources = [...local, ...fromVault.map((s, i) => ({ ...s, n: local.length + i + 1 }))];
+  if (!sources.length) throw new HttpError(BAD_REQUEST, "The document is empty. Select some text or pick a Vault.");
+  const reply = await answer([], question, sources, "ask", NO_OP);
+  await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.asked", question.slice(0, QUESTION_MAX), { vaultId, scope }));
+  return { answer: reply, sources: sources.map(({ n, filename, page, text: t, documentId, vaultId: v }) => ({ n, filename, page, text: t, documentId, vaultId: v })) };
+}
+
+/** Plan tracked-change edits for the document's paragraphs. Word applies them in the task pane. */
+export async function redlineInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<PlannedEdit[]> {
+  const instructions = str(body.instructions, "Instructions", QUESTION_MAX);
+  const all = Array.isArray(body.paragraphs) ? body.paragraphs.filter((p): p is string => typeof p === "string") : [];
+  if (!all.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "The document is empty.");
+  const paragraphs = all.slice(0, MAX_PARAGRAPHS);
+  const edits = await planRedline(instructions, "Word document", paragraphs);
+  await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.redlined", instructions.slice(0, QUESTION_MAX), { edits: edits.length }));
+  return edits;
+}
+
+/** Write a draft to insert at the cursor. The selection, if any, is given as context. */
+export async function draftInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<string> {
+  const request = str(body.request, "Request", QUESTION_MAX);
+  const text = docText(body.text);
+  const sources = text.trim() ? wordSources(text, "Selected text") : null;
+  const draft = await answer([], request, sources, "draft", NO_OP);
+  await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.drafted", request.slice(0, QUESTION_MAX), {}));
+  return draft;
+}

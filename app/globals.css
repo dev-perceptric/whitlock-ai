@@ -596,3 +596,27 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .browse-row.off { color: var(--muted); cursor: not-allowed; }
 .browse-list .alert, .browse-list > p { margin: 10px 12px; }
 a.link, button.link { color: var(--ink); background: none; border: 0; padding: 0; font: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Word task pane: narrow, inside Word */
+.wp { padding: 14px; max-width: 520px; margin: 0 auto; font-size: 14px; }
+.wp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+.wp-brand { font-family: var(--serif); font-size: 20px; }
+.wp-who { color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.wp-signin p { color: var(--ink-2); }
+.wp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.wp-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; font: inherit; color: var(--muted); cursor: pointer; }
+.wp-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
+.wp-form { display: flex; flex-direction: column; gap: 10px; }
+.wp-form textarea { resize: vertical; }
+.wp-form .btn { align-self: flex-start; }
+.wp-seg { display: flex; gap: 14px; font-size: 13px; }
+.wp-seg label, .wp-form label.small { display: inline-flex; align-items: center; gap: 6px; }
+.wp-seg input, .wp-form label.small input { width: auto; margin: 0; }
+.wp-answer { border: 1px solid var(--line); border-radius: 8px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.wp-cite { color: var(--muted); margin-left: 1px; }
+.wp-source { padding: 6px 0; border-top: 1px solid var(--line); }
+.wp-edit { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.wp-edit.off { opacity: 0.55; }
+.wp-edit del { background: #fbe4e2; color: #a12a1e; }
+.wp-edit ins { background: #e3f4e6; color: #1d6b2c; text-decoration: none; }
+#word-edits .btn, [data-testid=word-edits] .btn { margin-top: 10px; }

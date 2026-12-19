@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { api } from "@/lib/client";
 
-export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+export function AuthForm({ mode, next = "/chat" }: { mode: "login" | "signup"; next?: string }) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -17,7 +17,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       await api(`/api/auth/${mode}`, {
         body: Object.fromEntries(form.entries()),
       });
-      window.location.href = "/chat";
+      window.location.href = next;
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
