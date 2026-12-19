@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
+  BookCheck,
   Calendar,
   CircleCheck,
   DollarSign,
@@ -39,7 +40,23 @@ const KIND_ICON: Record<string, typeof Type> = {
   yes_no: ToggleLeft,
   number: Hash,
   list: List,
+  playbook: BookCheck,
 };
+
+const PLAYBOOK_STATUS: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "" };
+
+/** A playbook cell: the status as a colored pill, then the reason. */
+function PlaybookAnswer({ text }: { text: string }) {
+  const first = text.split(" ")[0] ?? "";
+  const word = Array.from(first.toLowerCase()).filter((ch) => ch >= "a" && ch <= "z").join("");
+  const known = word in PLAYBOOK_STATUS;
+  const rest = known ? text.slice(first.length).trim() : text;
+  return (
+    <span className="txt" data-testid="playbook-cell" data-status={known ? word : ""}>
+      {known && <span className={`pill ${PLAYBOOK_STATUS[word]}`}>{word[0].toUpperCase() + word.slice(1)}</span>} {rest}
+    </span>
+  );
+}
 
 export function ReviewGrid({
   tableId,
@@ -207,7 +224,7 @@ export function ReviewGrid({
                 <div className="field">
                   <label>Answer format</label>
                   <div className="kinds">
-                    {KINDS.map((k) => {
+                    {KINDS.filter((k) => k !== "playbook").map((k) => {
                       const Icon = KIND_ICON[k];
                       return (
                         <button type="button" key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>
@@ -340,6 +357,8 @@ export function ReviewGrid({
                                 <span className="none">{busy ? "..." : "—"}</span>
                               ) : v.status === "error" ? (
                                 <span className="err">Error</span>
+                              ) : c.kind === "playbook" ? (
+                                <PlaybookAnswer text={v.found ? v.answer : "Missing"} />
                               ) : !v.found ? (
                                 <span className="none">Not found</span>
                               ) : (

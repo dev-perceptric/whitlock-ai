@@ -4,12 +4,15 @@ import { query, withOrg } from "./db";
 import { audit } from "./audit";
 import { requireVault, visibleVaultSql } from "./access";
 import { hashToken } from "./passwords";
-import { BAD_REQUEST, HttpError, str } from "./errors";
+import { BAD_REQUEST, HttpError, NOT_FOUND, str } from "./errors";
 import { AiError, streamChat, type Source } from "./ai";
 import { findSources } from "./vaults";
 import { planRedline, type PlannedEdit } from "./redline";
 import type { Role } from "./roles";
 import { ensureLibrary } from "./library";
+import { getPlaybook, listPlaybooks, type RuleResult } from "./playbooks";
+import { reviewDocument } from "./playbook-ai";
+import { isUuid } from "./db";
 
 // The Word add-in signs in through an Office dialog and then calls the API with a bearer token.
 
@@ -86,7 +89,8 @@ export async function addinHome(ctx: AddinContext) {
   return withOrg(ctx.org.id, async (db) => {
     const vaults = await db.query<{ id: string; name: string }>(`SELECT v.id, v.name FROM vaults v WHERE ${visibleVaultSql("v", "$1")} ORDER BY v.name`, [ctx.user.id]);
     const prompts = await db.query<{ id: string; title: string; prompt: string }>("SELECT id, title, prompt FROM saved_prompts ORDER BY title");
-    return { user: ctx.user, org: ctx.org, vaults: vaults.rows, prompts: prompts.rows };
+    const playbooks = (await listPlaybooks(db)).map((p) => ({ id: p.id, name: p.name }));
+    return { user: ctx.user, org: ctx.org, vaults: vaults.rows, prompts: prompts.rows, playbooks };
   });
 }
 
@@ -151,4 +155,18 @@ export async function draftInWord(ctx: AddinContext, body: Record<string, unknow
   const draft = await answer([], request, sources, "draft", NO_OP);
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.drafted", request.slice(0, QUESTION_MAX), {}));
   return draft;
+}
+
+/** Check the open Word document against a playbook. The task pane applies the fixes as tracked changes. */
+export async function playbookInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<RuleResult[]> {
+  if (!isUuid(body.playbookId)) throw new HttpError(BAD_REQUEST, "Pick a playbook.");
+  const all = Array.isArray(body.paragraphs) ? body.paragraphs.filter((p): p is string => typeof p === "string") : [];
+  if (!all.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "The document is empty.");
+  const playbookId = body.playbookId;
+  const pb = await withOrg(ctx.org.id, (db) => getPlaybook(db, playbookId));
+  if (!pb) throw new HttpError(NOT_FOUND, "Playbook not found.");
+  const results = await reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), "Word document", all.slice(0, MAX_PARAGRAPHS));
+  const fails = results.filter((r) => r.status === "fails" || r.status === "missing").length;
+  await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.playbook", pb.name, { playbookId: pb.id, fails }));
+  return results;
 }

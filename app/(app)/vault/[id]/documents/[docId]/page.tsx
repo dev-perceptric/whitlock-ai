@@ -13,6 +13,8 @@ import { vaultAccess } from "@/lib/access";
 import { listVersions } from "@/lib/versions";
 import { formatDate } from "@/lib/client";
 import { NewVersion } from "@/components/NewVersion";
+import { PlaybookCheck, StatusPill } from "@/components/Playbooks";
+import { latestReviews, listPlaybooks, STATUSES } from "@/lib/playbooks";
 
 const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint" };
 
@@ -48,7 +50,15 @@ export default async function DocumentPage({
       [docId, id],
     );
     if (!d.rows.length) return null;
-    return { vault, access, doc: d.rows[0], pages: await getDocumentPages(db, docId), versions: await listVersions(db, docId) };
+    return {
+      vault,
+      access,
+      doc: d.rows[0],
+      pages: await getDocumentPages(db, docId),
+      versions: await listVersions(db, docId),
+      playbooks: (await listPlaybooks(db)).map((p) => ({ id: p.id, name: p.name })),
+      checks: await latestReviews(db, docId),
+    };
   });
   if (!data) notFound();
   const target = Number(sp.page);
@@ -73,6 +83,7 @@ export default async function DocumentPage({
             <MessageSquare size={15} /> Ask about this Vault
           </Link>
           <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
+          <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
           {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
           {data.vault.matter_id && !data.access.closed && <AddToSpace matterId={data.vault.matter_id} kind="document" id={data.doc.id} />}
           <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>
@@ -157,6 +168,26 @@ export default async function DocumentPage({
             </form>
           )}
         </div>
+        {data.checks.length > 0 && (
+          <div className="card" id="playbook-checks" data-testid="pb-checks">
+            <h2>Playbook checks</h2>
+            {data.checks.map((c) => (
+              <div className="pb-review-row" key={c.id}>
+                <span className="grow">
+                  <div>{c.playbook_id ? <Link href={`/library/playbooks/${c.playbook_id}`}>{c.playbook}</Link> : c.playbook}</div>
+                  <div className="who">
+                    {c.author ?? "Former member"} · {formatDate(c.created_at)}
+                  </div>
+                </span>
+                {STATUSES.filter((st) => c.results.some((r) => r.status === st)).map((st) => (
+                  <span key={st} className="small">
+                    <StatusPill status={st} /> {c.results.filter((r) => r.status === st).length}
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
         {data.pages.map((text, i) => {
           const hit = quote && target === i + 1 ? findQuote(text, quote) : null;
           return (
