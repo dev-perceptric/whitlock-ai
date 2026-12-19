@@ -1,4 +1,4 @@
-import { visibleVaultSql } from "@/lib/access";
+import { visibleVaultSql, notWalledSql } from "@/lib/access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Pencil } from "lucide-react";
@@ -30,7 +30,7 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
       [ctx.user.id],
     );
     const runs = await db.query<{ id: string; status: string; input_label: string; created_at: Date; updated_at: Date }>(
-      "SELECT id, status, input_label, created_at, updated_at FROM workflow_runs WHERE workflow_id = $1 AND created_by = $2 ORDER BY created_at DESC LIMIT 20",
+      `SELECT id, status, input_label, created_at, updated_at FROM workflow_runs WHERE workflow_id = $1 AND created_by = $2 AND ${notWalledSql("matter_id", "$2")} ORDER BY created_at DESC LIMIT 20`,
       [id, ctx.user.id],
     );
     return { docs: docs.rows, vaults: vaults.rows, runs: runs.rows };

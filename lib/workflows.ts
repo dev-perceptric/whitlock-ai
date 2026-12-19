@@ -14,8 +14,8 @@ import {
   type WorkflowStep,
 } from "./templates";
 import { getDocumentPages } from "./vaults";
-import { canSeeVault } from "./access";
-import { BAD_REQUEST, HttpError, notFound, str } from "./http";
+import { canSeeVault, isWalled, logWallBlock, requireMatter } from "./access";
+import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { enqueue } from "./jobs";
 
 export type WorkflowRow = {
@@ -277,15 +277,19 @@ export async function runWorkflowJob(orgId: string, runId: string): Promise<void
  * Starts a run. The inputs are checked and the run row is saved before this returns;
  * the steps then run as a background job, so closing the page or restarting the server does not stop them.
  */
-export async function startRun(orgId: string, userId: string, workflowId: string, values: RunValues): Promise<string> {
+export async function startRun(orgId: string, userId: string, workflowId: string, values: RunValues, matterId: string | null = null): Promise<string> {
   const wf = await getWorkflow(orgId, workflowId);
   if (!wf) throw notFound("Workflow");
   const specs = inputsOf(wf);
   const { label } = await resolveInputs(orgId, userId, specs, values);
   const runId = await withOrg(orgId, async (db) => {
+    if (matterId) {
+      const m = await requireMatter(db, userId, matterId);
+      if (m.status === "closed") throw new HttpError(BAD_REQUEST, "This matter is closed.");
+    }
     const r = await db.query<{ id: string }>(
-      "INSERT INTO workflow_runs (org_id, workflow_id, status, input_label, inputs, created_by) VALUES ($1, $2, 'running', $3, $4, $5) RETURNING id",
-      [orgId, workflowId, label, JSON.stringify(cleanValues(specs, values)), userId],
+      "INSERT INTO workflow_runs (org_id, workflow_id, status, input_label, inputs, created_by, matter_id) VALUES ($1, $2, 'running', $3, $4, $5, $6) RETURNING id",
+      [orgId, workflowId, label, JSON.stringify(cleanValues(specs, values)), userId, matterId],
     );
     await audit(db, orgId, userId, "workflow.ran", wf.name, { runId: r.rows[0].id, input: label });
     return r.rows[0].id;
@@ -304,6 +308,7 @@ export function readValues(body: Record<string, unknown>): RunValues {
 
 export type RunRow = {
   id: string;
+  matter_id: string | null;
   workflow_id: string;
   workflow_name: string;
   status: "running" | "done" | "failed";
@@ -321,13 +326,19 @@ export async function getRun(orgId: string, userId: string, runId: string): Prom
   if (!isUuid(runId)) return null;
   return withOrg(orgId, async (db) => {
     const r = await db.query<RunRow>(
-      `SELECT r.id, r.workflow_id, w.name AS workflow_name, r.status, r.input_label, r.inputs, r.outputs, r.error,
+      `SELECT r.id, r.matter_id, r.workflow_id, w.name AS workflow_name, r.status, r.input_label, r.inputs, r.outputs, r.error,
               r.created_at, r.updated_at, w.steps
          FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
         WHERE r.id = $1 AND r.created_by = $2`,
       [runId, userId],
     );
-    return r.rows[0] ?? null;
+    const run = r.rows[0];
+    if (!run) return null;
+    if (await isWalled(db, userId, run.matter_id)) {
+      await logWallBlock(db, userId, run.workflow_name, { runId, matterId: run.matter_id });
+      return null;
+    }
+    return run;
   });
 }
 

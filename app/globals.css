@@ -519,3 +519,15 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .meter { height: 6px; border-radius: 3px; background: var(--line); margin-top: 8px; overflow: hidden; }
 .meter span { display: block; height: 100%; background: var(--ink); }
 .meter span.full { background: var(--red); }
+
+/* Matters */
+.matter-add { margin-top: 10px; }
+.grow-2 { flex: 2; }
+.matter-head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.matter-meta { color: var(--muted); font-size: 13px; }
+.wall-note { display: flex; gap: 8px; align-items: flex-start; background: var(--red-soft); color: var(--ink-2); border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+.matter-search { margin-bottom: 16px; }
+.grow { flex: 1; }
+.matter-line { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.matter-line:last-child { border-bottom: 0; }

@@ -1,7 +1,7 @@
 import "server-only";
 import { query, setOrg, withTx, type Db } from "./db";
 import { audit } from "./audit";
-import { hashPassword, normalizeEmail } from "./auth";
+import { hashPassword, normalizeEmail } from "./passwords";
 import { seedWorkflows } from "./workflows";
 import { seedLibrary } from "./library";
 

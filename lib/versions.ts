@@ -5,7 +5,7 @@ import { requireDoc } from "./access";
 import { chunkPages, detectType, extractPages, MAX_UPLOAD_BYTES } from "./parse";
 import { getFile, putFile, storageKey } from "./storage";
 import { guessDocType } from "./doctype";
-import { BAD_REQUEST, HttpError, notFound } from "./http";
+import { BAD_REQUEST, HttpError, notFound } from "./errors";
 
 export type VersionInfo = {
   version: number;

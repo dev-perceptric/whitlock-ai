@@ -13,7 +13,10 @@ const MAX_MEMBERS = 500;
 export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
   const data = await withOrg(ctx.org.id, async (db) => {
     const access = await requireVault(db, ctx.user.id, id, "see");
-    const v = await db.query<{ visibility: string; created_by: string | null }>("SELECT visibility, created_by FROM vaults WHERE id = $1", [id]);
+    const v = await db.query<{ visibility: string; created_by: string | null; matter_id: string | null; matter: string | null }>(
+      "SELECT v.visibility, v.created_by, v.matter_id, m.name AS matter FROM vaults v LEFT JOIN matters m ON m.id = v.matter_id WHERE v.id = $1",
+      [id],
+    );
     const members = await db.query<Member>(
       `SELECT m.user_id, u.name, u.email, m.role FROM vault_members m JOIN users u ON u.id = m.user_id
         WHERE m.vault_id = $1 ORDER BY u.name`,
@@ -29,6 +32,7 @@ export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
   return json({
     visibility: data.vault.visibility,
     createdBy: data.vault.created_by,
+    matter: data.vault.matter_id ? { id: data.vault.matter_id, name: data.vault.matter } : null,
     canManage: data.access.manage,
     members: data.members,
     people: data.access.manage ? data.people : [],
@@ -38,7 +42,7 @@ export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
 /** Set who can see this Vault. Only its creator or a firm admin can do this. */
 export const PUT = route<{ id: string }>(async (req, ctx, { id }) => {
   const body = await readJson(req);
-  const visibility = body.visibility === "firm" ? "firm" : "private";
+  const asked = ["firm", "matter"].includes(String(body.visibility)) ? String(body.visibility) : "private";
   const raw = Array.isArray(body.members) ? body.members.slice(0, MAX_MEMBERS) : [];
   const wanted = raw
     .map((m) => (m ?? {}) as Record<string, unknown>)
@@ -46,6 +50,9 @@ export const PUT = route<{ id: string }>(async (req, ctx, { id }) => {
     .map((m) => ({ userId: String(m.userId), role: String(m.role) }));
   await withOrg(ctx.org.id, async (db) => {
     await requireVault(db, ctx.user.id, id, "manage");
+    const filed = await db.query<{ matter_id: string | null }>("SELECT matter_id FROM vaults WHERE id = $1", [id]);
+    if (asked === "matter" && !filed.rows[0]?.matter_id) throw new HttpError(BAD_REQUEST, "File this Vault under a matter first.");
+    const visibility = asked;
     // Only people in this firm can be added.
     const firm = await db.query<{ user_id: string }>("SELECT user_id FROM memberships WHERE org_id = $1 AND user_id = ANY($2::uuid[])", [
       ctx.org.id,
@@ -62,6 +69,8 @@ export const PUT = route<{ id: string }>(async (req, ctx, { id }) => {
     );
     const name = (await db.query<{ name: string }>("SELECT name FROM vaults WHERE id = $1", [id])).rows[0]?.name ?? "";
     await audit(db, ctx.org.id, ctx.user.id, "vault.sharing", name, { vaultId: id, visibility, members: wanted.length });
+    // People behind the matter's wall cannot be added.
+    await db.query("DELETE FROM vault_members vm USING walls w WHERE vm.vault_id = $1 AND w.matter_id = $2 AND w.user_id = vm.user_id", [id, filed.rows[0]?.matter_id ?? null]);
   });
   return json({ ok: true });
 });

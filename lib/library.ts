@@ -1,8 +1,9 @@
 import "server-only";
 import { query, withOrg, type Db } from "./db";
-import { isAdmin, type OrgContext } from "./auth";
+import type { OrgContext } from "./auth";
+import { isAdmin } from "./roles";
 import { COLUMN_SETS, KINDS, STARTER_PROMPTS, type ColumnKind, type PresetColumn } from "./presets";
-import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./http";
+import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
 
 export type SavedPrompt = {
   id: string;

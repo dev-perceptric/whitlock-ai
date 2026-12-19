@@ -1,4 +1,4 @@
-import { visibleVaultSql } from "@/lib/access";
+import { notWalledSql, visibleVaultSql } from "@/lib/access";
 import { withOrg } from "@/lib/db";
 import { json, route } from "@/lib/http";
 
@@ -12,7 +12,7 @@ export const GET = route(async (req, ctx) => {
     const out: Hit[] = [];
     const chats = await db.query<{ id: string; title: string; vault: string | null }>(
       `SELECT c.id, c.title, v.name AS vault FROM chats c LEFT JOIN vaults v ON v.id = c.vault_id
-        WHERE c.user_id = $1 AND c.title ILIKE $2 ORDER BY c.updated_at DESC LIMIT 6`,
+        WHERE c.user_id = $1 AND c.title ILIKE $2 AND ${notWalledSql("c.matter_id", "$1")} ORDER BY c.updated_at DESC LIMIT 6`,
       [ctx.user.id, like],
     );
     for (const c of chats.rows) out.push({ kind: "chat", id: c.id, title: c.title, sub: c.vault ?? "Thread", href: `/chat/${c.id}` });

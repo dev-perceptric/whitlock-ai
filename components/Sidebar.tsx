@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   Archive,
+  Briefcase,
   Check,
   ChevronsUpDown,
   History,
@@ -25,6 +26,7 @@ type Org = { org_id: string; name: string };
 type Recent = { id: string; title: string };
 
 const NAV = [
+  { href: "/matters", label: "Matters", icon: Briefcase },
   { href: "/workflows", label: "Workflows", icon: Workflow },
   { href: "/vault", label: "Vaults", icon: Archive },
   { href: "/review", label: "Review tables", icon: Table2 },

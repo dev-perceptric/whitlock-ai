@@ -5,12 +5,15 @@ import { useState } from "react";
 import { Plus } from "lucide-react";
 import { api } from "@/lib/client";
 import { Modal } from "./Modal";
+import { MatterSelect } from "./MatterSelect";
 
-export function NewVault({ tile = false }: { tile?: boolean }) {
+export function NewVault({ tile = false, matterId = "" }: { tile?: boolean; matterId?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [matter, setMatter] = useState(matterId);
+  const [visibility, setVisibility] = useState(matterId ? "matter" : "private");
 
   async function create(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -50,10 +53,20 @@ export function NewVault({ tile = false }: { tile?: boolean }) {
               <label htmlFor="vault-desc">Description (optional)</label>
               <input id="vault-desc" name="description" type="text" maxLength={500} placeholder="What is in this Vault?" autoComplete="off" />
             </div>
+            <MatterSelect
+              id="vault-matter"
+              name="matterId"
+              value={matter}
+              onChange={(v) => {
+                setMatter(v);
+                if (!v && visibility === "matter") setVisibility("private");
+              }}
+            />
             <div className="field">
               <label htmlFor="vault-visibility">Who can see it</label>
-              <select id="vault-visibility" name="visibility" defaultValue="private">
+              <select id="vault-visibility" name="visibility" value={visibility} onChange={(e) => setVisibility(e.target.value)}>
                 <option value="private">Private: only you, people you add, and firm admins</option>
+                {matter && <option value="matter">The matter team</option>}
                 <option value="firm">Everyone in the firm</option>
               </select>
             </div>

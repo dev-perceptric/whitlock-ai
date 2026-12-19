@@ -1,0 +1,144 @@
+import "server-only";
+import { isUuid, type Db } from "./db";
+import { isAdmin, type Role } from "./roles";
+import { notWalledSql, requireMatter, visibleVaultSql } from "./access";
+import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
+
+// Matters: one client case or deal. Vaults, threads and workflow runs can be filed
+// under a matter. Review tables follow their Vault. A matter has a team (leads and
+// members) and can have an ethical wall that blocks named people from all of it.
+
+export type MatterRow = {
+  id: string;
+  number: string;
+  name: string;
+  client: string;
+  status: "open" | "closed";
+  opened_at: Date;
+  closed_at: Date | null;
+};
+
+export type MatterListRow = MatterRow & { vaults: number; team: number };
+
+const NUMBER_MAX = 40;
+const NAME_MAX = 160;
+const CLIENT_MAX = 160;
+const REASON_MAX = 300;
+const LIST_LIMIT = 300;
+export const MAX_TEAM = 200;
+
+export function matterInput(body: Record<string, unknown>): { number: string; name: string; client: string } {
+  return {
+    number: str(body.number, "Matter number", NUMBER_MAX, false),
+    name: str(body.name, "Matter name", NAME_MAX),
+    client: str(body.client, "Client", CLIENT_MAX, false),
+  };
+}
+
+export function wallReason(value: unknown): string {
+  return str(value, "Reason", REASON_MAX, false);
+}
+
+/** Matters the user may see (every matter except ones they are walled off from). */
+export async function listMatters(db: Db, userId: string, q = "", status = ""): Promise<MatterListRow[]> {
+  // Accepts: the characters LIKE treats as special, as in "50%_off\\". Rejects: plain letters, as in "lease".
+  // https://regex101.com/?regex=%5B%5C%5C%25_%5D&flags=g&testString=50%25_off%5C
+  const like = `%${q.replace(/[\\%_]/g, (c) => "\\" + c)}%`;
+  const r = await db.query<MatterListRow>(
+    `SELECT m.id, m.number, m.name, m.client, m.status, m.opened_at, m.closed_at,
+            (SELECT count(*)::int FROM vaults v WHERE v.matter_id = m.id AND ${visibleVaultSql("v", "$1")}) AS vaults,
+            (SELECT count(*)::int FROM matter_members mm WHERE mm.matter_id = m.id) AS team
+       FROM matters m
+      WHERE ${notWalledSql("m.id", "$1")}
+        AND (m.name ILIKE $2 OR m.number ILIKE $2 OR m.client ILIKE $2)
+        AND ($3 = '' OR m.status = $3)
+      ORDER BY m.status, m.opened_at DESC
+      LIMIT ${LIST_LIMIT}`,
+    [userId, like, status],
+  );
+  return r.rows;
+}
+
+/** True when the user may change the matter: a firm admin or one of its leads. */
+export async function canLead(db: Db, userId: string, role: Role, matterId: string): Promise<boolean> {
+  if (isAdmin(role)) return true;
+  const r = await db.query("SELECT 1 FROM matter_members WHERE matter_id = $1 AND user_id = $2 AND role = 'lead'", [matterId, userId]);
+  return r.rows.length > 0;
+}
+
+/** Throw a 404 if the matter is out of reach, or a 403 if the user cannot change it. */
+export async function requireLead(db: Db, userId: string, role: Role, matterId: string): Promise<MatterRow> {
+  await requireMatter(db, userId, matterId);
+  if (!(await canLead(db, userId, role, matterId))) throw new HttpError(FORBIDDEN, "Only the matter's leads or a firm admin can do this.");
+  return (await getMatter(db, matterId))!;
+}
+
+export async function getMatter(db: Db, matterId: string): Promise<MatterRow | null> {
+  if (!isUuid(matterId)) return null;
+  const r = await db.query<MatterRow>("SELECT id, number, name, client, status, opened_at, closed_at FROM matters WHERE id = $1", [matterId]);
+  return r.rows[0] ?? null;
+}
+
+/** An open matter the user can file work under, or a 4xx. */
+export async function requireOpenMatter(db: Db, userId: string, matterId: string): Promise<MatterRow> {
+  await requireMatter(db, userId, matterId);
+  const m = (await getMatter(db, matterId))!;
+  if (m.status === "closed") throw new HttpError(BAD_REQUEST, "This matter is closed. Reopen it first.");
+  return m;
+}
+
+export type TeamMember = { user_id: string; name: string; email: string; role: "lead" | "member" };
+export type WallEntry = { user_id: string; name: string; email: string; reason: string; created_at: Date };
+
+export async function matterTeam(db: Db, matterId: string): Promise<TeamMember[]> {
+  const r = await db.query<TeamMember>(
+    `SELECT mm.user_id, u.name, u.email, mm.role FROM matter_members mm JOIN users u ON u.id = mm.user_id
+      WHERE mm.matter_id = $1 ORDER BY mm.role, u.name`,
+    [matterId],
+  );
+  return r.rows;
+}
+
+export async function matterWalls(db: Db, matterId: string): Promise<WallEntry[]> {
+  const r = await db.query<WallEntry>(
+    `SELECT w.user_id, u.name, u.email, w.reason, w.created_at FROM walls w JOIN users u ON u.id = w.user_id
+      WHERE w.matter_id = $1 ORDER BY u.name`,
+    [matterId],
+  );
+  return r.rows;
+}
+
+/** Everything filed under a matter that this user can see. */
+export async function matterWork(db: Db, userId: string, matterId: string) {
+  const vaults = await db.query<{ id: string; name: string; visibility: string; docs: number }>(
+    `SELECT v.id, v.name, v.visibility, (SELECT count(*)::int FROM documents d WHERE d.vault_id = v.id) AS docs
+       FROM vaults v WHERE v.matter_id = $1 AND ${visibleVaultSql("v", "$2")} ORDER BY v.name`,
+    [matterId, userId],
+  );
+  const tables = await db.query<{ id: string; name: string; vault_id: string; vault: string }>(
+    `SELECT t.id, t.name, t.vault_id, v.name AS vault FROM review_tables t JOIN vaults v ON v.id = t.vault_id
+      WHERE v.matter_id = $1 AND ${visibleVaultSql("v", "$2")} ORDER BY t.created_at DESC`,
+    [matterId, userId],
+  );
+  const threads = await db.query<{ id: string; title: string; updated_at: Date; mine: boolean }>(
+    `SELECT c.id, c.title, c.updated_at, c.user_id = $2 AS mine FROM chats c LEFT JOIN vaults v ON v.id = c.vault_id
+      WHERE c.matter_id = $1 AND (c.user_id = $2 OR (c.shared AND (c.vault_id IS NULL OR ${visibleVaultSql("v", "$2")})))
+      ORDER BY c.updated_at DESC LIMIT 100`,
+    [matterId, userId],
+  );
+  const runs = await db.query<{ id: string; workflow: string; status: string; created_at: Date }>(
+    `SELECT r.id, w.name AS workflow, r.status, r.created_at FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
+      WHERE r.matter_id = $1 AND r.created_by = $2 ORDER BY r.created_at DESC LIMIT 50`,
+    [matterId, userId],
+  );
+  return { vaults: vaults.rows, tables: tables.rows, threads: threads.rows, runs: runs.rows };
+}
+
+/** Check that every id is a person in this firm. */
+export async function requireFirmUsers(db: Db, orgId: string, ids: string[]): Promise<void> {
+  if (!ids.every(isUuid)) throw new HttpError(BAD_REQUEST, "Everyone you add must be in this firm.");
+  const r = await db.query<{ user_id: string }>("SELECT user_id FROM memberships WHERE org_id = $1 AND user_id = ANY($2::uuid[])", [orgId, ids]);
+  if (new Set(r.rows.map((x) => x.user_id)).size !== new Set(ids).size) throw new HttpError(BAD_REQUEST, "Everyone you add must be in this firm.");
+}
+
+export { notFound };

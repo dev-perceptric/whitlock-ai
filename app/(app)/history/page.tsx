@@ -1,4 +1,4 @@
-import { visibleVaultSql } from "@/lib/access";
+import { notWalledSql, visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
 import { Archive, MessageSquare, Search, Users } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
@@ -17,7 +17,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
       `SELECT c.id, c.title, c.updated_at, c.vault_id, v.name AS vault,
               (SELECT count(*)::int FROM messages m WHERE m.chat_id = c.id) AS messages
          FROM chats c LEFT JOIN vaults v ON v.id = c.vault_id
-        WHERE c.user_id = $1 AND c.title ILIKE $2 AND ($3 = '' OR c.vault_id::text = $3)
+        WHERE c.user_id = $1 AND c.title ILIKE $2 AND ($3 = '' OR c.vault_id::text = $3) AND ${notWalledSql("c.matter_id", "$1")}
         ORDER BY c.updated_at DESC LIMIT 200`,
       [ctx.user.id, like, vault],
     );
@@ -26,7 +26,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
     const shared = await db.query<{ id: string; title: string; updated_at: Date; vault: string | null; owner_id: string }>(
       `SELECT c.id, c.title, c.updated_at, v.name AS vault, c.user_id AS owner_id
          FROM chats c LEFT JOIN vaults v ON v.id = c.vault_id
-        WHERE c.shared AND c.user_id <> $1 AND c.title ILIKE $2 AND (c.vault_id IS NULL OR ${visibleVaultSql("v", "$1")})
+        WHERE c.shared AND c.user_id <> $1 AND c.title ILIKE $2 AND (c.vault_id IS NULL OR ${visibleVaultSql("v", "$1")}) AND ${notWalledSql("c.matter_id", "$1")}
         ORDER BY c.updated_at DESC LIMIT 50`,
       [ctx.user.id, like],
     );
