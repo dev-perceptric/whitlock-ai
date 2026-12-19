@@ -13,6 +13,7 @@ export const NOT_FOUND = 404;
 export const FORBIDDEN = 403;
 export const BAD_REQUEST = 400;
 export const UNPROCESSABLE = 422;
+export const BAD_GATEWAY = 502;
 
 /** A 404 for something missing or out of reach. We never say which, so ids cannot be probed. */
 export function notFound(what: string): HttpError {

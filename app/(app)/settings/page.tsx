@@ -9,13 +9,16 @@ import { RenameFirm } from "@/components/RenameFirm";
 import { initials } from "@/lib/initials";
 import { usageSummary } from "@/lib/usage";
 import { storageKind } from "@/lib/storage";
+import { ConnectedAccounts } from "@/components/Connectors";
 
 export const metadata = { title: "Settings · Whitlock" };
 
 const FULL = 100;
+const ERROR_MAX = 300;
 const MONTH_FORMAT: Intl.DateTimeFormatOptions = { month: "long", year: "numeric", timeZone: "UTC" };
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ connected?: string; connector_error?: string }> }) {
+  const sp = await searchParams;
   const ctx = await requireOrgPage();
   const admin = isAdmin(ctx.role);
   const members = await listMembers(ctx.org.id);
@@ -47,6 +50,11 @@ export default async function SettingsPage() {
           <RenameFirm current={ctx.org.name} />
         </div>
       )}
+
+      <div className="card" id="connections">
+        <h2>Connected accounts</h2>
+        <ConnectedAccounts notice={sp.connected ?? ""} problem={(sp.connector_error ?? "").slice(0, ERROR_MAX)} />
+      </div>
 
       <div className="card">
         <h2>Outside sources</h2>

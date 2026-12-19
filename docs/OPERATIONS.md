@@ -98,3 +98,9 @@ A Space shares chosen files, threads and drafts from one matter with people outs
 - Revoking a guest deletes their sessions and any unused link at once.
 - Guest uploads are stored under `<firm>/space-uploads/` in file storage until a firm member files them into a Vault.
 - Guest questions use only the files shared in the Space, and count toward the firm's monthly AI limit.
+
+## Connectors
+
+Google Drive and Microsoft 365 imports need `CONNECTOR_KEY` and each service's app keys.
+Setup steps are in [CONNECTORS.md](CONNECTORS.md). Linked files are checked every hour by the
+`connector-sync` job.

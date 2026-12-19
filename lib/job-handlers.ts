@@ -4,6 +4,7 @@ import { runWorkflowJob } from "./workflows";
 import { runReviewJob } from "./review";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
+import { syncOrg } from "./connectors";
 
 // Every kind of background job, in one place. Each payload holds ids only.
 
@@ -29,6 +30,14 @@ registerJob("backup-upload", {
     await uploadBackups();
   },
   repeat: () => ({ delayMs: HOUR_MS, uniqueKey: "backup-upload" }),
+});
+
+// Linked Google Drive and OneDrive files: check for new versions every hour, per firm.
+registerJob("connector-sync", {
+  run: async (job) => {
+    await syncOrg(job.org_id ?? "");
+  },
+  repeat: (job) => (job.payload.once ? null : { delayMs: HOUR_MS, uniqueKey: `sync:${job.org_id}` }),
 });
 
 /** Start the worker and the jobs that repeat on their own. */
