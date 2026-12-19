@@ -531,3 +531,34 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .grow { flex: 1; }
 .matter-line { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .matter-line:last-child { border-bottom: 0; }
+
+/* Spaces */
+.card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+.card-head h2 { margin: 0; }
+.space-pick { display: flex; flex-direction: column; gap: 2px; margin: 8px 0; }
+.invite-link { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-top: 10px; }
+.invite-link code { overflow-wrap: anywhere; }
+.file-upload { margin-left: auto; gap: 6px; flex-wrap: nowrap; }
+.file-upload select { max-width: 200px; }
+.space-q { padding: 8px 0; border-bottom: 1px solid var(--line); }
+.space-q:last-child { border-bottom: 0; }
+.space-q summary { cursor: pointer; display: flex; align-items: center; gap: 8px; }
+.space-answer { white-space: pre-wrap; color: var(--ink-2); margin-top: 6px; }
+.activity-line { padding: 4px 0; border-bottom: 1px solid var(--line); }
+.activity-line:last-child { border-bottom: 0; }
+.guest { min-height: 100vh; background: var(--bg-2); }
+.guest-head { display: flex; align-items: center; gap: 12px; padding: 12px 24px; background: var(--bg); border-bottom: 1px solid var(--line); }
+.guest-head .brand { font-weight: 600; font-size: 17px; }
+.guest-main { max-width: 860px; margin: 0 auto; padding: 32px 24px 64px; }
+.guest-main .card { margin-bottom: 16px; }
+.guest-answer { margin-top: 14px; }
+.guest-msg-user { background: var(--bg-3); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+.guest-msg-ai { padding: 4px 0 8px; }
+.guest-sources { margin-top: 4px; }
+.guest-auth { grid-template-columns: 1fr; }
+.guest-auth .brand { font-weight: 600; font-size: 17px; margin-bottom: 18px; }
+.grid-2 > .card + .card { margin-top: 0; }
+.grid-2 + .card, .card + .grid-2, .grid-2 + .grid-2 { margin-top: 16px; }
+.matter-add { flex-wrap: nowrap; }
+.matter-add input { flex: 1; min-width: 0; }
+.guest-main .title { margin-bottom: 20px; }

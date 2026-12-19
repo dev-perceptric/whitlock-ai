@@ -87,3 +87,14 @@ docker compose -p whitlock exec -T db psql -U postgres -d whitlock -c "SELECT ki
 When a PDF has almost no text, Claude reads the page images, 10 pages per request. The file shows
 "processing" until it is done, then a note that its text came from OCR. OCR needs `ANTHROPIC_API_KEY`.
 OCR tokens count toward the firm's monthly limit.
+
+## Spaces and guests
+
+A Space shares chosen files, threads and drafts from one matter with people outside the firm.
+
+- Guests sign in only through a one-time invite link. It expires after 7 days. Opening the link shows a page with a button; the button uses the link up, so email scanners that open links do not.
+- Set `RESEND_API_KEY` and `EMAIL_FROM` (a sender on a domain verified in Resend) to email invites. Without them the invite link is shown on the Space page to copy and send by hand.
+- Guest sign-ins use their own cookie (`wl_guest`) and the `guest_sessions` table. A guest never gets a firm session, so every firm page and API is closed to them.
+- Revoking a guest deletes their sessions and any unused link at once.
+- Guest uploads are stored under `<firm>/space-uploads/` in file storage until a firm member files them into a Vault.
+- Guest questions use only the files shared in the Space, and count toward the firm's monthly AI limit.

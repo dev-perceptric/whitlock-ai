@@ -12,8 +12,8 @@ export type VaultRow = { id: string; name: string; description: string; created_
 
 export async function getVault(db: Db, vaultId: string) {
   if (!isUuid(vaultId)) return null;
-  const rows = await db.query<{ id: string; name: string; description: string; created_at: Date }>(
-    "SELECT id, name, description, created_at FROM vaults WHERE id = $1",
+  const rows = await db.query<{ id: string; name: string; description: string; created_at: Date; matter_id: string | null }>(
+    "SELECT id, name, description, created_at, matter_id FROM vaults WHERE id = $1",
     [vaultId],
   );
   return rows.rows[0] ?? null;

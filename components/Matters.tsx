@@ -12,7 +12,7 @@ type TeamMember = { user_id: string; name: string; email: string; role: "lead" |
 type WallEntry = { user_id: string; name: string; email: string; reason: string };
 
 /** Shared busy/error handling for a button or form that calls the API. */
-function useAction() {
+export function useAction() {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");

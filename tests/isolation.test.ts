@@ -99,7 +99,7 @@ test("every tenant table has forced RLS", opts, async () => {
      WHERE n.nspname = 'public' AND c.relkind = 'r'
        AND EXISTS (SELECT 1 FROM information_schema.columns k WHERE k.table_name = c.relname AND k.column_name = 'org_id')
        -- Global tables: the worker and sign-in need them before a firm is known. They hold ids, not client text.
-       AND c.relname NOT IN ('memberships', 'sessions', 'jobs', 'guest_sessions', 'addin_tokens')
+       AND c.relname NOT IN ('memberships', 'sessions', 'jobs', 'guest_sessions', 'guest_invites', 'addin_tokens')
        AND NOT (c.relrowsecurity AND c.relforcerowsecurity)`,
   );
   assert.deepEqual(r.rows, []);

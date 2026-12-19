@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Archive, ArrowLeft, MessageSquare, ShieldAlert, Table2, Workflow } from "lucide-react";
+import { Archive, ArrowLeft, MessageSquare, ShieldAlert, Table2, Users, Workflow } from "lucide-react";
 import { isAdmin, requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { isWalled, logWallBlock } from "@/lib/access";
 import { canLead, getMatter, matterTeam, matterWalls, matterWork } from "@/lib/matters";
 import { NewVault } from "@/components/NewVault";
 import { MatterStatusButton, TeamEditor, WallEditor } from "@/components/Matters";
+import { NewSpace } from "@/components/Spaces";
+import { listSpaces } from "@/lib/spaces";
 
 export const metadata = { title: "Matter · Whitlock" };
 
@@ -40,12 +42,13 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       team: await matterTeam(db, matter.id),
       walls: admin ? await matterWalls(db, matter.id) : [],
       work: await matterWork(db, ctx.user.id, matter.id),
+      spaces: await listSpaces(db, matter.id),
       people: people.rows,
       everyone: everyone.rows,
     };
   });
   if (!data) notFound();
-  const { matter, lead, team, walls, work, people, everyone } = data;
+  const { matter, lead, team, walls, work, spaces, people, everyone } = data;
   const open = matter.status === "open";
 
   return (
@@ -94,6 +97,23 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
             </tbody>
           </table>
         )}
+      </div>
+
+      <div className="card" data-testid="spaces">
+        <div className="card-head">
+          <h2>Spaces</h2>
+          {open && <NewSpace matterId={matter.id} />}
+        </div>
+        {spaces.length === 0 && <div className="muted small">No Spaces yet. A Space shares chosen files, threads and drafts with clients or outside counsel.</div>}
+        {spaces.map((s) => (
+          <Link key={s.id} href={`/spaces/${s.id}`} className="name matter-line">
+            <Users size={15} />
+            <span className="ellipsis">{s.name}</span>
+            <span className="dim small">
+              {s.items} shared · {s.guests} {s.guests === 1 ? "guest" : "guests"}
+            </span>
+          </Link>
+        ))}
       </div>
 
       <div className="grid-2">

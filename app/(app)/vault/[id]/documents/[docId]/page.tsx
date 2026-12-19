@@ -5,6 +5,7 @@ import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { findQuote } from "@/lib/highlight";
 import { getDocumentPages, getVault } from "@/lib/vaults";
+import { AddToSpace } from "@/components/Spaces";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon } from "@/components/FileIcon";
 import { Redline } from "@/components/Redline";
@@ -60,6 +61,7 @@ export default async function DocumentPage({
           </Link>
           <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
           {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
+          {data.vault.matter_id && !data.access.closed && <AddToSpace matterId={data.vault.matter_id} kind="document" id={data.doc.id} />}
           <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>
             <Download size={15} /> Download
           </a>
