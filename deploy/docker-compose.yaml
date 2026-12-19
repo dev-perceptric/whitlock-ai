@@ -1,0 +1,55 @@
+# Whitlock on the shared OVH server (Compose project "whitlock").
+# No host ports: the server's Traefik (Let's Encrypt resolver "letsencrypt") reaches the app
+# on this project's network and serves it over HTTPS.
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      POSTGRES_DB: whitlock
+      APP_DB_PASSWORD: "${APP_DB_PASSWORD}"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Creates the app's own database user on first start. It is NOT a superuser,
+      # so Row-Level Security keeps firms apart.
+      - ./db-init.sh:/docker-entrypoint-initdb.d/01-app-user.sh:ro
+    networks:
+      - web
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d whitlock"]
+      interval: 5s
+      retries: 20
+
+  app:
+    build: ..
+    image: whitlock-app:latest
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgres://whitlock_app:${APP_DB_PASSWORD}@db:5432/whitlock"
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      ANTHROPIC_MODEL: "${ANTHROPIC_MODEL:-}"
+      ANTHROPIC_EFFORT: "${ANTHROPIC_EFFORT:-}"
+    volumes:
+      - files:/data/storage
+    networks:
+      - web
+    labels:
+      traefik.enable: "true"
+      traefik.docker.network: "whitlock_web"
+      traefik.http.services.whitlock.loadbalancer.server.port: "3000"
+      traefik.http.routers.whitlock.rule: "Host(`${APP_HOST}`)"
+      traefik.http.routers.whitlock.entrypoints: "websecure"
+      traefik.http.routers.whitlock.tls.certresolver: "letsencrypt"
+      traefik.http.routers.whitlock.service: "whitlock"
+
+networks:
+  web:
+
+volumes:
+  db-data:
+  files:

@@ -1,0 +1,42 @@
+# On every push to main: copy the repo to the OVH server and (re)start Whitlock.
+# Secret: OVH_SSH_KEY (private key whose public half is in ubuntu's authorized_keys).
+name: Deploy to OVH
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency: deploy-ovh-whitlock
+
+env:
+  HOST: 149.56.19.140
+  SSH_USER: ubuntu
+  DIR: /docker/whitlock
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          printf 'Host *\n  ServerAliveInterval 30\n' > ~/.ssh/config
+
+      - name: Copy files to the server
+        run: |
+          ssh "$SSH_USER@$HOST" "sudo mkdir -p $DIR && sudo chown $SSH_USER $DIR"
+          rsync -az --delete --exclude .git --exclude node_modules --exclude .next --exclude storage \
+            --exclude deploy/secrets.env --exclude deploy/.env --exclude deploy/app.env \
+            ./ "$SSH_USER@$HOST:$DIR/"
+
+      - name: Start Whitlock
+        run: ssh "$SSH_USER@$HOST" "bash $DIR/deploy/deploy.sh </dev/null"
