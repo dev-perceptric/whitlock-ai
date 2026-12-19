@@ -43,7 +43,11 @@ export function DraftPanel({ draft, vaultId, onClose }: { draft: Draft; vaultId:
   }
 
   async function copy() {
-    await navigator.clipboard.writeText(draft.markdown);
+    try {
+      await navigator.clipboard.writeText(draft.markdown);
+    } catch {
+      return;
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), COPIED_MS);
   }

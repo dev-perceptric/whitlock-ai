@@ -1,3 +1,4 @@
+import { visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Pencil } from "lucide-react";
@@ -18,7 +19,8 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
     const docs = await db.query<{ id: string; filename: string; vault_name: string }>(
       `SELECT d.id, d.filename, v.name AS vault_name
          FROM documents d JOIN vaults v ON v.id = d.vault_id
-        WHERE d.status = 'ready' ORDER BY v.name, d.filename LIMIT 500`,
+        WHERE d.status = 'ready' AND ${visibleVaultSql("v", "$1")} ORDER BY v.name, d.filename LIMIT 500`,
+      [ctx.user.id],
     );
     const runs = await db.query<{ id: string; status: string; input_label: string; created_at: Date }>(
       "SELECT id, status, input_label, created_at FROM workflow_runs WHERE workflow_id = $1 ORDER BY created_at DESC LIMIT 20",

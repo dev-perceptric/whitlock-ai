@@ -194,7 +194,12 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   }
 
   async function copy(id: string, text: string) {
-    await navigator.clipboard.writeText(text);
+    // The browser can refuse clipboard access; copying is a nice-to-have.
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      return;
+    }
     setCopied(id);
     setTimeout(() => setCopied(""), COPIED_MS);
   }

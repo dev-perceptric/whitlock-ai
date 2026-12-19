@@ -1,3 +1,4 @@
+import { requireDoc, requireFolder, requireTable, requireVault } from "@/lib/access";
 import { isUuid, withOrg } from "@/lib/db";
 import { HttpError, json, readJson, route } from "@/lib/http";
 
@@ -10,9 +11,8 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   const status = body.status;
   if (status !== "verified" && status !== "flagged" && status !== "clear") throw new HttpError(400, "Bad status.");
   await withOrg(ctx.org.id, async (db) => {
-    const t = await db.query<{ vault_id: string }>("SELECT vault_id FROM review_tables WHERE id = $1", [id]);
-    if (!t.rows.length) throw new HttpError(404, "Table not found.");
-    const d = await db.query("SELECT 1 FROM documents WHERE id = $1 AND vault_id = $2", [documentId, t.rows[0].vault_id]);
+    const t = await requireTable(db, ctx.user.id, id, "edit");
+    const d = await db.query("SELECT 1 FROM documents WHERE id = $1 AND vault_id = $2", [documentId, t.vault_id]);
     if (!d.rows.length) throw new HttpError(404, "Document not found.");
     if (status === "clear") {
       await db.query("DELETE FROM review_rows WHERE table_id = $1 AND document_id = $2", [id, documentId]);

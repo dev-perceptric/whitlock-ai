@@ -441,3 +441,16 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .edit-diff ins { color: var(--green); background: var(--green-soft); text-decoration: underline; }
 .edit-reason { margin-top: 8px; font-size: 13px; color: var(--muted); }
 .edit-reason::before { content: "Comment: "; font-weight: 600; color: var(--ink-2); }
+
+/* ---------- Phase 2: sharing ---------- */
+.error-text { color: var(--red); }
+.share-options { display: flex; flex-direction: column; gap: 8px; }
+.share-option { display: flex; gap: 12px; align-items: flex-start; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; cursor: pointer; font: inherit; color: var(--ink); }
+.share-option span { display: flex; flex-direction: column; gap: 2px; }
+.share-option.on { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.share-option svg { margin-top: 2px; color: var(--muted); flex: none; }
+.share-label { padding: 16px 0 6px; }
+.share-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
+.share-row select { width: 130px; flex: none; }
+.share-who { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.share-add { display: flex; gap: 8px; margin-top: 10px; }

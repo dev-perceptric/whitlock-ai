@@ -32,7 +32,21 @@ function size(b: number) {
   return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
 }
 
-export function FileTable({ vaultId, folders, docs, allFolders, inFolder }: { vaultId: string; folders: Folder[]; docs: Doc[]; allFolders: { id: string; name: string }[]; inFolder: boolean }) {
+export function FileTable({
+  vaultId,
+  folders,
+  docs,
+  allFolders,
+  inFolder,
+  readOnly = false,
+}: {
+  vaultId: string;
+  folders: Folder[];
+  docs: Doc[];
+  allFolders: { id: string; name: string }[];
+  inFolder: boolean;
+  readOnly?: boolean;
+}) {
   const router = useRouter();
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [asc, setAsc] = useState(true);
@@ -80,18 +94,20 @@ export function FileTable({ vaultId, folders, docs, allFolders, inFolder }: { va
   return (
     <div
       onDragOver={(e) => {
+        if (readOnly) return;
         e.preventDefault();
         setDrag(true);
       }}
       onDragLeave={() => setDrag(false)}
       onDrop={(e) => {
+        if (readOnly) return;
         e.preventDefault();
         setDrag(false);
         window.dispatchEvent(new CustomEvent("wl-drop-files", { detail: e.dataTransfer.files }));
       }}
       style={drag ? { outline: "2px dashed var(--line-2)", outlineOffset: 6, borderRadius: 12 } : undefined}
     >
-      {sel.size > 0 && (
+      {!readOnly && sel.size > 0 && (
         <div className="bulk">
           <span>{sel.size} selected</span>
           <span className="spacer" />

@@ -1,3 +1,4 @@
+import { requireDoc, requireFolder, requireTable, requireVault } from "@/lib/access";
 import { isUuid, withOrg } from "@/lib/db";
 import { COLUMN_SETS, KINDS, type PresetColumn } from "@/lib/presets";
 import { HttpError, json, readJson, route, str } from "@/lib/http";
@@ -18,8 +19,7 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
     cols = [{ label: str(body.label, "Column name", 60), question: str(body.question, "Question", 1000), kind }];
   }
   const ids = await withOrg(ctx.org.id, async (db) => {
-    const t = await db.query("SELECT 1 FROM review_tables WHERE id = $1", [id]);
-    if (!t.rows.length) throw new HttpError(404, "Table not found.");
+    await requireTable(db, ctx.user.id, id, "edit");
     const count = await db.query<{ n: number; pos: number }>(
       "SELECT count(*)::int AS n, COALESCE(max(position), 0)::int AS pos FROM review_columns WHERE table_id = $1",
       [id],

@@ -1,5 +1,6 @@
 import "server-only";
-import type { Db } from "./db";
+import { isUuid, type Db } from "./db";
+import { notFound } from "./http";
 
 // Who can see and change a Vault.
 // - A "firm" Vault: everyone in the firm can see and edit it.
@@ -59,4 +60,36 @@ export async function documentAccess(db: Db, userId: string, documentId: string)
   if (!doc) return null;
   const access = await vaultAccess(db, userId, doc.vault_id);
   return access.see ? { doc, access } : null;
+}
+
+export type Need = keyof VaultAccess;
+
+/** Throw a 404 unless the user has this access to the Vault. */
+export async function requireVault(db: Db, userId: string, vaultId: string, need: Need): Promise<VaultAccess> {
+  const access = isUuid(vaultId) ? await vaultAccess(db, userId, vaultId) : NO_ACCESS;
+  if (!access[need]) throw notFound("Vault");
+  return access;
+}
+
+/** Throw a 404 unless the user has this access to the document's Vault. */
+export async function requireDoc(db: Db, userId: string, documentId: string, need: Need): Promise<DocRow> {
+  const found = isUuid(documentId) ? await documentAccess(db, userId, documentId) : null;
+  if (!found || !found.access[need]) throw notFound("Document");
+  return found.doc;
+}
+
+/** Throw a 404 unless the user has this access to the review table's Vault. */
+export async function requireTable(db: Db, userId: string, tableId: string, need: Need): Promise<{ vault_id: string; name: string }> {
+  const r = isUuid(tableId) ? await db.query<{ vault_id: string; name: string }>("SELECT vault_id, name FROM review_tables WHERE id = $1", [tableId]) : null;
+  const t = r?.rows[0];
+  if (!t || !(await vaultAccess(db, userId, t.vault_id))[need]) throw notFound("Table");
+  return t;
+}
+
+/** Throw a 404 unless the user has this access to the folder's Vault. */
+export async function requireFolder(db: Db, userId: string, folderId: string, need: Need): Promise<{ vault_id: string; name: string }> {
+  const r = isUuid(folderId) ? await db.query<{ vault_id: string; name: string }>("SELECT vault_id, name FROM folders WHERE id = $1", [folderId]) : null;
+  const f = r?.rows[0];
+  if (!f || !(await vaultAccess(db, userId, f.vault_id))[need]) throw notFound("Folder");
+  return f;
 }

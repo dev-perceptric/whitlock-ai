@@ -6,6 +6,7 @@ import { ChevronDown, FolderPlus, MessageSquare, MoreHorizontal, PenLine, Plus, 
 import { api } from "@/lib/client";
 import { COLUMN_SETS } from "@/lib/presets";
 import { Modal } from "./Modal";
+import { ShareVault } from "./ShareVault";
 
 function useOutside(onOut: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -18,7 +19,19 @@ function useOutside(onOut: () => void) {
 }
 
 /** "+ New" menu, Upload, New folder and the "..." menu on a Vault page. */
-export function VaultActions({ vaultId, vaultName, folderId, admin }: { vaultId: string; vaultName: string; folderId: string | null; admin: boolean }) {
+export function VaultActions({
+  vaultId,
+  vaultName,
+  folderId,
+  canEdit,
+  canManage,
+}: {
+  vaultId: string;
+  vaultName: string;
+  folderId: string | null;
+  canEdit: boolean;
+  canManage: boolean;
+}) {
   const router = useRouter();
   const [menu, setMenu] = useState<"" | "new" | "more">("");
   const [modal, setModal] = useState<"" | "table" | "folder">("");
@@ -91,12 +104,17 @@ export function VaultActions({ vaultId, vaultName, folderId, admin }: { vaultId:
   return (
     <div className="row" ref={ref} style={{ flexWrap: "nowrap" }}>
       {uploadMsg && <span className="small" style={{ color: uploadMsg.startsWith("Uploading") ? "var(--muted)" : "var(--red)", maxWidth: 360 }}>{uploadMsg}</span>}
-      <button className="btn secondary" onClick={() => setModal("folder")}>
-        <FolderPlus size={15} /> New folder
-      </button>
-      <button className="btn secondary" onClick={() => file.current?.click()}>
-        <Upload size={15} /> Upload
-      </button>
+      <ShareVault vaultId={vaultId} canManage={canManage} />
+      {canEdit && (
+        <button className="btn secondary" onClick={() => setModal("folder")}>
+          <FolderPlus size={15} /> New folder
+        </button>
+      )}
+      {canEdit && (
+        <button className="btn secondary" onClick={() => file.current?.click()}>
+          <Upload size={15} /> Upload
+        </button>
+      )}
       <input ref={file} type="file" multiple accept=".pdf,.docx,.txt,.md" style={{ display: "none" }} onChange={(e) => upload(e.target.files)} data-testid="file-input" />
       <div className="rel">
         <button className="btn" onClick={() => setMenu(menu === "new" ? "" : "new")}>
@@ -108,9 +126,11 @@ export function VaultActions({ vaultId, vaultName, folderId, admin }: { vaultId:
             <button className="menu-item" onClick={() => router.push(`/chat?vault=${vaultId}`)}>
               <MessageSquare size={16} /> New thread
             </button>
-            <button className="menu-item" onClick={() => { setMenu(""); setModal("table"); }}>
-              <Table2 size={16} /> New review table
-            </button>
+            {canEdit && (
+              <button className="menu-item" onClick={() => { setMenu(""); setModal("table"); }}>
+                <Table2 size={16} /> New review table
+              </button>
+            )}
             <button className="menu-item" onClick={() => router.push(`/chat?vault=${vaultId}&mode=draft`)}>
               <PenLine size={16} /> Draft document
             </button>
@@ -120,7 +140,7 @@ export function VaultActions({ vaultId, vaultName, folderId, admin }: { vaultId:
           </div>
         )}
       </div>
-      {admin && (
+      {canManage && (
         <div className="rel">
           <button className="icon-btn" style={{ width: 36, height: 36 }} onClick={() => setMenu(menu === "more" ? "" : "more")} aria-label="More">
             <MoreHorizontal size={18} />

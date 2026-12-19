@@ -50,6 +50,13 @@ export function NewVault({ tile = false }: { tile?: boolean }) {
               <label htmlFor="vault-desc">Description (optional)</label>
               <input id="vault-desc" name="description" type="text" maxLength={500} placeholder="What is in this Vault?" autoComplete="off" />
             </div>
+            <div className="field">
+              <label htmlFor="vault-visibility">Who can see it</label>
+              <select id="vault-visibility" name="visibility" defaultValue="private">
+                <option value="private">Private: only you, people you add, and firm admins</option>
+                <option value="firm">Everyone in the firm</option>
+              </select>
+            </div>
             <div className="modal-actions">
               <button type="button" className="btn secondary" onClick={() => setOpen(false)}>
                 Cancel

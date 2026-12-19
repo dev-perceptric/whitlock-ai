@@ -1,12 +1,15 @@
+import { requireDoc, requireFolder, requireTable, requireVault } from "@/lib/access";
 import { withOrg } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { deleteFile } from "@/lib/storage";
 import { getVault } from "@/lib/vaults";
 import { HttpError, json, route } from "@/lib/http";
 
+// Only the Vault's creator or a firm admin can delete it.
 export const DELETE = route<{ id: string }>(
   async (_req, ctx, { id }) => {
     const keys = await withOrg(ctx.org.id, async (db) => {
+      await requireVault(db, ctx.user.id, id, "manage");
       const vault = await getVault(db, id);
       if (!vault) throw new HttpError(404, "Vault not found.");
       const docs = await db.query<{ storage_key: string }>("SELECT storage_key FROM documents WHERE vault_id = $1", [id]);
@@ -17,5 +20,4 @@ export const DELETE = route<{ id: string }>(
     await Promise.all(keys.map((k) => deleteFile(k)));
     return json({ ok: true });
   },
-  { admin: true },
 );

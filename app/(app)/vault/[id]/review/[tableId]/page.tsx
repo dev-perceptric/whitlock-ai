@@ -9,7 +9,7 @@ import { DeleteButton } from "@/components/forms";
 export default async function ReviewPage({ params }: { params: Promise<{ id: string; tableId: string }> }) {
   const { id, tableId } = await params;
   const ctx = await requireOrgPage();
-  const data = await getReviewTable(ctx.org.id, tableId);
+  const data = await getReviewTable(ctx.org.id, ctx.user.id, tableId);
   if (!data || data.table.vault_id !== id) notFound();
 
   return (

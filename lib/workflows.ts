@@ -4,6 +4,7 @@ import { audit } from "./audit";
 import { AiError, runStep } from "./ai";
 import { fillPrompt, type WorkflowStep } from "./templates";
 import { getDocumentPages } from "./vaults";
+import { canSeeVault } from "./access";
 import { HttpError, str } from "./http";
 
 export type WorkflowRow = { id: string; name: string; description: string; steps: WorkflowStep[]; updated_at: Date };
@@ -54,8 +55,8 @@ export async function runWorkflow(
     const docId = input.documentId;
     if (!isUuid(docId)) throw new HttpError(404, "Document not found.");
     const doc = await withOrg(orgId, async (db) => {
-      const r = await db.query<{ filename: string; status: string }>("SELECT filename, status FROM documents WHERE id = $1", [docId]);
-      if (!r.rows.length) return null;
+      const r = await db.query<{ filename: string; status: string; vault_id: string }>("SELECT filename, status, vault_id FROM documents WHERE id = $1", [docId]);
+      if (!r.rows.length || !(await canSeeVault(db, userId, r.rows[0].vault_id))) return null;
       return { ...r.rows[0], pages: await getDocumentPages(db, docId) };
     });
     if (!doc) throw new HttpError(404, "Document not found.");
