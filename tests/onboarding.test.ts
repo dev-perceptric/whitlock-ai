@@ -153,7 +153,8 @@ test("trial emails are due on day 1, day 7 and 2 days before the trial ends", op
   const none = Object.fromEntries(lib.ob.STEPS.map((s) => [s, false])) as Record<(typeof lib.ob.STEPS)[number], boolean>;
   const day1 = lib.trial.trialEmail("day1", "Acme Law", { ...none, upload: true }, "https://app.test", 0);
   assert.ok(!day1.text.includes("Upload a file"), "done steps are left out");
-  assert.ok(day1.text.includes("https://app.test/workflows"), "steps still to try are linked");
+  const links = day1.text.split("\n").join(" ").split(" ").map((w) => w.trim());
+  assert.ok(links.includes("https://app.test/workflows"), "steps still to try are linked");
   const ending = lib.trial.trialEmail("ending", "Acme Law", none, "https://app.test", TWO_DAYS_AGO);
   assert.equal(ending.subject, "Your Whitlock trial ends in 2 days");
   assert.ok(ending.text.includes("/settings#billing"));

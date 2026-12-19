@@ -23,7 +23,10 @@ function htmlText(html: string): string {
   // https://regex101.com/?regex=%3C%5B%5E%3E%5D%2B%3E&flags=g&testString=%3Cp%20class%3Dx%3Ehi%3C%2Fp%3E
   const TAG = /<[^>]+>/g;
   const blocks = html.split("</p>").join("\n\n").split("<br>").join("\n").split("<br/>").join("\n");
-  return blocks.replace(TAG, "").split("&nbsp;").join(" ").split("&amp;").join("&").split("&lt;").join("<").split("&gt;").join(">").trim();
+  // In valid HTML a bare "<" or ">" only comes from a tag, so drop any left after a broken or nested tag.
+  const text = blocks.replace(TAG, "").split("<").join("").split(">").join("");
+  // Decode &amp; last so "&amp;lt;" stays the text "&lt;".
+  return text.split("&nbsp;").join(" ").split("&lt;").join("<").split("&gt;").join(">").split("&amp;").join("&").trim();
 }
 
 function toBuffer(content: ArrayBuffer | Uint8Array | string): Buffer {
