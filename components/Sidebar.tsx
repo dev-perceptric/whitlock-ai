@@ -2,21 +2,91 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState } from "react";
+import {
+  Archive,
+  Check,
+  ChevronsUpDown,
+  History,
+  Library,
+  LogOut,
+  PanelLeft,
+  Plus,
+  Search,
+  Settings,
+  Table2,
+  Workflow,
+} from "lucide-react";
 import { api } from "@/lib/client";
+import { initials } from "@/lib/initials";
+import { CommandPalette } from "./CommandPalette";
 
 type Org = { org_id: string; name: string };
+type Recent = { id: string; title: string };
 
 const NAV = [
-  { href: "/chat", label: "Chat" },
-  { href: "/vault", label: "Vault" },
-  { href: "/workflows", label: "Workflows" },
-  { href: "/settings", label: "Settings" },
+  { href: "/workflows", label: "Workflows", icon: Workflow },
+  { href: "/vault", label: "Vaults", icon: Archive },
+  { href: "/review", label: "Review tables", icon: Table2 },
+  { href: "/library", label: "Library", icon: Library },
+  { href: "/history", label: "History", icon: History },
 ];
 
-export function Sidebar({ orgs, activeOrg, userName, demo }: { orgs: Org[]; activeOrg: string; userName: string; demo: boolean }) {
+export function Sidebar({
+  orgs,
+  activeOrg,
+  userName,
+  userEmail,
+  demo,
+  recents,
+}: {
+  orgs: Org[];
+  activeOrg: string;
+  userName: string;
+  userEmail: string;
+  demo: boolean;
+  recents: Recent[];
+}) {
   const path = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [palette, setPalette] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const firm = orgs.find((o) => o.org_id === activeOrg)?.name ?? "";
+
+  useEffect(() => {
+    setCollapsed(localStorage.getItem("wl-collapsed") === "1");
+  }, []);
+
+  useEffect(() => {
+    document.querySelector(".shell")?.classList.toggle("collapsed", collapsed);
+  }, [collapsed]);
+
+  useEffect(() => {
+    function onKey(e: KeyboardEvent) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setPalette((p) => !p);
+      }
+    }
+    function onClick(e: MouseEvent) {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) setMenu(false);
+    }
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("mousedown", onClick);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("mousedown", onClick);
+    };
+  }, []);
+
+  function toggle() {
+    localStorage.setItem("wl-collapsed", collapsed ? "0" : "1");
+    setCollapsed(!collapsed);
+  }
 
   async function switchOrg(orgId: string) {
+    if (orgId === activeOrg) return setMenu(false);
     await api("/api/org/switch", { body: { orgId } });
     window.location.href = "/chat";
   }
@@ -26,41 +96,86 @@ export function Sidebar({ orgs, activeOrg, userName, demo }: { orgs: Org[]; acti
     window.location.href = "/login";
   }
 
+  const active = (href: string) => path === href || path.startsWith(href + "/");
+
   return (
     <aside className="sidebar">
-      <Link href="/chat" className="brand">
-        Whitlock
-      </Link>
-      <div>
-        <label htmlFor="org-switch" className="small muted" style={{ padding: "0 8px" }}>
-          Firm
-        </label>
-        {orgs.length > 1 ? (
-          <select id="org-switch" value={activeOrg} onChange={(e) => switchOrg(e.target.value)}>
-            {orgs.map((o) => (
-              <option key={o.org_id} value={o.org_id}>
-                {o.name}
-              </option>
-            ))}
-          </select>
-        ) : (
-          <div style={{ padding: "2px 8px", fontWeight: 500 }}>{orgs.find((o) => o.org_id === activeOrg)?.name}</div>
-        )}
-      </div>
-      <nav className="nav">
-        {NAV.map((n) => (
-          <Link key={n.href} href={n.href} className={path === n.href || path.startsWith(n.href + "/") ? "active" : ""}>
-            {n.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="sidebar-foot">
-        {demo && <span className="badge amber">Demo mode: no AI key</span>}
-        <span>{userName}</span>
-        <button className="btn ghost sm" style={{ alignSelf: "flex-start", padding: "4px 0" }} onClick={logout}>
-          Sign out
+      <div className="side-top">
+        <Link href="/chat" className="side-brand">
+          Whitlock
+        </Link>
+        <button className="side-icon hide-collapsed" onClick={() => setPalette(true)} aria-label="Search" title="Search (⌘K)">
+          <Search size={16} />
+        </button>
+        <button className="side-icon" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title="Toggle sidebar">
+          <PanelLeft size={16} />
         </button>
       </div>
+
+      <div className="side-scroll">
+        <Link href="/chat" className={`side-item ${path === "/chat" ? "active" : ""}`} title="New thread">
+          <span className="side-plus">
+            <Plus size={14} />
+          </span>
+          <span>New thread</span>
+        </Link>
+        {NAV.map((n) => (
+          <Link key={n.href} href={n.href} className={`side-item ${active(n.href) ? "active" : ""}`} title={n.label}>
+            <n.icon size={17} />
+            <span>{n.label}</span>
+          </Link>
+        ))}
+
+        {recents.length > 0 && (
+          <>
+            <div className="side-label">Recents</div>
+            {recents.map((r) => (
+              <Link key={r.id} href={`/chat/${r.id}`} className={`side-recent ${path === `/chat/${r.id}` ? "active" : ""}`} title={r.title}>
+                <span>{r.title}</span>
+              </Link>
+            ))}
+            <Link href="/history" className="side-recent" style={{ color: "var(--side-muted)" }}>
+              <span>View history</span>
+            </Link>
+          </>
+        )}
+      </div>
+
+      {demo && <div className="demo-pill">Demo mode · no AI key</div>}
+      <div className="side-foot" ref={menuRef}>
+        {menu && (
+          <div className="menu" style={{ bottom: "calc(100% - 4px)", left: 10, right: collapsed ? "auto" : 10 }}>
+            <div className="menu-label">{userEmail}</div>
+            <div className="menu-sep" />
+            <div className="menu-label">Firms</div>
+            {orgs.map((o) => (
+              <button key={o.org_id} className="menu-item" onClick={() => switchOrg(o.org_id)}>
+                <span className="avatar light" style={{ width: 22, height: 22, fontSize: 10, borderRadius: 5 }}>
+                  {initials(o.name)}
+                </span>
+                <span className="ellipsis">{o.name}</span>
+                {o.org_id === activeOrg && <Check size={15} className="check" />}
+              </button>
+            ))}
+            <div className="menu-sep" />
+            <Link href="/settings" className="menu-item" onClick={() => setMenu(false)}>
+              <Settings size={16} /> Settings
+            </Link>
+            <button className="menu-item" onClick={logout}>
+              <LogOut size={16} /> Sign out
+            </button>
+          </div>
+        )}
+        <button className="side-user" onClick={() => setMenu((m) => !m)} aria-label="Account menu">
+          <span className="avatar">{initials(userName)}</span>
+          <span className="who">
+            <div>{userName}</div>
+            <div className="firm">{firm}</div>
+          </span>
+          <ChevronsUpDown size={15} className="hide-collapsed" style={{ color: "var(--side-muted)" }} />
+        </button>
+      </div>
+      {palette && <CommandPalette onClose={() => setPalette(false)} />}
     </aside>
   );
 }

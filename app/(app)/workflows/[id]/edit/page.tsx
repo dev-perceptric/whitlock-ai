@@ -10,13 +10,17 @@ export default async function EditWorkflowPage({ params }: { params: Promise<{ i
   const wf = await getWorkflow(ctx.org.id, id);
   if (!wf) notFound();
   return (
-    <div className="page">
-      <div className="crumbs">
-        <Link href="/workflows">Workflows</Link> / <Link href={`/workflows/${wf.id}`}>{wf.name}</Link> /
+    <div className="page narrow">
+      <div className="topbar">
+        <div className="crumb">
+          <Link href="/workflows">Workflows</Link> <span>/</span> <Link href={`/workflows/${wf.id}`}>{wf.name}</Link> <span>/</span>{" "}
+          <span className="here">Edit</span>
+        </div>
       </div>
-      <div className="page-head">
-        <h1>Edit workflow</h1>
+      <div className="title-row">
+        <h1 className="title">Edit workflow</h1>
       </div>
+      <p className="lede">Each step sends a prompt to Whitlock. Steps run in order.</p>
       <WorkflowEditor id={wf.id} initial={{ name: wf.name, description: wf.description, steps: wf.steps }} />
     </div>
   );

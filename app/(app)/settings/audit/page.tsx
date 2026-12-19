@@ -20,29 +20,39 @@ export default async function AuditPage() {
   );
   return (
     <div className="page">
-      <div className="crumbs">
-        <Link href="/settings">Settings</Link> /
-      </div>
-      <div className="page-head">
-        <div>
-          <h1>Audit log</h1>
-          <div className="sub">The last 200 actions at {ctx.org.name}.</div>
+      <div className="topbar">
+        <div className="crumb">
+          <Link href="/settings">Settings</Link> <span>/</span> <span className="here">Audit log</span>
         </div>
       </div>
-      <div className="list">
-        {events.map((e) => (
-          <div className="list-item" key={e.id}>
-            <span className="muted small" style={{ width: 170 }}>
-              {formatDate(e.created_at)}
-            </span>
-            <span style={{ width: 160 }}>{e.user_name ?? "—"}</span>
-            <code>{e.action}</code>
-            <span className="muted" style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-              {e.target}
-            </span>
-          </div>
-        ))}
+      <div className="title-row">
+        <h1 className="title">Audit log</h1>
       </div>
+      <p className="lede">The last 200 actions at {ctx.org.name}.</p>
+      <table className="dtable">
+        <thead>
+          <tr>
+            <th>When</th>
+            <th>Who</th>
+            <th>Action</th>
+            <th>Target</th>
+          </tr>
+        </thead>
+        <tbody>
+          {events.map((e) => (
+            <tr key={e.id}>
+              <td className="dim">{formatDate(e.created_at)}</td>
+              <td>{e.user_name ?? "—"}</td>
+              <td>
+                <code>{e.action}</code>
+              </td>
+              <td className="dim" style={{ maxWidth: 380, overflow: "hidden", textOverflow: "ellipsis" }}>
+                {e.target}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

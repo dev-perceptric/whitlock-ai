@@ -1,19 +1,34 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, ChevronRight, Table2 } from "lucide-react";
 import { isAdmin, requireOrgPage } from "@/lib/auth";
-import { withOrg } from "@/lib/db";
-import { formatDate } from "@/lib/client";
+import { isUuid, withOrg } from "@/lib/db";
 import { getVault } from "@/lib/vaults";
-import { Uploader } from "@/components/Uploader";
-import { StartChat } from "@/components/StartChat";
-import { DeleteButton, QuickForm } from "@/components/forms";
+import { VaultActions } from "@/components/VaultActions";
+import { FileTable } from "@/components/FileTable";
 
-export default async function VaultPage({ params }: { params: Promise<{ id: string }> }) {
+function size(b: number) {
+  return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
+}
+
+export default async function VaultPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ folder?: string }> }) {
   const { id } = await params;
+  const sp = await searchParams;
   const ctx = await requireOrgPage();
+  const folderId = isUuid(sp.folder) ? sp.folder : null;
   const data = await withOrg(ctx.org.id, async (db) => {
     const vault = await getVault(db, id);
     if (!vault) return null;
+    const folder = folderId
+      ? (await db.query<{ id: string; name: string }>("SELECT id, name FROM folders WHERE id = $1 AND vault_id = $2", [folderId, id])).rows[0] ?? null
+      : null;
+    if (folderId && !folder) return null;
+    const folders = await db.query<{ id: string; name: string; files: number; created_at: Date }>(
+      `SELECT f.id, f.name, f.created_at, count(d.id)::int AS files
+         FROM folders f LEFT JOIN documents d ON d.folder_id = f.id
+        WHERE f.vault_id = $1 GROUP BY f.id ORDER BY f.name`,
+      [id],
+    );
     const docs = await db.query<{
       id: string;
       filename: string;
@@ -21,97 +36,108 @@ export default async function VaultPage({ params }: { params: Promise<{ id: stri
       error: string | null;
       page_count: number;
       size_bytes: number;
+      doc_type: string;
       created_at: Date;
     }>(
-      "SELECT id, filename, status, error, page_count, size_bytes, created_at FROM documents WHERE vault_id = $1 ORDER BY created_at DESC",
+      `SELECT id, filename, status, error, page_count, size_bytes, doc_type, created_at FROM documents
+        WHERE vault_id = $1 AND ${folderId ? "folder_id = $2" : "folder_id IS NULL"} ORDER BY created_at DESC`,
+      folderId ? [id, folderId] : [id],
+    );
+    const totals = await db.query<{ n: number; bytes: string; last: Date | null }>(
+      "SELECT count(*)::int AS n, COALESCE(sum(size_bytes), 0) AS bytes, max(created_at) AS last FROM documents WHERE vault_id = $1",
       [id],
     );
-    const tables = await db.query<{ id: string; name: string; columns: number }>(
-      `SELECT t.id, t.name, count(c.id)::int AS columns
+    const tables = await db.query<{ id: string; name: string; columns: number; created_at: Date }>(
+      `SELECT t.id, t.name, t.created_at, count(c.id)::int AS columns
          FROM review_tables t LEFT JOIN review_columns c ON c.table_id = t.id
         WHERE t.vault_id = $1 GROUP BY t.id ORDER BY t.created_at DESC`,
       [id],
     );
-    return { vault, docs: docs.rows, tables: tables.rows };
+    return { vault, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows };
   });
   if (!data) notFound();
-  const { vault, docs, tables } = data;
+  const { vault, folder, folders, docs, totals, tables } = data;
+  const iso = <T extends { created_at: Date }>(r: T) => ({ ...r, created_at: r.created_at.toISOString() });
 
   return (
     <div className="page">
-      <div className="crumbs">
-        <Link href="/vault">Vault</Link> /
-      </div>
-      <div className="page-head">
-        <div>
-          <h1>{vault.name}</h1>
-          {vault.description && <div className="sub">{vault.description}</div>}
+      <div className="topbar">
+        <div className="crumb">
+          <Link href={folder ? `/vault/${vault.id}` : "/vault"} className="back" aria-label="Back">
+            <ArrowLeft size={17} />
+          </Link>
+          <Link href="/vault">Vaults</Link>
+          <ChevronRight size={14} />
+          {folder ? (
+            <>
+              <Link href={`/vault/${vault.id}`}>{vault.name}</Link>
+              <ChevronRight size={14} />
+              <span className="here">{folder.name}</span>
+            </>
+          ) : (
+            <span className="here">{vault.name}</span>
+          )}
         </div>
-        {isAdmin(ctx.role) && (
-          <DeleteButton url={`/api/vaults/${vault.id}`} confirmText={`Delete "${vault.name}" and all its files? This cannot be undone.`} redirectTo="/vault" label="Delete Vault" />
-        )}
+        <span className="spacer" />
+        <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} admin={isAdmin(ctx.role)} />
       </div>
 
-      <div className="card">
-        <h2 style={{ marginBottom: 12 }}>Ask this Vault</h2>
-        <StartChat vaultId={vault.id} placeholder="Ask a question about the files in this Vault..." />
+      <div className="title-row">
+        <h1 className="title">{folder ? folder.name : vault.name}</h1>
+        <span className="title-meta">
+          {totals.n} {totals.n === 1 ? "file" : "files"} · {size(Number(totals.bytes))}
+        </span>
       </div>
+      {vault.description && !folder && <p className="lede" style={{ marginBottom: 0 }}>{vault.description}</p>}
 
-      <div className="card">
-        <h2 style={{ marginBottom: 12 }}>Files</h2>
-        <Uploader vaultId={vault.id} />
-        {docs.length > 0 && (
-          <div className="list" style={{ marginTop: 14 }}>
-            {docs.map((d) => (
-              <div className="list-item" key={d.id}>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  {d.status === "ready" ? (
-                    <Link href={`/vault/${vault.id}/documents/${d.id}`} className="title">
-                      {d.filename}
-                    </Link>
-                  ) : (
-                    <span className="title">{d.filename}</span>
-                  )}
-                  <div className="muted small">
-                    {d.page_count ? `${d.page_count} ${d.page_count === 1 ? "page" : "pages"} · ` : ""}
-                    {(d.size_bytes / 1024).toFixed(0)} KB · {formatDate(d.created_at)}
-                  </div>
-                  {d.error && <div className="small" style={{ color: d.status === "failed" ? "var(--danger)" : "#6d5410" }}>{d.error}</div>}
-                </div>
-                <span className={`badge ${d.status === "ready" ? "green" : d.status === "failed" ? "red" : "amber"}`}>{d.status}</span>
-                <a className="btn secondary sm" href={`/api/documents/${d.id}/file`}>
-                  Download
-                </a>
-                <DeleteButton url={`/api/documents/${d.id}`} confirmText={`Delete "${d.filename}"?`} />
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      <div className="section-title">Files</div>
+      <div className="section-sub">{totals.last ? `Last upload ${new Date(totals.last).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "Drop files anywhere on this list to upload."}</div>
+      <FileTable
+        vaultId={vault.id}
+        folders={folder ? [] : folders.map(iso)}
+        docs={docs.map(iso)}
+        allFolders={folders.map((f) => ({ id: f.id, name: f.name }))}
+        inFolder={!!folder}
+      />
 
-      <div className="card">
-        <h2 style={{ marginBottom: 4 }}>Review tables</h2>
-        <p className="muted small">Ask the same questions of every file. Each answer shows its quote and page.</p>
-        <QuickForm
-          action={`/api/vaults/${vault.id}/review-tables`}
-          inline
-          submitLabel="New table"
-          redirectTo={`/vault/${vault.id}/review/{id}`}
-          fields={[{ name: "name", label: "Table name", placeholder: "e.g. Contract key terms", required: true }]}
-        />
-        {tables.length > 0 && (
-          <div className="list" style={{ marginTop: 14 }}>
-            {tables.map((t) => (
-              <div className="list-item" key={t.id}>
-                <Link href={`/vault/${vault.id}/review/${t.id}`} className="title" style={{ flex: 1 }}>
-                  {t.name}
-                </Link>
-                <span className="badge">{t.columns} {t.columns === 1 ? "column" : "columns"}</span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
+      {!folder && (
+        <>
+          <div className="section-title">Review tables</div>
+          <div className="section-sub">Ask the same questions of every file. Each answer shows its quote and page.</div>
+          {tables.length === 0 ? (
+            <div className="empty">
+              <div className="em-title">No review tables yet</div>
+              Use <b>New → New review table</b> to extract terms from every file at once.
+            </div>
+          ) : (
+            <table className="dtable">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th className="num">Columns</th>
+                  <th className="num">Rows</th>
+                  <th>Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {tables.map((t) => (
+                  <tr key={t.id}>
+                    <td>
+                      <Link href={`/vault/${vault.id}/review/${t.id}`} className="name">
+                        <Table2 size={16} style={{ color: "var(--muted)" }} />
+                        <span>{t.name}</span>
+                      </Link>
+                    </td>
+                    <td className="num">{t.columns}</td>
+                    <td className="num">{totals.n}</td>
+                    <td className="dim">{t.created_at.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+        </>
+      )}
     </div>
   );
 }

@@ -84,31 +84,57 @@ function escapeAttr(s: string): string {
   return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
-export async function answerChat(history: ChatTurn[], question: string, sources: Source[] | null): Promise<string> {
-  if (aiMode() === "demo") return demoChat(question, sources);
+export type ChatMode = "ask" | "draft";
 
+const DRAFT_NOTE =
+  "\n\nThe user wants a draft. Write the full document they asked for, ready to edit, with headings and numbered sections where they fit. " +
+  "Use [brackets] for facts you do not have. Keep any short note to the user after the draft.";
+
+function buildMessages(history: ChatTurn[], question: string, sources: Source[] | null, mode: ChatMode): Anthropic.Beta.BetaMessageParam[] {
+  const ask = mode === "draft" ? question + DRAFT_NOTE : question;
   const userContent =
     sources === null
-      ? question
+      ? ask
       : sources.length === 0
-        ? `No document excerpts matched this question in the selected Vault.\n\nQuestion: ${question}`
-        : `Document excerpts from the selected Vault:\n\n${formatSources(sources)}\n\nQuestion: ${question}`;
+        ? `No document excerpts matched this question in the selected Vault.\n\nQuestion: ${ask}`
+        : `Document excerpts from the selected Vault:\n\n${formatSources(sources)}\n\nQuestion: ${ask}`;
+  return [...history.map((t) => ({ role: t.role, content: t.content })), { role: "user", content: userContent }];
+}
 
-  const messages: Anthropic.Beta.BetaMessageParam[] = [
-    ...history.map((t) => ({ role: t.role, content: t.content })),
-    { role: "user", content: userContent },
-  ];
-
+/**
+ * Stream an answer. onText gets each new piece of text as it arrives.
+ * Returns the full answer. If the AI declines at the end, throws AiError and
+ * the caller must throw away any text already shown.
+ */
+export async function streamChat(
+  history: ChatTurn[],
+  question: string,
+  sources: Source[] | null,
+  mode: ChatMode,
+  onText: (delta: string) => void,
+): Promise<string> {
+  if (aiMode() === "demo") {
+    const text = demoChat(question, sources, mode);
+    // Send the demo answer a few words at a time so it looks like the real thing.
+    const parts = text.match(/\S+\s*/g) ?? [text];
+    for (let i = 0; i < parts.length; i += 3) {
+      onText(parts.slice(i, i + 3).join(""));
+      await new Promise((r) => setTimeout(r, 18));
+    }
+    return text;
+  }
   try {
-    const res = await claude().beta.messages.create({
+    const stream = claude().beta.messages.stream({
       model: MODEL,
       max_tokens: 16000,
       system: CHAT_SYSTEM,
       output_config: { effort: EFFORT },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
-      messages,
+      messages: buildMessages(history, question, sources, mode),
     });
+    stream.on("text", (delta) => onText(delta));
+    const res = await stream.finalMessage();
     checkStop(res.stop_reason);
     const text = textOf(res.content);
     if (!text) throw new AiError("The AI returned an empty answer. Try again.");
@@ -118,8 +144,11 @@ export async function answerChat(history: ChatTurn[], question: string, sources:
   }
 }
 
-function demoChat(question: string, sources: Source[] | null): string {
+function demoChat(question: string, sources: Source[] | null, mode: ChatMode): string {
   const note = "_Demo mode: no ANTHROPIC_API_KEY is set, so this answer was built without AI._";
+  if (mode === "draft") {
+    return `${note}\n\n# Draft\n\nWith an API key, Whitlock would write the full draft you asked for here:\n\n> ${question.slice(0, 300)}\n\n1. **Parties.** [Party A] and [Party B].\n2. **Purpose.** [Describe the purpose.]\n3. **Terms.** [Key terms go here.]\n4. **Governing law.** [State.]`;
+  }
   if (sources === null) {
     return `${note}\n\nYou asked: "${question}"\n\nAdd an Anthropic API key to get real answers. To ask about documents, start a chat from a Vault.`;
   }
@@ -162,12 +191,22 @@ function pagesForPrompt(pages: string[]): { text: string; note: string } {
   return { text: parts.join("\n"), note };
 }
 
-export async function reviewCell(question: string, filename: string, pages: string[]): Promise<CellResult> {
+const KIND_RULES: Record<string, string> = {
+  text: "Answer in one or two short sentences.",
+  verbatim: "Set answer to the exact text of the clause, copied word for word.",
+  date: "Answer with the date only, written like \"March 4, 2024\". If there are several dates, give the one asked about.",
+  money: "Answer with the amount only, with its currency, like \"$2,500,000\". Add a few words only if the amount depends on something.",
+  yes_no: "Start the answer with \"Yes\" or \"No\", then give a short reason.",
+  number: "Answer with the number only, plus its unit if it has one.",
+  list: "Answer as a short list, items separated by semicolons.",
+};
+
+export async function reviewCell(question: string, filename: string, pages: string[], kind = "text"): Promise<CellResult> {
   const { text, note } = pagesForPrompt(pages);
   if (!text.trim() || pages.every((p) => !p.trim())) {
     return { found: false, answer: "", quote: "", page: null, note: "No text could be read from this document." };
   }
-  if (aiMode() === "demo") return { ...demoCell(question, pages), note: joinNotes("Demo mode", note) };
+  if (aiMode() === "demo") return { ...demoCell(question, pages, kind), note: joinNotes("Demo mode", note) };
 
   try {
     const res = await claude().beta.messages.parse({
@@ -182,7 +221,7 @@ export async function reviewCell(question: string, filename: string, pages: stri
       messages: [
         {
           role: "user",
-          content: `<document name="${escapeAttr(filename)}">\n${text}\n</document>\n\nQuestion: ${question}`,
+          content: `<document name="${escapeAttr(filename)}">\n${text}\n</document>\n\nQuestion: ${question}\n\nAnswer format: ${KIND_RULES[kind] ?? KIND_RULES.text}`,
         },
       ],
     });
@@ -219,7 +258,7 @@ function keywords(q: string): string[] {
   return Array.from(new Set(words.map((w) => w.slice(0, 5))));
 }
 
-function demoCell(question: string, pages: string[]): Omit<CellResult, "note"> {
+function demoCell(question: string, pages: string[], kind: string): Omit<CellResult, "note"> {
   const words = keywords(question);
   let best = { score: 0, sentence: "", page: 0 };
   pages.forEach((p, i) => {
@@ -230,7 +269,12 @@ function demoCell(question: string, pages: string[]): Omit<CellResult, "note"> {
     }
   });
   if (!best.score) return { found: false, answer: "", quote: "", page: null };
-  return { found: true, answer: best.sentence.slice(0, 200), quote: best.sentence, page: best.page };
+  let answer = best.sentence.slice(0, 200);
+  if (kind === "verbatim") answer = best.sentence;
+  else if (kind === "yes_no") answer = `Yes. ${answer}`;
+  else if (kind === "date") answer = best.sentence.match(/\b(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.? \d{1,2},? \d{4}|\b\d{1,2}\/\d{1,2}\/\d{2,4}\b/i)?.[0] ?? answer;
+  else if (kind === "money") answer = best.sentence.match(/[$€£]\s?[\d,]+(?:\.\d+)?(?:\s?(?:million|billion))?/i)?.[0] ?? answer;
+  return { found: true, answer, quote: best.sentence, page: best.page };
 }
 
 // ---------------------------------------------------------------------------

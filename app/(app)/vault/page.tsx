@@ -1,17 +1,24 @@
 import Link from "next/link";
+import { Archive } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
-import { formatDate } from "@/lib/client";
-import { QuickForm } from "@/components/forms";
+import { NewVault } from "@/components/NewVault";
 
-export const metadata = { title: "Vault · Whitlock" };
+export const metadata = { title: "Vaults · Whitlock" };
+
+function size(bytes: number) {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
+}
 
 export default async function VaultsPage() {
   const ctx = await requireOrgPage();
   const vaults = await withOrg(ctx.org.id, async (db) =>
     (
-      await db.query<{ id: string; name: string; description: string; created_at: Date; docs: number }>(
-        `SELECT v.id, v.name, v.description, v.created_at, count(d.id)::int AS docs
+      await db.query<{ id: string; name: string; description: string; created_at: Date; docs: number; bytes: string; types: string[] }>(
+        `SELECT v.id, v.name, v.description, v.created_at, count(d.id)::int AS docs,
+                COALESCE(sum(d.size_bytes), 0) AS bytes,
+                COALESCE(array_agg(DISTINCT d.doc_type) FILTER (WHERE d.doc_type <> '' AND d.doc_type <> 'Other'), '{}') AS types
            FROM vaults v LEFT JOIN documents d ON d.vault_id = v.id
           GROUP BY v.id ORDER BY v.created_at DESC`,
       )
@@ -20,44 +27,32 @@ export default async function VaultsPage() {
 
   return (
     <div className="page">
-      <div className="page-head">
-        <div>
-          <h1>Vault</h1>
-          <div className="sub">Secure folders for a matter or project. Upload files, ask questions, and build review tables.</div>
-        </div>
+      <div className="topbar">
+        <span className="spacer" />
+        <NewVault />
       </div>
-
-      <div className="card" style={{ marginBottom: 20 }}>
-        <QuickForm
-          action="/api/vaults"
-          inline
-          submitLabel="Create Vault"
-          redirectTo="/vault/{id}"
-          fields={[
-            { name: "name", label: "New Vault name", placeholder: "e.g. Acme v. Brightline – Discovery", required: true },
-            { name: "description", label: "Description (optional)", placeholder: "What is in this Vault?" },
-          ]}
-        />
+      <div className="title-row">
+        <h1 className="title">Vaults</h1>
       </div>
+      <p className="lede">Secure project spaces for a matter or deal. Upload files, ask questions across them, and build review tables.</p>
 
-      {vaults.length === 0 ? (
-        <div className="empty">No Vaults yet. Create one above to upload your first files.</div>
-      ) : (
-        <div className="list">
-          {vaults.map((v) => (
-            <div className="list-item" key={v.id}>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <Link href={`/vault/${v.id}`} className="title">
-                  {v.name}
-                </Link>
-                {v.description && <div className="muted small">{v.description}</div>}
-              </div>
-              <span className="badge">{v.docs} {v.docs === 1 ? "file" : "files"}</span>
-              <span className="muted small">{formatDate(v.created_at)}</span>
+      <div className="cards">
+        <NewVault tile />
+        {vaults.map((v) => (
+          <Link key={v.id} href={`/vault/${v.id}`} className="tile">
+            <div className="tile-thumb">
+              <Archive size={30} strokeWidth={1.3} />
             </div>
-          ))}
-        </div>
-      )}
+            <div className="tile-body">
+              <div className="tile-title">{v.name}</div>
+              <div className="tile-meta">
+                {v.docs} {v.docs === 1 ? "file" : "files"} · {size(Number(v.bytes))}
+              </div>
+              {(v.description || v.types.length > 0) && <div className="tile-desc">{v.description || v.types.slice(0, 3).join(", ")}</div>}
+            </div>
+          </Link>
+        ))}
+      </div>
     </div>
   );
 }

@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FileText, Play, Type } from "lucide-react";
 import { api } from "@/lib/client";
 
 type Doc = { id: string; filename: string; vault_name: string };
@@ -32,13 +33,13 @@ export function RunWorkflow({ workflowId, docs }: { workflowId: string; docs: Do
   return (
     <form onSubmit={run}>
       {error && <div className="alert error">{error}</div>}
-      <div className="row" style={{ marginBottom: 12 }}>
-        <label className="row" style={{ margin: 0, fontWeight: 400 }}>
-          <input type="radio" checked={mode === "doc"} onChange={() => setMode("doc")} disabled={!docs.length} /> A file from a Vault
-        </label>
-        <label className="row" style={{ margin: 0, fontWeight: 400 }}>
-          <input type="radio" checked={mode === "text"} onChange={() => setMode("text")} /> Paste text
-        </label>
+      <div className="seg" style={{ marginBottom: 12 }}>
+        <button type="button" className={mode === "doc" ? "on" : ""} onClick={() => setMode("doc")} disabled={!docs.length}>
+          <FileText size={13} /> Vault file
+        </button>
+        <button type="button" className={mode === "text" ? "on" : ""} onClick={() => setMode("text")}>
+          <Type size={13} /> Paste text
+        </button>
       </div>
       {mode === "doc" ? (
         <select value={documentId} onChange={(e) => setDocumentId(e.target.value)} aria-label="Document" required>
@@ -49,15 +50,12 @@ export function RunWorkflow({ workflowId, docs }: { workflowId: string; docs: Do
           ))}
         </select>
       ) : (
-        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the document text here..." required style={{ minHeight: 160 }} aria-label="Input text" />
+        <textarea value={text} onChange={(e) => setText(e.target.value)} placeholder="Paste the document text here..." required style={{ minHeight: 140 }} aria-label="Input text" />
       )}
-      <div className="row" style={{ marginTop: 12 }}>
-        {busy && <span className="muted small">Running each step. Long documents can take a few minutes; keep this page open.</span>}
-        <span className="spacer" />
-        <button className="btn" type="submit" disabled={busy || (mode === "doc" ? !documentId : !text.trim())}>
-          {busy ? "Running..." : "Run workflow"}
-        </button>
-      </div>
+      <button className="btn" type="submit" style={{ width: "100%", marginTop: 12 }} disabled={busy || (mode === "doc" ? !documentId : !text.trim())}>
+        <Play size={14} /> {busy ? "Running each step..." : "Run workflow"}
+      </button>
+      {busy && <div className="hint">Long documents can take a few minutes. Keep this page open.</div>}
     </form>
   );
 }

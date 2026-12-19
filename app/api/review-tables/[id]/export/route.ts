@@ -5,11 +5,12 @@ export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
   const data = await getReviewTable(ctx.org.id, id);
   if (!data) throw new HttpError(404, "Table not found.");
   const cell = new Map(data.cells.map((c) => [`${c.column_id}:${c.document_id}`, c]));
-  const header = ["Document"];
+  const mark = new Map(data.rows.map((r) => [r.document_id, r.status]));
+  const header = ["Document", "Document type", "Row status"];
   for (const col of data.columns) header.push(col.label, `${col.label} - quote`, `${col.label} - page`);
   const rows = [header];
   for (const doc of data.documents) {
-    const row = [doc.filename];
+    const row = [doc.filename, doc.doc_type, mark.get(doc.id) ?? ""];
     for (const col of data.columns) {
       const c = cell.get(`${col.id}:${doc.id}`);
       if (!c) row.push("", "", "");

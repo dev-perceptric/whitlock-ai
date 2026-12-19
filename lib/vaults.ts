@@ -4,6 +4,7 @@ import { audit } from "./audit";
 import { chunkPages, detectType, extractPages, MAX_UPLOAD_BYTES } from "./parse";
 import { putFile, storageKey } from "./storage";
 import type { Source } from "./ai";
+import { guessDocType } from "./doctype";
 
 export type VaultRow = { id: string; name: string; description: string; created_at: Date; doc_count: number };
 
@@ -27,6 +28,7 @@ export async function ingestFile(
   userId: string,
   vaultId: string,
   file: File,
+  folderId: string | null = null,
 ): Promise<UploadResult> {
   const filename = file.name.slice(0, 255) || "untitled";
   const mime = detectType(filename);
@@ -39,10 +41,14 @@ export async function ingestFile(
   const documentId = await withOrg(orgId, async (db) => {
     const vault = await getVault(db, vaultId);
     if (!vault) return null;
+    if (folderId) {
+      const f = await db.query("SELECT 1 FROM folders WHERE id = $1 AND vault_id = $2", [folderId, vaultId]);
+      if (!f.rows.length) folderId = null;
+    }
     const row = await db.query<{ id: string }>(
-      `INSERT INTO documents (org_id, vault_id, filename, mime_type, size_bytes, storage_key, status, created_by)
-       VALUES ($1, $2, $3, $4, $5, '', 'processing', $6) RETURNING id`,
-      [orgId, vaultId, filename, mime, data.length, userId],
+      `INSERT INTO documents (org_id, vault_id, folder_id, filename, mime_type, size_bytes, storage_key, status, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, '', 'processing', $7) RETURNING id`,
+      [orgId, vaultId, folderId, filename, mime, data.length, userId],
     );
     const id = row.rows[0].id;
     await db.query("UPDATE documents SET storage_key = $1 WHERE id = $2", [storageKey(orgId, id), id]);
@@ -80,8 +86,8 @@ export async function ingestFile(
       }
       const note = charCount === 0 ? "No text found. Scanned pages need OCR, which is not in this version." : null;
       await db.query(
-        "UPDATE documents SET status = 'ready', page_count = $2, char_count = $3, error = $4 WHERE id = $1",
-        [documentId, pages.length, charCount, note],
+        "UPDATE documents SET status = 'ready', page_count = $2, char_count = $3, error = $4, doc_type = $5 WHERE id = $1",
+        [documentId, pages.length, charCount, note, guessDocType(filename, pages[0] ?? "")],
       );
       await audit(db, orgId, userId, "document.uploaded", filename, { documentId, vaultId, pages: pages.length });
     });

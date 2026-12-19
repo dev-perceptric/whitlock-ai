@@ -13,7 +13,15 @@ export function QuickForm({
   inline = false,
 }: {
   action: string;
-  fields: { name: string; label: string; placeholder?: string; type?: "text" | "textarea" | "email" | "password"; required?: boolean; hint?: string }[];
+  fields: {
+    name: string;
+    label: string;
+    placeholder?: string;
+    type?: "text" | "textarea" | "email" | "password";
+    required?: boolean;
+    hint?: string;
+    autoComplete?: string;
+  }[];
   submitLabel: string;
   /** Use {id} to insert the id the API returns. */
   redirectTo?: string;
@@ -50,7 +58,14 @@ export function QuickForm({
             {f.type === "textarea" ? (
               <textarea id={`${action}-${f.name}`} name={f.name} placeholder={f.placeholder} required={f.required} />
             ) : (
-              <input id={`${action}-${f.name}`} name={f.name} type={f.type ?? "text"} placeholder={f.placeholder} required={f.required} />
+              <input
+                id={`${action}-${f.name}`}
+                name={f.name}
+                type={f.type ?? "text"}
+                placeholder={f.placeholder}
+                required={f.required}
+                autoComplete={f.autoComplete ?? "off"}
+              />
             )}
             {f.hint && <div className="hint">{f.hint}</div>}
           </div>
@@ -80,7 +95,7 @@ export function DeleteButton({ url, confirmText, redirectTo, label = "Delete" }:
     }
   }
   return (
-    <button className="btn danger sm" onClick={onClick} disabled={busy}>
+    <button className="btn danger" onClick={onClick} disabled={busy}>
       {busy ? "..." : label}
     </button>
   );

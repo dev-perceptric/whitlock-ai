@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ArrowLeft, ChevronRight, Pencil } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { formatDate } from "@/lib/client";
 import { getWorkflow } from "@/lib/workflows";
 import { RunWorkflow } from "@/components/RunWorkflow";
+import { WorkflowCanvas } from "@/components/WorkflowCanvas";
 import { DeleteButton } from "@/components/forms";
 
 export default async function WorkflowPage({ params }: { params: Promise<{ id: string }> }) {
@@ -27,61 +29,53 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
 
   return (
     <div className="page">
-      <div className="crumbs">
-        <Link href="/workflows">Workflows</Link> /
-      </div>
-      <div className="page-head">
-        <div>
-          <h1>{wf.name}</h1>
-          {wf.description && <div className="sub">{wf.description}</div>}
-        </div>
-        <div className="row">
-          <Link href={`/workflows/${wf.id}/edit`} className="btn secondary">
-            Edit
+      <div className="topbar">
+        <div className="crumb">
+          <Link href="/workflows" className="back" aria-label="Back">
+            <ArrowLeft size={17} />
           </Link>
-          <DeleteButton url={`/api/workflows/${wf.id}`} confirmText={`Delete the "${wf.name}" workflow?`} redirectTo="/workflows" />
+          <Link href="/workflows">Workflows</Link>
+          <ChevronRight size={14} />
+          <span className="here">{wf.name}</span>
         </div>
+        <span className="spacer" />
+        <Link href={`/workflows/${wf.id}/edit`} className="btn secondary">
+          <Pencil size={14} /> Edit
+        </Link>
+        <DeleteButton url={`/api/workflows/${wf.id}`} confirmText={`Delete the "${wf.name}" workflow?`} redirectTo="/workflows" />
       </div>
-
-      <div className="card">
-        <h2 style={{ marginBottom: 12 }}>Run</h2>
-        <RunWorkflow workflowId={wf.id} docs={docs} />
+      <div className="title-row">
+        <h1 className="title">{wf.name}</h1>
+        <span className="title-meta">
+          {wf.steps.length} {wf.steps.length === 1 ? "step" : "steps"}
+        </span>
       </div>
+      {wf.description && <p className="lede">{wf.description}</p>}
 
-      <div className="card">
-        <h2 style={{ marginBottom: 12 }}>Steps</h2>
-        <div className="stack">
-          {wf.steps.map((s, i) => (
-            <div key={i} className="row" style={{ alignItems: "flex-start", flexWrap: "nowrap" }}>
-              <span className="step-num">{i + 1}</span>
-              <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 500 }}>{s.title}</div>
-                <div className="muted small" style={{ whiteSpace: "pre-wrap" }}>
-                  {s.prompt.length > 300 ? s.prompt.slice(0, 300) + "..." : s.prompt}
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="card">
-        <h2 style={{ marginBottom: 12 }}>Recent runs</h2>
-        {runs.length === 0 ? (
-          <div className="muted">No runs yet.</div>
-        ) : (
-          <div className="list">
-            {runs.map((r) => (
-              <div className="list-item" key={r.id}>
-                <Link href={`/workflows/runs/${r.id}`} className="title" style={{ flex: 1 }}>
-                  {r.input_label}
-                </Link>
-                <span className={`badge ${r.status === "done" ? "green" : r.status === "failed" ? "red" : "amber"}`}>{r.status}</span>
-                <span className="muted small">{formatDate(r.created_at)}</span>
-              </div>
-            ))}
+      <div className="run-grid">
+        <WorkflowCanvas steps={wf.steps} />
+        <div>
+          <div className="card">
+            <h2>Run</h2>
+            <RunWorkflow workflowId={wf.id} docs={docs} />
           </div>
-        )}
+          <div className="card">
+            <h2>Recent runs</h2>
+            {runs.length === 0 ? (
+              <div className="muted small">No runs yet.</div>
+            ) : (
+              runs.map((r) => (
+                <Link key={r.id} href={`/workflows/runs/${r.id}`} className="rp-file" style={{ alignItems: "center" }}>
+                  <span style={{ minWidth: 0, flex: 1 }}>
+                    <div className="ellipsis">{r.input_label}</div>
+                    <div className="meta">{formatDate(r.created_at)}</div>
+                  </span>
+                  <span className={`pill ${r.status === "done" ? "green" : r.status === "failed" ? "red" : "amber"}`}>{r.status}</span>
+                </Link>
+              ))
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );
