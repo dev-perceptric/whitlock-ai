@@ -29,6 +29,8 @@ type Doc = { id: string; filename: string; status: string; doc_type: string };
 type Cell = { column_id: string; document_id: string; status: string; answer: string; quote: string; page_no: number | null; found: boolean; note: string; stale?: boolean };
 type RowMark = { document_id: string; status: "verified" | "flagged" };
 
+const POLL_MS = 2000;
+
 const KIND_ICON: Record<string, typeof Type> = {
   text: Type,
   verbatim: Quote,
@@ -112,26 +114,45 @@ export function ReviewGrid({
   }
 
   async function run() {
-    setBusy(true);
     setError("");
     try {
-      // The server fills cells in batches; keep calling until none are left.
-      for (let i = 0; i < 100; i++) {
-        if (i === 0) setProgress("Reading files...");
-        const r = await api<{ processed: number; remaining: number; error: string | null }>(`/api/review-tables/${tableId}/run`, { body: {} });
-        router.refresh();
-        if (r.error) throw new Error(r.error);
-        setProgress(r.remaining ? `${r.remaining} cells left...` : "");
-        if (!r.remaining || !r.processed) break;
-      }
+      await api(`/api/review-tables/${tableId}/run`, { body: {} });
+      setBusy(true);
+      setProgress("Reading files...");
     } catch (err) {
       setError((err as Error).message);
-    } finally {
-      setBusy(false);
-      setProgress("");
-      router.refresh();
     }
   }
+
+  // While a fill runs in the background, check on it and show new answers as they come in.
+  useEffect(() => {
+    let stop = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const check = async () => {
+      try {
+        const r = await api<{ running: boolean; remaining: number; error: string | null }>(`/api/review-tables/${tableId}/run`);
+        if (stop) return;
+        if (busy) router.refresh();
+        if (r.running) {
+          setBusy(true);
+          setProgress(`${r.remaining} cells left...`);
+          timer = setTimeout(check, POLL_MS);
+          return;
+        }
+        if (!busy) return;
+        setBusy(false);
+        setProgress("");
+        if (r.error) setError(r.error);
+      } catch {
+        if (!stop && busy) timer = setTimeout(check, POLL_MS);
+      }
+    };
+    check();
+    return () => {
+      stop = true;
+      clearTimeout(timer);
+    };
+  }, [busy, tableId, router]);
 
   async function removeColumn(id: string) {
     if (!window.confirm("Delete this column and its answers?")) return;

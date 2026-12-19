@@ -7,14 +7,21 @@ import { SourceSettings } from "@/components/SourceSettings";
 import { DeleteButton, QuickForm } from "@/components/forms";
 import { RenameFirm } from "@/components/RenameFirm";
 import { initials } from "@/lib/initials";
+import { usageSummary } from "@/lib/usage";
+import { storageKind } from "@/lib/storage";
 
 export const metadata = { title: "Settings · Whitlock" };
+
+const FULL = 100;
+const MONTH_FORMAT: Intl.DateTimeFormatOptions = { month: "long", year: "numeric", timeZone: "UTC" };
 
 export default async function SettingsPage() {
   const ctx = await requireOrgPage();
   const admin = isAdmin(ctx.role);
   const members = await listMembers(ctx.org.id);
   const sources = await getFirmSettings(ctx.org.id);
+  const usage = await usageSummary(ctx.org.id);
+  const percent = usage.limit > 0 ? Math.min(FULL, Math.round((usage.tokens / usage.limit) * FULL)) : 0;
 
   return (
     <div className="page narrow">
@@ -141,6 +148,25 @@ export default async function SettingsPage() {
             use Claude.
           </div>
         )}
+        <div className="usage" data-testid="usage">
+          <div className="usage-row">
+            <span>
+              AI use in {new Date(usage.month).toLocaleDateString("en-US", MONTH_FORMAT)}
+            </span>
+            <span className="dim">
+              {usage.tokens.toLocaleString("en-US")} tokens · {usage.calls.toLocaleString("en-US")} {usage.calls === 1 ? "request" : "requests"}
+              {usage.limit > 0 && <> · limit {usage.limit.toLocaleString("en-US")}</>}
+            </span>
+          </div>
+          {usage.limit > 0 && (
+            <div className="meter" aria-label={`${percent}% of this month's AI limit used`}>
+              <span style={{ width: `${percent}%` }} className={percent >= FULL ? "full" : ""} />
+            </div>
+          )}
+        </div>
+        <p className="muted small" style={{ marginBottom: 0 }}>
+          Files are stored {storageKind() === "s3" ? "in cloud storage" : "on the server's disk"}.
+        </p>
       </div>
     </div>
   );

@@ -98,7 +98,8 @@ test("every tenant table has forced RLS", opts, async () => {
     `SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
      WHERE n.nspname = 'public' AND c.relkind = 'r'
        AND EXISTS (SELECT 1 FROM information_schema.columns k WHERE k.table_name = c.relname AND k.column_name = 'org_id')
-       AND c.relname NOT IN ('memberships', 'sessions')
+       -- Global tables: the worker and sign-in need them before a firm is known. They hold ids, not client text.
+       AND c.relname NOT IN ('memberships', 'sessions', 'jobs', 'guest_sessions', 'addin_tokens')
        AND NOT (c.relrowsecurity AND c.relforcerowsecurity)`,
   );
   assert.deepEqual(r.rows, []);

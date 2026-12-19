@@ -4,6 +4,7 @@ import { audit } from "./audit";
 import { reviewCell, AiError } from "./ai";
 import { getDocumentPages } from "./vaults";
 import { vaultAccess } from "./access";
+import { enqueue, JobError, latestJob } from "./jobs";
 
 export async function getReviewTable(orgId: string, userId: string, tableId: string, need: "see" | "edit" = "see") {
   if (!isUuid(tableId)) return null;
@@ -115,6 +116,35 @@ async function saveCell(
       [orgId, columnId, documentId, status, answer, quote, page, found, note],
     ),
   );
+}
+
+/** Job: fill every empty or out-of-date cell, one batch after another. */
+export async function runReviewJob(orgId: string, userId: string, tableId: string): Promise<void> {
+  const result = await runReviewBatch(orgId, userId, tableId);
+  if (!result) return;
+  if (result.error) throw new JobError(result.error);
+  if (result.remaining > 0 && result.processed > 0) await runReviewJob(orgId, userId, tableId);
+}
+
+/** Queue a fill. Only one runs per table at a time. */
+export async function startReview(orgId: string, userId: string, tableId: string): Promise<boolean> {
+  if (!(await getReviewTable(orgId, userId, tableId, "edit"))) return false;
+  await enqueue("review", orgId, { tableId, userId }, { uniqueKey: `review:${tableId}`, maxAttempts: 1 });
+  return true;
+}
+
+export type ReviewProgress = { running: boolean; remaining: number; error: string | null };
+
+/** Whether a fill is running for this table, and how many cells are still empty. */
+export async function reviewProgress(orgId: string, userId: string, tableId: string): Promise<ReviewProgress | null> {
+  const data = await getReviewTable(orgId, userId, tableId, "see");
+  if (!data) return null;
+  const have = new Set(data.cells.filter((c) => !c.stale).map((c) => `${c.column_id}:${c.document_id}`));
+  const ready = data.documents.filter((d) => d.status === "ready");
+  const remaining = ready.reduce((n, d) => n + data.columns.filter((c) => !have.has(`${c.id}:${d.id}`)).length, 0);
+  const job = await latestJob(orgId, "review", "tableId", tableId);
+  const running = !!job && (job.status === "queued" || job.status === "running");
+  return { running, remaining, error: job?.status === "failed" ? job.error : null };
 }
 
 export function toCsv(rows: string[][]): string {

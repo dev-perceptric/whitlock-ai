@@ -1,10 +1,15 @@
-import { runReviewBatch } from "@/lib/review";
-import { HttpError, json, route } from "@/lib/http";
+import { reviewProgress, startReview } from "@/lib/review";
+import { json, notFound, route } from "@/lib/http";
 
-export const maxDuration = 300;
-
+/** Start filling the table's empty cells in the background. */
 export const POST = route<{ id: string }>(async (_req, ctx, { id }) => {
-  const result = await runReviewBatch(ctx.org.id, ctx.user.id, id);
-  if (!result) throw new HttpError(404, "Table not found.");
-  return json(result);
+  if (!(await startReview(ctx.org.id, ctx.user.id, id))) throw notFound("Table");
+  return json({ queued: true });
+});
+
+/** Whether the fill is still running, and how many cells are left. */
+export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
+  const progress = await reviewProgress(ctx.org.id, ctx.user.id, id);
+  if (!progress) throw notFound("Table");
+  return json(progress);
 });

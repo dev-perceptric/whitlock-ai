@@ -512,3 +512,10 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .diff-stats { display: flex; gap: 14px; font-size: 13px; color: var(--muted); margin-bottom: 14px; }
 .diff-stats .add { color: #1d6b2c; }
 .diff-stats .rem { color: #a12a1e; }
+
+/* AI usage on the Settings page */
+.usage { margin: 16px 0 12px; }
+.usage-row { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+.meter { height: 6px; border-radius: 3px; background: var(--line); margin-top: 8px; overflow: hidden; }
+.meter span { display: block; height: 100%; background: var(--ink); }
+.meter span.full { background: var(--red); }

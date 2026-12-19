@@ -16,6 +16,7 @@ import {
 import { getDocumentPages } from "./vaults";
 import { canSeeVault } from "./access";
 import { BAD_REQUEST, HttpError, notFound, str } from "./http";
+import { enqueue } from "./jobs";
 
 export type WorkflowRow = {
   id: string;
@@ -225,40 +226,62 @@ async function saveRun(orgId: string, runId: string, sql: string, args: unknown[
   await withOrg(orgId, (db) => db.query(sql, [runId, ...args]));
 }
 
-/** Runs the steps in order and saves each output as soon as it is done. */
-async function executeRun(orgId: string, runId: string, steps: WorkflowStep[], texts: Record<string, string>): Promise<void> {
+/** Runs the steps not done yet, in order, and saves each output as soon as it is done. */
+async function executeRun(orgId: string, runId: string, steps: WorkflowStep[], texts: Record<string, string>, done: StepOutput[]): Promise<void> {
   try {
-    await steps.reduce<Promise<StepOutput[]>>(async (prev, step) => {
+    await steps.slice(done.length).reduce<Promise<StepOutput[]>>(async (prev, step) => {
       const outputs = await prev;
       const previous = outputs.at(-1)?.output ?? "";
       const output = await runStep(step.title, fillPrompt(step.prompt, texts, previous));
       const next = [...outputs, { title: step.title, output }];
       await saveRun(orgId, runId, "UPDATE workflow_runs SET outputs = $2, updated_at = now() WHERE id = $1", [JSON.stringify(next)]);
       return next;
-    }, Promise.resolve([]));
+    }, Promise.resolve(done));
     await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'done', finished_at = now(), updated_at = now() WHERE id = $1", []);
   } catch (err) {
-    const message = err instanceof AiError ? err.message : "The run failed. Please try again.";
-    if (!(err instanceof AiError)) console.error(err);
-    await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now(), updated_at = now() WHERE id = $1", [message]);
+    await failRun(orgId, runId, err);
+  }
+}
+
+async function failRun(orgId: string, runId: string, err: unknown): Promise<void> {
+  const known = err instanceof AiError || err instanceof HttpError;
+  const message = known ? err.message : "The run failed. Please try again.";
+  if (!known) console.error(err);
+  await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now(), updated_at = now() WHERE id = $1", [message]);
+}
+
+/**
+ * Job: run (or finish) a workflow run. Inputs are loaded again as the person who
+ * started it, so access is checked again. Steps already saved are not run twice,
+ * so a run that was cut off by a restart carries on where it stopped.
+ */
+export async function runWorkflowJob(orgId: string, runId: string): Promise<void> {
+  const run = await withOrg(orgId, async (db) => {
+    const r = await db.query<{ status: string; created_by: string; inputs: RunValues; outputs: StepOutput[]; steps: WorkflowStep[]; wf_inputs: WorkflowInput[] }>(
+      `SELECT r.status, r.created_by, r.inputs, r.outputs, w.steps, w.inputs AS wf_inputs
+         FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id WHERE r.id = $1`,
+      [runId],
+    );
+    return r.rows[0] ?? null;
+  });
+  if (!run || run.status !== "running") return;
+  try {
+    const { texts } = await resolveInputs(orgId, run.created_by, inputsOf({ inputs: run.wf_inputs }), run.inputs);
+    await executeRun(orgId, runId, run.steps, texts, run.outputs ?? []);
+  } catch (err) {
+    await failRun(orgId, runId, err);
   }
 }
 
 /**
  * Starts a run. The inputs are checked and the run row is saved before this returns;
- * the steps then run in the background, so closing the page does not stop them.
+ * the steps then run as a background job, so closing the page or restarting the server does not stop them.
  */
-export async function startRun(
-  orgId: string,
-  userId: string,
-  workflowId: string,
-  values: RunValues,
-  background: (task: () => Promise<void>) => void,
-): Promise<string> {
+export async function startRun(orgId: string, userId: string, workflowId: string, values: RunValues): Promise<string> {
   const wf = await getWorkflow(orgId, workflowId);
   if (!wf) throw notFound("Workflow");
   const specs = inputsOf(wf);
-  const { texts, label } = await resolveInputs(orgId, userId, specs, values);
+  const { label } = await resolveInputs(orgId, userId, specs, values);
   const runId = await withOrg(orgId, async (db) => {
     const r = await db.query<{ id: string }>(
       "INSERT INTO workflow_runs (org_id, workflow_id, status, input_label, inputs, created_by) VALUES ($1, $2, 'running', $3, $4, $5) RETURNING id",
@@ -267,7 +290,7 @@ export async function startRun(
     await audit(db, orgId, userId, "workflow.ran", wf.name, { runId: r.rows[0].id, input: label });
     return r.rows[0].id;
   });
-  background(() => executeRun(orgId, runId, wf.steps, texts));
+  await enqueue("workflow", orgId, { runId }, { uniqueKey: `workflow:${runId}` });
   return runId;
 }
 

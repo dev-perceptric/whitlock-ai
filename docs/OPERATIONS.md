@@ -1,0 +1,89 @@
+# Running Whitlock
+
+How to run the production server: settings, files, backups, background jobs and AI limits.
+All settings go in `deploy/app.env` on the server (it is never in git). `deploy.sh` reads it on each deploy.
+
+## Settings
+
+| Setting | What it does |
+|---|---|
+| `ANTHROPIC_API_KEY` | Turns on real AI. Without it the app runs in demo mode. |
+| `AI_MONTHLY_TOKEN_LIMIT` | Tokens each firm may use per month. Empty or 0 means no limit. One firm can have its own limit: `UPDATE organizations SET settings = settings \|\| '{"ai_token_limit": 5000000}' WHERE id = '...'`. |
+| `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Cloud file storage. Empty means files stay on the server's disk. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Sends Space invite emails. Empty means the invite link is shown so it can be copied and sent by hand. |
+| `CONNECTOR_KEY` | Encrypts connector tokens. `deploy.sh` creates it once. Never change it, or saved connections stop working. |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_API_KEY`, `GOOGLE_APP_ID` | Google Drive connector. See [CONNECTORS.md](CONNECTORS.md). |
+| `MS_CLIENT_ID`, `MS_CLIENT_SECRET`, `MS_TENANT` | SharePoint and OneDrive connector. See [CONNECTORS.md](CONNECTORS.md). |
+| `JOB_WORKERS` | How many background jobs run at once (default 6). |
+
+## Cloud file storage
+
+Use Cloudflare R2 or OVH Object Storage. Both speak the S3 API.
+
+1. Make a **private** bucket, for example `whitlock-files`.
+2. Make an access key that can read and write only that bucket.
+3. Add to `deploy/app.env`:
+
+   ```
+   S3_BUCKET=whitlock-files
+   S3_ENDPOINT=https://<account-id>.r2.cloudflarestorage.com   # R2
+   # S3_ENDPOINT=https://s3.gra.io.cloud.ovh.net                # OVH (Gravelines)
+   S3_REGION=auto                                               # R2; for OVH use the region, like gra
+   S3_ACCESS_KEY_ID=...
+   S3_SECRET_ACCESS_KEY=...
+   ```
+
+4. Deploy. Then copy the files already on disk into the bucket (safe to run again):
+
+```bash
+docker compose -p whitlock exec app node scripts/copy-storage.ts
+```
+
+5. Open a few old files in the app to check they still download. After that the `files` volume can be removed.
+
+## Backups
+
+The `backup` service dumps the database every night into the `backups` volume and keeps 30 days.
+When cloud storage is on, the app copies each new dump to the bucket under `backups/` within an hour,
+and removes copies older than 30 days. Files in the bucket are the off-server copy.
+
+**Restore** (tested on a copy of the database):
+
+1. Get the dump: from the `backups` volume, or download `backups/whitlock-YYYYMMDD.dump` from the bucket.
+2. Stop the app: `docker compose -p whitlock stop app`.
+3. Restore into a fresh database:
+
+```bash
+docker compose -p whitlock exec -T db psql -U postgres -c "DROP DATABASE IF EXISTS whitlock_restore" -c "CREATE DATABASE whitlock_restore OWNER whitlock_app"
+```
+
+```bash
+docker compose -p whitlock exec -T db pg_restore -U postgres -d whitlock_restore --no-owner --role=whitlock_app < whitlock-YYYYMMDD.dump
+```
+
+4. Check the row counts look right, then swap the names:
+
+```bash
+docker compose -p whitlock exec -T db psql -U postgres -c "ALTER DATABASE whitlock RENAME TO whitlock_old" -c "ALTER DATABASE whitlock_restore RENAME TO whitlock"
+```
+
+5. Start the app: `docker compose -p whitlock start app`. Keep `whitlock_old` for a few days, then drop it.
+
+Row-Level Security settings are part of the dump, so firms stay apart after a restore.
+
+## Background jobs
+
+Workflow runs, review table fills, OCR, connector sync and backup copies run as jobs in the `jobs` table.
+If the server restarts, jobs it was running are picked up again within 5 minutes and carry on where they stopped.
+
+See what is queued or failed:
+
+```bash
+docker compose -p whitlock exec -T db psql -U postgres -d whitlock -c "SELECT kind, status, attempts, error, updated_at FROM jobs WHERE status <> 'done' ORDER BY updated_at DESC LIMIT 20"
+```
+
+## Scanned PDFs (OCR)
+
+When a PDF has almost no text, Claude reads the page images, 10 pages per request. The file shows
+"processing" until it is done, then a note that its text came from OCR. OCR needs `ANTHROPIC_API_KEY`.
+OCR tokens count toward the firm's monthly limit.

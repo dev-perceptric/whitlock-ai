@@ -1,6 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { getOrgContext, isAdmin, type OrgContext } from "./auth";
+import { inOrg } from "./usage";
 
 export class HttpError extends Error {
   constructor(
@@ -47,7 +48,7 @@ export function route<P = Record<string, string>>(
       if (!ctx) throw new HttpError(401, "Please sign in.");
       if (opts.admin && !isAdmin(ctx.role)) throw new HttpError(403, "Only firm admins can do this.");
       const params = await routeCtx.params;
-      return await handler(req, ctx, params);
+      return await inOrg(ctx.org.id, () => handler(req, ctx, params));
     } catch (err) {
       return errorResponse(err);
     }
