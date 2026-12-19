@@ -18,6 +18,11 @@ import { NewVersion } from "@/components/NewVersion";
 import { PlaybookCheck, StatusPill } from "@/components/Playbooks";
 import { CompareWithForm, MarkStandardForm } from "@/components/StandardForms";
 import { FullReview } from "@/components/FullReview";
+import { SaveClauseButton } from "@/components/ClauseLibrary";
+import { ChecklistButton } from "@/components/Checklist";
+import { checklistsFor } from "@/lib/checklist";
+import { DocumentSetButton } from "@/components/DocumentSet";
+import { setsFor } from "@/lib/document-set";
 import { listForms } from "@/lib/standard-forms";
 import { isAdmin } from "@/lib/roles";
 import { latestReviews, listPlaybooks, STATUSES } from "@/lib/playbooks";
@@ -67,6 +72,8 @@ export default async function DocumentPage({
       playbooks: (await listPlaybooks(db)).map((p) => ({ id: p.id, name: p.name })),
       checks: await latestReviews(db, docId),
       forms: await listForms(db),
+      checklists: await checklistsFor(db, docId),
+      sets: await setsFor(db, docId),
       // An email's attachments, the email a file came attached to, and a near copy.
       related: (
         await db.query<{ id: string; filename: string; rel: "attachment" | "parent" | "near" }>(
@@ -105,6 +112,9 @@ export default async function DocumentPage({
           {caseLaw && <CitationCheck documentId={data.doc.id} />}
           <FullReview documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
           <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
+          <SaveClauseButton documentId={data.doc.id} />
+          <ChecklistButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.checklists} />
+          {data.access.edit && !data.access.closed && <DocumentSetButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.sets} />}
           <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
           {isAdmin(ctx.role) && <MarkStandardForm documentId={data.doc.id} current={data.forms.find((f) => f.document_id === data.doc.id)?.contract_type ?? ""} />}
           {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}

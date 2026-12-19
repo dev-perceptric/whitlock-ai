@@ -1,0 +1,27 @@
+STOCK PURCHASE AGREEMENT
+
+This Stock Purchase Agreement (this "Agreement") is made by and among Northwind Holdings, Inc., a Delaware corporation (the "Buyer"), Harbor Capital Partners LP, a Delaware limited partnership (the "Seller"), and Bluefin Robotics, Inc., a Delaware corporation (the "Company").
+
+ARTICLE 7. CONDITIONS TO CLOSING
+
+Section 7.1 Conditions to the obligations of each party. The obligations of each party to close are subject to the following conditions:
+(a) the waiting period under the HSR Act shall have expired or been terminated;
+(b) no governmental order shall be in effect that prohibits the Closing.
+
+Section 7.2 Conditions to the obligations of the Buyer. The obligations of the Buyer to close are subject to the following conditions:
+(a) the representations and warranties of the Seller shall be true and correct in all material respects;
+(b) the Seller shall have obtained the consent of Acme Leasing Corp. under the Headquarters Lease;
+(c) no Material Adverse Effect shall have occurred.
+
+ARTICLE 8. CLOSING DELIVERIES
+
+Section 8.1 Seller deliveries. At the Closing, the Seller shall deliver to the Buyer:
+(a) stock certificates for the Shares, duly endorsed in blank;
+(b) a certificate of an officer of the Seller certifying the conditions in Section 7.2;
+(c) the written resignations of each director of the Company;
+(d) a certificate of good standing of the Company from the Delaware Secretary of State.
+
+Section 8.2 Buyer deliveries. At the Closing, the Buyer shall deliver:
+(a) the Purchase Price by wire transfer of immediately available funds to the Seller;
+(b) the Escrow Amount to the Escrow Agent;
+(c) a counterpart of the Escrow Agreement signed by the Buyer.

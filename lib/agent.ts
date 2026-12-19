@@ -30,6 +30,7 @@ import { readEuLaw, searchEuLaw } from "./eulaw";
 import { readSection, searchStatutes } from "./govinfo";
 import type { OutsideSources } from "./sources";
 import { demoFirmLine, withFirm } from "./firm-profile";
+import { listClauses } from "./clauses";
 import { searchApp, type SearchApp } from "./nango-search";
 
 // ---------------------------------------------------------------------------
@@ -45,7 +46,7 @@ export type AgentStep = {
   detail?: string;
 };
 
-export type StepKind = "search" | "list" | "read" | "table" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "plan";
+export type StepKind = "search" | "list" | "read" | "table" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "clause" | "plan";
 
 export type AgentEvent =
   | { type: "step"; step: AgentStep }
@@ -58,6 +59,8 @@ export type AgentOptions = {
   sources: OutsideSources;
   /** Apps the person connected that the agent may search (Notion, Confluence, Slack). */
   apps?: SearchApp[];
+  /** The firm has saved clauses the agent may search. */
+  clauses?: boolean;
   speed?: Speed;
   /** Sources found earlier in the same task, so their numbers stay the same. */
   startSources?: Source[];
@@ -468,6 +471,30 @@ function appSearchTool(apps: SearchApp[]): ToolDef {
   });
 }
 
+const SearchClausesInput = z.object({
+  query: z.string().min(1).describe("Words for the kind of clause wanted, like 'limitation of liability' or 'non-solicit'."),
+});
+const CLAUSE_HITS = 5;
+
+/** The firm's clause library. Each clause found is a source the answer can cite. */
+const searchClauseLibrary = defineTool({
+  name: "search_clause_library",
+  description: "Search the firm's own clause library: clauses the firm saved with a name, a type and notes on when to use them. Prefer these over writing a clause from scratch.",
+  schema: SearchClausesInput,
+  run: async (input, ctx) => {
+    const found = (await withOrg(ctx.orgId, (db) => listClauses(db, input.query))).slice(0, CLAUSE_HITS);
+    const parts = found.map((c) => {
+      const text = [c.kind && `Type: ${c.kind}`, c.notes && `When to use: ${c.notes}`, c.body].filter(Boolean).join("\n");
+      const src = { documentId: "", vaultId: "", filename: `Clause library: ${c.name}`, page: 1, text, kind: "clause" as const, url: `/library?tab=clauses#clause-${c.id}` };
+      return sourceTag(ctx.addSource(src), src, text);
+    });
+    return {
+      content: parts.length ? parts.join("\n\n") : "No saved clause matched. Try other words.",
+      step: { kind: "clause", text: `Searched the clause library for "${short(input.query)}"`, detail: `${found.length} clauses` },
+    };
+  },
+});
+
 const VAULT_TOOLS = [searchVault, listFiles, readFile, readTable];
 const EDGAR_TOOLS = [searchFilingsTool, readFilingTool];
 const CASE_TOOLS = [searchCaseLaw, readOpinionTool];
@@ -524,6 +551,7 @@ function agentSystem(opts: AgentOptions): string {
     opts.sources.eulaw ? "EU law (search_eu_law, read_eu_law)" : "",
     opts.sources.statutes ? "the US Code and the CFR (search_statutes, read_section)" : "",
     opts.apps?.length ? `the user's connected apps: ${opts.apps.map((a) => a.label).join(", ")} (search_connected_apps)` : "",
+    opts.clauses ? "the firm's clause library (search_clause_library)" : "",
   ].filter(Boolean);
   return `${CHAT_SYSTEM}
 
@@ -566,6 +594,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     ...(on.eulaw ? EU_TOOLS : []),
     ...(on.statutes ? STATUTE_TOOLS : []),
     ...(opts.apps?.length ? [appSearchTool(opts.apps)] : []),
+    ...(opts.clauses ? [searchClauseLibrary] : []),
   ];
   const env: TurnEnv = {
     opts,
@@ -736,7 +765,8 @@ async function demoAgent(
   if (opts.sources.eulaw) step({ kind: "eulaw", text: "EU law search is off in demo mode" });
   if (opts.sources.statutes) step({ kind: "statute", text: "US Code and CFR search is off in demo mode" });
   const appLines = await demoApps(opts, addSource, step);
-  const answer = demoChat(opts.question, opts.vault ? sources : null, opts.mode) + appLines + (await demoFirmLine());
+  const clauseLines = await demoClauses(opts, addSource, step);
+  const answer = demoChat(opts.question, opts.vault ? sources : null, opts.mode) + appLines + clauseLines + (await demoFirmLine());
   // One word and the spaces after it. In "a  b" it matches "a  " then "b"; it never matches only spaces.
   // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5CS%2B%5Cs%2A&testString=a%20%20b
   const words = answer.match(/\S+\s*/g) ?? [answer];
@@ -768,6 +798,27 @@ async function demoApps(opts: AgentOptions, addSource: (s: Omit<Source, "n">) =>
     return [...acc, cited.length ? `\n\nFound in ${a.label}: ${cited.join("; ")}.` : `\n\nNothing in ${a.label} matched.`];
   }, Promise.resolve([]));
   return lines.join("");
+}
+
+/** Demo mode searches the clause library when the question asks for it. */
+async function demoClauses(opts: AgentOptions, addSource: (s: Omit<Source, "n">) => number, step: (s: AgentStep) => void): Promise<string> {
+  if (!opts.clauses || !mentionsClauses(opts.question)) return "";
+  const cited: string[] = [];
+  const ctx: ToolCtx = { orgId: opts.orgId, vaultId: "", addSource: (src) => {
+    const n = addSource(src);
+    cited.push(`${src.filename.slice("Clause library: ".length)} [${n}]`);
+    return n;
+  } };
+  const words = demoQuery(opts.question, "clause").split(" ").filter((w) => !["library", "our", "firm", "saved", "use", "give", "me", "show", "find"].includes(w));
+  const out = await searchClauseLibrary.run({ query: words.join(" or ") || "clause" } as never, ctx);
+  step(out.step);
+  return cited.length ? `\n\nFrom the clause library: ${cited.join("; ")}.` : "\n\nNo saved clause matched.";
+}
+
+/** The question asks for the firm's own saved clauses. */
+export function mentionsClauses(question: string): boolean {
+  const q = question.toLowerCase();
+  return ["clause library", "our clause", "saved clause", "our standard", "firm's clause", "our usual"].some((w) => q.includes(w));
 }
 
 /** The question without the app's name and small words, as search words. */

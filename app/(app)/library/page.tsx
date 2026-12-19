@@ -9,24 +9,29 @@ import { listPlaybooks } from "@/lib/playbooks";
 import { ColumnSetCards, PromptCards } from "@/components/LibraryItems";
 import { StandardFormList } from "@/components/StandardForms";
 import { listForms } from "@/lib/standard-forms";
+import { listClauses } from "@/lib/clauses";
+import { ClauseLibrary } from "@/components/ClauseLibrary";
 import { isAdmin } from "@/lib/roles";
 
 const BUILT_IN = "Whitlock";
+const Q_MAX = 200;
 
 export const metadata = { title: "Library · Whitlock" };
 
 
-export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+export default async function LibraryPage({ searchParams }: { searchParams: Promise<{ tab?: string; q?: string }> }) {
   const sp = await searchParams;
-  const tab = ["columns", "prompts", "playbooks", "forms"].includes(sp.tab ?? "") ? (sp.tab as string) : "workflows";
+  const tab = ["columns", "prompts", "playbooks", "forms", "clauses"].includes(sp.tab ?? "") ? (sp.tab as string) : "workflows";
   const ctx = await requireOrgPage();
   await ensureLibrary(ctx.org.id);
-  const { workflows, prompts, sets, playbooks, forms } = await withOrg(ctx.org.id, async (db) => ({
+  const q = (sp.q ?? "").slice(0, Q_MAX);
+  const { workflows, prompts, sets, playbooks, forms, clauses } = await withOrg(ctx.org.id, async (db) => ({
     workflows: (await db.query<{ id: string; name: string; description: string; steps: WorkflowStep[] }>("SELECT id, name, description, steps FROM workflows WHERE NOT draft ORDER BY name")).rows,
     prompts: await listPrompts(db),
     sets: await listColumnSets(db),
     playbooks: await listPlaybooks(db),
     forms: await listForms(db),
+    clauses: tab === "clauses" ? await listClauses(db, q) : [],
   }));
   const meta = (x: { id: string; created_by: string | null; author: string | null; updated_at: Date }) => ({
     id: x.id,
@@ -41,7 +46,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       <div className="title-row">
         <h1 className="title">Library</h1>
       </div>
-      <p className="lede">Reusable workflows, column sets, prompts, playbooks and standard forms for your firm.</p>
+      <p className="lede">Reusable workflows, column sets, prompts, playbooks, standard forms and clauses for your firm.</p>
       <div className="tabs">
         <Link href="/library" className={tab === "workflows" ? "on" : ""}>
           Workflows
@@ -57,6 +62,9 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
         </Link>
         <Link href="/library?tab=forms" className={tab === "forms" ? "on" : ""}>
           Standard forms
+        </Link>
+        <Link href="/library?tab=clauses" className={tab === "clauses" ? "on" : ""} data-testid="tab-clauses">
+          Clauses
         </Link>
       </div>
 
@@ -115,6 +123,25 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       )}
 
       {tab === "columns" && <ColumnSetCards sets={sets.map((x) => ({ ...meta(x), name: x.name, description: x.description, columns: x.columns.map((c) => c.label) }))} />}
+
+      {tab === "clauses" && (
+        <ClauseLibrary
+          q={q}
+          clauses={clauses.map((c) => ({
+            id: c.id,
+            name: c.name,
+            kind: c.kind,
+            notes: c.notes,
+            body: c.body,
+            source: c.source,
+            source_document_id: c.source_document_id,
+            source_vault_id: c.source_vault_id,
+            author: c.created_by ? (c.author ?? "Former member") : BUILT_IN,
+            updated: formatDate(c.updated_at),
+            canChange: canChange(ctx, c.created_by),
+          }))}
+        />
+      )}
 
       {tab === "prompts" && <PromptCards prompts={prompts.map((x) => ({ ...meta(x), title: x.title, prompt: x.prompt }))} />}
     </div>

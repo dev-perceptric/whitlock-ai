@@ -11,6 +11,7 @@ import { syncApps } from "./nango-files";
 import { runUploadItem } from "./uploads";
 import { embedDocument } from "./embed";
 import { readContract } from "./contract-terms";
+import { documentSetFailed, runDocumentSet } from "./document-set";
 import { ALERTS_EVERY_MS, dateAlertsJob } from "./date-alerts";
 import { TRIAGE_EVERY_MS, triageJob } from "./inbox-triage";
 import { regWatchJob } from "./reg-watch";
@@ -59,6 +60,11 @@ registerJob("contract-terms", {
   run: async (job) => {
     await inScope({ documentId: id(job.payload.documentId) }, () => readContract(job.org_id ?? "", id(job.payload.documentId)));
   },
+});
+
+registerJob("document-set", {
+  run: (job) => runDocumentSet(job.org_id ?? "", id(job.payload.setId)),
+  failed: (job, message) => documentSetFailed(job.org_id ?? "", id(job.payload.setId), message),
 });
 
 registerJob("backup-upload", {

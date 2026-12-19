@@ -115,6 +115,11 @@ in a frame, and only by Office sites. Install steps are in [WORD-ADDIN.md](WORD-
 The task pane is at `/outlook` and the manifest at `/outlook/manifest.xml`. Install steps and
 the daily `inbox-triage` job are in [OUTLOOK-ADDIN.md](OUTLOOK-ADDIN.md).
 
+## Drafting sets
+
+Clauses, closing checklists and document sets are described in [DRAFTING.md](DRAFTING.md).
+Document sets are drafted by the `document-set` job, which runs once per set (no retries).
+
 ## Security monitoring
 
 - **Uptime:** point an uptime monitor (Better Stack, UptimeRobot or similar) at `https://app.askwhitlock.com/api/health` every minute, and have it page the on-call phone. It returns 200 with `{"ok": true, ...}`, or 503 when the database, the bucket or the job queue fails.

@@ -2,7 +2,7 @@ import "server-only";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { streamChat, type ChatMode, type ChatTurn, type Source, type Speed } from "./ai";
-import { runAgent, storedSources, type AgentStep } from "./agent";
+import { mentionsClauses, runAgent, storedSources, type AgentStep } from "./agent";
 import { findSources, getVault, WHOLE_VAULT_CHARS } from "./vaults";
 import { canSeeVault, isWalled, logWallBlock } from "./access";
 import { outsideAllowed } from "./orgs";
@@ -183,9 +183,11 @@ export async function streamMessage(
   const vault = vaultId ? { id: vaultId, name: data.chat.vault_name ?? "the Vault" } : null;
   // Connected apps (Notion, Confluence, Slack) are searched when the question names one.
   const apps = await searchAppsFor(orgId, userId);
+  // The clause library is searched when the firm has saved clauses.
+  const clauses = await withOrg(orgId, async (db) => (await db.query("SELECT 1 FROM clauses LIMIT 1")).rows.length > 0);
   const result = await inScope({ chatId }, async () =>
-    mentionsApp(text, apps) || (await shouldUseAgent(orgId, vaultId, text, sources))
-      ? runAgent({ orgId, vault, sources, apps, speed, history, question: text, mode, emit })
+    mentionsApp(text, apps) || (clauses && mentionsClauses(text)) || (await shouldUseAgent(orgId, vaultId, text, sources))
+      ? runAgent({ orgId, vault, sources, apps, clauses, speed, history, question: text, mode, emit })
       : quickAnswer(orgId, vault, history, text, mode, emit, speed),
   );
 

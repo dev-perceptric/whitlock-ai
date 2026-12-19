@@ -29,7 +29,7 @@ type Home = {
 type RuleResult = { ruleId: string; clause: string; status: string; quote: string; reason: string; edit: Edit | null; usuallySkipped?: boolean };
 type Cited = { n: number; filename: string; page: number; text: string };
 type Edit = { find: string; replace: string; reason: string; found: boolean };
-type Tab = "review" | "ask" | "edit" | "playbook" | "draft";
+type Tab = "review" | "ask" | "edit" | "playbook" | "draft" | "clauses";
 
 /** The task pane that opens next to a document in Word. */
 export function WordPane() {
@@ -129,7 +129,7 @@ export function WordPane() {
       {home && (
         <>
           <nav className="wp-tabs" role="tablist">
-            {(["review", "ask", "edit", "playbook", "draft"] as Tab[]).map((t) => (
+            {(["review", "ask", "edit", "playbook", "draft", "clauses"] as Tab[]).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
                 {TAB_LABEL[t]}
               </button>
@@ -140,13 +140,14 @@ export function WordPane() {
           {tab === "edit" && <EditTab token={token} run={run} />}
           {tab === "playbook" && <PlaybookTab home={home} token={token} run={run} />}
           {tab === "draft" && <DraftTab home={home} token={token} run={run} />}
+          {tab === "clauses" && <ClausesTab token={token} run={run} />}
         </>
       )}
     </main>
   );
 }
 
-const TAB_LABEL: Record<Tab, string> = { review: "Review", ask: "Ask", edit: "Edit", playbook: "Playbook", draft: "Draft" };
+const TAB_LABEL: Record<Tab, string> = { review: "Review", ask: "Ask", edit: "Edit", playbook: "Playbook", draft: "Draft", clauses: "Clauses" };
 const STATUS_PILL: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "" };
 
 type Runner = <T>(fn: () => Promise<T>) => Promise<T | null>;
@@ -596,5 +597,96 @@ export function WordSignin({ name, firm }: { name: string; firm: string }) {
       </p>
       <p className="muted">{status}</p>
     </main>
+  );
+}
+
+type LibClause = { id: string; name: string; kind: string; notes: string; body: string };
+type Fitted = { text: string; changes: { from: string; to: string }[] };
+
+/** The firm's clause library: insert a clause with this document's defined terms, or save the selection as one. */
+function ClausesTab({ token, run }: { token: string; run: Runner }) {
+  const [q, setQ] = useState("");
+  const [list, setList] = useState<LibClause[] | null>(null);
+  const [busy, setBusy] = useState("");
+  const [fitted, setFitted] = useState<Record<string, Fitted>>({});
+  const [name, setName] = useState("");
+  const [kind, setKind] = useState("");
+  const [saved, setSaved] = useState("");
+
+  async function search(e?: React.FormEvent) {
+    e?.preventDefault();
+    setBusy("search");
+    const r = await run(() => call<{ clauses: LibClause[] }>(token, `/api/word/clauses?q=${encodeURIComponent(q)}`));
+    setList(r?.clauses ?? []);
+    setBusy("");
+  }
+
+  async function insert(c: LibClause) {
+    setBusy(c.id);
+    const r = await run(async () => {
+      const fit = await call<Fitted>(token, `/api/word/clauses/${c.id}/fit`, { text: (await documentParagraphs()).join("\n") });
+      await insertAtCursor(fit.text);
+      return fit;
+    });
+    if (r) setFitted((f) => ({ ...f, [c.id]: r }));
+    setBusy("");
+  }
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy("save");
+    setSaved("");
+    const r = await run(async () => {
+      const body = await selectionText();
+      if (!body.trim()) throw new Error("Select the clause text in the document first.");
+      return call<{ clause: LibClause }>(token, "/api/word/clauses", { name, kind, body });
+    });
+    if (r) {
+      setSaved(r.clause.name);
+      setName("");
+      setKind("");
+    }
+    setBusy("");
+  }
+
+  return (
+    <div className="wp-form" data-testid="word-clauses">
+      <form onSubmit={search} className="wp-form">
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search the clause library" aria-label="Search clauses" />
+        <button className="btn" disabled={busy === "search"}>
+          {busy === "search" ? "Searching..." : "Search"}
+        </button>
+      </form>
+      {list && !list.length && <p className="small muted">No clause matched.</p>}
+      {list?.map((c) => (
+        <div key={c.id} className="wp-edit" data-testid="word-clause">
+          <div className="small">
+            <b>{c.name}</b> {c.kind && <span className="muted">· {c.kind}</span>}
+          </div>
+          {c.notes && <div className="small muted">{c.notes}</div>}
+          <div className="small">{c.body.slice(0, EDIT_PREVIEW)}{c.body.length > EDIT_PREVIEW ? "..." : ""}</div>
+          <button className="btn sm" onClick={() => insert(c)} disabled={!!busy}>
+            {busy === c.id ? "Inserting..." : "Insert at cursor"}
+          </button>
+          {fitted[c.id] && (
+            <div className="small muted" data-testid="word-clause-fitted">
+              Inserted.{" "}
+              {fitted[c.id].changes.length
+                ? `Changed to this document's terms: ${fitted[c.id].changes.map((x) => `${x.from} → ${x.to}`).join(", ")}.`
+                : "No defined terms needed changing."}
+            </div>
+          )}
+        </div>
+      ))}
+      <form onSubmit={save} className="wp-form wp-save-clause">
+        <b className="small">Save the selected text as a clause</b>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Name" aria-label="Clause name" required maxLength={120} />
+        <input value={kind} onChange={(e) => setKind(e.target.value)} placeholder="Type, like Indemnity" aria-label="Clause type" maxLength={60} />
+        <button className="btn secondary" disabled={busy === "save"}>
+          {busy === "save" ? "Saving..." : "Save clause"}
+        </button>
+        {saved && <p className="small muted">Saved &quot;{saved}&quot; to the clause library.</p>}
+      </form>
+    </div>
   );
 }
