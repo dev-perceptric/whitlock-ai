@@ -44,8 +44,9 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
       size_bytes: number;
       doc_type: string;
       created_at: Date;
+      version: number;
     }>(
-      `SELECT id, filename, status, error, page_count, size_bytes, doc_type, created_at FROM documents
+      `SELECT id, filename, status, error, page_count, size_bytes, doc_type, created_at, version FROM documents
         WHERE vault_id = $1 AND ${folderId ? "folder_id = $2" : "folder_id IS NULL"} ORDER BY created_at DESC`,
       folderId ? [id, folderId] : [id],
     );

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowUp, Download, FolderInput, Trash2, X } from "lucide-react";
+import { NewVersion } from "./NewVersion";
 import { api } from "@/lib/client";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon, FolderIcon } from "./FileIcon";
@@ -18,6 +19,7 @@ type Doc = {
   size_bytes: number;
   doc_type: string;
   created_at: string;
+  version?: number;
 };
 
 function when(s: string) {
@@ -189,6 +191,11 @@ export function FileTable({
                     ) : (
                       <span>{d.filename}</span>
                     )}
+                    {(d.version ?? 1) > 1 && (
+                      <span className="pill" title={`Version ${d.version}`}>
+                        v{d.version}
+                      </span>
+                    )}
                   </div>
                   {d.error && <div className="small" style={{ color: d.status === "failed" ? "var(--red)" : "#7a5512", marginLeft: 28 }}>{d.error}</div>}
                 </td>
@@ -206,9 +213,12 @@ export function FileTable({
                 <td className="num">{size(d.size_bytes)}</td>
                 <td className="dim">{when(d.created_at)}</td>
                 <td className="num">
-                  <a className="icon-btn" href={`/api/documents/${d.id}/file`} aria-label={`Download ${d.filename}`} title="Download">
-                    <Download size={15} />
-                  </a>
+                  <span className="row" style={{ gap: 2, justifyContent: "flex-end", flexWrap: "nowrap" }} onClick={(e) => e.stopPropagation()}>
+                    {!readOnly && d.status === "ready" && <NewVersion documentId={d.id} filename={d.filename} small />}
+                    <a className="icon-btn" href={`/api/documents/${d.id}/file`} aria-label={`Download ${d.filename}`} title="Download">
+                      <Download size={15} />
+                    </a>
+                  </span>
                 </td>
               </tr>
             ))}

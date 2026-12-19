@@ -46,8 +46,8 @@ export async function ingestFile(
       if (!f.rows.length) folderId = null;
     }
     const row = await db.query<{ id: string }>(
-      `INSERT INTO documents (org_id, vault_id, folder_id, filename, mime_type, size_bytes, storage_key, status, created_by)
-       VALUES ($1, $2, $3, $4, $5, $6, '', 'processing', $7) RETURNING id`,
+      `INSERT INTO documents (org_id, vault_id, folder_id, filename, mime_type, size_bytes, storage_key, status, created_by, version_by)
+       VALUES ($1, $2, $3, $4, $5, $6, '', 'processing', $7, $7) RETURNING id`,
       [orgId, vaultId, folderId, filename, mime, data.length, userId],
     );
     const id = row.rows[0].id;

@@ -37,8 +37,9 @@ export async function getReviewTable(orgId: string, userId: string, tableId: str
       page_no: number | null;
       found: boolean;
       note: string;
+      stale: boolean;
     }>(
-      `SELECT c.column_id, c.document_id, c.status, c.answer, c.quote, c.page_no, c.found, c.note
+      `SELECT c.column_id, c.document_id, c.status, c.answer, c.quote, c.page_no, c.found, c.note, c.stale
          FROM review_cells c JOIN review_columns col ON col.id = c.column_id
         WHERE col.table_id = $1`,
       [tableId],
@@ -54,7 +55,8 @@ const PARALLEL = 4;
 export async function runReviewBatch(orgId: string, userId: string, tableId: string) {
   const data = await getReviewTable(orgId, userId, tableId, "edit");
   if (!data) return null;
-  const have = new Set(data.cells.map((c) => `${c.column_id}:${c.document_id}`));
+  // Cells from an older version of a file are out of date, so they run again.
+  const have = new Set(data.cells.filter((c) => !c.stale).map((c) => `${c.column_id}:${c.document_id}`));
   const todo: { column: (typeof data.columns)[number]; doc: (typeof data.documents)[number] }[] = [];
   for (const doc of data.documents) {
     if (doc.status !== "ready") continue;
@@ -109,7 +111,7 @@ async function saveCell(
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        ON CONFLICT (column_id, document_id) DO UPDATE
          SET status = EXCLUDED.status, answer = EXCLUDED.answer, quote = EXCLUDED.quote,
-             page_no = EXCLUDED.page_no, found = EXCLUDED.found, note = EXCLUDED.note, updated_at = now()`,
+             page_no = EXCLUDED.page_no, found = EXCLUDED.found, note = EXCLUDED.note, stale = false, updated_at = now()`,
       [orgId, columnId, documentId, status, answer, quote, page, found, note],
     ),
   );
