@@ -25,6 +25,7 @@ import { api } from "@/lib/client";
 import { Markdown } from "./Markdown";
 import { Composer, SOURCE_ICONS, type Mode, type OutsideSources } from "./Composer";
 import { OUTSIDE, OUTSIDE_NAMES } from "@/lib/sources";
+import { TranslateText } from "./Translate";
 import { DocPanel, type DocTarget } from "./DocPanel";
 import { SavePromptButton } from "./PromptDialog";
 import { SaveFiling } from "./SaveFiling";
@@ -380,6 +381,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                     </button>
                     {chat.matter_id && m.mode === "draft" && !readOnly && <AddToSpace matterId={chat.matter_id} kind="draft" id={m.id} small />}
                     {allowed.caselaw && m.mode === "draft" && <CitationCheck text={m.content} small />}
+                    <TranslateText text={m.content} small />
                   </div>
                 </div>
               ),

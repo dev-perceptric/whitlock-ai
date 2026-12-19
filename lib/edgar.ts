@@ -10,7 +10,8 @@ const TIMEOUT_MS = 20_000;
 const MAX_HITS = 10;
 let lastCall = 0;
 
-async function secFetch(url: string): Promise<Response> {
+/** Fetch from the SEC, at most about 8 requests a second, with the User-Agent the SEC asks for. */
+export async function secFetch(url: string): Promise<Response> {
   const wait = lastCall + MIN_GAP_MS - Date.now();
   if (wait > 0) await new Promise((r) => setTimeout(r, wait));
   lastCall = Date.now();

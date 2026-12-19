@@ -140,6 +140,17 @@ Facts, chronology and docket sync are described in [LITIGATION.md](LITIGATION.md
   API, which returns up to 3 documents per entry.
 - A sync error is saved on the link and shown on the matter page.
 
+## Compare to market and translation
+
+Described in [MARKET.md](MARKET.md).
+- `MARKET_INDEX_PER_TYPE` sets how many new public contracts of each type the weekly
+  `market-index` job adds. 0 (the default) turns it off. Staff can start a run now from `/staff`.
+- EDGAR asks for no more than 10 requests a second; the job waits 120 ms between calls.
+- `clause-index` reads a firm's contracts (up to 200 a run) for its own numbers. It is queued
+  when someone compares a contract and some of the firm's contracts are new or changed.
+- Translation runs in the request (up to 5 minutes). Long files are sent in batches of about
+  12,000 characters.
+
 ## Security monitoring
 
 - **Uptime:** point an uptime monitor (Better Stack, UptimeRobot or similar) at `https://app.askwhitlock.com/api/health` every minute, and have it page the on-call phone. It returns 200 with `{"ok": true, ...}`, or 503 when the database, the bucket or the job queue fails.

@@ -273,7 +273,8 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: #b9b5ab
 .lib-actions { display: flex; gap: 4px; margin-top: 10px; }
 .msg-user .bubble { max-width: 82%; background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 11px 15px; white-space: pre-wrap; font-size: 14.5px; }
 .msg-ai { margin: 22px 0 30px; font-size: 15px; line-height: 1.7; }
-.msg-ai .tools { display: flex; gap: 2px; margin-top: 6px; }
+.msg-ai .tools { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; }
+.msg-ai .tools .translate-box { flex-basis: 100%; }
 .steps { margin: 4px 0 14px; display: flex; flex-direction: column; gap: 6px; }
 .step-line { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
 .step-line.done { color: var(--faint); }
@@ -908,3 +909,21 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 /* iManage and NetDocuments */
 .dms-form { margin-top: 12px; display: grid; gap: 8px; }
 .dms-msg { flex-basis: 100%; margin: 0; }
+
+/* Compare to market */
+.market-item { border-top: 1px solid var(--line-2); padding: 12px 0; }
+.market-item h3 { margin: 0 0 6px; font-size: 15px; }
+.market-quote { margin: 4px 0 10px; padding: 6px 10px; border-left: 3px solid var(--line-2); color: var(--muted); font-size: 13px; }
+.market-spread { margin: 8px 0 12px; }
+.market-spread h4 { margin: 0 0 4px; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+.market-examples { margin: 8px 0 0; padding-left: 18px; }
+.market-examples li { margin-bottom: 6px; }
+.market-ex-quote { margin-top: 2px; }
+.per-type { width: 80px; }
+
+/* Translation */
+.lang-pick { width: auto; }
+.translate-box { margin-top: 8px; padding: 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg-2); }
+.translate-out { margin-top: 8px; }
+.translate-text { white-space: pre-wrap; margin-top: 4px; }
+.dp-quote { margin-bottom: 10px; }

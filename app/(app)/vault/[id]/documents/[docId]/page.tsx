@@ -18,6 +18,8 @@ import { formatDate } from "@/lib/client";
 import { NewVersion } from "@/components/NewVersion";
 import { PlaybookCheck, StatusPill } from "@/components/Playbooks";
 import { CompareWithForm, MarkStandardForm } from "@/components/StandardForms";
+import { MarketCompare } from "@/components/MarketCompare";
+import { TranslateDocument } from "@/components/Translate";
 import { FullReview } from "@/components/FullReview";
 import { SaveClauseButton } from "@/components/ClauseLibrary";
 import { ChecklistButton } from "@/components/Checklist";
@@ -120,6 +122,8 @@ export default async function DocumentPage({
           <SaveClauseButton documentId={data.doc.id} />
           <ChecklistButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.checklists} />
           {data.access.edit && !data.access.closed && <DocumentSetButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.sets} />}
+          <MarketCompare documentId={data.doc.id} />
+          <TranslateDocument documentId={data.doc.id} filename={data.doc.filename} canEdit={data.access.edit && !data.access.closed} />
           <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
           {isAdmin(ctx.role) && <MarkStandardForm documentId={data.doc.id} current={data.forms.find((f) => f.document_id === data.doc.id)?.contract_type ?? ""} />}
           {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}

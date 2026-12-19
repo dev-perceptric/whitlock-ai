@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { requireOrgPage } from "@/lib/auth";
 import { isStaff, productNumbers } from "@/lib/numbers";
+import { marketCounts } from "@/lib/market";
+import { StaffMarket } from "@/components/StaffMarket";
 
 export const metadata = { title: "Product numbers · Whitlock" };
 
@@ -10,7 +12,7 @@ const PERCENT = 100;
 export default async function StaffNumbers() {
   const ctx = await requireOrgPage();
   if (!isStaff(ctx.user.email)) notFound();
-  const n = await productNumbers();
+  const [n, counts] = await Promise.all([productNumbers(), marketCounts()]);
   const rate = n.trialToPaid.decided ? Math.round((n.trialToPaid.paid / n.trialToPaid.decided) * PERCENT) : 0;
   const peak = Math.max(1, ...n.signupsByWeek.map((w) => w.firms));
   return (
@@ -73,6 +75,7 @@ export default async function StaffNumbers() {
           </tbody>
         </table>
       </div>
+      <StaffMarket counts={counts} />
     </div>
   );
 }

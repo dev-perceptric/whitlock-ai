@@ -8,6 +8,7 @@ import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
 import { syncDmsLinks } from "./dms";
+import { indexFirm, indexMarket, MARKET_EVERY_MS, marketPerType } from "./market";
 import { syncApps } from "./nango-files";
 import { runUploadItem } from "./uploads";
 import { embedDocument } from "./embed";
@@ -142,6 +143,16 @@ registerJob("reg-watch", {
   repeat: () => ({ delayMs: ALERTS_EVERY_MS, uniqueKey: "reg-watch" }),
 });
 
+// The firm's own contracts, read for the clause comparison.
+registerJob("clause-index", { run: async (job) => void (await indexFirm(job.org_id ?? "")) });
+
+// Public contracts from EDGAR for the market comparison. Off unless MARKET_INDEX_PER_TYPE is set,
+// because reading each contract with the AI costs money. `once` runs come from the staff page.
+registerJob("market-index", {
+  run: async (job) => void (await indexMarket(Number(job.payload.perType ?? marketPerType()))),
+  repeat: (job) => (job.payload.once || !marketPerType() ? null : { delayMs: MARKET_EVERY_MS, uniqueKey: "market-index" }),
+});
+
 /** Start the worker and the jobs that repeat on their own. */
 export async function startJobs(): Promise<void> {
   startWorker();
@@ -152,4 +163,5 @@ export async function startJobs(): Promise<void> {
   await enqueue("reg-watch", null, {}, { uniqueKey: "reg-watch", delayMs: HOUR_MS });
   await enqueue("inbox-triage", null, {}, { uniqueKey: "inbox-triage", delayMs: HOUR_MS });
   await enqueue("docket-sync-all", null, {}, { uniqueKey: "docket-sync-all", delayMs: HOUR_MS });
+  if (marketPerType()) await enqueue("market-index", null, {}, { uniqueKey: "market-index", delayMs: HOUR_MS });
 }
