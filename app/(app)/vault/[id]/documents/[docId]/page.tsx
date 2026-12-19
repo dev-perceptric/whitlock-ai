@@ -20,6 +20,8 @@ import { latestReviews, listPlaybooks, STATUSES } from "@/lib/playbooks";
 
 const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint" };
 
+const REL_LABEL = { attachment: "Attachment:", parent: "Attached to", near: "Near copy of" } as const;
+
 export default async function DocumentPage({
   params,
   searchParams,
@@ -60,6 +62,15 @@ export default async function DocumentPage({
       versions: await listVersions(db, docId),
       playbooks: (await listPlaybooks(db)).map((p) => ({ id: p.id, name: p.name })),
       checks: await latestReviews(db, docId),
+      // An email's attachments, the email a file came attached to, and a near copy.
+      related: (
+        await db.query<{ id: string; filename: string; rel: "attachment" | "parent" | "near" }>(
+          `SELECT a.id, a.filename, 'attachment' AS rel FROM documents a WHERE a.parent_id = $1
+           UNION ALL SELECT p.id, p.filename, 'parent' FROM documents d JOIN documents p ON p.id = d.parent_id WHERE d.id = $1
+           UNION ALL SELECT n.id, n.filename, 'near' FROM documents d JOIN documents n ON n.id = d.duplicate_of WHERE d.id = $1`,
+          [docId],
+        )
+      ).rows,
     };
   });
   if (!data) notFound();
@@ -109,6 +120,11 @@ export default async function DocumentPage({
             {data.pages.length} {data.pages.length === 1 ? "page" : "pages"} · extracted text
             {quote && target ? ` · quote highlighted on page ${target}` : ""}
           </span>
+          {data.related.map((r) => (
+            <Link key={`${r.rel}-${r.id}`} className="file-tag" data-testid={`doc-${r.rel}`} href={`/vault/${data.vault.id}/documents/${r.id}`}>
+              {REL_LABEL[r.rel]} {r.filename}
+            </Link>
+          ))}
           {data.doc.source_provider && (
             <span className="muted small" data-testid="doc-source">
               ·{" "}

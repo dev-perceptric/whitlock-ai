@@ -15,7 +15,9 @@ export const DELETE = route<{ id: string }>(
       const docs = await db.query<{ storage_key: string }>(
         `SELECT storage_key FROM documents WHERE vault_id = $1
          UNION ALL
-         SELECT v.storage_key FROM document_versions v JOIN documents d ON d.id = v.document_id WHERE d.vault_id = $1`,
+         SELECT v.storage_key FROM document_versions v JOIN documents d ON d.id = v.document_id WHERE d.vault_id = $1
+         UNION ALL
+         SELECT storage_key FROM upload_items WHERE vault_id = $1 AND status IN ('waiting', 'uploaded', 'processing', 'failed')`,
         [id],
       );
       await db.query("DELETE FROM vaults WHERE id = $1", [id]);

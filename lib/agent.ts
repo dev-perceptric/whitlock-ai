@@ -91,6 +91,10 @@ const STEP_QUERY_CHARS = 80;
 const SearchVaultInput = z.object({
   query: z.string().min(1).describe("Words to search for, like 'termination for convenience notice period'."),
   file_id: z.string().optional().describe("Only search this file (an id from list_files)."),
+  folder: z.string().optional().describe("Only search files in the folder with this name."),
+  file_type: z.string().optional().describe("Only search this kind of file: an extension like pdf, docx or eml, or a type from list_files like Email or NDA."),
+  uploaded_after: z.string().optional().describe("Only files added on or after this date (YYYY-MM-DD)."),
+  uploaded_before: z.string().optional().describe("Only files added on or before this date (YYYY-MM-DD)."),
 });
 const ListFilesInput = z.object({
   folder: z.string().optional().describe("Only list files in the folder with this name."),
@@ -176,7 +180,13 @@ const searchVault = defineTool({
     "Use several short searches with different words rather than one long one.",
   schema: SearchVaultInput,
   run: async (input, ctx) => {
-    const hits = await withOrg(ctx.orgId, (db) => searchChunks(db, ctx.vaultId, input.query, SEARCH_HITS, input.file_id && isId(input.file_id) ? input.file_id : undefined));
+    const hits = await withOrg(ctx.orgId, (db) => searchChunks(db, ctx.vaultId, input.query, SEARCH_HITS, {
+        documentId: input.file_id && isId(input.file_id) ? input.file_id : undefined,
+        folder: input.folder,
+        fileType: input.file_type,
+        after: input.uploaded_after,
+        before: input.uploaded_before,
+      }),);
     const parts = hits.map((h) => {
       const s = { documentId: h.document_id, vaultId: ctx.vaultId, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const };
       return sourceTag(ctx.addSource(s), s, h.text) + `\n(file_id: ${h.document_id})`;

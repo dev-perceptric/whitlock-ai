@@ -3,7 +3,11 @@
 # on this project's network and serves it over HTTPS.
 services:
   db:
-    image: postgres:16-alpine
+    # postgres:16-alpine plus pgvector (see db.Dockerfile).
+    build:
+      context: .
+      dockerfile: db.Dockerfile
+    image: whitlock-db:16-pgvector
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres
@@ -36,6 +40,20 @@ services:
       ANTHROPIC_EFFORT: "${ANTHROPIC_EFFORT:-}"
       APP_URL: "https://${APP_HOST}"
       AI_MONTHLY_TOKEN_LIMIT: "${AI_MONTHLY_TOKEN_LIMIT:-}"
+      # Vault vector search (Voyage AI embeddings). Empty = word search only.
+      VOYAGE_API_KEY: "${VOYAGE_API_KEY:-}"
+      VOYAGE_MODEL: "${VOYAGE_MODEL:-}"
+      # Case law and federal law sources (Phase 5 Part 3).
+      COURTLISTENER_TOKEN: "${COURTLISTENER_TOKEN:-}"
+      GOVINFO_API_KEY: "${GOVINFO_API_KEY:-}"
+      # Billing (Stripe), error reports (Sentry), the staff numbers page and SEC requests.
+      STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
+      STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
+      SENTRY_DSN: "${SENTRY_DSN:-}"
+      STAFF_EMAILS: "${STAFF_EMAILS:-}"
+      SEC_USER_AGENT: "${SEC_USER_AGENT:-}"
+      CSP_ENFORCE: "${CSP_ENFORCE:-}"
+      JOB_WORKERS: "${JOB_WORKERS:-}"
       # Cloud file storage (Cloudflare R2, OVH Object Storage, S3). Empty = local disk.
       S3_BUCKET: "${S3_BUCKET:-}"
       S3_ENDPOINT: "${S3_ENDPOINT:-}"

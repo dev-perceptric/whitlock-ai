@@ -794,3 +794,19 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .plan-output { margin: 4px 0 6px 28px; padding: 8px 12px; background: var(--bg-2); border-radius: 8px; font-size: 13px; max-height: 320px; overflow: auto; }
 .note-label { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 10px 0 4px; }
 .note-list { margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 3px; max-height: 180px; overflow: auto; }
+
+/* Upload list on a Vault page (big uploads). */
+.upq { border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; margin: 14px 0 6px; background: var(--panel, #fff); display: flex; flex-direction: column; gap: 8px; }
+.upq-head { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.upq-bar { height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; }
+.upq-bar span { display: block; height: 100%; background: var(--ink, #111); transition: width 0.3s ease; }
+.upq-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.upq-row { display: flex; align-items: center; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); font-size: 13px; }
+.upq-row:first-child { border-top: 0; }
+.upq-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.upq-row .ok { color: var(--green, #16a34a); }
+.file-tag { display: inline-flex; align-items: center; gap: 4px; font-size: 11.5px; color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 0 7px; margin-left: 6px; white-space: nowrap; }
+.hist-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 16px; }
+.hist-filters select { width: auto; max-width: 220px; }
+.hist-date { display: inline-flex; align-items: center; gap: 6px; }
+.hist-date input { width: auto; }

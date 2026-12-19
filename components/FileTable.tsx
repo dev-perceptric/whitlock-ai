@@ -6,6 +6,7 @@ import { useState } from "react";
 import { ArrowUp, Download, FolderInput, Trash2, X } from "lucide-react";
 import { NewVersion } from "./NewVersion";
 import { api } from "@/lib/client";
+import { fromDrop } from "@/lib/pick-files";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon, FolderIcon } from "./FileIcon";
 
@@ -20,7 +21,18 @@ type Doc = {
   doc_type: string;
   created_at: string;
   version?: number;
+  /** A near copy of this file already in the Vault. */
+  duplicate_name?: string | null;
+  /** The email this file came attached to. */
+  parent_name?: string | null;
+  attachments?: number;
 };
+
+/** Dropped files and folders go to the Vault's upload list (see VaultActions). */
+async function dropped(data: DataTransfer) {
+  const files = await fromDrop(data);
+  window.dispatchEvent(new CustomEvent("wl-drop-files", { detail: files }));
+}
 
 function when(s: string) {
   const d = new Date(s);
@@ -105,7 +117,7 @@ export function FileTable({
         if (readOnly) return;
         e.preventDefault();
         setDrag(false);
-        window.dispatchEvent(new CustomEvent("wl-drop-files", { detail: e.dataTransfer.files }));
+        void dropped(e.dataTransfer);
       }}
       style={drag ? { outline: "2px dashed var(--line-2)", outlineOffset: 6, borderRadius: 12 } : undefined}
     >
@@ -136,7 +148,7 @@ export function FileTable({
       {empty ? (
         <div className="empty">
           <div className="em-title">{inFolder ? "This folder is empty" : "No files yet"}</div>
-          Drop files here, or use Upload. PDF, DOCX, TXT and MD, up to 25 MB each.
+          Drop files or folders here, or use Upload. PDF, DOCX, TXT, MD, EML and MSG up to 200 MB each, or a ZIP up to 5 GB.
         </div>
       ) : (
         <table className="dtable">
@@ -194,6 +206,21 @@ export function FileTable({
                     {(d.version ?? 1) > 1 && (
                       <span className="pill" title={`Version ${d.version}`}>
                         v{d.version}
+                      </span>
+                    )}
+                    {d.duplicate_name && (
+                      <span className="file-tag" data-testid="near-duplicate" title={`Almost the same text as ${d.duplicate_name}`}>
+                        Near copy of {d.duplicate_name}
+                      </span>
+                    )}
+                    {d.parent_name && (
+                      <span className="file-tag" data-testid="attached-to" title={`Attached to the email ${d.parent_name}`}>
+                        Attached to {d.parent_name}
+                      </span>
+                    )}
+                    {(d.attachments ?? 0) > 0 && (
+                      <span className="file-tag" data-testid="attachment-count">
+                        {d.attachments} {d.attachments === 1 ? "attachment" : "attachments"}
                       </span>
                     )}
                   </div>

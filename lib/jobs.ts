@@ -38,7 +38,7 @@ const BACKOFF = 2;
 const ERROR_MAX = 1000;
 const DEFAULT_WORKERS = 6;
 const DEFAULT_ATTEMPTS = 3;
-const WORKERS = Number(process.env.JOB_WORKERS ?? DEFAULT_WORKERS);
+const WORKERS = Number(process.env.JOB_WORKERS) || DEFAULT_WORKERS;
 
 const handlers: Record<string, JobHandler> = {};
 
@@ -83,10 +83,12 @@ async function claim(): Promise<Job | null> {
   const rows = await query<Job>(
     `UPDATE jobs SET status = 'running', locked_at = now(), attempts = attempts + 1, updated_at = now()
       WHERE id = (
-        SELECT id FROM jobs
-         WHERE (status = 'queued' AND run_after <= now())
-            OR (status = 'running' AND locked_at < now() - ($1 || ' milliseconds')::interval)
-         ORDER BY run_after
+        SELECT j.id FROM jobs j
+         WHERE (j.status = 'queued' AND j.run_after <= now())
+            OR (j.status = 'running' AND j.locked_at < now() - ($1 || ' milliseconds')::interval)
+         -- Fair between firms: the firm with the fewest jobs running goes first, so one big
+         -- upload does not hold up another firm's single file. Then oldest first.
+         ORDER BY (SELECT count(*) FROM jobs r WHERE r.status = 'running' AND r.org_id IS NOT DISTINCT FROM j.org_id), j.run_after
          FOR UPDATE SKIP LOCKED
          LIMIT 1)
       RETURNING id, org_id, kind, payload, attempts, max_attempts`,

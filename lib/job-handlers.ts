@@ -7,6 +7,8 @@ import { runPlanJob } from "./task-plans";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
+import { runUploadItem } from "./uploads";
+import { embedDocument } from "./embed";
 import { sendTrialEmails } from "./trial-emails";
 import { buildExport, exportFailed, nightlyCleanup, NIGHTLY_MS } from "./data-controls";
 
@@ -22,6 +24,16 @@ registerJob("billing-seats", {
 
 registerJob("workflow", {
   run: (job) => runWorkflowJob(job.org_id ?? "", id(job.payload.runId)),
+});
+
+registerJob("upload-item", {
+  run: (job) => runUploadItem(job.org_id ?? "", id(job.payload.itemId), id(job.payload.userId)),
+});
+
+registerJob("embed", {
+  run: async (job) => {
+    await embedDocument(job.org_id ?? "", id(job.payload.documentId));
+  },
 });
 
 registerJob("task-plan", {

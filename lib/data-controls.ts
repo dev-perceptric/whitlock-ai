@@ -113,7 +113,10 @@ async function clearMatter(db: Db, orgId: string, matter: DueMatter, userId: str
     [matter.id],
   );
   const uploads = await db.query<{ storage_key: string }>(
-    "SELECT u.storage_key FROM space_uploads u JOIN spaces s ON s.id = u.space_id WHERE s.matter_id = $1",
+    `SELECT u.storage_key FROM space_uploads u JOIN spaces s ON s.id = u.space_id WHERE s.matter_id = $1
+     UNION ALL
+     SELECT i.storage_key FROM upload_items i JOIN vaults v ON v.id = i.vault_id
+      WHERE v.matter_id = $1 AND i.status IN ('waiting', 'uploaded', 'processing', 'failed')`,
     [matter.id],
   );
   const chats = await db.query<{ id: string; title: string }>(

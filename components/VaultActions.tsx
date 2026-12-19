@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, FolderPlus, MessageSquare, MoreHorizontal, PenLine, Plus, Table2, Trash2, Upload, Workflow } from "lucide-react";
+import { ChevronDown, FolderPlus, FolderUp, MessageSquare, MoreHorizontal, PenLine, Plus, Table2, Trash2, Upload, Workflow } from "lucide-react";
 import { api } from "@/lib/client";
+import { ACCEPT, fromInput, queueUpload, type PickedFile } from "@/lib/pick-files";
 import { Modal } from "./Modal";
 import { ShareVault } from "./ShareVault";
 import { ImportFiles } from "./Connectors";
@@ -40,35 +41,29 @@ export function VaultActions({
   const [modal, setModal] = useState<"" | "table" | "folder">("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [uploadMsg, setUploadMsg] = useState("");
   const file = useRef<HTMLInputElement>(null);
+  const folderPick = useRef<HTMLInputElement>(null);
   const ref = useOutside(() => setMenu(""));
 
-  async function upload(files: FileList | null) {
-    if (!files?.length) return;
-    setUploadMsg(`Uploading ${files.length} ${files.length === 1 ? "file" : "files"}...`);
-    const form = new FormData();
-    Array.from(files).forEach((f) => form.append("files", f));
-    if (folderId) form.append("folderId", folderId);
-    try {
-      const r = await api<{ results: { filename: string; ok: boolean; error?: string }[] }>(`/api/vaults/${vaultId}/documents`, { form });
-      const bad = r.results.filter((x) => !x.ok);
-      setUploadMsg(bad.length ? bad.map((b) => `${b.filename}: ${b.error}`).join(" · ") : "");
-    } catch (err) {
-      setUploadMsg((err as Error).message);
-    } finally {
-      if (file.current) file.current.value = "";
-      router.refresh();
-    }
+  // Uploads go to the upload list on the page (UploadQueue), which sends them straight to storage.
+  function upload(list: FileList | null) {
+    queueUpload(fromInput(list));
+    if (file.current) file.current.value = "";
+    if (folderPick.current) folderPick.current.value = "";
   }
 
-  // Let the files table accept dropped files.
+  // Let the files table accept dropped files and folders.
   useEffect(() => {
-    const onDrop = (e: Event) => upload((e as CustomEvent<FileList>).detail);
+    const onDrop = (e: Event) => queueUpload((e as CustomEvent<PickedFile[]>).detail);
     window.addEventListener("wl-drop-files", onDrop);
     return () => window.removeEventListener("wl-drop-files", onDrop);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [folderId]);
+  }, []);
+
+  // Folder pickers need these non-standard attributes, which React does not type.
+  useEffect(() => {
+    folderPick.current?.setAttribute("webkitdirectory", "");
+    folderPick.current?.setAttribute("directory", "");
+  }, []);
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -106,7 +101,6 @@ export function VaultActions({
 
   return (
     <div className="row" ref={ref} style={{ flexWrap: "nowrap" }}>
-      {uploadMsg && <span className="small" style={{ color: uploadMsg.startsWith("Uploading") ? "var(--muted)" : "var(--red)", maxWidth: 360 }}>{uploadMsg}</span>}
       <ShareVault vaultId={vaultId} canManage={canManage} />
       {canEdit && (
         <button className="btn secondary" onClick={() => setModal("folder")}>
@@ -118,8 +112,14 @@ export function VaultActions({
           <Upload size={15} /> Upload
         </button>
       )}
+      {canEdit && (
+        <button className="btn secondary" onClick={() => folderPick.current?.click()} title="Upload a whole folder, keeping its subfolders">
+          <FolderUp size={15} /> Upload folder
+        </button>
+      )}
       {canEdit && <ImportFiles vaultId={vaultId} folderId={folderId} />}
-      <input ref={file} type="file" multiple accept=".pdf,.docx,.txt,.md" style={{ display: "none" }} onChange={(e) => upload(e.target.files)} data-testid="file-input" />
+      <input ref={file} type="file" multiple accept={ACCEPT} style={{ display: "none" }} onChange={(e) => upload(e.target.files)} data-testid="file-input" />
+      <input ref={folderPick} type="file" multiple style={{ display: "none" }} onChange={(e) => upload(e.target.files)} data-testid="folder-input" />
       <div className="rel">
         <button className="btn" onClick={() => setMenu(menu === "new" ? "" : "new")}>
           <Plus size={16} /> New <ChevronDown size={14} />

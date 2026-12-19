@@ -16,7 +16,11 @@ chmod +x db-init.sh backup.sh
 COMPOSE=(docker compose -p whitlock -f docker-compose.yaml)
 "${COMPOSE[@]}" config -q
 "${COMPOSE[@]}" pull -q --ignore-buildable
-"${COMPOSE[@]}" build -q app
+"${COMPOSE[@]}" build -q db app
+# Start the database first and add pgvector (needs the database superuser) before the app
+# runs its migrations, so the app can add the vector column.
+"${COMPOSE[@]}" up -d --wait db
+"${COMPOSE[@]}" exec -T db psql -v ON_ERROR_STOP=1 -U postgres -d whitlock -c "CREATE EXTENSION IF NOT EXISTS vector"
 "${COMPOSE[@]}" up -d --remove-orphans
 
 for i in $(seq 1 40); do

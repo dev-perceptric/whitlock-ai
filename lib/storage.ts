@@ -1,5 +1,9 @@
 import "server-only";
 import fs from "node:fs/promises";
+import { createWriteStream } from "node:fs";
+import { Readable, Transform } from "node:stream";
+import { pipeline } from "node:stream/promises";
+import type { ReadableStream as NodeReadableStream } from "node:stream/web";
 import path from "node:path";
 import { AwsClient } from "aws4fetch";
 import { isUuid } from "./db";
@@ -24,6 +28,10 @@ type Driver = {
   get: (key: string) => Promise<Buffer>;
   remove: (key: string) => Promise<void>;
   list: (prefix: string) => Promise<string[]>;
+  /** length bytes starting at start. */
+  range: (key: string, start: number, length: number) => Promise<Buffer>;
+  /** Size in bytes, or null if there is no such file. */
+  size: (key: string) => Promise<number | null>;
 };
 
 // ---------------------------------------------------------------------------
@@ -62,6 +70,20 @@ const disk: Driver = {
   list: async (prefix) => {
     const files = await walk(root());
     return files.map((f) => path.relative(root(), f).split(path.sep).join("/")).filter((k) => k.startsWith(prefix));
+  },
+  size: async (key) => {
+    const st = await fs.stat(/*turbopackIgnore: true*/ fullPath(key)).catch(() => null);
+    return st ? st.size : null;
+  },
+  range: async (key, start, length) => {
+    const fh = await fs.open(/*turbopackIgnore: true*/ fullPath(key), "r");
+    try {
+      const buf = Buffer.alloc(length);
+      const { bytesRead } = await fh.read(buf, 0, length, start);
+      return buf.subarray(0, bytesRead);
+    } finally {
+      await fh.close();
+    }
   },
 };
 
@@ -121,7 +143,26 @@ function s3Driver(cfg: S3Config): Driver {
       if (!res.ok && res.status !== HTTP_NOT_FOUND) await fail("delete", res);
     },
     list: (prefix) => listPage(prefix, ""),
+    size: async (key) => {
+      const res = await aws.fetch(url(key), { method: "HEAD" });
+      if (res.status === HTTP_NOT_FOUND) return null;
+      if (!res.ok) await fail("check", res);
+      return Number(res.headers.get("content-length") ?? 0);
+    },
+    range: async (key, start, length) => {
+      const res = await aws.fetch(url(key), { headers: { range: `bytes=${start}-${start + length - 1}` } });
+      if (!res.ok) await fail("download", res);
+      return Buffer.from(await res.arrayBuffer());
+    },
   };
+}
+
+/** A link the browser can PUT one file to, straight into the bucket, for expiresSec seconds. */
+async function presignS3(cfg: S3Config, key: string, expiresSec: number): Promise<string> {
+  const aws = new AwsClient({ accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey, region: cfg.region, service: "s3" });
+  const target = `${cfg.endpoint}/${cfg.bucket}/${key.split("/").map(encodeURIComponent).join("/")}?X-Amz-Expires=${expiresSec}`;
+  const signed = await aws.sign(target, { method: "PUT", aws: { signQuery: true, allHeaders: false } });
+  return signed.url;
 }
 
 const XML_ENTITIES: Record<string, string> = { "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'", "&amp;": "&" };
@@ -164,6 +205,48 @@ export async function deleteFile(key: string): Promise<void> {
 /** Every key that starts with prefix. */
 export async function listFiles(prefix: string): Promise<string[]> {
   return driver().list(prefix);
+}
+
+/** Size of a stored file in bytes, or null if it is not there. */
+export async function fileSize(key: string): Promise<number | null> {
+  return driver().size(key);
+}
+
+/** Bytes start to start + length of a stored file. */
+export async function getFileRange(key: string, start: number, length: number): Promise<Buffer> {
+  return driver().range(key, start, length);
+}
+
+/** With cloud storage, a link the browser uploads to directly. Null with local disk (upload through the app). */
+export async function presignUpload(key: string, expiresSec: number): Promise<string | null> {
+  const cfg = s3Config();
+  return cfg ? presignS3(cfg, key, expiresSec) : null;
+}
+
+export class TooLargeError extends Error {}
+
+/**
+ * Local disk only: write an upload as it arrives, without holding it in memory.
+ * Stops with TooLargeError past maxBytes. Returns the number of bytes written.
+ */
+export async function putStream(key: string, body: ReadableStream<Uint8Array>, maxBytes: number): Promise<number> {
+  const p = fullPath(key);
+  await fs.mkdir(/*turbopackIgnore: true*/ path.dirname(p), { recursive: true });
+  let written = 0;
+  const limit = new Transform({
+    transform(chunk: Buffer, _enc, done) {
+      written += chunk.length;
+      if (written > maxBytes) done(new TooLargeError("The file is larger than the limit."));
+      else done(null, chunk);
+    },
+  });
+  try {
+    await pipeline(Readable.fromWeb(body as NodeReadableStream<Uint8Array>), limit, createWriteStream(/*turbopackIgnore: true*/ p));
+    return written;
+  } catch (err) {
+    await fs.rm(/*turbopackIgnore: true*/ p, { force: true });
+    throw err;
+  }
 }
 
 /** Read straight from local disk, whatever driver is in use (for the copy script). */
