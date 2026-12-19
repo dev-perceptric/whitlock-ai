@@ -92,6 +92,28 @@ lib/workflows.ts workflow runs
 db/migrations/  SQL schema with RLS
 ```
 
+## Deploy (OVH)
+
+Whitlock runs on the shared OVH server (149.56.19.140) at **app.askwhitlock.com**, next to RiseLocale.
+Every push to `main` deploys it (`.github/workflows/deploy.yml`).
+
+| File | What it does |
+| --- | --- |
+| `Dockerfile` | Builds the app image. On start it runs migrations, then the server |
+| `deploy/docker-compose.yaml` | Postgres and the app. No host ports: the server's Traefik serves it over HTTPS |
+| `deploy/db-init.sh` | Makes the app's database user (not a superuser) when the database is new |
+| `deploy/settings.env` | Non-secret settings, such as the domain |
+| `deploy/deploy.sh` | Runs on the server: creates secrets once, writes `.env`, builds and starts the stack |
+
+On the server the stack lives in `/docker/whitlock` as the Compose project `whitlock`.
+Database passwords are made on the server in `deploy/secrets.env` and never leave it.
+
+One-time setup:
+
+1. Add the repo secret `OVH_SSH_KEY`: the same deploy key the RiseLocale repo uses.
+2. Add a DNS A record: `app.askwhitlock.com` to `149.56.19.140`.
+3. To turn on AI, put `ANTHROPIC_API_KEY=...` in `/docker/whitlock/deploy/app.env` on the server, then deploy again.
+
 ## Limits in this version
 
 - Scanned PDFs with no text layer are marked "no text found". OCR is not built yet.
