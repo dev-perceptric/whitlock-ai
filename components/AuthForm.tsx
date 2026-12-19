@@ -29,8 +29,18 @@ export function AuthShell({ title, sub, children }: { title: string; sub: string
 
 const SUBMIT: Record<"login" | "signup", string> = { login: "Sign in", signup: "Create workspace" };
 
-export function AuthForm({ mode, next = "/chat", sso = [] }: { mode: "login" | "signup"; next?: string; sso?: { id: string; label: string }[] }) {
-  const [error, setError] = useState("");
+export function AuthForm({
+  mode,
+  next = "/chat",
+  sso = [],
+  problem = "",
+}: {
+  mode: "login" | "signup";
+  next?: string;
+  sso?: { id: string; label: string }[];
+  problem?: string;
+}) {
+  const [error, setError] = useState(problem);
   const [busy, setBusy] = useState(false);
   const [step, setStep] = useState<"password" | "code">("password");
 
@@ -287,6 +297,41 @@ export function JoinForm({
           </button>
         </form>
       )}
+    </AuthShell>
+  );
+}
+
+/** Find the firm's SAML sign-in from a work email. */
+export function SsoForm({ next, problem }: { next: string; problem: string }) {
+  const [error, setError] = useState(problem);
+  const [busy, setBusy] = useState(false);
+  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setError("");
+    setBusy(true);
+    try {
+      const r = await api<{ url: string }>("/api/sso/find", { body: { email: new FormData(e.currentTarget).get("email"), next } });
+      window.location.href = r.url;
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  }
+  return (
+    <AuthShell title="Single sign-on" sub="Enter your work email and we'll send you to your firm's sign-in.">
+      <form onSubmit={onSubmit}>
+        {error && <div className="alert error">{error}</div>}
+        <div className="field">
+          <label htmlFor="email">Work email</label>
+          <input id="email" name="email" type="email" required autoComplete="email" />
+        </div>
+        <button className="btn" type="submit" disabled={busy}>
+          {busy ? "Please wait..." : "Continue"}
+        </button>
+      </form>
+      <p className="muted small auth-foot">
+        <Link href={`/login?next=${encodeURIComponent(next)}`}>Back to sign in</Link>
+      </p>
     </AuthShell>
   );
 }

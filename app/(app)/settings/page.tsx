@@ -4,6 +4,7 @@ import { aiMode, MODEL } from "@/lib/ai";
 import { formatDate } from "@/lib/client";
 import { getFirmSettings, listMembers, securitySettings } from "@/lib/orgs";
 import { listInvites } from "@/lib/accounts";
+import { SsoAdmin } from "@/components/SsoAdmin";
 import { InviteForm, ResendInvite, SecurityForm, SignOutMember } from "@/components/MemberAdmin";
 import { SourceSettings } from "@/components/SourceSettings";
 import { DeleteButton } from "@/components/forms";
@@ -62,6 +63,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             initial={{ requireMfa: security.require_mfa, sessionHours: security.session_hours, idleMinutes: security.idle_minutes }}
             adminHasTwoStep={ctx.mfaOk}
           />
+        </div>
+      )}
+
+      {admin && (
+        <div className="card" id="sso">
+          <h2>Single sign-on</h2>
+          <SsoAdmin isOwner={ctx.role === "owner"} owners={members.filter((m) => m.role === "owner").map((m) => ({ user_id: m.user_id, name: m.name, email: m.email }))} />
         </div>
       )}
 

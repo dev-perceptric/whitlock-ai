@@ -637,3 +637,4 @@ code.secret { display: inline-block; background: var(--bg-2); padding: 6px 8px; 
 .space-bottom { margin-bottom: 24px; }
 label.check { display: flex; gap: 8px; align-items: center; font-size: 14px; }
 .alert code.secret { display: block; margin-top: 8px; }
+.row .grow { flex: 1; min-width: 0; }

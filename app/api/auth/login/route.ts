@@ -3,6 +3,7 @@ import { normalizeEmail, startSession, verifyPassword } from "@/lib/auth";
 import { query, withOrg } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { needsCode, startChallenge } from "@/lib/accounts";
+import { passwordBlocked } from "@/lib/sso";
 import { checkLimit, clearFailures, clientIp, recordFailure, signInKeys } from "@/lib/ratelimit";
 import { checkOrigin, errorResponse, HttpError, json, readJson } from "@/lib/http";
 
@@ -31,6 +32,7 @@ export async function POST(req: Request) {
     await clearFailures([keys[0]]);
     const orgs = await query<{ org_id: string }>("SELECT org_id FROM memberships WHERE user_id = $1 ORDER BY created_at LIMIT 1", [user.id]);
     if (!orgs.length) throw new HttpError(FORBIDDEN, "This account is not part of any firm.");
+    if (await passwordBlocked(user.id, orgs[0].org_id)) throw new HttpError(FORBIDDEN, "Your firm signs in with single sign-on. Use the SSO button above.");
     if (await needsCode(user.id)) {
       const token = await startChallenge(user.id, orgs[0].org_id);
       const jar = await cookies();
