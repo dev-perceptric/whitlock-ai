@@ -24,12 +24,14 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { Markdown } from "./Markdown";
-import { Composer, type Mode, type OutsideSources } from "./Composer";
+import { Composer, SOURCE_ICONS, type Mode, type OutsideSources } from "./Composer";
+import { OUTSIDE, OUTSIDE_NAMES } from "@/lib/sources";
 import { DocPanel, type DocTarget } from "./DocPanel";
 import { SavePromptButton } from "./PromptDialog";
 import { SaveFiling } from "./SaveFiling";
 import { AddToSpace } from "./Spaces";
 import { DraftPanel } from "./DraftPanel";
+import { CitationCheck } from "./CitationCheck";
 
 export type Source = {
   n: number;
@@ -38,7 +40,7 @@ export type Source = {
   filename: string;
   page: number;
   text: string;
-  kind?: "vault" | "web" | "filing";
+  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute";
   url?: string;
   whole?: boolean;
 };
@@ -78,7 +80,7 @@ const QUOTE_CHARS = 400;
 const COPIED_MS = 1500;
 const DRAFT_TITLE_CHARS = 60;
 
-const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark };
+const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes };
 
 export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, canSave = false, saveVaults = [] }: Props) {
   const router = useRouter();
@@ -316,6 +318,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                       <PenLine size={14} /> {m.mode === "draft" ? "Open draft" : "Open as document"}
                     </button>
                     {chat.matter_id && m.mode === "draft" && !readOnly && <AddToSpace matterId={chat.matter_id} kind="draft" id={m.id} small />}
+                    {allowed.caselaw && m.mode === "draft" && <CitationCheck text={m.content} small />}
                   </div>
                 </div>
               ),
@@ -401,7 +404,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
             <div className="rp-head">
               Sources <span className="count">{allSources.length}</span>
             </div>
-            {!allSources.length && <div className="muted small">{chat.vault_id ? "Cited files show here." : "Add a Vault or turn on web search to get cited sources."}</div>}
+            {!allSources.length && <div className="muted small">{chat.vault_id ? "Cited files show here." : "Add a Vault or turn on an outside source to get cited sources."}</div>}
             {allSources.map((s) => (
               <div key={s.url ?? s.documentId} className="rp-row">
                 <SourceRow source={s} onOpen={() => openSource(s)} />
@@ -473,7 +476,7 @@ function parseFirst(raw: string): FirstMessage | null {
 }
 
 function sourceLabel(on: OutsideSources, allowed: OutsideSources): string {
-  const names = [on.web && allowed.web ? "Web" : "", on.edgar && allowed.edgar ? "SEC filings" : ""].filter(Boolean);
+  const names = OUTSIDE.filter((k) => on[k] && allowed[k]).map((k) => OUTSIDE_NAMES[k].chip);
   return names.length ? names.join(", ") : "Nothing else";
 }
 
@@ -511,7 +514,7 @@ function StepList({ steps }: { steps: AgentStep[] }) {
 
 function SourceRow({ source: s, onOpen }: { source: Source; onOpen: () => void }) {
   if (s.url) {
-    const Icon = s.kind === "filing" ? Landmark : Globe;
+    const Icon = STEP_ICONS[s.kind ?? "web"] ?? Globe;
     return (
       <button className="rp-file" onClick={onOpen}>
         <Icon size={16} className="rp-ic" />

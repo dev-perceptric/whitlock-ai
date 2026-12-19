@@ -4,7 +4,8 @@ import { aiMode } from "@/lib/ai";
 import { getSharedChat } from "@/lib/chats";
 import { canEditVault, visibleVaultSql } from "@/lib/access";
 import { query, withOrg } from "@/lib/db";
-import { getFirmSettings } from "@/lib/orgs";
+import { outsideAllowed } from "@/lib/orgs";
+import { pickSources } from "@/lib/sources";
 import { ThreadView } from "@/components/ThreadView";
 
 export default async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
@@ -15,7 +16,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   const vaultId = data.chat.vault_id;
   const mine = data.chat.user_id === ctx.user.id;
   const canSave = !!vaultId && (await withOrg(ctx.org.id, (db) => canEditVault(db, ctx.user.id, vaultId)));
-  const allowed = await getFirmSettings(ctx.org.id);
+  const allowed = await outsideAllowed(ctx.org.id);
   const saveVaults = allowed.edgar
     ? await withOrg(ctx.org.id, async (db) => {
         const seen = await db.query<{ id: string; name: string }>(`SELECT v.id, v.name FROM vaults v WHERE ${visibleVaultSql("v", "$1")} ORDER BY v.name`, [ctx.user.id]);
@@ -39,7 +40,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
         vault_name: data.chat.vault_name,
         created_at: data.chat.created_at.toISOString(),
         shared: data.chat.shared,
-        sources: { web: !!data.chat.sources.web, edgar: !!data.chat.sources.edgar },
+        sources: pickSources(data.chat.sources),
         owner_name: owner?.name,
         matter_id: data.chat.matter_id,
       }}

@@ -71,7 +71,7 @@ export type Source = {
   filename: string;
   page: number;
   text: string;
-  kind?: "vault" | "web" | "filing";
+  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute";
   url?: string;
   whole?: boolean;
 };

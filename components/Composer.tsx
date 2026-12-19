@@ -1,16 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Archive, ArrowUp, Check, Globe, Landmark, MessageSquare, PenLine, Plus, Square, X } from "lucide-react";
+import { Archive, ArrowUp, BookOpen, Check, Gavel, Globe, Landmark, MessageSquare, PenLine, Plus, Scale, Square, X, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/client";
+import { NO_SOURCES, OUTSIDE, OUTSIDE_NAMES, type OutsideKey, type OutsideSources } from "@/lib/sources";
 
 export type Mode = "ask" | "draft";
-export type OutsideSources = { web: boolean; edgar: boolean };
+export type { OutsideSources };
 type Vault = { id: string; name: string };
 
 type Prompt = { id: string; title: string; prompt: string };
 
-const NO_SOURCES: OutsideSources = { web: false, edgar: false };
+export const SOURCE_ICONS: Record<OutsideKey, LucideIcon> = { web: Globe, edgar: Landmark, caselaw: Gavel, eulaw: Scale, statutes: BookOpen };
+const offLabel = (k: OutsideKey) => `Turn off ${k === "web" ? "web search" : OUTSIDE_NAMES[k].chip}`;
 const MAX_BOX_PX = 280;
 const MAX_PICKS = 8;
 const SLASH = "/";
@@ -133,7 +135,7 @@ export function Composer({
   function submit() {
     const t = text.trim();
     if (!t || busy) return;
-    const on = { web: !!allowed?.web && sources.web, edgar: !!allowed?.edgar && sources.edgar };
+    const on = Object.fromEntries(OUTSIDE.map((k) => [k, !!allowed?.[k] && sources[k]])) as OutsideSources;
     onSend(t, { vaultId: fixedVault?.id ?? vault?.id ?? null, mode, sources: on });
     setText("");
   }
@@ -227,11 +229,11 @@ export function Composer({
             )}
           </span>
         )}
-        {allowed && (allowed.web || allowed.edgar) && (
+        {allowed && OUTSIDE.some((k) => allowed[k]) && (
           <div className="rel">
             <button
               type="button"
-              className={`icon-btn ${sources.web || sources.edgar ? "on" : ""}`}
+              className={`icon-btn ${OUTSIDE.some((k) => sources[k]) ? "on" : ""}`}
               aria-label="Outside sources"
               title="Outside sources"
               onClick={() => setSrcMenu((m) => !m)}
@@ -241,40 +243,31 @@ export function Composer({
             {srcMenu && (
               <div className="menu" style={{ bottom: 38, left: 0, width: 270 }}>
                 <div className="menu-label">Also search</div>
-                {allowed.web && (
-                  <button type="button" className="menu-item" onClick={() => setSources((x) => ({ ...x, web: !x.web }))}>
-                    <Globe size={15} />
-                    <span>Web search</span>
-                    {sources.web && <Check size={15} className="check" />}
-                  </button>
-                )}
-                {allowed.edgar && (
-                  <button type="button" className="menu-item" onClick={() => setSources((x) => ({ ...x, edgar: !x.edgar }))}>
-                    <Landmark size={15} />
-                    <span>SEC filings (EDGAR)</span>
-                    {sources.edgar && <Check size={15} className="check" />}
-                  </button>
-                )}
+                {OUTSIDE.filter((k) => allowed[k]).map((k) => {
+                  const Icon = SOURCE_ICONS[k];
+                  return (
+                    <button key={k} type="button" className="menu-item" onClick={() => setSources((x) => ({ ...x, [k]: !x[k] }))}>
+                      <Icon size={15} />
+                      <span>{OUTSIDE_NAMES[k].menu}</span>
+                      {sources[k] && <Check size={15} className="check" />}
+                    </button>
+                  );
+                })}
               </div>
             )}
           </div>
         )}
-        {allowed?.web && sources.web && (
-          <span className="chip">
-            <Globe size={13} /> Web
-            <button type="button" aria-label="Turn off web search" onClick={() => setSources((x) => ({ ...x, web: false }))}>
-              <X size={13} />
-            </button>
-          </span>
-        )}
-        {allowed?.edgar && sources.edgar && (
-          <span className="chip">
-            <Landmark size={13} /> SEC filings
-            <button type="button" aria-label="Turn off SEC filings" onClick={() => setSources((x) => ({ ...x, edgar: false }))}>
-              <X size={13} />
-            </button>
-          </span>
-        )}
+        {OUTSIDE.filter((k) => allowed?.[k] && sources[k]).map((k) => {
+          const Icon = SOURCE_ICONS[k];
+          return (
+            <span className="chip" key={k}>
+              <Icon size={13} /> {OUTSIDE_NAMES[k].chip}
+              <button type="button" aria-label={offLabel(k)} onClick={() => setSources((x) => ({ ...x, [k]: false }))}>
+                <X size={13} />
+              </button>
+            </span>
+          );
+        })}
         <span className="spacer" />
         <div className="seg" role="tablist" aria-label="Mode">
           <button type="button" className={mode === "ask" ? "on" : ""} onClick={() => setMode("ask")} role="tab" aria-selected={mode === "ask"}>

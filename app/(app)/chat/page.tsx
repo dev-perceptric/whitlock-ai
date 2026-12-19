@@ -5,7 +5,7 @@ import { isUuid, withOrg } from "@/lib/db";
 import type { WorkflowStep } from "@/lib/templates";
 import { StartThread } from "@/components/StartThread";
 import { visibleVaultSql } from "@/lib/access";
-import { getFirmSettings } from "@/lib/orgs";
+import { outsideAllowed } from "@/lib/orgs";
 import { checklistFor, STEP_TEXT, STEPS } from "@/lib/onboarding";
 import { GettingStarted } from "@/components/Onboarding";
 
@@ -24,7 +24,7 @@ export default async function AssistantHome({ searchParams }: { searchParams: Pr
       : undefined;
     return { vaults: vaults.rows, workflows: workflows.rows, prompt, checklist: await checklistFor(db, ctx.org.id, ctx.user.id) };
   });
-  const allowed = await getFirmSettings(ctx.org.id);
+  const allowed = await outsideAllowed(ctx.org.id);
   const fixed = vaults.find((v) => v.id === sp.vault) ?? null;
 
   return (

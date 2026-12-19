@@ -17,6 +17,7 @@ const SWEEP_EVERY = 500;
 const COSTLY = new Set([
   "/api/chats",
   "/api/chats/:id/stream",
+  "/api/citations/check",
   "/api/documents/:id/redline",
   "/api/documents/:id/redline-plan",
   "/api/guest/ask",

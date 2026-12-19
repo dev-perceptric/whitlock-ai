@@ -9,6 +9,8 @@ import { AddToSpace } from "@/components/Spaces";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon } from "@/components/FileIcon";
 import { Redline } from "@/components/Redline";
+import { CitationCheck } from "@/components/CitationCheck";
+import { outsideAllowed } from "@/lib/orgs";
 import { vaultAccess } from "@/lib/access";
 import { listVersions } from "@/lib/versions";
 import { formatDate } from "@/lib/client";
@@ -61,6 +63,7 @@ export default async function DocumentPage({
     };
   });
   if (!data) notFound();
+  const caseLaw = (await outsideAllowed(ctx.org.id)).caselaw;
   const target = Number(sp.page);
   const quote = typeof sp.q === "string" ? sp.q.slice(0, 2000) : "";
 
@@ -83,6 +86,7 @@ export default async function DocumentPage({
             <MessageSquare size={15} /> Ask about this Vault
           </Link>
           <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
+          {caseLaw && <CitationCheck documentId={data.doc.id} />}
           <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
           {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
           {data.vault.matter_id && !data.access.closed && <AddToSpace matterId={data.vault.matter_id} kind="document" id={data.doc.id} />}
