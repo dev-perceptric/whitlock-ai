@@ -55,9 +55,9 @@ export const SWITCH_NAMES: Record<Switch, string> = {
   caselaw: "US case law",
   eulaw: "EU law",
   statutes: "US Code and CFR",
-  connectors: "Google Drive and OneDrive",
+  connectors: "File connectors (Google Drive, OneDrive, iManage, NetDocuments)",
   spaces: "Spaces",
-  addin: "Word add-in",
+  addin: "Office add-ins (Word and Outlook)",
 };
 
 /** Firm-wide switches. Each is on unless an admin turns it off. */
@@ -89,6 +89,7 @@ const SWITCH_PATHS: { prefix: string; key: Switch }[] = [
   { prefix: "/api/connectors", key: "connectors" },
   { prefix: "/api/connections", key: "connectors" },
   { prefix: "/api/word", key: "addin" },
+  { prefix: "/api/outlook", key: "addin" },
   { prefix: "/api/citations", key: "caselaw" },
 ];
 

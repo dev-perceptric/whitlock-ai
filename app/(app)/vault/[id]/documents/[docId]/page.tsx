@@ -1,3 +1,4 @@
+import { SaveToDms } from "@/components/SaveToDms";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Download, MessageSquare } from "lucide-react";
@@ -16,9 +17,20 @@ import { listVersions } from "@/lib/versions";
 import { formatDate } from "@/lib/client";
 import { NewVersion } from "@/components/NewVersion";
 import { PlaybookCheck, StatusPill } from "@/components/Playbooks";
+import { CompareWithForm, MarkStandardForm } from "@/components/StandardForms";
+import { MarketCompare } from "@/components/MarketCompare";
+import { TranslateDocument } from "@/components/Translate";
+import { FullReview } from "@/components/FullReview";
+import { SaveClauseButton } from "@/components/ClauseLibrary";
+import { ChecklistButton } from "@/components/Checklist";
+import { checklistsFor } from "@/lib/checklist";
+import { DocumentSetButton } from "@/components/DocumentSet";
+import { setsFor } from "@/lib/document-set";
+import { listForms } from "@/lib/standard-forms";
+import { isAdmin } from "@/lib/roles";
 import { latestReviews, listPlaybooks, STATUSES } from "@/lib/playbooks";
 
-const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint" };
+const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint", imanage: "iManage", netdocuments: "NetDocuments" };
 
 const REL_LABEL = { attachment: "Attachment:", parent: "Attached to", near: "Near copy of" } as const;
 
@@ -48,13 +60,17 @@ export default async function DocumentPage({
       source_url: string | null;
       source_synced_at: Date | null;
       source_connection_id: string | null;
+      source_label: string | null;
     }>(
-      `SELECT id, filename, page_count, doc_type, size_bytes, source_provider, source_url, source_synced_at, source_connection_id
+      `SELECT id, filename, page_count, doc_type, size_bytes, source_provider, source_url, source_synced_at, source_connection_id, source_label
          FROM documents WHERE id = $1 AND vault_id = $2`,
       [docId, id],
     );
     if (!d.rows.length) return null;
+    const dmsLink = await db.query<{ provider: string }>("SELECT provider FROM dms_links WHERE vault_id = $1 ORDER BY created_at LIMIT 1", [id]);
+    const fromDms = d.rows[0].source_provider === "imanage" || d.rows[0].source_provider === "netdocuments";
     return {
+      dmsTarget: fromDms ? d.rows[0].source_provider : (dmsLink.rows[0]?.provider ?? null),
       vault,
       access,
       doc: d.rows[0],
@@ -62,6 +78,9 @@ export default async function DocumentPage({
       versions: await listVersions(db, docId),
       playbooks: (await listPlaybooks(db)).map((p) => ({ id: p.id, name: p.name })),
       checks: await latestReviews(db, docId),
+      forms: await listForms(db),
+      checklists: await checklistsFor(db, docId),
+      sets: await setsFor(db, docId),
       // An email's attachments, the email a file came attached to, and a near copy.
       related: (
         await db.query<{ id: string; filename: string; rel: "attachment" | "parent" | "near" }>(
@@ -81,7 +100,7 @@ export default async function DocumentPage({
   return (
     <div className="doc-full">
       <div className="page" style={{ maxWidth: 980 }}>
-        <div className="topbar">
+        <div className="topbar wrap">
           <div className="crumb">
             <Link href={`/vault/${data.vault.id}`} className="back" aria-label="Back">
               <ArrowLeft size={17} />
@@ -98,8 +117,17 @@ export default async function DocumentPage({
           </Link>
           <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
           {caseLaw && <CitationCheck documentId={data.doc.id} />}
+          <FullReview documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
           <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
+          <SaveClauseButton documentId={data.doc.id} />
+          <ChecklistButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.checklists} />
+          {data.access.edit && !data.access.closed && <DocumentSetButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.sets} />}
+          <MarketCompare documentId={data.doc.id} />
+          <TranslateDocument documentId={data.doc.id} filename={data.doc.filename} canEdit={data.access.edit && !data.access.closed} />
+          <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
+          {isAdmin(ctx.role) && <MarkStandardForm documentId={data.doc.id} current={data.forms.find((f) => f.document_id === data.doc.id)?.contract_type ?? ""} />}
           {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
+          {data.access.edit && !data.access.closed && data.dmsTarget && <SaveToDms documentId={data.doc.id} provider={data.dmsTarget} />}
           {data.vault.matter_id && !data.access.closed && <AddToSpace matterId={data.vault.matter_id} kind="document" id={data.doc.id} />}
           <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>
             <Download size={15} /> Download
@@ -130,10 +158,10 @@ export default async function DocumentPage({
               ·{" "}
               {data.doc.source_url ? (
                 <a href={data.doc.source_url} target="_blank" rel="noreferrer" className="link">
-                  From {SOURCE_LABEL[data.doc.source_provider] ?? "a connected account"}
+                  From {data.doc.source_label ?? SOURCE_LABEL[data.doc.source_provider] ?? "a connected account"}
                 </a>
               ) : (
-                <>From {SOURCE_LABEL[data.doc.source_provider] ?? "a connected account"}</>
+                <>From {data.doc.source_label ?? SOURCE_LABEL[data.doc.source_provider] ?? "a connected account"}</>
               )}
               {data.doc.source_connection_id
                 ? data.doc.source_synced_at && <> · synced {formatDate(data.doc.source_synced_at)}</>

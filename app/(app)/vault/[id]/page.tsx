@@ -2,7 +2,7 @@ import { vaultAccess } from "@/lib/access";
 import { DdMemoButton } from "@/components/DdMemoButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight, Table2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Table2, Users } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { getVault } from "@/lib/vaults";
@@ -12,6 +12,7 @@ import { FileTable } from "@/components/FileTable";
 import { UploadQueue } from "@/components/UploadQueue";
 import { ensureLibrary, listColumnSets } from "@/lib/library";
 import { SampleBanner } from "@/components/Onboarding";
+import { TrackContracts } from "@/components/ContractTracking";
 
 function size(b: number) {
   return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
@@ -83,15 +84,16 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
     );
     const sample = (await db.query<{ sample: boolean }>("SELECT sample FROM vaults WHERE id = $1", [id])).rows[0]?.sample ?? false;
     const sampleThread = sample ? (await db.query<{ id: string }>("SELECT id FROM chats WHERE sample AND vault_id = $1 LIMIT 1", [id])).rows[0]?.id ?? null : null;
-    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows, matter: matter.rows[0] ?? null, sample, sampleThread };
+    const tracking = (await db.query<{ tracks_contracts: boolean }>("SELECT tracks_contracts FROM vaults WHERE id = $1", [id])).rows[0]?.tracks_contracts ?? false;
+    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows, matter: matter.rows[0] ?? null, sample, sampleThread, tracking };
   });
   if (!data) notFound();
-  const { vault, access, folder, folders, docs, totals, tables, matter, sample, sampleThread } = data;
+  const { vault, access, folder, folders, docs, totals, tables, matter, sample, sampleThread, tracking } = data;
   const iso = <T extends { created_at: Date }>(r: T) => ({ ...r, created_at: r.created_at.toISOString() });
 
   return (
     <div className="page">
-      <div className="topbar">
+      <div className="topbar wrap">
         <div className="crumb">
           <Link href={folder ? `/vault/${vault.id}` : "/vault"} className="back" aria-label="Back">
             <ArrowLeft size={17} />
@@ -110,7 +112,13 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         </div>
         <span className="spacer" />
         {access.manage && !folder && <FileUnderMatter vaultId={vault.id} matter={matter} />}
+        {!folder && <TrackContracts vaultId={vault.id} on={tracking} canManage={access.manage} />}
         {access.edit && !folder && <DdMemoButton vaultId={vault.id} />}
+        {!folder && (
+          <Link href={`/vault/${vault.id}/facts`} className="btn secondary" data-testid="vault-facts">
+            <Users size={15} /> Facts
+          </Link>
+        )}
         <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} sets={sets} />
       </div>
 

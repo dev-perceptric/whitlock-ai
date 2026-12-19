@@ -13,6 +13,7 @@ import { notify } from "./notifications";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
 import { NO_SOURCES, pickSources, type OutsideSources } from "./sources";
 import { buildDdTable, DD_STEPS, saveMemo } from "./dd-memo";
+import { withFirm } from "./firm-profile";
 
 // Plan mode. A big task gets a numbered plan first. The person edits it and
 // approves it; nothing runs before that. The approved plan runs as a background
@@ -139,10 +140,10 @@ async function draftSteps(orgId: string, question: string, vault: { id: string; 
       output_config: { effort: effortFor(speed), format: betaZodOutputFormat(PlanSchema) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
-      system:
+      system: await withFirm(
         "You plan legal research and drafting tasks for a lawyer, who will read and edit the plan before it runs. " +
         `Write ${FEWEST_DRAFTED} to ${MAX_STEPS - ROOM_FOR_EDITS} short steps. Each step has a plain title and one or two sentences of detail: which files or sources to read and what to look for. ` +
-        "The last step always writes the final answer or document. Use plain words.",
+        "The last step always writes the final answer or document. Use plain words."),
       messages: [{ role: "user", content: `<task>${escapeAttr(question)}</task>\n\nAvailable: ${have.join("; ") || "general knowledge only"}.` }],
     });
     await trackUsage(res.usage);

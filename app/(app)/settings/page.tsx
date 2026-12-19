@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { isAdmin, requireOrgPage } from "@/lib/auth";
-import { aiMode, MODEL } from "@/lib/ai";
+import { MODEL } from "@/lib/ai";
+import { firmAiMode, firmAiView } from "@/lib/firm-ai";
+import { FirmAiKey } from "@/components/FirmAiKey";
 import { formatDate } from "@/lib/client";
 import { getFirmSettings, listMembers, securitySettings } from "@/lib/orgs";
 import { listInvites } from "@/lib/accounts";
@@ -17,7 +19,12 @@ import { usageByPerson, usageSummary } from "@/lib/usage";
 import { closingInfo, listExports, retentionView } from "@/lib/data-controls";
 import { CloseFirm, ExportPanel, RetentionForm } from "@/components/DataControls";
 import { storageKind } from "@/lib/storage";
+import { browserUploadsCheck } from "@/lib/health";
 import { ConnectedAccounts } from "@/components/Connectors";
+import { ConnectedApps } from "@/components/ConnectedApps";
+import { FirmProfileForm } from "@/components/FirmProfile";
+import { getProfile, SIDE_SUGGESTIONS } from "@/lib/firm-profile";
+import { withOrg } from "@/lib/db";
 
 export const metadata = { title: "Settings · Whitlock" };
 
@@ -34,12 +41,16 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const security = admin ? await securitySettings(ctx.org.id) : null;
   const billing = admin ? await billingView(ctx.org.id, ctx.role === "owner", sp.billing === "done") : null;
   const sources = await getFirmSettings(ctx.org.id);
+  const profile = await withOrg(ctx.org.id, (db) => getProfile(db));
   const usage = await usageSummary(ctx.org.id);
   const owner = ctx.role === "owner";
   const people = admin ? await usageByPerson(ctx.org.id) : [];
   const retention = admin ? await retentionView(ctx.org.id) : null;
   const exports = owner ? await listExports(ctx.org.id) : [];
   const closing = owner ? await closingInfo(ctx.org.id) : null;
+  const browserUploads = admin ? await browserUploadsCheck() : null;
+  const mode = await firmAiMode(ctx.org.id);
+  const ownAi = await firmAiView(ctx.org.id);
   const percent = usage.limit > 0 ? Math.min(FULL, Math.round((usage.tokens / usage.limit) * FULL)) : 0;
 
   return (
@@ -66,6 +77,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <RenameFirm current={ctx.org.name} />
         </div>
       )}
+
+      <div className="card">
+        <h2>Firm profile</h2>
+        <p className="small muted">Whitlock adds this to every AI request, so answers fit how your firm works.</p>
+        <FirmProfileForm profile={profile} sides={SIDE_SUGGESTIONS} canEdit={admin} />
+      </div>
 
       {billing && (
         <div className="card" id="billing">
@@ -94,6 +111,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <div className="card" id="connections">
         <h2>Connected accounts</h2>
         <ConnectedAccounts notice={sp.connected ?? ""} problem={(sp.connector_error ?? "").slice(0, ERROR_MAX)} />
+      </div>
+
+      <div className="card" id="apps">
+        <h2>Connected apps</h2>
+        <ConnectedApps owner={owner} />
       </div>
 
       <div className="card">
@@ -183,7 +205,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
 
       <div className="card">
         <h2>AI</h2>
-        {aiMode() === "claude" ? (
+        {mode === "claude" ? (
           <p>
             Connected to Claude (<code>{MODEL}</code>). Answers cite your
             documents. Always check AI output before relying on it.
@@ -202,15 +224,21 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </span>
             <span className="dim">
               {usage.tokens.toLocaleString("en-US")} tokens · {usage.calls.toLocaleString("en-US")} {usage.calls === 1 ? "request" : "requests"}
-              {usage.limit > 0 && <> · limit {usage.limit.toLocaleString("en-US")}</>}
+              {usage.limit > 0 && !ownAi.own && <> · limit {usage.limit.toLocaleString("en-US")}</>}
             </span>
           </div>
-          {usage.limit > 0 && (
+          {usage.limit > 0 && !ownAi.own && (
             <div className="meter" aria-label={`${percent}% of this month's AI limit used`}>
               <span style={{ width: `${percent}%` }} className={percent >= FULL ? "full" : ""} />
             </div>
           )}
         </div>
+        {ownAi.own && (
+          <p className="small" data-testid="usage-own-key">
+            Your firm&apos;s own Anthropic key is in use, so Anthropic bills your firm for this use directly. Whitlock&apos;s plan allowance does not apply.
+          </p>
+        )}
+        {admin && <FirmAiKey initial={ownAi} canEdit={owner} />}
         {admin && people.length > 0 && (
           <>
             <h3 className="sub-head">Use by person this month</h3>
@@ -242,6 +270,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <p className="muted small" style={{ marginBottom: 0 }}>
           Files are stored {storageKind() === "s3" ? "in cloud storage" : "on the server's disk"}.
         </p>
+        {browserUploads === false && (
+          <div className="alert warn" data-testid="cors-warning" style={{ marginTop: 10, marginBottom: 0 }}>
+            Uploads from the browser are blocked. The storage bucket needs a CORS rule that allows <code>PUT</code> from this app&apos;s address. See &quot;Cloud file storage&quot; in OPERATIONS.md.
+          </div>
+        )}
       </div>
 
       {admin && retention && (

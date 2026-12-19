@@ -7,6 +7,7 @@ import { getFile } from "./storage";
 import { audit } from "./audit";
 import { guessDocType } from "./doctype";
 import { JobError } from "./jobs";
+import { readIfTracked } from "./contract-terms";
 
 // Scanned PDFs have pictures of pages and almost no text. Claude reads the page
 // images and writes out the text, a few pages per call, so long files fit.
@@ -130,6 +131,7 @@ export async function ocrDocument(orgId: string, userId: string | null, document
       [documentId, charCount, "Text read from scanned pages (OCR). Check quotes against the original.", guessDocType(doc.filename, pages[0] ?? "")],
     );
     await audit(db, orgId, userId, "document.ocr", doc.filename, { documentId, pages: pages.length });
+    await readIfTracked(db, orgId, documentId);
   });
 }
 

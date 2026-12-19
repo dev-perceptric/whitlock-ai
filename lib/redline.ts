@@ -5,6 +5,7 @@ import { z } from "zod";
 import { aiMode, AiError, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { snapFind } from "./textmatch";
+import { withFirm } from "./firm-profile";
 
 // Redlines: Claude proposes edits as {find, replace, reason}. We write each
 // edit into the Word file as a real tracked change (w:del + w:ins by
@@ -45,10 +46,10 @@ const RUN_TAG = "w:r";
 const TAG_RE = /<(\/?)([\w:.-]+)(?:\s[^>]*?)?(\/?)>/g;
 // A whole paragraph. Matches `<w:p w:rsidR="1"><w:r>..</w:r></w:p>` and `<w:p/>`; rejects `<w:pPr>` on its own.
 // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%3Cw%3Ap%28%3F%3D%5B%5Cs%3E%2F%5D%29%5B%5E%3E%5D%2A%3F%28%3F%3A%5C%2F%3E%7C%3E%5B%5Cs%5CS%5D%2A%3F%3C%5C%2Fw%3Ap%3E%29&testString=%3Cw%3Ap%20w%3ArsidR%3D%221%22%3E%3Cw%3Ar%3E%3Cw%3At%3Ehi%3C%2Fw%3At%3E%3C%2Fw%3Ar%3E%3C%2Fw%3Ap%3E%3Cw%3Ap%2F%3E
-const PARA_RE = /<w:p(?=[\s>/])[^>]*?(?:\/>|>[\s\S]*?<\/w:p>)/g;
+export const PARA_RE = /<w:p(?=[\s>/])[^>]*?(?:\/>|>[\s\S]*?<\/w:p>)/g;
 // The text inside one w:t element. In `<w:t xml:space="preserve">Term </w:t>` it captures "Term "; rejects `<w:tab/>`.
 // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%3Cw%3At%28%3F%3A%5Cs%5B%5E%3E%5D%2A%29%3F%3E%28%5B%5Cs%5CS%5D%2A%3F%29%3C%5C%2Fw%3At%3E&testString=%3Cw%3At%20xml%3Aspace%3D%22preserve%22%3ETerm%20%3C%2Fw%3At%3E%3Cw%3Atab%2F%3E
-const WT_RE = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g;
+export const WT_RE = /<w:t(?:\s[^>]*)?>([\s\S]*?)<\/w:t>/g;
 // The run properties block. In `<w:r><w:rPr><w:b/></w:rPr><w:t>x</w:t></w:r>` it matches `<w:rPr><w:b/></w:rPr>`; rejects `<w:pPr>`.
 // Test: https://regex101.com/?flavor=javascript&regex=%3Cw%3ArPr%3E%5B%5Cs%5CS%5D%2A%3F%3C%5C%2Fw%3ArPr%3E&testString=%3Cw%3Ar%3E%3Cw%3ArPr%3E%3Cw%3Ab%2F%3E%3C%2Fw%3ArPr%3E%3Cw%3At%3Ex%3C%2Fw%3At%3E%3C%2Fw%3Ar%3E
 const RPR_RE = /<w:rPr>[\s\S]*?<\/w:rPr>/;
@@ -76,7 +77,7 @@ const REVISIONS_PER_EDIT = 2; // one w:del and one w:ins
 const PLAN_MAX_TOKENS = 16000;
 const DEC_RADIX = 10;
 
-function decode(s: string): string {
+export function decode(s: string): string {
   return s.replace(ENTITY_RE, (_m, e: string) => {
     if (!e.startsWith("#")) return ENTITIES[e.toLowerCase()] ?? _m;
     const hex = e.toLowerCase().startsWith(HEX_PREFIX);
@@ -84,7 +85,7 @@ function decode(s: string): string {
   });
 }
 
-function esc(s: string): string {
+export function esc(s: string): string {
   return s.replace(XML_SPECIAL_RE, (c) => ESCAPES[c]);
 }
 
@@ -343,10 +344,10 @@ async function claudePlan(instructions: string, filename: string, paragraphs: st
       output_config: { effort: "high", format: betaZodOutputFormat(PlanSchema) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
-      system:
+      system: await withFirm(
         "You are a careful transactional lawyer marking up a document. Propose precise edits that carry out the user's instructions. " +
         "Each edit's `find` must be copied character for character from a single paragraph and must be unique in the document. " +
-        "Keep each edit as small as it can be while still clear. Do not rewrite text that does not need to change.",
+        "Keep each edit as small as it can be while still clear. Do not rewrite text that does not need to change."),
       messages: [{ role: "user", content: `<document name="${filename}">\n${numbered}\n</document>\n\nInstructions: ${instructions}` }],
     });
     await trackUsage(res.usage);

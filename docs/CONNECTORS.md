@@ -41,7 +41,7 @@ Google Docs are imported as Word files.
    - Supported account types: accounts in any organizational directory.
    - Redirect URI (Web): `https://app.askwhitlock.com/api/connectors/microsoft/callback`
 2. **Certificates & secrets**: make a client secret.
-3. **API permissions** (Microsoft Graph, delegated): `Files.Read.All`, `Sites.Read.All`, `User.Read`, `offline_access`.
+3. **API permissions** (Microsoft Graph, delegated): `Files.Read.All`, `Sites.Read.All`, `Mail.Read`, `User.Read`, `offline_access`. `Mail.Read` is for inbox triage (see [OUTLOOK-ADDIN.md](OUTLOOK-ADDIN.md)). People who connected before it was added connect again once.
    A firm's IT admin may need to grant consent for their tenant.
 4. Set these on the server:
 
@@ -50,6 +50,10 @@ Google Docs are imported as Word files.
 | `MS_CLIENT_ID` | Application (client) ID |
 | `MS_CLIENT_SECRET` | Client secret value |
 | `MS_TENANT` | Optional. Defaults to `common` (any work account). |
+
+## iManage and NetDocuments
+
+See [DMS.md](DMS.md).
 
 ## 4. Restart and check
 

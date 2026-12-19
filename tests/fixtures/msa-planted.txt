@@ -1,0 +1,21 @@
+MASTER SERVICES AGREEMENT
+
+This Master Services Agreement is made between Acme Corp ("Acme") and Brightline LLC ("Brightline").
+
+1. Definitions. "Services" means the services described in Exhibit A. "Deliverables" means the work product of the Services. The fees payable under this agreement (the "Fees") are set out in Schedule 1.
+
+2. Services. Brightline will perform the Services in a professional manner and will meet the Service Levels.
+
+3. Fees. Acme will pay the Fees within ten (12) days of each invoice. Acme Corp may dispute an invoice in good faith.
+
+4. Term. This agreement lasts for two (2) years and may be ended under Section 9.
+
+5. Confidentiality. Each party keeps the other's information secret. Brightlne will return all information on request.
+
+7. Liability. Neither party is liable for indirect loss, except as set out in Section 5.
+
+8. Governing law. This agreement is governed by the laws of the State of New York.
+
+Exhibit A
+
+The Services are consulting and software support.

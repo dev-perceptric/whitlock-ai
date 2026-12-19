@@ -2,8 +2,9 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { guardUsage, LimitError, trackUsage } from "./usage";
+import { currentFirmAi, guardUsage, LimitError, trackUsage } from "./usage";
 import { demoRule } from "./demo-match";
+import { demoFirmLine, withFirm } from "./firm-profile";
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -19,12 +20,26 @@ export const EFFORT = (process.env.ANTHROPIC_EFFORT || "medium") as "low" | "med
 // on a fallback model in the same call.
 export const FALLBACK_BETA = "server-side-fallback-2026-07-01";
 
+/** "claude" when the server has a key, or the current firm set its own. */
 export function aiMode(): "claude" | "demo" {
-  return process.env.ANTHROPIC_API_KEY ? "claude" : "demo";
+  return process.env.ANTHROPIC_API_KEY || currentFirmAi() ? "claude" : "demo";
 }
 
 let client: Anthropic | null = null;
+const firmClients = new Map<string, Anthropic>();
+const FIRM_CLIENTS_MAX = 200;
+
+/** The Anthropic client: the firm's own key when it set one, otherwise the server's. */
 export function claude(): Anthropic {
+  const own = currentFirmAi();
+  if (own) {
+    const found = firmClients.get(own.key);
+    if (found) return found;
+    if (firmClients.size >= FIRM_CLIENTS_MAX) firmClients.clear();
+    const made = new Anthropic({ apiKey: own.key });
+    firmClients.set(own.key, made);
+    return made;
+  }
   if (!client) client = new Anthropic();
   return client;
 }
@@ -71,7 +86,7 @@ export type Source = {
   filename: string;
   page: number;
   text: string;
-  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute";
+  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "clause";
   url?: string;
   whole?: boolean;
 };
@@ -132,7 +147,7 @@ export async function streamChat(
   speed: Speed = "standard",
 ): Promise<string> {
   if (aiMode() === "demo") {
-    const text = demoChat(question, sources, mode);
+    const text = demoChat(question, sources, mode) + (await demoFirmLine());
     // Send the demo answer a few words at a time so it looks like the real thing.
     const parts = text.match(/\S+\s*/g) ?? [text];
     for (let i = 0; i < parts.length; i += 3) {
@@ -146,7 +161,7 @@ export async function streamChat(
     const stream = claude().beta.messages.stream({
       model: MODEL,
       max_tokens: 16000,
-      system: CHAT_SYSTEM,
+      system: await withFirm(CHAT_SYSTEM),
       output_config: { effort: effortFor(speed) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
@@ -237,9 +252,9 @@ export async function reviewCell(question: string, filename: string, pages: stri
       output_config: { effort: "low", format: betaZodOutputFormat(CellSchema) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
-      system:
+      system: await withFirm(
         "You extract answers from legal documents for a review table. Answer only from the document. " +
-        "The quote must be copied exactly from the document text. If the document does not answer the question, set found to false.",
+        "The quote must be copied exactly from the document text. If the document does not answer the question, set found to false."),
       messages: [
         {
           role: "user",
@@ -329,7 +344,7 @@ export async function runStep(stepTitle: string, prompt: string): Promise<string
     const res = await claude().beta.messages.create({
       model: MODEL,
       max_tokens: 16000,
-      system: CHAT_SYSTEM,
+      system: await withFirm(CHAT_SYSTEM),
       output_config: { effort: EFFORT },
       betas: [FALLBACK_BETA],
       fallbacks: "default",

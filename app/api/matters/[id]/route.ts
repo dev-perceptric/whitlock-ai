@@ -1,3 +1,4 @@
+import { sideInput } from "@/lib/firm-profile";
 import { withOrg } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { json, readJson, route } from "@/lib/http";
@@ -14,6 +15,11 @@ export const PATCH = route<{ id: string }>(async (req, ctx, { id }) => {
         [id, body.status],
       );
       await audit(db, ctx.org.id, ctx.user.id, body.status === "closed" ? "matter.closed" : "matter.reopened", m.name, { matterId: id });
+    }
+    if (typeof body.client_side === "string") {
+      const side = sideInput(body.client_side);
+      await db.query("UPDATE matters SET client_side = $2 WHERE id = $1", [id, side]);
+      await audit(db, ctx.org.id, ctx.user.id, "matter.side_set", m.name, { matterId: id, side });
     }
     if (typeof body.name === "string") {
       const input = matterInput(body);

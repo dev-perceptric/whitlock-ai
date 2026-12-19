@@ -1,3 +1,5 @@
+import { MatterSide } from "@/components/FirmProfile";
+import { SIDE_SUGGESTIONS } from "@/lib/firm-profile";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Archive, ArrowLeft, MessageSquare, ShieldAlert, Table2, Users, Workflow } from "lucide-react";
@@ -9,6 +11,16 @@ import { NewVault } from "@/components/NewVault";
 import { HoldButton, MatterStatusButton, TeamEditor, WallEditor } from "@/components/Matters";
 import { NewSpace } from "@/components/Spaces";
 import { listSpaces } from "@/lib/spaces";
+import { upcomingDates } from "@/lib/contract-terms";
+import { DatesList } from "@/components/ContractTracking";
+import { Dockets } from "@/components/Dockets";
+import { docketsFor } from "@/lib/dockets";
+import { caseLawConfigured } from "@/lib/courtlistener";
+import { DmsWorkspaces } from "@/components/DmsWorkspaces";
+import { dmsConnections, dmsLinksFor } from "@/lib/dms";
+import { isConfigured } from "@/lib/connectors";
+
+const COMING_UP_DAYS = 120;
 
 export const metadata = { title: "Matter · Whitlock" };
 
@@ -43,6 +55,10 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       walls: admin ? await matterWalls(db, matter.id) : [],
       work: await matterWork(db, ctx.user.id, matter.id),
       spaces: await listSpaces(db, matter.id),
+      dockets: await docketsFor(db, matter.id),
+      dmsLinks: await dmsLinksFor(db, matter.id),
+      dmsAccounts: await dmsConnections(db, ctx.user.id),
+      dates: (await upcomingDates(db, ctx.user.id, { matterId: matter.id, days: COMING_UP_DAYS })).filter((d) => !d.done),
       people: people.rows,
       everyone: everyone.rows,
     };
@@ -72,6 +88,9 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           {matter.closed_at && ` · closed ${matter.closed_at.toLocaleDateString("en-US", DATE)}`}
         </span>
       </div>
+      <div>
+        <MatterSide matterId={matter.id} side={matter.client_side} sides={SIDE_SUGGESTIONS} canEdit={lead && open} />
+      </div>
       {matter.hold && (
         <div className="alert error" data-testid="hold-notice">
           Legal hold{matter.hold_at && ` since ${matter.hold_at.toLocaleDateString("en-US", DATE)}`}
@@ -79,6 +98,18 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
         </div>
       )}
       {!open && <div className="alert warn">This matter is closed. Its Vaults are read-only.</div>}
+
+      {data.dates.length > 0 && (
+        <div className="card" data-testid="coming-up">
+          <div className="card-head">
+            <h2>Coming up</h2>
+            <Link href="/dates" className="small">
+              All key dates
+            </Link>
+          </div>
+          <DatesList dates={data.dates} empty="" />
+        </div>
+      )}
 
       <div className="card">
         <h2>Vaults</h2>
@@ -105,6 +136,26 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           </table>
         )}
       </div>
+
+      {(data.dockets.length > 0 || (open && caseLawConfigured())) && (
+        <Dockets
+          matterId={matter.id}
+          dockets={JSON.parse(JSON.stringify(data.dockets))}
+          vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))}
+          canLink={open && caseLawConfigured()}
+        />
+      )}
+
+      {(data.dmsLinks.length > 0 || (open && (isConfigured("imanage") || isConfigured("netdocuments")))) && (
+        <DmsWorkspaces
+          matterId={matter.id}
+          links={JSON.parse(JSON.stringify(data.dmsLinks))}
+          accounts={data.dmsAccounts}
+          vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))}
+          canLink={open}
+          defaultSearch={matter.number}
+        />
+      )}
 
       <div className="card" data-testid="spaces">
         <div className="card-head">

@@ -5,6 +5,7 @@ import { Download, ExternalLink, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { findQuote } from "@/lib/highlight";
 import { FileIcon } from "./FileIcon";
+import { TranslateText } from "./Translate";
 
 export type DocTarget = { documentId: string; vaultId: string; filename: string; page: number | null; quote: string };
 
@@ -56,6 +57,11 @@ export function DocPanel({ target, onClose }: { target: DocTarget; onClose: () =
         {!pages && !error && (
           <div className="step-line">
             <span className="spin" /> Opening document...
+          </div>
+        )}
+        {pages && target.quote && (
+          <div className="dp-quote">
+            <TranslateText key={target.quote} text={target.quote} small />
           </div>
         )}
         {pages?.map((text, i) => {

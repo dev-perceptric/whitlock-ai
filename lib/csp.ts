@@ -18,9 +18,9 @@ export const OFFICE_FRAMES = [
 const GOOGLE = ["https://apis.google.com", "https://*.googleapis.com", "https://accounts.google.com"];
 const GOOGLE_FRAMES = ["https://docs.google.com", "https://drive.google.com", "https://accounts.google.com", "https://content.googleapis.com"];
 
-/** True for the Word add-in pages, which Office frames and which talk to Office's servers. */
+/** True for the Word and Outlook add-in pages, which Office frames and which talk to Office's servers. */
 export function isWordPath(path: string): boolean {
-  return path === "/word" || path.startsWith("/word/");
+  return ["/word", "/outlook"].some((p) => path === p || path.startsWith(`${p}/`));
 }
 
 /** With cloud storage, browsers upload files straight to the bucket, so its address is allowed. */

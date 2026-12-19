@@ -273,7 +273,8 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: #b9b5ab
 .lib-actions { display: flex; gap: 4px; margin-top: 10px; }
 .msg-user .bubble { max-width: 82%; background: var(--bg-2); border: 1px solid var(--line); border-radius: 14px; padding: 11px 15px; white-space: pre-wrap; font-size: 14.5px; }
 .msg-ai { margin: 22px 0 30px; font-size: 15px; line-height: 1.7; }
-.msg-ai .tools { display: flex; gap: 2px; margin-top: 6px; }
+.msg-ai .tools { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 6px; }
+.msg-ai .tools .translate-box { flex-basis: 100%; }
 .steps { margin: 4px 0 14px; display: flex; flex-direction: column; gap: 6px; }
 .step-line { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); }
 .step-line.done { color: var(--faint); }
@@ -603,7 +604,9 @@ a.link, button.link { color: var(--ink); background: none; border: 0; padding: 0
 .wp-brand { font-family: var(--serif); font-size: 20px; }
 .wp-who { color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .wp-signin p { color: var(--ink-2); }
-.wp-tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
+.wp-mail { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
+.wp > select { margin-bottom: 10px; }
+.wp-tabs { display: flex; flex-wrap: wrap; gap: 0 4px; border-bottom: 1px solid var(--line); margin-bottom: 12px; }
 .wp-tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 8px 10px; font: inherit; color: var(--muted); cursor: pointer; }
 .wp-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); font-weight: 600; }
 .wp-form { display: flex; flex-direction: column; gap: 10px; }
@@ -810,3 +813,122 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .hist-filters select { width: auto; max-width: 220px; }
 .hist-date { display: inline-flex; align-items: center; gap: 6px; }
 .hist-date input { width: auto; }
+
+/* Firm profile and standard forms */
+.topbar.wrap { flex-wrap: wrap; row-gap: 8px; }
+.side-form { display: flex; align-items: center; gap: 8px; margin: 10px 0 18px; }
+.side-form label { margin: 0; color: var(--muted); }
+.side-form input { width: 220px; }
+.compare-table td { vertical-align: top; }
+
+/* Contract tracking */
+.term-edit { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.term-edit input[type="text"] { min-width: 220px; flex: 1; }
+.term-quote { margin-top: 4px; max-width: 560px; }
+.dates-table td { vertical-align: middle; }
+.dates-table tr.done td { opacity: 0.6; }
+.date-actions { display: flex; gap: 6px; justify-content: flex-end; white-space: nowrap; }
+.row-actions { display: flex; gap: 8px; margin-top: 10px; }
+.calendar-url { display: flex; gap: 8px; margin: 8px 0; }
+.calendar-url input { flex: 1; font-family: var(--mono, monospace); font-size: 12.5px; }
+.watch-form { display: flex; gap: 8px; margin: 10px 0 14px; flex-wrap: wrap; }
+.watch-form input { flex: 1; min-width: 200px; width: auto; }
+.watch-form select { width: auto; }
+.watch-form .btn { flex: none; }
+.watch { border-top: 1px solid var(--line); padding: 10px 0; }
+.watch-head { display: flex; align-items: center; gap: 8px; }
+.watch-head .spacer { flex: 1; }
+.watch-hit { margin: 8px 0 0 12px; }
+.watch-hit ul { margin: 4px 0 0 16px; padding: 0; }
+.dates-table .date-cell { width: 130px; }
+
+/* Connected apps */
+.apps-allowed { display: flex; flex-wrap: wrap; gap: 6px 16px; align-items: center; padding: 10px 12px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
+.apps-allowed .small { flex-basis: 100%; }
+.apps-allowed .check { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; }
+
+/* Inbox triage */
+.inbox-list { list-style: none; margin: 0; padding: 0; }
+.inbox-item { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.inbox-item:first-child { border-top: 0; }
+.inbox-item.done { opacity: 0.55; }
+.inbox-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.inbox-actions { display: flex; gap: 6px; align-items: flex-start; flex-shrink: 0; }
+
+/* Clause library */
+.clause-search { gap: 6px; flex: 1; max-width: 380px; }
+.clause-search input { flex: 1; }
+.clause-body { white-space: pre-wrap; }
+.clause-card .pill { align-self: flex-start; }
+.wp-save-clause { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; }
+
+/* Closing checklist */
+.check-bar { gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+.check-bar select { width: auto; }
+.check-progress { width: 160px; height: 8px; background: var(--line); border-radius: 4px; overflow: hidden; }
+.check-progress > div { height: 100%; background: #2f7d4f; }
+.check-card { overflow-x: auto; }
+.check-table td { vertical-align: top; }
+.check-table tr.closed td { opacity: 0.6; }
+.check-table select, .check-table .cell-input { width: auto; min-width: 110px; padding: 4px 6px; font-size: 13px; }
+.check-quote { max-width: 420px; margin-top: 2px; }
+.check-add { gap: 8px; margin-top: 12px; }
+.check-add input:first-child { flex: 1; }
+.check-add select, .check-add input { width: auto; }
+
+/* Document sets */
+.set-terms { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; }
+.set-terms > div { display: grid; grid-template-columns: 150px 1fr; gap: 12px; }
+.set-terms dt { color: var(--muted); font-size: 13px; }
+.set-terms dd { margin: 0; }
+.set-drafts, .set-problems { list-style: none; padding: 0; margin: 0; display: grid; gap: 8px; }
+.set-drafts li, .set-problems li { display: flex; align-items: center; gap: 8px; }
+.set-ok { display: flex; align-items: center; gap: 8px; color: var(--green, #15803d); margin: 0; }
+.set-problems li { color: var(--amber, #b45309); }
+.set-deal, [data-testid="set-drafts"], [data-testid="set-check"] { margin-top: 16px; }
+
+/* Litigation facts */
+.facts-bar { margin-bottom: 12px; }
+.facts-gap { margin-top: 16px; }
+.dtable.facts td { vertical-align: top; }
+.fact-quote { color: var(--muted); font-size: 12.5px; margin-top: 4px; font-style: italic; }
+.fact-source { font-size: 13px; }
+.fact-cites { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.fact-filters { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); }
+.timeline li { position: relative; padding: 0 0 18px 14px; }
+.timeline li::before { content: ""; position: absolute; left: -25px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.timeline .tl-date { font-weight: 600; font-size: 13.5px; }
+.timeline .tl-year { list-style: none; margin: 8px 0 10px -32px; font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+.timeline .tl-year::before { display: none; }
+.docket-entries { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; font-size: 13.5px; }
+.docket { padding: 10px 0; border-top: 1px solid var(--line); }
+
+.docket-vault { width: auto; }
+
+/* iManage and NetDocuments */
+.dms-form { margin-top: 12px; display: grid; gap: 8px; }
+.dms-msg { flex-basis: 100%; margin: 0; }
+
+/* Compare to market */
+.market-item { border-top: 1px solid var(--line-2); padding: 12px 0; }
+.market-item h3 { margin: 0 0 6px; font-size: 15px; }
+.market-quote { margin: 4px 0 10px; padding: 6px 10px; border-left: 3px solid var(--line-2); color: var(--muted); font-size: 13px; }
+.market-spread { margin: 8px 0 12px; }
+.market-spread h4 { margin: 0 0 4px; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+.market-examples { margin: 8px 0 0; padding-left: 18px; }
+.market-examples li { margin-bottom: 6px; }
+.market-ex-quote { margin-top: 2px; }
+.per-type { width: 80px; }
+
+/* Translation */
+.lang-pick { width: auto; }
+.translate-box { margin-top: 8px; padding: 10px; border: 1px solid var(--line-2); border-radius: 8px; background: var(--bg-2); }
+.translate-out { margin-top: 8px; }
+.translate-text { white-space: pre-wrap; margin-top: 4px; }
+.dp-quote { margin-bottom: 10px; }
+
+/* Firm's own AI key */
+.firm-ai { margin: 14px 0; border-top: 1px solid var(--line); padding-top: 10px; }
+.firm-ai .check { display: flex; gap: 6px; align-items: center; margin: 8px 0; font-size: 13px; }
+.firm-ai .grow { flex: 1; }

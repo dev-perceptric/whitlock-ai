@@ -1,0 +1,39 @@
+import { requireOrgPage } from "@/lib/auth";
+import { upcomingDates } from "@/lib/contract-terms";
+import { hasCalendarLink } from "@/lib/date-alerts";
+import { withOrg } from "@/lib/db";
+import { inboxDeadlines } from "@/lib/inbox-triage";
+import { listWatches } from "@/lib/reg-watch";
+import { CalendarLink, DatesList, RegWatchCard } from "@/components/ContractTracking";
+import { EmailDeadlines } from "@/components/InboxTriage";
+
+const DAYS_SHOWN = 365;
+
+export default async function DatesPage() {
+  const ctx = await requireOrgPage();
+  const { dates, watches, fromEmail } = await withOrg(ctx.org.id, async (db) => ({
+    dates: await upcomingDates(db, ctx.user.id, { days: DAYS_SHOWN }),
+    watches: await listWatches(db),
+    fromEmail: await inboxDeadlines(db, ctx.user.id, DAYS_SHOWN),
+  }));
+  const calendar = await hasCalendarLink(ctx.org.id, ctx.user.id);
+  const open = dates.filter((d) => !d.done);
+  return (
+    <div className="page">
+      <div className="title-row">
+        <h1 className="title">Key dates</h1>
+        <span className="title-meta">
+          {open.length} coming up in the next year · {dates.length - open.length} done
+        </span>
+      </div>
+      <p className="lede">Renewals, notice deadlines, payments and end dates from signed contracts in tracked Vaults. Turn on tracking from a Vault&apos;s top bar.</p>
+      <div className="card">
+        <h2>Coming up</h2>
+        <DatesList dates={dates} empty="No dates yet. Open a Vault of signed contracts and choose Track signed contracts." />
+      </div>
+      <EmailDeadlines items={JSON.parse(JSON.stringify(fromEmail))} />
+      <CalendarLink on={calendar} />
+      <RegWatchCard watches={watches} />
+    </div>
+  );
+}

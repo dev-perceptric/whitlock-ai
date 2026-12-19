@@ -7,7 +7,8 @@ All settings go in `deploy/app.env` on the server (it is never in git). `deploy.
 
 | Setting | What it does |
 |---|---|
-| `ANTHROPIC_API_KEY` | Turns on real AI. Without it the app runs in demo mode. |
+| `ANTHROPIC_API_KEY` | Turns on real AI. Without it the app runs in demo mode, except for firms that added their own key. |
+| `ANTHROPIC_ZDR` | `on` only if Whitlock's Anthropic organization has a zero data retention agreement. Shown in Settings. |
 | `AI_MONTHLY_TOKEN_LIMIT` | Tokens each firm may use per month. Empty or 0 means no limit. One firm can have its own limit: `UPDATE organizations SET settings = settings \|\| '{"ai_token_limit": 5000000}' WHERE id = '...'`. |
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Cloud file storage. Empty means files stay on the server's disk. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sends Space invite emails. Empty means the invite link is shown so it can be copied and sent by hand. |
@@ -40,6 +41,21 @@ docker compose -p whitlock exec app node scripts/copy-storage.ts
 ```
 
 5. Open a few old files in the app to check they still download. After that the `files` volume can be removed.
+6. Let the browser upload straight to the bucket. Large uploads (zips up to 1 GB) go from the
+   browser to the bucket, so the bucket needs a CORS rule for the app's address:
+
+   ```json
+   [{ "AllowedOrigins": ["https://app.askwhitlock.com"], "AllowedMethods": ["PUT"], "AllowedHeaders": ["*"], "MaxAgeSeconds": 3600 }]
+   ```
+
+   On R2 paste it under the bucket's Settings, CORS policy. On OVH or any S3 tool:
+
+   ```bash
+   aws s3api put-bucket-cors --endpoint-url "$S3_ENDPOINT" --bucket whitlock-files --cors-configuration '{"CORSRules":[{"AllowedOrigins":["https://app.askwhitlock.com"],"AllowedMethods":["PUT"],"AllowedHeaders":["*"],"MaxAgeSeconds":3600}]}'
+   ```
+
+   `/api/health` then shows `"browserUploads": true`. When the rule is missing it shows `false`,
+   and admins see a warning on the Settings page. It does not change `ok`, since the rest of the app still works.
 
 ## Backups
 
@@ -109,6 +125,59 @@ Setup steps are in [CONNECTORS.md](CONNECTORS.md). Linked files are checked ever
 
 The task pane is at `/word` and the manifest at `/word/manifest.xml`. Only `/word` may be shown
 in a frame, and only by Office sites. Install steps are in [WORD-ADDIN.md](WORD-ADDIN.md).
+
+## Outlook add-in and inbox triage
+
+The task pane is at `/outlook` and the manifest at `/outlook/manifest.xml`. Install steps and
+the daily `inbox-triage` job are in [OUTLOOK-ADDIN.md](OUTLOOK-ADDIN.md).
+
+## Drafting sets
+
+Clauses, closing checklists and document sets are described in [DRAFTING.md](DRAFTING.md).
+Document sets are drafted by the `document-set` job, which runs once per set (no retries).
+
+## iManage and NetDocuments
+
+Setup and the list of API paths to check against a sandbox are in [DMS.md](DMS.md).
+- The hourly `connector-sync` job first imports new files from linked matter workspaces, then checks
+  every linked file for a new version.
+- A workspace link uses the sign-in of the person who linked it. If they disconnect, the link shows
+  an error until someone links it again.
+- Saving back always uses the saving person's own sign-in.
+
+## Litigation facts and dockets
+
+Facts, chronology and docket sync are described in [LITIGATION.md](LITIGATION.md).
+- Facts are read by the `facts` job, once per run (no retries). A failed run shows its error on the facts page.
+- `docket-sync-all` runs every 6 hours and queues a `docket-sync` job per linked docket.
+- `COURTLISTENER_STORAGE_URL` sets where free RECAP PDFs are fetched from (default
+  `https://storage.courtlistener.com`). Only paths under `recap/` ending in `.pdf` are fetched.
+- If CourtListener refuses the docket-entries API (403), the sync falls back to the RECAP search
+  API, which returns up to 3 documents per entry.
+- A sync error is saved on the link and shown on the matter page.
+
+## A firm's own Anthropic key
+
+- The firm owner adds it in Settings, AI. Whitlock checks it with Anthropic (lists one model)
+  before saving, seals it with `CONNECTOR_KEY` and shows only its last 4 characters after that.
+- With a key, every AI call for that firm uses it: chat, reviews, jobs and the add-ins. The
+  plan's monthly AI allowance does not apply, since Anthropic bills the firm. Tokens are still
+  counted on the usage page. Public market indexing always uses Whitlock's key.
+- The owner can tick "zero data retention" when the firm's Anthropic organization has that
+  agreement. Settings then says which retention terms apply.
+- A key change reaches every request at once (the key is read per request, one row).
+- Removing the key sends AI back to Whitlock's key and the plan allowance.
+
+## Compare to market and translation
+
+Described in [MARKET.md](MARKET.md).
+- `MARKET_INDEX_PER_TYPE` sets how many new public contracts of each type the weekly
+  `market-index` job adds. 0 (the default) turns it off. Staff can start a run now from `/staff`.
+- EDGAR asks for no more than 10 requests a second; the job waits 120 ms between calls.
+- `clause-index` reads a firm's contracts (up to 200 a run) for its own numbers. It is queued
+  when someone compares a contract and some of the firm's contracts are new or changed.
+- Translation runs in the request (up to 5 minutes). Long files are sent in batches of about
+  12,000 characters.
 
 ## Security monitoring
 

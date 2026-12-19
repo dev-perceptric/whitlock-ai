@@ -383,6 +383,7 @@ export type RuleResult = {
   quote: string;
   reason: string;
   edit: { find: string; replace: string; reason: string; found: boolean } | null;
+  usuallySkipped?: boolean;
 };
 
 export function StatusPill({ status }: { status: string }) {
@@ -414,6 +415,7 @@ export function PlaybookCheck({
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<{ documentId: string; filename: string } | null>(null);
+  const [checked, setChecked] = useState("");
 
   async function run() {
     setBusy("run");
@@ -422,7 +424,8 @@ export function PlaybookCheck({
     try {
       const r = await api<{ results: RuleResult[] }>(`/api/playbooks/${playbookId}/review`, { body: { documentId } });
       setResults(r.results);
-      setAccepted(r.results.map((x) => !!x.edit?.found));
+      setChecked(playbookId);
+      setAccepted(r.results.map((x) => !!x.edit?.found && !x.usuallySkipped));
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -436,11 +439,23 @@ export function PlaybookCheck({
     .filter(({ r, i }) => accepted[i] && r.edit?.found)
     .map(({ r }) => ({ find: r.edit?.find ?? "", replace: r.edit?.replace ?? "", reason: r.edit?.reason ?? "" }));
 
+  /** Tell Whitlock which suggested edits were applied and which were skipped. Counting is best effort. */
+  async function sendChoices() {
+    const choices = (results ?? []).map((r, i) => ({ ruleId: r.ruleId, accepted: accepted[i], fixable: !!r.edit?.found })).filter((c) => c.fixable && c.ruleId);
+    if (!choices.length || !checked) return;
+    try {
+      await api(`/api/playbooks/${checked}/choices`, { body: { documentId, choices: choices.map(({ ruleId, accepted: a }) => ({ ruleId, accepted: a })) } });
+    } catch {
+      // The redline matters more than the count.
+    }
+  }
+
   async function download() {
     setBusy("download");
     setError("");
     try {
       await downloadPost(`/api/documents/${documentId}/redline`, { edits: chosen }, `${filename} (Whitlock redline).docx`);
+      await sendChoices();
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -453,6 +468,7 @@ export function PlaybookCheck({
     setError("");
     try {
       setSaved(await api<{ documentId: string; filename: string }>(`/api/documents/${documentId}/redline`, { body: { edits: chosen, save: true } }));
+      await sendChoices();
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -533,6 +549,11 @@ export function PlaybookCheck({
                   <div className="edit-head">
                     <StatusPill status={r.status} />
                     <strong>{r.clause}</strong>
+                    {r.usuallySkipped && (
+                      <span className="pill" data-testid="pb-usually-skipped" title="Your firm usually leaves this one as it is">
+                        Usually skipped
+                      </span>
+                    )}
                     <span className="spacer" />
                     {r.edit?.found && (
                       <div className="seg">

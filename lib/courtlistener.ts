@@ -17,7 +17,7 @@ const base = () => {
 };
 export const caseLawConfigured = () => Boolean(process.env.COURTLISTENER_TOKEN);
 
-async function clFetch(path: string, init: RequestInit = {}): Promise<Response> {
+export async function clFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const token = process.env.COURTLISTENER_TOKEN;
   if (!token) throw new Error("Case law needs a CourtListener token. Ask your Whitlock admin to set COURTLISTENER_TOKEN.");
   const res = await fetch(`${base()}${path}`, {

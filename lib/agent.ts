@@ -29,6 +29,9 @@ import { readOpinion, searchCases } from "./courtlistener";
 import { readEuLaw, searchEuLaw } from "./eulaw";
 import { readSection, searchStatutes } from "./govinfo";
 import type { OutsideSources } from "./sources";
+import { demoFirmLine, withFirm } from "./firm-profile";
+import { listClauses } from "./clauses";
+import { searchApp, type SearchApp } from "./nango-search";
 
 // ---------------------------------------------------------------------------
 // The agent: Claude plans its own steps. It can search and read the chat's
@@ -43,7 +46,7 @@ export type AgentStep = {
   detail?: string;
 };
 
-export type StepKind = "search" | "list" | "read" | "table" | "web" | "filing" | "case" | "eulaw" | "statute" | "plan";
+export type StepKind = "search" | "list" | "read" | "table" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "clause" | "plan";
 
 export type AgentEvent =
   | { type: "step"; step: AgentStep }
@@ -54,6 +57,10 @@ export type AgentOptions = {
   orgId: string;
   vault: { id: string; name: string } | null;
   sources: OutsideSources;
+  /** Apps the person connected that the agent may search (Notion, Confluence, Slack). */
+  apps?: SearchApp[];
+  /** The firm has saved clauses the agent may search. */
+  clauses?: boolean;
   speed?: Speed;
   /** Sources found earlier in the same task, so their numbers stay the same. */
   startSources?: Source[];
@@ -436,6 +443,58 @@ const readSectionTool = defineTool({
   },
 });
 
+const SearchAppsInput = z.object({
+  app: z.string().describe("Which connected app to search, by its key."),
+  query: z.string().min(1).describe("Words to search for."),
+});
+
+/** One tool for the apps this person connected. Each hit is a source with a link. */
+function appSearchTool(apps: SearchApp[]): ToolDef {
+  return defineTool({
+    name: "search_connected_apps",
+    description: `Search the user's own connected apps: ${apps.map((a) => `${a.app} (${a.label})`).join(", ")}. Returns pages or messages with links.`,
+    schema: SearchAppsInput,
+    run: async (input, ctx) => {
+      const app = apps.find((a) => a.app === input.app.trim().toLowerCase()) ?? apps.find((a) => a.label.toLowerCase() === input.app.trim().toLowerCase());
+      if (!app) return { content: `Unknown app. Use one of: ${apps.map((a) => a.app).join(", ")}.`, step: { kind: "app", text: "Picked an app that is not connected" } };
+      const hits = await searchApp(app, input.query);
+      const parts = hits.map((h) => {
+        const text = [h.title, h.when && `(${h.when.slice(0, "YYYY-MM-DD".length)})`, h.text].filter(Boolean).join(" ");
+        const src = { documentId: "", vaultId: "", filename: `${app.label}: ${h.title}`, page: 1, text, kind: "app" as const, url: h.url };
+        return sourceTag(ctx.addSource(src), src, text);
+      });
+      return {
+        content: parts.length ? parts.join("\n\n") : `Nothing in ${app.label} matched. Try other words.`,
+        step: { kind: "app", text: `Searched ${app.label} for "${short(input.query)}"`, detail: `${hits.length} results` },
+      };
+    },
+  });
+}
+
+const SearchClausesInput = z.object({
+  query: z.string().min(1).describe("Words for the kind of clause wanted, like 'limitation of liability' or 'non-solicit'."),
+});
+const CLAUSE_HITS = 5;
+
+/** The firm's clause library. Each clause found is a source the answer can cite. */
+const searchClauseLibrary = defineTool({
+  name: "search_clause_library",
+  description: "Search the firm's own clause library: clauses the firm saved with a name, a type and notes on when to use them. Prefer these over writing a clause from scratch.",
+  schema: SearchClausesInput,
+  run: async (input, ctx) => {
+    const found = (await withOrg(ctx.orgId, (db) => listClauses(db, input.query))).slice(0, CLAUSE_HITS);
+    const parts = found.map((c) => {
+      const text = [c.kind && `Type: ${c.kind}`, c.notes && `When to use: ${c.notes}`, c.body].filter(Boolean).join("\n");
+      const src = { documentId: "", vaultId: "", filename: `Clause library: ${c.name}`, page: 1, text, kind: "clause" as const, url: `/library?tab=clauses#clause-${c.id}` };
+      return sourceTag(ctx.addSource(src), src, text);
+    });
+    return {
+      content: parts.length ? parts.join("\n\n") : "No saved clause matched. Try other words.",
+      step: { kind: "clause", text: `Searched the clause library for "${short(input.query)}"`, detail: `${found.length} clauses` },
+    };
+  },
+});
+
 const VAULT_TOOLS = [searchVault, listFiles, readFile, readTable];
 const EDGAR_TOOLS = [searchFilingsTool, readFilingTool];
 const CASE_TOOLS = [searchCaseLaw, readOpinionTool];
@@ -491,6 +550,8 @@ function agentSystem(opts: AgentOptions): string {
     opts.sources.caselaw ? "US case law (search_case_law, read_opinion)" : "",
     opts.sources.eulaw ? "EU law (search_eu_law, read_eu_law)" : "",
     opts.sources.statutes ? "the US Code and the CFR (search_statutes, read_section)" : "",
+    opts.apps?.length ? `the user's connected apps: ${opts.apps.map((a) => a.label).join(", ")} (search_connected_apps)` : "",
+    opts.clauses ? "the firm's clause library (search_clause_library)" : "",
   ].filter(Boolean);
   return `${CHAT_SYSTEM}
 
@@ -532,6 +593,8 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     ...(on.caselaw ? CASE_TOOLS : []),
     ...(on.eulaw ? EU_TOOLS : []),
     ...(on.statutes ? STATUTE_TOOLS : []),
+    ...(opts.apps?.length ? [appSearchTool(opts.apps)] : []),
+    ...(opts.clauses ? [searchClauseLibrary] : []),
   ];
   const env: TurnEnv = {
     opts,
@@ -544,6 +607,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     step,
   };
   const question = opts.mode === "draft" ? opts.question + DRAFT_NOTE : opts.question;
+  const system = await withFirm(agentSystem(opts));
 
   // The conversation so far, how many tools ran, and the answer blocks since the last tool round.
   const messages: Anthropic.Beta.BetaMessageParam[] = [
@@ -585,7 +649,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     const stream = claude().beta.messages.stream({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      system: agentSystem(opts),
+      system,
       tools: env.tools,
       tool_choice: outOfCalls ? { type: "none" } : { type: "auto" },
       output_config: { effort: effortFor(opts.speed) },
@@ -700,7 +764,9 @@ async function demoAgent(
   if (opts.sources.caselaw) step({ kind: "case", text: "Case law search is off in demo mode" });
   if (opts.sources.eulaw) step({ kind: "eulaw", text: "EU law search is off in demo mode" });
   if (opts.sources.statutes) step({ kind: "statute", text: "US Code and CFR search is off in demo mode" });
-  const answer = demoChat(opts.question, opts.vault ? sources : null, opts.mode);
+  const appLines = await demoApps(opts, addSource, step);
+  const clauseLines = await demoClauses(opts, addSource, step);
+  const answer = demoChat(opts.question, opts.vault ? sources : null, opts.mode) + appLines + clauseLines + (await demoFirmLine());
   // One word and the spaces after it. In "a  b" it matches "a  " then "b"; it never matches only spaces.
   // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5CS%2B%5Cs%2A&testString=a%20%20b
   const words = answer.match(/\S+\s*/g) ?? [answer];
@@ -713,6 +779,58 @@ async function demoAgent(
 }
 
 const DEMO_WORD_MS = 6;
+
+/** Demo mode still searches connected apps the question names: the search is real, only the writing is canned. */
+async function demoApps(opts: AgentOptions, addSource: (s: Omit<Source, "n">) => number, step: (s: AgentStep) => void): Promise<string> {
+  const named = (opts.apps ?? []).filter((a) => opts.question.toLowerCase().includes(a.label.toLowerCase()));
+  if (!named.length) return "";
+  const tool = appSearchTool(named);
+  const lines = await named.reduce<Promise<string[]>>(async (prev, a) => {
+    const acc = await prev;
+    const cited: string[] = [];
+    const ctx: ToolCtx = { orgId: opts.orgId, vaultId: "", addSource: (src) => {
+      const n = addSource(src);
+      cited.push(`${src.filename.slice(a.label.length + ": ".length)} [${n}]`);
+      return n;
+    } };
+    const out = await tool.run({ app: a.app, query: demoQuery(opts.question, a.label) } as never, ctx);
+    step(out.step);
+    return [...acc, cited.length ? `\n\nFound in ${a.label}: ${cited.join("; ")}.` : `\n\nNothing in ${a.label} matched.`];
+  }, Promise.resolve([]));
+  return lines.join("");
+}
+
+/** Demo mode searches the clause library when the question asks for it. */
+async function demoClauses(opts: AgentOptions, addSource: (s: Omit<Source, "n">) => number, step: (s: AgentStep) => void): Promise<string> {
+  if (!opts.clauses || !mentionsClauses(opts.question)) return "";
+  const cited: string[] = [];
+  const ctx: ToolCtx = { orgId: opts.orgId, vaultId: "", addSource: (src) => {
+    const n = addSource(src);
+    cited.push(`${src.filename.slice("Clause library: ".length)} [${n}]`);
+    return n;
+  } };
+  const words = demoQuery(opts.question, "clause").split(" ").filter((w) => !["library", "our", "firm", "saved", "use", "give", "me", "show", "find"].includes(w));
+  const out = await searchClauseLibrary.run({ query: words.join(" or ") || "clause" } as never, ctx);
+  step(out.step);
+  return cited.length ? `\n\nFrom the clause library: ${cited.join("; ")}.` : "\n\nNo saved clause matched.";
+}
+
+/** The question asks for the firm's own saved clauses. */
+export function mentionsClauses(question: string): boolean {
+  const q = question.toLowerCase();
+  return ["clause library", "our clause", "saved clause", "our standard", "firm's clause", "our usual"].some((w) => q.includes(w));
+}
+
+/** The question without the app's name and small words, as search words. */
+function demoQuery(question: string, label: string): string {
+  const skip = new Set(["what", "did", "the", "say", "about", "in", "on", "a", "an", "of", "is", "was", "to", label.toLowerCase()]);
+  return question
+    .toLowerCase()
+    .split(" ")
+    .map((w) => Array.from(w).filter((ch) => ch.toLowerCase() !== ch.toUpperCase() || (ch >= "0" && ch <= "9")).join(""))
+    .filter((w) => w && !skip.has(w))
+    .join(" ");
+}
 
 /** Shrink sources before saving: the viewer only needs a short quote. */
 export function storedSources(sources: Source[]): Source[] {

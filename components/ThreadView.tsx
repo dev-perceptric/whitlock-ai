@@ -20,12 +20,12 @@ import {
   PenLine,
   Share2,
   Trash2,
-  Users,
-} from "lucide-react";
+  Users, Plug, BookMarked } from "lucide-react";
 import { api } from "@/lib/client";
 import { Markdown } from "./Markdown";
 import { Composer, SOURCE_ICONS, type Mode, type OutsideSources } from "./Composer";
 import { OUTSIDE, OUTSIDE_NAMES } from "@/lib/sources";
+import { TranslateText } from "./Translate";
 import { DocPanel, type DocTarget } from "./DocPanel";
 import { SavePromptButton } from "./PromptDialog";
 import { SaveFiling } from "./SaveFiling";
@@ -42,7 +42,7 @@ export type Source = {
   filename: string;
   page: number;
   text: string;
-  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute";
+  kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "clause";
   url?: string;
   whole?: boolean;
 };
@@ -85,7 +85,7 @@ const QUOTE_CHARS = 400;
 const COPIED_MS = 1500;
 const DRAFT_TITLE_CHARS = 60;
 
-const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes };
+const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes, app: Plug, clause: BookMarked };
 
 export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, canSave = false, saveVaults = [], plans: initialPlans = [] }: Props) {
   const router = useRouter();
@@ -381,6 +381,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                     </button>
                     {chat.matter_id && m.mode === "draft" && !readOnly && <AddToSpace matterId={chat.matter_id} kind="draft" id={m.id} small />}
                     {allowed.caselaw && m.mode === "draft" && <CitationCheck text={m.content} small />}
+                    <TranslateText text={m.content} small />
                   </div>
                 </div>
               ),

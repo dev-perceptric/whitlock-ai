@@ -3,6 +3,8 @@ import { audit } from "@/lib/audit";
 import { endAllSessions } from "@/lib/accounts";
 import { queueSeatSync } from "@/lib/billing";
 import { HttpError, json, route } from "@/lib/http";
+import { forgetInbox } from "@/lib/inbox-triage";
+import { forgetNango } from "@/lib/nango";
 
 export const DELETE = route<{ userId: string }>(
   async (_req, ctx, { userId }) => {
@@ -16,6 +18,8 @@ export const DELETE = route<{ userId: string }>(
     if (rows[0].role === "owner") throw new HttpError(400, "The firm owner cannot be removed.");
     await query("DELETE FROM memberships WHERE org_id = $1 AND user_id = $2", [ctx.org.id, userId]);
     await endAllSessions(userId, ctx.org.id);
+    await forgetNango(ctx.org.id, userId);
+    await forgetInbox(ctx.org.id, userId);
     await queueSeatSync(ctx.org.id);
     await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "member.removed", rows[0].email));
     return json({ ok: true });

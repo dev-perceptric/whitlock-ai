@@ -46,6 +46,10 @@ services:
       # Case law and federal law sources (Phase 5 Part 3).
       COURTLISTENER_TOKEN: "${COURTLISTENER_TOKEN:-}"
       GOVINFO_API_KEY: "${GOVINFO_API_KEY:-}"
+      NANGO_SECRET_KEY: "${NANGO_SECRET_KEY:-}"
+      NANGO_URL: "${NANGO_URL:-}"
+      NANGO_CONNECT_URL: "${NANGO_CONNECT_URL:-}"
+      NANGO_WEBHOOK_KEY: "${NANGO_WEBHOOK_KEY:-}"
       # Billing (Stripe), error reports (Sentry), the staff numbers page and SEC requests.
       STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
@@ -73,6 +77,18 @@ services:
       MS_CLIENT_ID: "${MS_CLIENT_ID:-}"
       MS_CLIENT_SECRET: "${MS_CLIENT_SECRET:-}"
       MS_TENANT: "${MS_TENANT:-}"
+      # iManage and NetDocuments (docs/DMS.md). Each is off until its client id is set.
+      IMANAGE_CLIENT_ID: "${IMANAGE_CLIENT_ID:-}"
+      IMANAGE_CLIENT_SECRET: "${IMANAGE_CLIENT_SECRET:-}"
+      IMANAGE_URL: "${IMANAGE_URL:-}"
+      NETDOCS_CLIENT_ID: "${NETDOCS_CLIENT_ID:-}"
+      NETDOCS_CLIENT_SECRET: "${NETDOCS_CLIENT_SECRET:-}"
+      NETDOCS_AUTH_URL: "${NETDOCS_AUTH_URL:-}"
+      NETDOCS_API_URL: "${NETDOCS_API_URL:-}"
+      # Compare to market: public contracts added per type each week. 0 is off.
+      MARKET_INDEX_PER_TYPE: "${MARKET_INDEX_PER_TYPE:-0}"
+      # "on" only if Whitlock's Anthropic organization has zero data retention.
+      ANTHROPIC_ZDR: "${ANTHROPIC_ZDR:-}"
     volumes:
       - files:/data/storage
       - backups:/backups:ro

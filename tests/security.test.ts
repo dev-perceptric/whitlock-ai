@@ -25,6 +25,8 @@ test("CSP: nonce scripts only, no framing except Word, and report-only until tur
   const word = csp.buildCsp("abc", "/word/signin");
   assert.ok(word.includes("frame-ancestors 'self' https://*.officeapps.live.com"));
   assert.ok(!csp.isWordPath("/wordsmith"));
+  assert.ok(csp.isWordPath("/outlook"));
+  assert.ok(!csp.isWordPath("/outlooks"));
   delete process.env.CSP_ENFORCE;
   assert.equal(csp.cspHeaderName(), "Content-Security-Policy-Report-Only");
   process.env.CSP_ENFORCE = "on";

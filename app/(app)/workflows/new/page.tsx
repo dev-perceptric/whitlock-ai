@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { requireOrgPage } from "@/lib/auth";
-import { aiMode } from "@/lib/ai";
+import { firmAiMode } from "@/lib/firm-ai";
 import { sampleFiles } from "@/lib/workflows";
 import { WorkflowBuilder } from "@/components/WorkflowBuilder";
 
@@ -20,7 +20,7 @@ export default async function NewWorkflowPage() {
         <h1 className="title">New workflow</h1>
       </div>
       <p className="lede">Describe the task and Whitlock builds the steps, or build them yourself. Steps run in order.</p>
-      <WorkflowBuilder samples={samples} demo={aiMode() === "demo"} />
+      <WorkflowBuilder samples={samples} demo={(await firmAiMode(ctx.org.id)) === "demo"} />
     </div>
   );
 }
