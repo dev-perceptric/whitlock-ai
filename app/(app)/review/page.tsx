@@ -1,6 +1,8 @@
 import { visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
-import { Archive, Table2 } from "lucide-react";
+import { Archive, AtSign, Table2, UserRound } from "lucide-react";
+import { assignedTables } from "@/lib/review-team";
+import { listNotifications } from "@/lib/notifications";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 
@@ -22,6 +24,10 @@ export default async function ReviewIndex() {
       )
     ).rows,
   );
+  const forYou = await withOrg(ctx.org.id, async (db) => ({
+    assigned: await assignedTables(db, ctx.user.id),
+    notes: (await listNotifications(db, ctx.user.id)).filter((n) => !n.read_at),
+  }));
   return (
     <div className="page">
       <div className="topbar" />
@@ -29,6 +35,27 @@ export default async function ReviewIndex() {
         <h1 className="title">Review tables</h1>
       </div>
       <p className="lede">Extract the same terms from every file in a Vault. Create a table from a Vault with New → New review table.</p>
+      {(forYou.assigned.length > 0 || forYou.notes.length > 0) && (
+        <div className="for-you" data-testid="for-you">
+          {forYou.notes.map((n) => (
+            <Link key={n.id} href={n.link} className="fy-row unread" data-testid="for-you-note">
+              {n.kind === "mention" ? <AtSign size={15} /> : <UserRound size={15} />}
+              <span className="ellipsis" style={{ flex: 1 }}>
+                <b>{n.title}</b>
+                {n.kind === "mention" && <span className="muted"> · {n.body}</span>}
+              </span>
+            </Link>
+          ))}
+          {forYou.assigned.map((t) => (
+            <Link key={t.id} href={`/vault/${t.vault_id}/review/${t.id}`} className="fy-row" data-testid="for-you-assigned">
+              <Table2 size={15} />
+              <span style={{ flex: 1 }}>
+                {t.open} {t.open === 1 ? "row" : "rows"} assigned to you in <b>{t.name}</b>
+              </span>
+            </Link>
+          ))}
+        </div>
+      )}
       {tables.length === 0 ? (
         <div className="empty">
           <div className="em-title">No review tables yet</div>

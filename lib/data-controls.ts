@@ -269,6 +269,13 @@ async function tableFiles(db: Db): Promise<{ path: string; text: string }[]> {
     `SELECT c.column_id, c.document_id, d.filename, c.answer, c.quote, c.page_no, c.found, c.status
        FROM review_cells c JOIN documents d ON d.id = c.document_id ORDER BY d.filename`,
   );
+  const comments = await db.query<{ table_id: string; filename: string; label: string | null; author: string | null; body: string; created_at: Date; resolved_at: Date | null }>(
+    `SELECT c.table_id, d.filename, col.label, u.name AS author, c.body, c.created_at, c.resolved_at
+       FROM review_comments c JOIN documents d ON d.id = c.document_id
+       LEFT JOIN review_columns col ON col.id = c.column_id LEFT JOIN users u ON u.id = c.user_id
+      ORDER BY c.created_at`,
+  );
+  const commentsByTable = Map.groupBy(comments.rows, (c) => c.table_id);
   const colsByTable = Map.groupBy(columns.rows, (c) => c.table_id);
   const cellAt = new Map(cells.rows.map((c) => [`${c.column_id}:${c.document_id}`, c]));
   return tables.rows.map((t) => {
@@ -285,8 +292,12 @@ async function tableFiles(db: Db): Promise<{ path: string; text: string }[]> {
         return [cell.found ? cell.answer : "Not found", cell.quote, cell.page_no ? String(cell.page_no) : ""];
       }),
     ]);
-    return { path: uniquePath(used, `review tables/${safeName(t.vault)}/${safeName(t.name)}.csv`), text: CSV_BOM + toCsv([header, ...rows]) };
-  });
+    const notes = (commentsByTable.get(t.id) ?? []).map((c) => [c.filename, c.label ?? "", c.author ?? "", c.created_at.toISOString(), c.resolved_at ? "Resolved" : "Open", c.body]);
+    const files = [{ path: uniquePath(used, `review tables/${safeName(t.vault)}/${safeName(t.name)}.csv`), text: CSV_BOM + toCsv([header, ...rows]) }];
+    if (!notes.length) return files;
+    const noteHeader = ["Document", "Column", "Author", "Written", "Status", "Comment"];
+    return [...files, { path: uniquePath(used, `review tables/${safeName(t.vault)}/${safeName(t.name)} - comments.csv`), text: CSV_BOM + toCsv([noteHeader, ...notes]) }];
+  }).flat();
 }
 
 const STATUS_WORD: Record<string, string> = { meets: "Meets", fallback: "Fallback", fails: "Fails", missing: "Missing" };
@@ -371,7 +382,7 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
       "files/            every file, by Vault, with older versions in an 'older versions' folder",
       "space uploads/    files guests uploaded to Spaces",
       "threads/          every thread as a Markdown file",
-      "review tables/    every review table as a CSV file",
+      "review tables/    every review table as a CSV file, plus its comments",
       "playbooks/        every playbook as a Markdown file",
       "playbook checks/  every check of a file against a playbook",
       "audit log.csv     every audit event",
