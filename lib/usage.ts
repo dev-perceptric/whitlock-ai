@@ -7,11 +7,15 @@ import { query, withOrg } from "./db";
 // The firm for each AI call comes from the request (route() sets it) or the job,
 // through AsyncLocalStorage, so AI helpers do not need an extra argument.
 
-const store = new AsyncLocalStorage<{ orgId: string }>();
+const store = new AsyncLocalStorage<{ orgId: string; userId: string | null }>();
 
-/** Run fn with orgId as the firm that AI calls are counted against. */
-export function inOrg<T>(orgId: string, fn: () => Promise<T>): Promise<T> {
-  return store.run({ orgId }, fn);
+/** Run fn with orgId as the firm (and userId as the person) that AI calls are counted against. */
+export function inOrg<T>(orgId: string, fn: () => Promise<T>, userId: string | null = null): Promise<T> {
+  return store.run({ orgId, userId }, fn);
+}
+
+function currentUser(): string | null {
+  return store.getStore()?.userId ?? null;
 }
 
 export function currentOrg(): string | null {
@@ -69,21 +73,55 @@ export async function guardUsage(): Promise<void> {
 /** Add one AI call's tokens to the current firm's count. */
 export async function trackUsage(usage: Usage | null | undefined): Promise<void> {
   const orgId = currentOrg();
+  const userId = currentUser();
   if (!orgId || !usage) return;
   const input = (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
   const output = usage.output_tokens ?? 0;
   try {
-    await withOrg(orgId, (db) =>
-      db.query(
+    await withOrg(orgId, async (db) => {
+      const month = monthKey(new Date());
+      await db.query(
         `INSERT INTO ai_usage (org_id, month, input_tokens, output_tokens, calls) VALUES ($1, $2, $3, $4, 1)
          ON CONFLICT (org_id, month) DO UPDATE
            SET input_tokens = ai_usage.input_tokens + EXCLUDED.input_tokens,
                output_tokens = ai_usage.output_tokens + EXCLUDED.output_tokens,
                calls = ai_usage.calls + 1`,
-        [orgId, monthKey(new Date()), input, output],
-      ),
-    );
+        [orgId, month, input, output],
+      );
+      if (!userId) return;
+      await db.query(
+        `INSERT INTO ai_usage_users (org_id, user_id, month, input_tokens, output_tokens, calls) VALUES ($1, $2, $3, $4, $5, 1)
+         ON CONFLICT (org_id, user_id, month) DO UPDATE
+           SET input_tokens = ai_usage_users.input_tokens + EXCLUDED.input_tokens,
+               output_tokens = ai_usage_users.output_tokens + EXCLUDED.output_tokens,
+               calls = ai_usage_users.calls + 1`,
+        [orgId, userId, month, input, output],
+      );
+    });
   } catch (err) {
     console.error("usage tracking failed", err);
   }
+}
+
+export type PersonUsage = { user_id: string; name: string; email: string; tokens: number; calls: number; uploads: number };
+
+/** AI use and uploads per member for this month, busiest first. */
+export async function usageByPerson(orgId: string): Promise<PersonUsage[]> {
+  const month = monthKey(new Date());
+  const rows = await withOrg(orgId, async (db) =>
+    (
+      await db.query<{ user_id: string; name: string; email: string; tokens: string; calls: number; uploads: string }>(
+        `SELECT u.id AS user_id, u.name, u.email,
+                coalesce(a.input_tokens + a.output_tokens, 0) AS tokens, coalesce(a.calls, 0) AS calls,
+                (SELECT count(*) FROM documents d WHERE d.created_by = u.id AND d.created_at >= $2::date) AS uploads
+           FROM memberships m JOIN users u ON u.id = m.user_id
+           LEFT JOIN ai_usage_users a ON a.user_id = u.id AND a.month = $2::date
+          WHERE m.org_id = $1`,
+        [orgId, month],
+      )
+    ).rows,
+  );
+  return rows
+    .map((r) => ({ ...r, tokens: Number(r.tokens), uploads: Number(r.uploads) }))
+    .sort((a, b) => b.tokens - a.tokens || b.uploads - a.uploads || a.name.localeCompare(b.name));
 }

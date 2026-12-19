@@ -12,7 +12,9 @@ import { SourceSettings } from "@/components/SourceSettings";
 import { DeleteButton } from "@/components/forms";
 import { RenameFirm } from "@/components/RenameFirm";
 import { initials } from "@/lib/initials";
-import { usageSummary } from "@/lib/usage";
+import { usageByPerson, usageSummary } from "@/lib/usage";
+import { closingInfo, listExports, retentionView } from "@/lib/data-controls";
+import { CloseFirm, ExportPanel, RetentionForm } from "@/components/DataControls";
 import { storageKind } from "@/lib/storage";
 import { ConnectedAccounts } from "@/components/Connectors";
 
@@ -32,6 +34,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const billing = admin ? await billingView(ctx.org.id, ctx.role === "owner", sp.billing === "done") : null;
   const sources = await getFirmSettings(ctx.org.id);
   const usage = await usageSummary(ctx.org.id);
+  const owner = ctx.role === "owner";
+  const people = admin ? await usageByPerson(ctx.org.id) : [];
+  const retention = admin ? await retentionView(ctx.org.id) : null;
+  const exports = owner ? await listExports(ctx.org.id) : [];
+  const closing = owner ? await closingInfo(ctx.org.id) : null;
   const percent = usage.limit > 0 ? Math.min(FULL, Math.round((usage.tokens / usage.limit) * FULL)) : 0;
 
   return (
@@ -89,7 +96,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </div>
 
       <div className="card">
-        <h2>Outside sources</h2>
+        <h2>AI sources and features</h2>
         <SourceSettings initial={sources} canChange={admin} />
       </div>
 
@@ -199,10 +206,54 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           )}
         </div>
+        {admin && people.length > 0 && (
+          <>
+            <h3 className="sub-head">Use by person this month</h3>
+            <table className="dtable space-bottom" data-testid="usage-people">
+              <thead>
+                <tr>
+                  <th>Person</th>
+                  <th className="num">AI tokens</th>
+                  <th className="num">Requests</th>
+                  <th className="num">Uploads</th>
+                </tr>
+              </thead>
+              <tbody>
+                {people.map((p) => (
+                  <tr key={p.user_id} data-testid="usage-person">
+                    <td>
+                      <div>{p.name}</div>
+                      <div className="muted small">{p.email}</div>
+                    </td>
+                    <td className="num">{p.tokens.toLocaleString("en-US")}</td>
+                    <td className="num">{p.calls.toLocaleString("en-US")}</td>
+                    <td className="num">{p.uploads.toLocaleString("en-US")}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </>
+        )}
         <p className="muted small" style={{ marginBottom: 0 }}>
           Files are stored {storageKind() === "s3" ? "in cloud storage" : "on the server's disk"}.
         </p>
       </div>
+
+      {admin && retention && (
+        <div className="card" id="data">
+          <h2>Data</h2>
+          <h3 className="sub-head">Retention</h3>
+          <RetentionForm initial={JSON.parse(JSON.stringify(retention))} />
+          {owner && (
+            <>
+              <h3 className="sub-head">Export everything</h3>
+              <ExportPanel initial={JSON.parse(JSON.stringify(exports))} />
+              <h3 className="sub-head">Close the firm</h3>
+              <CloseFirm firmName={ctx.org.name} deleteAfter={closing ? closing.deleteAfter.toISOString() : null} />
+            </>
+          )}
+        </div>
+      )}
     </div>
   );
 }

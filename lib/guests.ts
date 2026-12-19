@@ -1,5 +1,6 @@
 import "server-only";
 import { assertWritable } from "./billing";
+import { assertSwitchOn } from "./orgs";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { checkOrigin, errorResponse } from "./http";
@@ -43,6 +44,7 @@ export function guestRoute<P = Record<string, string>>(handler: GuestHandler<P>)
       const guest = await getGuestContext();
       if (!guest) throw new HttpError(UNAUTHORIZED, "Please open your invite link again.");
       if (req.method !== "GET") await assertWritable(guest.orgId);
+      await assertSwitchOn(guest.orgId, req);
       const params = await routeCtx.params;
       return await inOrg(guest.orgId, () => handler(req, guest, params));
     } catch (err) {

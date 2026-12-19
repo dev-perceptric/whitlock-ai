@@ -3,6 +3,7 @@ import { addinContext, type AddinContext } from "./addin";
 import { errorResponse } from "./http";
 import { inOrg } from "./usage";
 import { assertWritable } from "./billing";
+import { assertSwitchOn } from "./orgs";
 
 /**
  * Wrap an API route the Word add-in calls with its bearer token.
@@ -13,7 +14,8 @@ export function wordRoute(handler: (req: Request, ctx: AddinContext) => Promise<
     try {
       const ctx = await addinContext(req);
       if (req.method !== "GET") await assertWritable(ctx.org.id);
-      return await inOrg(ctx.org.id, () => handler(req, ctx));
+      await assertSwitchOn(ctx.org.id, req);
+      return await inOrg(ctx.org.id, () => handler(req, ctx), ctx.user.id);
     } catch (err) {
       return errorResponse(err);
     }

@@ -4,11 +4,12 @@ import { query, withOrg } from "./db";
 import { audit } from "./audit";
 import { BAD_GATEWAY, BAD_REQUEST, HttpError } from "./errors";
 import { enqueue } from "./jobs";
-import { GRACE_DAYS, isPlanId, PLANS, planForPrice, storageBytes, stripePrice, TRIAL_PLAN, type Feature, type Plan, type PlanId } from "./plans";
+import { GRACE_DAYS, isPlanId, PLAN_ORDER, PLANS, planForPrice, storageBytes, stripePrice, TRIAL_PLAN, type Feature, type Plan, type PlanId } from "./plans";
 
 // Billing with Stripe. Without STRIPE_SECRET_KEY billing is off: no trial clock, no limits
 // from plans, nothing read-only (for self-hosting and development).
 
+const FIRM_CLOSING = 423;
 const PAYMENT_REQUIRED = 402;
 const DAY_MS = 86_400_000;
 const SECOND_MS = 1000;
@@ -121,6 +122,10 @@ export async function getBilling(orgId: string): Promise<BillingInfo> {
 
 /** Refuse new work (asking, running, uploading) when the firm is read-only. Reading still works. */
 export async function assertWritable(orgId: string): Promise<void> {
+  const closing = (await query<{ delete_after: Date | null }>("SELECT delete_after FROM organizations WHERE id = $1", [orgId]))[0]?.delete_after;
+  if (closing) {
+    throw new HttpError(FIRM_CLOSING, `This firm is being closed and will be deleted on ${closing.toDateString()}. Files stay readable. The owner can undo this in Settings.`);
+  }
   if (!billingEnabled()) return;
   const info = await getBilling(orgId);
   if (info.locked) throw new HttpError(PAYMENT_REQUIRED, `${info.banner?.text ?? "Billing needs attention."} An admin can fix this in Settings → Billing.`);
@@ -134,7 +139,9 @@ export async function hasFeature(orgId: string, feature: Feature): Promise<boole
 }
 
 export async function requireFeature(orgId: string, feature: Feature, label: string): Promise<void> {
-  if (!(await hasFeature(orgId, feature))) throw new HttpError(PAYMENT_REQUIRED, `${label} is on the Firm plan. Upgrade in Settings → Billing.`);
+  if (await hasFeature(orgId, feature)) return;
+  const lowest = PLAN_ORDER.map((id) => PLANS[id]).find((p) => p.features.includes(feature));
+  throw new HttpError(PAYMENT_REQUIRED, `${label} is on the ${lowest?.name ?? "Firm"} plan. Upgrade in Settings → Billing.`);
 }
 
 /** The month's AI token allowance from the plan, or null when billing is off. */
@@ -351,3 +358,19 @@ export async function syncSeats(orgId: string): Promise<void> {
 
 /** "$89" from a whole-dollar price. */
 export const dollars = (n: number) => `$${(Math.round(n * CENTS) / CENTS).toLocaleString("en-US")}`;
+
+/** When a firm asks to close: stop renewing at the end of the period (or renew again when the close is undone). */
+export async function setRenewal(orgId: string, renew: boolean): Promise<void> {
+  if (!billingEnabled()) return;
+  const b = await orgBilling(orgId);
+  if (!b.stripe_subscription_id) return;
+  await stripe(`/v1/subscriptions/${b.stripe_subscription_id}`, { cancel_at_period_end: renew ? "false" : "true" });
+}
+
+/** When a firm is deleted for good: end the subscription now. */
+export async function cancelNow(orgId: string): Promise<void> {
+  if (!billingEnabled()) return;
+  const b = await orgBilling(orgId);
+  if (!b.stripe_subscription_id) return;
+  await stripe(`/v1/subscriptions/${b.stripe_subscription_id}`, {}, "DELETE");
+}

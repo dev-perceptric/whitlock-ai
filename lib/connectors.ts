@@ -1,4 +1,5 @@
 import "server-only";
+import { getFirmSettings } from "./orgs";
 import crypto from "node:crypto";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
@@ -457,6 +458,7 @@ async function syncConnection(orgId: string, conn: ConnectionRow & { tokens: str
 /** Job: sync every connection in the firm. One bad connection does not stop the others. */
 export async function syncOrg(orgId: string): Promise<number> {
   if (!secretsReady()) return 0;
+  if (!(await getFirmSettings(orgId)).connectors) return 0;
   const conns = await withOrg(orgId, (db) =>
     db.query<ConnectionRow & { tokens: string }>(
       "SELECT id, user_id, provider, account_email, account_name, status, last_error, last_sync_at, tokens FROM connections WHERE status = 'active'",

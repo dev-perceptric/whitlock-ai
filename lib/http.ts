@@ -2,8 +2,9 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { getOrgContext, isAdmin, type OrgContext } from "./auth";
 import { inOrg } from "./usage";
-import { HttpError } from "./errors";
+import { HttpError, isHoldError, LOCKED } from "./errors";
 import { assertWritable } from "./billing";
+import { assertSwitchOn } from "./orgs";
 import { AiError } from "./ai";
 
 const BAD_GATEWAY = 502;
@@ -49,8 +50,9 @@ export function route<P = Record<string, string>>(
       if (opts.admin && !isAdmin(ctx.role)) throw new HttpError(403, "Only firm admins can do this.");
       if (opts.owner && ctx.role !== "owner") throw new HttpError(403, "Only the firm's owner can do this.");
       if (req.method !== "GET" && !opts.always) await assertWritable(ctx.org.id);
+      await assertSwitchOn(ctx.org.id, req);
       const params = await routeCtx.params;
-      return await inOrg(ctx.org.id, () => handler(req, ctx, params));
+      return await inOrg(ctx.org.id, () => handler(req, ctx, params), ctx.user.id);
     } catch (err) {
       return errorResponse(err);
     }
@@ -59,6 +61,7 @@ export function route<P = Record<string, string>>(
 
 export function errorResponse(err: unknown) {
   if (err instanceof HttpError) return json({ error: err.message }, err.status);
+  if (isHoldError(err)) return json({ error: err.message }, LOCKED);
   if (err instanceof AiError) return json({ error: err.message }, BAD_GATEWAY);
   console.error(err);
   return json({ error: "Something went wrong. Please try again." }, 500);
