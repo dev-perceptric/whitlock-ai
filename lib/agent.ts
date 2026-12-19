@@ -21,6 +21,7 @@ import {
   type ChatTurn,
   type Source,
 } from "./ai";
+import { guardUsage, trackUsage } from "./usage";
 import { searchChunks } from "./vaults";
 import { readFiling, searchFilings, urlForFilingId } from "./edgar";
 
@@ -440,7 +441,9 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       opts.emit({ type: "delta", text: delta });
     });
     try {
-      return await stream.finalMessage();
+      const final = await stream.finalMessage();
+      await trackUsage(final.usage);
+      return final;
     } catch (err) {
       // A typed API error is final. Anything else (like a cut-off stream) is retried.
       if (err instanceof APIError || attempt >= MAX_STREAM_RETRIES) throw err;
@@ -452,6 +455,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
 
   step({ kind: "plan", text: "Planning the research" });
   try {
+    await guardUsage();
     await turn(0);
   } catch (err) {
     friendly(err);

@@ -5,13 +5,15 @@ import { chunkPages, detectType, extractPages, MAX_UPLOAD_BYTES } from "./parse"
 import { putFile, storageKey } from "./storage";
 import type { Source } from "./ai";
 import { guessDocType } from "./doctype";
+import { canOcr, needsOcr } from "./ocr";
+import { enqueue } from "./jobs";
 
 export type VaultRow = { id: string; name: string; description: string; created_at: Date; doc_count: number };
 
 export async function getVault(db: Db, vaultId: string) {
   if (!isUuid(vaultId)) return null;
-  const rows = await db.query<{ id: string; name: string; description: string; created_at: Date }>(
-    "SELECT id, name, description, created_at FROM vaults WHERE id = $1",
+  const rows = await db.query<{ id: string; name: string; description: string; created_at: Date; matter_id: string | null }>(
+    "SELECT id, name, description, created_at, matter_id FROM vaults WHERE id = $1",
     [vaultId],
   );
   return rows.rows[0] ?? null;
@@ -84,12 +86,19 @@ export async function ingestFile(
           [orgId, vaultId, documentId, chunks.map((c) => c.page_no), chunks.map((c) => c.seq), chunks.map((c) => c.text)],
         );
       }
-      const note = charCount === 0 ? "No text found. Scanned pages need OCR, which is not in this version." : null;
+      const scanned = needsOcr(mime, pages);
+      const ocr = scanned && canOcr();
+      const notes = [
+        ocr && "Scanned file: reading the page images (OCR). This can take a few minutes.",
+        scanned && !ocr && "No text found. Scanned pages need OCR, which needs an Anthropic API key.",
+      ];
+      const note = notes.find(Boolean) || null;
       await db.query(
-        "UPDATE documents SET status = 'ready', page_count = $2, char_count = $3, error = $4, doc_type = $5 WHERE id = $1",
-        [documentId, pages.length, charCount, note, guessDocType(filename, pages[0] ?? "")],
+        "UPDATE documents SET status = $6, page_count = $2, char_count = $3, error = $4, doc_type = $5 WHERE id = $1",
+        [documentId, pages.length, charCount, note, guessDocType(filename, pages[0] ?? ""), ocr ? "processing" : "ready"],
       );
       await audit(db, orgId, userId, "document.uploaded", filename, { documentId, vaultId, pages: pages.length });
+      if (ocr) await enqueue("ocr", orgId, { documentId, userId }, { uniqueKey: `ocr:${documentId}` });
     });
     return { filename, ok: true, documentId };
   } catch (err) {

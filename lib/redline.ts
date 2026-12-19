@@ -3,6 +3,8 @@ import JSZip from "jszip";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { aiMode, AiError, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { guardUsage, trackUsage } from "./usage";
+import { snapFind } from "./textmatch";
 
 // Redlines: Claude proposes edits as {find, replace, reason}. We write each
 // edit into the Word file as a real tracked change (w:del + w:ins by
@@ -319,7 +321,11 @@ const PlanSchema = z.object({
 /** Ask Claude for a list of edits. Each is checked against the paragraphs. */
 export async function planRedline(instructions: string, filename: string, paragraphs: string[]): Promise<PlannedEdit[]> {
   const edits = aiMode() === "demo" ? demoPlan(paragraphs) : await claudePlan(instructions, filename, paragraphs);
-  return edits.slice(0, MAX_EDITS).map((e) => ({ ...e, found: !!e.find && paragraphs.some((p) => p.includes(e.find)) }));
+  // Snap each find to the document's own text (curly quotes, long dashes, extra spaces).
+  return edits.slice(0, MAX_EDITS).map((e) => {
+    const find = snapFind(paragraphs, e.find);
+    return { ...e, find: find ?? e.find, found: !!find };
+  });
 }
 
 async function claudePlan(instructions: string, filename: string, paragraphs: string[]): Promise<Edit[]> {
@@ -330,6 +336,7 @@ async function claudePlan(instructions: string, filename: string, paragraphs: st
     .join("\n")
     .slice(0, MAX_PROMPT_CHARS);
   try {
+    await guardUsage();
     const res = await claude().beta.messages.parse({
       model: MODEL,
       max_tokens: PLAN_MAX_TOKENS,
@@ -342,6 +349,7 @@ async function claudePlan(instructions: string, filename: string, paragraphs: st
         "Keep each edit as small as it can be while still clear. Do not rewrite text that does not need to change.",
       messages: [{ role: "user", content: `<document name="${filename}">\n${numbered}\n</document>\n\nInstructions: ${instructions}` }],
     });
+    await trackUsage(res.usage);
     checkStop(res.stop_reason);
     if (!res.parsed_output) throw new AiError("The AI did not return a valid list of edits.");
     return res.parsed_output.edits;

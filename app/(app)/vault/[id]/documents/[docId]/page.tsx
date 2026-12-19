@@ -5,6 +5,7 @@ import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { findQuote } from "@/lib/highlight";
 import { getDocumentPages, getVault } from "@/lib/vaults";
+import { AddToSpace } from "@/components/Spaces";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon } from "@/components/FileIcon";
 import { Redline } from "@/components/Redline";
@@ -12,6 +13,8 @@ import { vaultAccess } from "@/lib/access";
 import { listVersions } from "@/lib/versions";
 import { formatDate } from "@/lib/client";
 import { NewVersion } from "@/components/NewVersion";
+
+const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint" };
 
 export default async function DocumentPage({
   params,
@@ -29,8 +32,19 @@ export default async function DocumentPage({
     if (!vault) return null;
     const access = await vaultAccess(db, ctx.user.id, id);
     if (!access.see) return null;
-    const d = await db.query<{ id: string; filename: string; page_count: number; doc_type: string; size_bytes: number }>(
-      "SELECT id, filename, page_count, doc_type, size_bytes FROM documents WHERE id = $1 AND vault_id = $2",
+    const d = await db.query<{
+      id: string;
+      filename: string;
+      page_count: number;
+      doc_type: string;
+      size_bytes: number;
+      source_provider: string | null;
+      source_url: string | null;
+      source_synced_at: Date | null;
+      source_connection_id: string | null;
+    }>(
+      `SELECT id, filename, page_count, doc_type, size_bytes, source_provider, source_url, source_synced_at, source_connection_id
+         FROM documents WHERE id = $1 AND vault_id = $2`,
       [docId, id],
     );
     if (!d.rows.length) return null;
@@ -60,6 +74,7 @@ export default async function DocumentPage({
           </Link>
           <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
           {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
+          {data.vault.matter_id && !data.access.closed && <AddToSpace matterId={data.vault.matter_id} kind="document" id={data.doc.id} />}
           <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>
             <Download size={15} /> Download
           </a>
@@ -79,6 +94,21 @@ export default async function DocumentPage({
             {data.pages.length} {data.pages.length === 1 ? "page" : "pages"} · extracted text
             {quote && target ? ` · quote highlighted on page ${target}` : ""}
           </span>
+          {data.doc.source_provider && (
+            <span className="muted small" data-testid="doc-source">
+              ·{" "}
+              {data.doc.source_url ? (
+                <a href={data.doc.source_url} target="_blank" rel="noreferrer" className="link">
+                  From {SOURCE_LABEL[data.doc.source_provider] ?? "a connected account"}
+                </a>
+              ) : (
+                <>From {SOURCE_LABEL[data.doc.source_provider] ?? "a connected account"}</>
+              )}
+              {data.doc.source_connection_id
+                ? data.doc.source_synced_at && <> · synced {formatDate(data.doc.source_synced_at)}</>
+                : " · no longer syncing"}
+            </span>
+          )}
         </div>
         <div className="card" id="versions">
           <h2>

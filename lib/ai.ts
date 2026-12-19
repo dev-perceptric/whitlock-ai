@@ -2,6 +2,7 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
+import { guardUsage, LimitError, trackUsage } from "./usage";
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -44,6 +45,7 @@ export function checkStop(stopReason: string | null): void {
 
 export function friendly(err: unknown): never {
   if (err instanceof AiError) throw err;
+  if (err instanceof LimitError) throw new AiError(err.message);
   if (err instanceof Anthropic.AuthenticationError) throw new AiError("The Anthropic API key is not valid.");
   if (err instanceof Anthropic.RateLimitError) throw new AiError("The AI is busy (rate limited). Try again in a minute.");
   if (err instanceof Anthropic.BadRequestError) throw new AiError(`The AI rejected the request: ${err.message}`);
@@ -133,6 +135,7 @@ export async function streamChat(
     return text;
   }
   try {
+    await guardUsage();
     const stream = claude().beta.messages.stream({
       model: MODEL,
       max_tokens: 16000,
@@ -144,6 +147,7 @@ export async function streamChat(
     });
     stream.on("text", (delta) => onText(delta));
     const res = await stream.finalMessage();
+    await trackUsage(res.usage);
     checkStop(res.stop_reason);
     const text = textOf(res.content);
     if (!text) throw new AiError("The AI returned an empty answer. Try again.");
@@ -218,6 +222,7 @@ export async function reviewCell(question: string, filename: string, pages: stri
   if (aiMode() === "demo") return { ...demoCell(question, pages, kind), note: joinNotes("Demo mode", note) };
 
   try {
+    await guardUsage();
     const res = await claude().beta.messages.parse({
       model: MODEL,
       max_tokens: 4000,
@@ -234,6 +239,7 @@ export async function reviewCell(question: string, filename: string, pages: stri
         },
       ],
     });
+    await trackUsage(res.usage);
     checkStop(res.stop_reason);
     const out = res.parsed_output;
     if (!out) throw new AiError("The AI did not return a valid answer.");
@@ -297,6 +303,7 @@ export async function runStep(stepTitle: string, prompt: string): Promise<string
     return `_Demo mode: no ANTHROPIC_API_KEY is set._\n\nStep "${stepTitle}" would send this prompt to Claude:\n\n${prompt.slice(0, 600)}${prompt.length > 600 ? "..." : ""}`;
   }
   try {
+    await guardUsage();
     const res = await claude().beta.messages.create({
       model: MODEL,
       max_tokens: 16000,
@@ -306,6 +313,7 @@ export async function runStep(stepTitle: string, prompt: string): Promise<string
       fallbacks: "default",
       messages: [{ role: "user", content: prompt }],
     });
+    await trackUsage(res.usage);
     checkStop(res.stop_reason);
     const text = textOf(res.content);
     if (!text) throw new AiError("The AI returned an empty answer.");

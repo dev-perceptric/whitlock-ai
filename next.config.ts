@@ -1,5 +1,22 @@
 import type { NextConfig } from "next";
 
+// Word for the web shows the add-in's task pane in a frame on these sites.
+const OFFICE_FRAMES = [
+  "'self'",
+  "https://*.officeapps.live.com",
+  "https://*.office.com",
+  "https://*.office365.com",
+  "https://*.microsoft365.com",
+  "https://*.cloud.microsoft",
+  "https://*.sharepoint.com",
+  "https://*.live.com",
+].join(" ");
+
+const COMMON = [
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "same-origin" },
+];
+
 const nextConfig: NextConfig = {
   // Keep these as plain Node packages on the server instead of bundling them.
   serverExternalPackages: ["pg", "unpdf", "mammoth", "bcryptjs"],
@@ -8,13 +25,21 @@ const nextConfig: NextConfig = {
   output: "standalone",
   async headers() {
     return [
+      // Everything except the Word task pane: never shown in a frame.
+      // Path pattern: matches "/chat" and "/wordsmith"; skips "/word" and "/word/signin".
+      // https://regex101.com/?regex=%5E%2F((%3F!word(%3F%3A%2F%7C%24)).*)%24&testString=%2Fword%2Fsignin
       {
-        source: "/:path*",
-        headers: [
-          { key: "X-Frame-Options", value: "DENY" },
-          { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "Referrer-Policy", value: "same-origin" },
-        ],
+        source: "/((?!word(?:/|$)).*)",
+        headers: [{ key: "X-Frame-Options", value: "DENY" }, ...COMMON],
+      },
+      // The Word task pane: only Office may frame it.
+      {
+        source: "/word/:path*",
+        headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${OFFICE_FRAMES}` }, ...COMMON],
+      },
+      {
+        source: "/word",
+        headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${OFFICE_FRAMES}` }, ...COMMON],
       },
     ];
   },

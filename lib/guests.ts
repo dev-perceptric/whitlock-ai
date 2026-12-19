@@ -1,0 +1,50 @@
+import "server-only";
+import { cache } from "react";
+import { cookies } from "next/headers";
+import { checkOrigin, errorResponse } from "./http";
+import { HttpError } from "./errors";
+import { inOrg } from "./usage";
+import { guestFromToken, type GuestContext } from "./spaces";
+
+export const GUEST_COOKIE = "wl_guest";
+const UNAUTHORIZED = 401;
+
+/** The signed-in guest, or null. Separate from firm sign-in: a guest never gets a firm session. */
+export const getGuestContext = cache(async (): Promise<GuestContext | null> => {
+  const jar = await cookies();
+  return guestFromToken(jar.get(GUEST_COOKIE)?.value);
+});
+
+export async function setGuestCookie(token: string, expires: Date): Promise<void> {
+  const jar = await cookies();
+  jar.set(GUEST_COOKIE, token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    expires,
+  });
+}
+
+/** For guest pages: the guest, when the page's Space is theirs. Null means the page shows a 404. */
+export async function guestForSpace(spaceId: string): Promise<GuestContext | null> {
+  const guest = await getGuestContext();
+  return guest && guest.spaceId === spaceId ? guest : null;
+}
+
+type GuestHandler<P> = (req: Request, guest: GuestContext, params: P) => Promise<Response>;
+
+/** Wrap a guest API route: checks origin and the guest sign-in, and counts AI use against the firm. */
+export function guestRoute<P = Record<string, string>>(handler: GuestHandler<P>) {
+  return async (req: Request, routeCtx: { params: Promise<P> }) => {
+    try {
+      checkOrigin(req);
+      const guest = await getGuestContext();
+      if (!guest) throw new HttpError(UNAUTHORIZED, "Please open your invite link again.");
+      const params = await routeCtx.params;
+      return await inOrg(guest.orgId, () => handler(req, guest, params));
+    } catch (err) {
+      return errorResponse(err);
+    }
+  };
+}

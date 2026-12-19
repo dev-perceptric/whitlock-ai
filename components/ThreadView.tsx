@@ -28,6 +28,7 @@ import { Composer, type Mode, type OutsideSources } from "./Composer";
 import { DocPanel, type DocTarget } from "./DocPanel";
 import { SavePromptButton } from "./PromptDialog";
 import { SaveFiling } from "./SaveFiling";
+import { AddToSpace } from "./Spaces";
 import { DraftPanel } from "./DraftPanel";
 
 export type Source = {
@@ -58,6 +59,8 @@ type Props = {
     shared: boolean;
     sources: OutsideSources;
     owner_name?: string;
+    /** The matter the thread is filed under, for "Add to Space". */
+    matter_id?: string | null;
   };
   messages: Message[];
   demo: boolean;
@@ -256,6 +259,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
           )}
           {readOnly && chat.owner_name && <span className="muted small">by {chat.owner_name}</span>}
           <span className="spacer" />
+          {chat.matter_id && <AddToSpace matterId={chat.matter_id} kind="chat" id={chat.id} />}
           <button className="btn secondary sm" onClick={() => copy("link", window.location.href)}>
             {copied === "link" ? <Check size={14} /> : <Link2 size={14} />} {copied === "link" ? "Copied" : "Copy link"}
           </button>
@@ -311,6 +315,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                     <button className="btn ghost sm" onClick={() => openDraft(m)} title="Open as a document">
                       <PenLine size={14} /> {m.mode === "draft" ? "Open draft" : "Open as document"}
                     </button>
+                    {chat.matter_id && m.mode === "draft" && !readOnly && <AddToSpace matterId={chat.matter_id} kind="draft" id={m.id} small />}
                   </div>
                 </div>
               ),

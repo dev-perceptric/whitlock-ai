@@ -4,9 +4,9 @@ import { audit } from "./audit";
 import { streamChat, type ChatMode, type ChatTurn, type Source } from "./ai";
 import { runAgent, storedSources, type AgentStep } from "./agent";
 import { findSources, getVault, WHOLE_VAULT_CHARS } from "./vaults";
-import { canSeeVault } from "./access";
+import { canSeeVault, isWalled, logWallBlock } from "./access";
 import { getFirmSettings } from "./orgs";
-import { notFound } from "./http";
+import { notFound } from "./errors";
 
 const HISTORY_TURNS = 20;
 // The quick path (one search, one answer) is fine for a small Vault. Bigger
@@ -37,6 +37,7 @@ export type ChatRow = {
   user_id: string;
   vault_id: string | null;
   vault_name: string | null;
+  matter_id: string | null;
   created_at: Date;
   shared: boolean;
   sources: ChatSources;
@@ -54,7 +55,7 @@ export type MessageRow = {
 
 async function loadChat(db: Db, chatId: string): Promise<{ chat: ChatRow; messages: MessageRow[] } | null> {
   const c = await db.query<ChatRow>(
-    `SELECT c.id, c.title, c.user_id, c.vault_id, v.name AS vault_name, c.created_at, c.shared, c.sources
+    `SELECT c.id, c.title, c.user_id, c.vault_id, v.name AS vault_name, c.matter_id, c.created_at, c.shared, c.sources
        FROM chats c LEFT JOIN vaults v ON v.id = c.vault_id
       WHERE c.id = $1`,
     [chatId],
@@ -67,12 +68,20 @@ async function loadChat(db: Db, chatId: string): Promise<{ chat: ChatRow; messag
   return { chat: c.rows[0], messages: m.rows };
 }
 
+/** True (and logged) when a wall blocks the user from the thread's matter. */
+async function blockedByWall(db: Db, userId: string, chat: ChatRow): Promise<boolean> {
+  if (!(await isWalled(db, userId, chat.matter_id))) return false;
+  await logWallBlock(db, userId, chat.title, { chatId: chat.id, matterId: chat.matter_id });
+  return true;
+}
+
 /** The signed-in user's own thread. */
 export async function getChat(orgId: string, userId: string, chatId: string) {
   if (!isUuid(chatId)) return null;
   return withOrg(orgId, async (db) => {
     const data = await loadChat(db, chatId);
-    return data && data.chat.user_id === userId ? data : null;
+    if (!data || data.chat.user_id !== userId) return null;
+    return (await blockedByWall(db, userId, data.chat)) ? null : data;
   });
 }
 
@@ -82,6 +91,7 @@ export async function getSharedChat(orgId: string, userId: string, chatId: strin
   return withOrg(orgId, async (db) => {
     const data = await loadChat(db, chatId);
     if (!data) return null;
+    if (await blockedByWall(db, userId, data.chat)) return null;
     if (data.chat.user_id === userId) return data;
     if (!data.chat.shared) return null;
     if (data.chat.vault_id && !(await canSeeVault(db, userId, data.chat.vault_id))) return null;
@@ -93,9 +103,11 @@ export async function createChat(orgId: string, userId: string, vaultId: string 
   const title = firstMessage.replace(SPACES_RE, " ").trim().slice(0, TITLE_CHARS);
   return withOrg(orgId, async (db) => {
     if (vaultId && !((await getVault(db, vaultId)) && (await canSeeVault(db, userId, vaultId)))) throw notFound("Vault");
+    // A thread is filed under its Vault's matter.
+    const m = vaultId ? await db.query<{ matter_id: string | null }>("SELECT matter_id FROM vaults WHERE id = $1", [vaultId]) : null;
     const r = await db.query<{ id: string }>(
-      "INSERT INTO chats (org_id, user_id, vault_id, title, sources) VALUES ($1, $2, $3, $4, $5) RETURNING id",
-      [orgId, userId, vaultId, title, JSON.stringify({ vault: !!vaultId, ...sources })],
+      "INSERT INTO chats (org_id, user_id, vault_id, title, sources, matter_id) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",
+      [orgId, userId, vaultId, title, JSON.stringify({ vault: !!vaultId, ...sources }), m?.rows[0]?.matter_id ?? null],
     );
     await audit(db, orgId, userId, "chat.created", title, { chatId: r.rows[0].id, vaultId, ...sources });
     return r.rows[0].id;

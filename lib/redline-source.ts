@@ -2,7 +2,7 @@ import "server-only";
 import { documentAccess, type DocRow } from "./access";
 import { isUuid, withOrg } from "./db";
 import { DOCX_MIME, textToDocx } from "./docx";
-import { notFound } from "./http";
+import { notFound } from "./errors";
 import { getFile } from "./storage";
 import { getDocumentPages } from "./vaults";
 

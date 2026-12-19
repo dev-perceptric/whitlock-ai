@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Sparkles } from "lucide-react";
 import { api } from "@/lib/client";
-import { INPUT_TYPE_LABEL, INPUT_TYPES, PRACTICE_AREAS, type InputType, type PracticeArea, type WorkflowInput } from "@/lib/templates";
+import { checkNames, INPUT_TYPE_LABEL, INPUT_TYPES, PRACTICE_AREAS, type InputType, type PracticeArea, type WorkflowInput } from "@/lib/templates";
+import { TestRun, type Sample } from "./TestRun";
 
 const MAX_INPUTS = 5;
 
@@ -24,9 +26,12 @@ type Step = { title: string; prompt: string };
 export function WorkflowEditor({
   id,
   initial,
+  samples = [],
 }: {
   id?: string;
-  initial?: { name: string; description: string; steps: Step[]; practiceArea: PracticeArea; inputs: WorkflowInput[] };
+  initial?: { name: string; description: string; steps: Step[]; practiceArea: PracticeArea; inputs: Pick<WorkflowInput, "label" | "type">[] };
+  /** Files the user can pick for a test run. */
+  samples?: Sample[];
 }) {
   const router = useRouter();
   const [name, setName] = useState(initial?.name ?? "");
@@ -38,6 +43,11 @@ export function WorkflowEditor({
   const [inputs, setInputs] = useState<{ label: string; type: InputType }[]>(initial?.inputs.map((x) => ({ label: x.label, type: x.type })) ?? []);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [draftId, setDraftId] = useState("");
+  const [improving, setImproving] = useState<number | null>(null);
+  const keys = inputs.map((x) => keyFor(x.label));
+  const issues = checkNames(keys, steps);
+  const badSteps = new Set(issues.map((x) => x.step));
   const setInput = (i: number, patch: Partial<{ label: string; type: InputType }>) => setInputs((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
 
   const update = (i: number, patch: Partial<Step>) =>
@@ -52,18 +62,22 @@ export function WorkflowEditor({
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
+    if (issues.length) {
+      setError("Fix the names flagged below before saving.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
       if (id) {
         await api(`/api/workflows/${id}`, {
           method: "PUT",
-          body: { name, description, steps, practiceArea, inputs },
+          body: { name, description, steps, practiceArea, inputs, draftId },
         });
         router.push(`/workflows/${id}`);
       } else {
         const r = await api<{ id: string }>("/api/workflows", {
-          body: { name, description, steps, practiceArea, inputs },
+          body: { name, description, steps, practiceArea, inputs, draftId },
         });
         router.push(`/workflows/${r.id}`);
       }
@@ -163,7 +177,7 @@ export function WorkflowEditor({
             }}
           >
             {i > 0 && <div className="connector" />}
-            <div className="node" style={{ maxWidth: "none", padding: 14 }}>
+            <div className={`node wf-step ${badSteps.has(i) ? "has-issue" : ""}`}>
               <div
                 className="row"
                 style={{ marginBottom: 10, flexWrap: "nowrap" }}
@@ -204,6 +218,15 @@ export function WorkflowEditor({
                 <button
                   type="button"
                   className="btn ghost sm"
+                  onClick={() => setImproving(improving === i ? null : i)}
+                  aria-label={`Improve step ${i + 1}`}
+                  title="Rewrite this prompt with AI"
+                >
+                  <Sparkles size={14} /> Improve
+                </button>
+                <button
+                  type="button"
+                  className="btn ghost sm"
                   disabled={steps.length === 1}
                   onClick={() => setSteps((x) => x.filter((_, j) => j !== i))}
                 >
@@ -216,16 +239,37 @@ export function WorkflowEditor({
                 aria-label={`Step ${i + 1} prompt`}
                 required
                 maxLength={20000}
-                style={{
-                  minHeight: 140,
-                  fontFamily: "var(--mono)",
-                  fontSize: 13,
-                }}
+                className="wf-prompt"
               />
+              {improving === i && (
+                <ImproveStep
+                  step={s}
+                  names={keys}
+                  first={i === 0}
+                  onDone={(prompt) => {
+                    update(i, { prompt });
+                    setImproving(null);
+                  }}
+                />
+              )}
             </div>
           </div>
         ))}
       </div>
+      {issues.length > 0 && (
+        <div className="alert error" data-testid="name-issues">
+          {issues.map((x) => (
+            <div key={`${x.step}-${x.name}`}>{x.message}</div>
+          ))}
+        </div>
+      )}
+      <TestRun
+        samples={samples}
+        workflow={{ name, description, steps, practiceArea, inputs }}
+        blocked={issues.length > 0}
+        draftId={draftId}
+        onDraft={setDraftId}
+      />
       <div className="row">
         <button
           type="button"
@@ -238,10 +282,38 @@ export function WorkflowEditor({
           + Add step
         </button>
         <span className="spacer" />
-        <button className="btn" type="submit" disabled={busy}>
+        <button className="btn" type="submit" disabled={busy || issues.length > 0}>
           {busy ? "Saving..." : "Save workflow"}
         </button>
       </div>
     </form>
+  );
+}
+
+/** "Improve this step": the user says what to change and AI rewrites the prompt. */
+function ImproveStep({ step, names, first, onDone }: { step: Step; names: string[]; first: boolean; onDone: (prompt: string) => void }) {
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const run = async () => {
+    setBusy(true);
+    setError("");
+    try {
+      const r = await api<{ prompt: string }>("/api/workflows/improve-step", { body: { title: step.title, prompt: step.prompt, note, names, first } });
+      onDone(r.prompt);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <div className="wf-improve" data-testid="improve-step">
+      {error && <div className="alert error">{error}</div>}
+      <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What should change? e.g. Put the dates in a table" aria-label="What to change" maxLength={2000} />
+      <button type="button" className="btn sm" disabled={busy || !note.trim()} onClick={run}>
+        {busy ? "Rewriting..." : "Rewrite prompt"}
+      </button>
+    </div>
   );
 }

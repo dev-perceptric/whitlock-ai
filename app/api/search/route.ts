@@ -1,4 +1,4 @@
-import { visibleVaultSql } from "@/lib/access";
+import { notWalledSql, visibleVaultSql } from "@/lib/access";
 import { withOrg } from "@/lib/db";
 import { json, route } from "@/lib/http";
 
@@ -12,7 +12,7 @@ export const GET = route(async (req, ctx) => {
     const out: Hit[] = [];
     const chats = await db.query<{ id: string; title: string; vault: string | null }>(
       `SELECT c.id, c.title, v.name AS vault FROM chats c LEFT JOIN vaults v ON v.id = c.vault_id
-        WHERE c.user_id = $1 AND c.title ILIKE $2 ORDER BY c.updated_at DESC LIMIT 6`,
+        WHERE c.user_id = $1 AND c.title ILIKE $2 AND ${notWalledSql("c.matter_id", "$1")} ORDER BY c.updated_at DESC LIMIT 6`,
       [ctx.user.id, like],
     );
     for (const c of chats.rows) out.push({ kind: "chat", id: c.id, title: c.title, sub: c.vault ?? "Thread", href: `/chat/${c.id}` });
@@ -33,7 +33,7 @@ export const GET = route(async (req, ctx) => {
       [like, ctx.user.id],
     );
     for (const t of tables.rows) out.push({ kind: "review", id: t.id, title: t.name, sub: t.vault, href: `/vault/${t.vault_id}/review/${t.id}` });
-    const wfs = await db.query<{ id: string; name: string }>("SELECT id, name FROM workflows WHERE name ILIKE $1 ORDER BY name LIMIT 6", [like]);
+    const wfs = await db.query<{ id: string; name: string }>("SELECT id, name FROM workflows WHERE NOT draft AND name ILIKE $1 ORDER BY name LIMIT 6", [like]);
     for (const w of wfs.rows) out.push({ kind: "workflow", id: w.id, title: w.name, sub: "Workflow", href: `/workflows/${w.id}` });
     return out;
   });

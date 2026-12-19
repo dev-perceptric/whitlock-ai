@@ -4,7 +4,13 @@ import { AuthForm } from "@/components/AuthForm";
 
 export const metadata = { title: "Sign in · Whitlock" };
 
-export default async function LoginPage() {
-  if (await getOrgContext()) redirect("/chat");
-  return <AuthForm mode="login" />;
+/** Only paths inside this site, so the link cannot send people elsewhere. */
+function safeNext(value: unknown): string {
+  return typeof value === "string" && value.startsWith("/") && !value.startsWith("//") && !value.startsWith("/\\") ? value : "/chat";
+}
+
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ next?: string }> }) {
+  const next = safeNext((await searchParams).next);
+  if (await getOrgContext()) redirect(next);
+  return <AuthForm mode="login" next={next} />;
 }

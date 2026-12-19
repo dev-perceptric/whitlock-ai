@@ -1,15 +1,13 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { getOrgContext, isAdmin, type OrgContext } from "./auth";
+import { inOrg } from "./usage";
+import { HttpError } from "./errors";
+import { AiError } from "./ai";
 
-export class HttpError extends Error {
-  constructor(
-    public status: number,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+const BAD_GATEWAY = 502;
+
+export { BAD_REQUEST, FORBIDDEN, HttpError, NOT_FOUND, notFound, str, UNPROCESSABLE } from "./errors";
 
 export function json(data: unknown, status = 200) {
   return NextResponse.json(data, { status });
@@ -47,7 +45,7 @@ export function route<P = Record<string, string>>(
       if (!ctx) throw new HttpError(401, "Please sign in.");
       if (opts.admin && !isAdmin(ctx.role)) throw new HttpError(403, "Only firm admins can do this.");
       const params = await routeCtx.params;
-      return await handler(req, ctx, params);
+      return await inOrg(ctx.org.id, () => handler(req, ctx, params));
     } catch (err) {
       return errorResponse(err);
     }
@@ -56,6 +54,7 @@ export function route<P = Record<string, string>>(
 
 export function errorResponse(err: unknown) {
   if (err instanceof HttpError) return json({ error: err.message }, err.status);
+  if (err instanceof AiError) return json({ error: err.message }, BAD_GATEWAY);
   console.error(err);
   return json({ error: "Something went wrong. Please try again." }, 500);
 }
@@ -66,23 +65,6 @@ export async function readJson<T = Record<string, unknown>>(req: Request): Promi
   } catch {
     throw new HttpError(400, "Request body must be JSON.");
   }
-}
-
-export function str(value: unknown, field: string, max = 500, required = true): string {
-  const s = typeof value === "string" ? value.trim() : "";
-  if (required && !s) throw new HttpError(400, `${field} is required.`);
-  if (s.length > max) throw new HttpError(400, `${field} is too long (max ${max} characters).`);
-  return s;
-}
-
-export const NOT_FOUND = 404;
-export const FORBIDDEN = 403;
-export const BAD_REQUEST = 400;
-export const UNPROCESSABLE = 422;
-
-/** A 404 for something missing or out of reach. We never say which, so ids cannot be probed. */
-export function notFound(what: string): HttpError {
-  return new HttpError(NOT_FOUND, `${what} not found.`);
 }
 
 /** Send a file as a download. */

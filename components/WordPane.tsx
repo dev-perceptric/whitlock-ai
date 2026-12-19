@@ -1,0 +1,392 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Markdown } from "./Markdown";
+import {
+  applyTrackedEdits,
+  documentParagraphs,
+  inWord,
+  insertAtCursor,
+  loadOffice,
+  selectionText,
+  sendToPane,
+  signInDialog,
+} from "@/lib/office";
+
+const TOKEN_KEY = "wl_word_token";
+const UNAUTHORIZED = 401;
+const SOURCE_PREVIEW = 200;
+const EDIT_PREVIEW = 160;
+
+type Home = {
+  user: { name: string; email: string };
+  org: { name: string };
+  vaults: { id: string; name: string }[];
+  prompts: { id: string; title: string; prompt: string }[];
+};
+type Cited = { n: number; filename: string; page: number; text: string };
+type Edit = { find: string; replace: string; reason: string; found: boolean };
+type Tab = "ask" | "edit" | "draft";
+
+class SignedOut extends Error {}
+
+async function readBody(res: Response): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch {
+    return {};
+  }
+}
+
+async function call<T>(token: string, url: string, body?: unknown, method?: string): Promise<T> {
+  const res = await fetch(url, {
+    method: method ?? (body === undefined ? "GET" : "POST"),
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const data = (await readBody(res)) as T & { error?: string };
+  if (res.status === UNAUTHORIZED) throw new SignedOut(data.error ?? "Sign in again.");
+  if (!res.ok) throw new Error(data.error ?? `Request failed (${res.status}).`);
+  return data;
+}
+
+/** The task pane that opens next to a document in Word. */
+export function WordPane() {
+  const [ready, setReady] = useState(false);
+  const [word, setWord] = useState(false);
+  const [token, setToken] = useState("");
+  const [home, setHome] = useState<Home | null>(null);
+  const [error, setError] = useState("");
+  const [tab, setTab] = useState<Tab>("ask");
+
+  useEffect(() => {
+    const start = async () => {
+      await loadOffice();
+      setWord(inWord());
+      setToken(window.localStorage.getItem(TOKEN_KEY) ?? "");
+      setReady(true);
+    };
+    start();
+  }, []);
+
+  const signOutLocal = useCallback((message = "") => {
+    window.localStorage.removeItem(TOKEN_KEY);
+    setToken("");
+    setHome(null);
+    setError(message);
+  }, []);
+
+  // Wrap API calls: a 401 sends the user back to sign-in.
+  const run = useCallback(
+    async <T,>(fn: () => Promise<T>): Promise<T | null> => {
+      setError("");
+      try {
+        return await fn();
+      } catch (err) {
+        if (err instanceof SignedOut) signOutLocal(err.message);
+        else setError((err as Error).message);
+        return null;
+      }
+    },
+    [signOutLocal],
+  );
+
+  useEffect(() => {
+    if (!token) return;
+    const load = async () => setHome(await run(() => call<Home>(token, "/api/word/me")));
+    load();
+  }, [token, run]);
+
+  async function signIn() {
+    setError("");
+    try {
+      const office = await loadOffice();
+      if (!office) throw new Error("Open this panel inside Microsoft Word.");
+      const t = await signInDialog(office, `${window.location.origin}/word/signin`);
+      if (!t) throw new Error("Sign-in failed.");
+      window.localStorage.setItem(TOKEN_KEY, t);
+      setToken(t);
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
+  async function signOut() {
+    try {
+      await call(token, "/api/word/me", undefined, "DELETE");
+    } catch {
+      // Signed out on this side either way.
+    }
+    signOutLocal();
+  }
+
+  if (!ready) return <main className="wp"><p className="muted">Loading...</p></main>;
+  return (
+    <main className="wp" data-testid="word-pane">
+      <header className="wp-head">
+        <span className="wp-brand">Whitlock</span>
+        {home && (
+          <span className="wp-who small" data-testid="word-who">
+            {home.user.name} · {home.org.name}
+            <button className="link" onClick={signOut}>
+              Sign out
+            </button>
+          </span>
+        )}
+      </header>
+      {!word && <div className="alert warn">This panel works inside Microsoft Word. Open Word, then Home → Add-ins → Whitlock.</div>}
+      {error && <div className="alert error">{error}</div>}
+      {!token && (
+        <div className="wp-signin">
+          <p>Sign in with your Whitlock account to ask about this document, mark it up, and draft.</p>
+          <button className="btn" onClick={signIn} data-testid="word-signin">
+            Sign in
+          </button>
+        </div>
+      )}
+      {token && !home && !error && <p className="muted">Loading...</p>}
+      {home && (
+        <>
+          <nav className="wp-tabs" role="tablist">
+            {(["ask", "edit", "draft"] as Tab[]).map((t) => (
+              <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
+                {TAB_LABEL[t]}
+              </button>
+            ))}
+          </nav>
+          {tab === "ask" && <AskTab home={home} token={token} run={run} />}
+          {tab === "edit" && <EditTab token={token} run={run} />}
+          {tab === "draft" && <DraftTab home={home} token={token} run={run} />}
+        </>
+      )}
+    </main>
+  );
+}
+
+const TAB_LABEL: Record<Tab, string> = { ask: "Ask", edit: "Edit", draft: "Draft" };
+
+type Runner = <T>(fn: () => Promise<T>) => Promise<T | null>;
+
+function PromptPicker({ prompts, onPick }: { prompts: Home["prompts"]; onPick: (p: string) => void }) {
+  if (!prompts.length) return null;
+  return (
+    <select
+      aria-label="Use a Library prompt"
+      value=""
+      onChange={(e) => {
+        const p = prompts.find((x) => x.id === e.target.value);
+        if (p) onPick(p.prompt);
+      }}
+    >
+      <option value="">Use a Library prompt...</option>
+      {prompts.map((p) => (
+        <option key={p.id} value={p.id}>
+          {p.title}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+function AskTab({ home, token, run }: { home: Home; token: string; run: Runner }) {
+  const [question, setQuestion] = useState("");
+  const [scope, setScope] = useState<"selection" | "document">("selection");
+  const [vaultId, setVaultId] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ answer: string; sources: Cited[] } | null>(null);
+
+  async function ask(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setResult(null);
+    const r = await run(async () => {
+      const text = scope === "selection" ? await selectionText() : (await documentParagraphs()).join("\n");
+      if (scope === "selection" && !text.trim() && !vaultId) throw new Error("Select some text first, or ask about the whole document.");
+      return call<{ answer: string; sources: Cited[] }>(token, "/api/word/ask", { question, text, scope, vaultId });
+    });
+    setResult(r);
+    setBusy(false);
+  }
+
+  return (
+    <form onSubmit={ask} className="wp-form" data-testid="word-ask">
+      <div className="wp-seg" role="radiogroup" aria-label="What to read">
+        <label>
+          <input type="radio" checked={scope === "selection"} onChange={() => setScope("selection")} /> Selected text
+        </label>
+        <label>
+          <input type="radio" checked={scope === "document"} onChange={() => setScope("document")} /> Whole document
+        </label>
+      </div>
+      <select aria-label="Also search a Vault" value={vaultId} onChange={(e) => setVaultId(e.target.value)}>
+        <option value="">No Vault</option>
+        {home.vaults.map((v) => (
+          <option key={v.id} value={v.id}>
+            Also search: {v.name}
+          </option>
+        ))}
+      </select>
+      <PromptPicker prompts={home.prompts} onPick={setQuestion} />
+      <textarea value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about this clause or document" rows={4} required aria-label="Question" />
+      <button className="btn" disabled={busy || !question.trim()}>
+        {busy ? "Reading..." : "Ask"}
+      </button>
+      {result && (
+        <div className="wp-answer" data-testid="word-answer">
+          <Markdown text={result.answer} cite={(n, key) => <sup key={key} className="wp-cite" title={result.sources.find((s) => s.n === n)?.filename}>[{n}]</sup>} />
+          <details>
+            <summary className="small muted">{result.sources.length} sources</summary>
+            {result.sources.map((s) => (
+              <div key={s.n} className="wp-source small">
+                <b>[{s.n}]</b> {s.filename}
+                {s.page > 1 && ` · part ${s.page}`}: <span className="muted">{s.text.slice(0, SOURCE_PREVIEW)}</span>
+              </div>
+            ))}
+          </details>
+        </div>
+      )}
+    </form>
+  );
+}
+
+function EditTab({ token, run }: { token: string; run: Runner }) {
+  const [instructions, setInstructions] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [edits, setEdits] = useState<Edit[] | null>(null);
+  const [applied, setApplied] = useState<boolean[] | null>(null);
+
+  async function plan(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setEdits(null);
+    setApplied(null);
+    const r = await run(async () => call<{ edits: Edit[] }>(token, "/api/word/redline", { instructions, paragraphs: await documentParagraphs() }));
+    setEdits(r?.edits ?? null);
+    setBusy(false);
+  }
+
+  async function apply() {
+    if (!edits) return;
+    setBusy(true);
+    const usable = edits.filter((x) => x.found);
+    const r = await run(() => applyTrackedEdits(usable));
+    setApplied(r);
+    setBusy(false);
+  }
+
+  const usable = edits?.filter((x) => x.found) ?? [];
+  const done = applied?.filter(Boolean).length ?? 0;
+  return (
+    <div className="wp-form" data-testid="word-edit">
+      <form onSubmit={plan} className="wp-form">
+        <textarea value={instructions} onChange={(e) => setInstructions(e.target.value)} rows={4} required aria-label="Edit instructions" placeholder="e.g. Make the indemnity mutual and cap liability at fees paid" />
+        <button className="btn" disabled={busy || !instructions.trim()}>
+          {busy && !edits ? "Planning edits..." : "Suggest edits"}
+        </button>
+      </form>
+      {edits && (
+        <div data-testid="word-edits">
+          {!edits.length && <p className="muted small">No edits needed.</p>}
+          {edits.map((x, i) => (
+            <div key={i} className={`wp-edit${x.found ? "" : " off"}`}>
+              <div className="small">
+                <del>{x.find.slice(0, EDIT_PREVIEW)}</del> {x.replace && <ins>{x.replace.slice(0, EDIT_PREVIEW)}</ins>}
+              </div>
+              <div className="muted small">{x.found ? x.reason : "Could not find this text in the document."}</div>
+            </div>
+          ))}
+          {usable.length > 0 && !applied && (
+            <button className="btn" onClick={apply} disabled={busy} data-testid="word-apply">
+              Apply {usable.length} {usable.length === 1 ? "edit" : "edits"} as tracked changes
+            </button>
+          )}
+          {applied && (
+            <div className="alert success" data-testid="word-applied">
+              {done} of {applied.length} applied as tracked changes, each with a comment. Review them in Word (Review → Accept or Reject).
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DraftTab({ home, token, run }: { home: Home; token: string; run: Runner }) {
+  const [request, setRequest] = useState("");
+  const [useSelection, setUseSelection] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [draft, setDraft] = useState("");
+  const [inserted, setInserted] = useState(false);
+
+  async function write(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    setDraft("");
+    setInserted(false);
+    const r = await run(async () => call<{ draft: string }>(token, "/api/word/draft", { request, text: useSelection ? await selectionText() : "" }));
+    setDraft(r?.draft ?? "");
+    setBusy(false);
+  }
+
+  async function insert() {
+    const ok = await run(async () => {
+      await insertAtCursor(draft);
+      return true;
+    });
+    setInserted(Boolean(ok));
+  }
+
+  return (
+    <div className="wp-form" data-testid="word-draft">
+      <form onSubmit={write} className="wp-form">
+        <PromptPicker prompts={home.prompts} onPick={setRequest} />
+        <textarea value={request} onChange={(e) => setRequest(e.target.value)} rows={4} required aria-label="What to draft" placeholder="e.g. A mutual confidentiality clause, two years" />
+        <label className="small">
+          <input type="checkbox" checked={useSelection} onChange={(e) => setUseSelection(e.target.checked)} /> Use the selected text as context
+        </label>
+        <button className="btn" disabled={busy || !request.trim()}>
+          {busy ? "Drafting..." : "Draft"}
+        </button>
+      </form>
+      {draft && (
+        <div className="wp-answer" data-testid="word-draft-text">
+          <Markdown text={draft} />
+          <button className="btn" onClick={insert} data-testid="word-insert">
+            Insert at cursor
+          </button>
+          {inserted && <div className="alert success">Inserted.</div>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Runs in the sign-in dialog: get a token with the session cookie and hand it to the pane. */
+export function WordSignin({ name, firm }: { name: string; firm: string }) {
+  const [status, setStatus] = useState("Signing in...");
+  useEffect(() => {
+    const go = async () => {
+      try {
+        const res = await fetch("/api/word/token", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const data = (await res.json()) as { token?: string; error?: string };
+        if (!res.ok || !data.token) throw new Error(data.error ?? "Sign-in failed.");
+        const office = await loadOffice();
+        if (!office) throw new Error("Open this from the Whitlock panel in Word.");
+        sendToPane(office, data.token);
+        setStatus("Signed in. You can close this window.");
+      } catch (err) {
+        setStatus((err as Error).message);
+      }
+    };
+    go();
+  }, []);
+  return (
+    <main className="wp" data-testid="word-signin-dialog">
+      <span className="wp-brand">Whitlock</span>
+      <p>
+        {name} · {firm}
+      </p>
+      <p className="muted">{status}</p>
+    </main>
+  );
+}

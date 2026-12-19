@@ -2,14 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Building2, Lock, Share2, X } from "lucide-react";
+import { Briefcase, Building2, Lock, Share2, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { Modal } from "./Modal";
 
 type Role = "view" | "edit";
 type Member = { user_id: string; name: string; email: string; role: Role };
 type Person = { id: string; name: string; email: string; firm_role: string };
-type Sharing = { visibility: "firm" | "private"; createdBy: string | null; canManage: boolean; members: Member[]; people: Person[] };
+type Visibility = "firm" | "private" | "matter";
+type Sharing = { visibility: Visibility; createdBy: string | null; canManage: boolean; members: Member[]; people: Person[]; matter: { id: string; name: string } | null };
 
 const ADMIN_ROLES = ["owner", "admin"];
 
@@ -17,7 +18,7 @@ const ADMIN_ROLES = ["owner", "admin"];
 export function ShareVault({ vaultId, canManage }: { vaultId: string; canManage: boolean }) {
   const router = useRouter();
   const [data, setData] = useState<Sharing | null>(null);
-  const [visibility, setVisibility] = useState<"firm" | "private">("private");
+  const [visibility, setVisibility] = useState<Visibility>("private");
   const [members, setMembers] = useState<Member[]>([]);
   const [pick, setPick] = useState("");
   const [busy, setBusy] = useState(false);
@@ -86,9 +87,18 @@ export function ShareVault({ vaultId, canManage }: { vaultId: string; canManage:
                 <span className="muted small">Every member can see and edit it.</span>
               </span>
             </button>
+            {data.matter && (
+              <button className={`share-option ${visibility === "matter" ? "on" : ""}`} disabled={!canManage} onClick={() => setVisibility("matter")}>
+                <Briefcase size={16} />
+                <span>
+                  <b>The matter team</b>
+                  <span className="muted small">Everyone on the team for {data.matter.name}, plus the people below.</span>
+                </span>
+              </button>
+            )}
           </div>
 
-          {visibility === "private" && (
+          {visibility !== "firm" && (
             <>
               <div className="menu-label share-label">People with access</div>
               {!members.length && <div className="muted small">No one added yet.</div>}

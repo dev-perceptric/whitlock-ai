@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, Clock, FileText, ListChecks, Play, Type } from "lucide-react";
+import { MatterSelect } from "./MatterSelect";
 import { api } from "@/lib/client";
 import type { InputType, WorkflowInput } from "@/lib/templates";
 
@@ -131,6 +132,7 @@ export function RunWorkflow({
   const [stage, setStage] = useState<"form" | "plan">("form");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [matter, setMatter] = useState("");
   const ctx: Ctx = { docs, vaults };
   const set = (key: string) => (v: Value) => setValues((all) => ({ ...all, [key]: v }));
   const missing = inputs.map((x) => ({ label: x.label, why: MISSING[x.type](values[x.key] ?? {}) })).filter((m) => m.why);
@@ -140,7 +142,7 @@ export function RunWorkflow({
     setBusy(true);
     setError("");
     try {
-      const r = await api<{ runId: string }>(`/api/workflows/${workflowId}/run`, { body: { inputs: values } });
+      const r = await api<{ runId: string }>(`/api/workflows/${workflowId}/run`, { body: { inputs: values, matterId: matter || null } });
       router.push(`/workflows/runs/${r.runId}`);
     } catch (err) {
       setError((err as Error).message);
@@ -219,6 +221,7 @@ export function RunWorkflow({
           {controls[x.type](x)}
         </div>
       ))}
+      <MatterSelect id="run-matter" value={matter} onChange={setMatter} label="File under matter (optional)" />
       {missing.length > 0 && (
         <div className="hint">
           Still needed: {missing.map((m) => `${m.label} (${m.why})`).join(", ")}

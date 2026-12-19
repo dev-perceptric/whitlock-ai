@@ -14,8 +14,9 @@ import {
   type WorkflowStep,
 } from "./templates";
 import { getDocumentPages } from "./vaults";
-import { canSeeVault } from "./access";
-import { BAD_REQUEST, HttpError, notFound, str } from "./http";
+import { canSeeVault, isWalled, logWallBlock, requireMatter, visibleVaultSql } from "./access";
+import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
+import { enqueue } from "./jobs";
 
 export type WorkflowRow = {
   id: string;
@@ -137,7 +138,7 @@ export async function ensureGallery(orgId: string): Promise<void> {
   );
   if (!claimed.length) return;
   await withOrg(orgId, async (db) => {
-    const have = await db.query<{ name: string }>("SELECT name FROM workflows");
+    const have = await db.query<{ name: string }>("SELECT name FROM workflows WHERE NOT draft");
     const names = new Set(have.rows.map((r) => r.name));
     await Promise.all(
       TEMPLATES.filter((t) => names.has(t.name)).map((t) =>
@@ -225,49 +226,75 @@ async function saveRun(orgId: string, runId: string, sql: string, args: unknown[
   await withOrg(orgId, (db) => db.query(sql, [runId, ...args]));
 }
 
-/** Runs the steps in order and saves each output as soon as it is done. */
-async function executeRun(orgId: string, runId: string, steps: WorkflowStep[], texts: Record<string, string>): Promise<void> {
+/** Runs the steps not done yet, in order, and saves each output as soon as it is done. */
+async function executeRun(orgId: string, runId: string, steps: WorkflowStep[], texts: Record<string, string>, done: StepOutput[]): Promise<void> {
   try {
-    await steps.reduce<Promise<StepOutput[]>>(async (prev, step) => {
+    await steps.slice(done.length).reduce<Promise<StepOutput[]>>(async (prev, step) => {
       const outputs = await prev;
       const previous = outputs.at(-1)?.output ?? "";
       const output = await runStep(step.title, fillPrompt(step.prompt, texts, previous));
       const next = [...outputs, { title: step.title, output }];
       await saveRun(orgId, runId, "UPDATE workflow_runs SET outputs = $2, updated_at = now() WHERE id = $1", [JSON.stringify(next)]);
       return next;
-    }, Promise.resolve([]));
+    }, Promise.resolve(done));
     await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'done', finished_at = now(), updated_at = now() WHERE id = $1", []);
   } catch (err) {
-    const message = err instanceof AiError ? err.message : "The run failed. Please try again.";
-    if (!(err instanceof AiError)) console.error(err);
-    await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now(), updated_at = now() WHERE id = $1", [message]);
+    await failRun(orgId, runId, err);
+  }
+}
+
+async function failRun(orgId: string, runId: string, err: unknown): Promise<void> {
+  const known = err instanceof AiError || err instanceof HttpError;
+  const message = known ? err.message : "The run failed. Please try again.";
+  if (!known) console.error(err);
+  await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now(), updated_at = now() WHERE id = $1", [message]);
+}
+
+/**
+ * Job: run (or finish) a workflow run. Inputs are loaded again as the person who
+ * started it, so access is checked again. Steps already saved are not run twice,
+ * so a run that was cut off by a restart carries on where it stopped.
+ */
+export async function runWorkflowJob(orgId: string, runId: string): Promise<void> {
+  const run = await withOrg(orgId, async (db) => {
+    const r = await db.query<{ status: string; created_by: string; inputs: RunValues; outputs: StepOutput[]; steps: WorkflowStep[]; wf_inputs: WorkflowInput[] }>(
+      `SELECT r.status, r.created_by, r.inputs, r.outputs, w.steps, w.inputs AS wf_inputs
+         FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id WHERE r.id = $1`,
+      [runId],
+    );
+    return r.rows[0] ?? null;
+  });
+  if (!run || run.status !== "running") return;
+  try {
+    const { texts } = await resolveInputs(orgId, run.created_by, inputsOf({ inputs: run.wf_inputs }), run.inputs);
+    await executeRun(orgId, runId, run.steps, texts, run.outputs ?? []);
+  } catch (err) {
+    await failRun(orgId, runId, err);
   }
 }
 
 /**
  * Starts a run. The inputs are checked and the run row is saved before this returns;
- * the steps then run in the background, so closing the page does not stop them.
+ * the steps then run as a background job, so closing the page or restarting the server does not stop them.
  */
-export async function startRun(
-  orgId: string,
-  userId: string,
-  workflowId: string,
-  values: RunValues,
-  background: (task: () => Promise<void>) => void,
-): Promise<string> {
+export async function startRun(orgId: string, userId: string, workflowId: string, values: RunValues, matterId: string | null = null): Promise<string> {
   const wf = await getWorkflow(orgId, workflowId);
   if (!wf) throw notFound("Workflow");
   const specs = inputsOf(wf);
-  const { texts, label } = await resolveInputs(orgId, userId, specs, values);
+  const { label } = await resolveInputs(orgId, userId, specs, values);
   const runId = await withOrg(orgId, async (db) => {
+    if (matterId) {
+      const m = await requireMatter(db, userId, matterId);
+      if (m.status === "closed") throw new HttpError(BAD_REQUEST, "This matter is closed.");
+    }
     const r = await db.query<{ id: string }>(
-      "INSERT INTO workflow_runs (org_id, workflow_id, status, input_label, inputs, created_by) VALUES ($1, $2, 'running', $3, $4, $5) RETURNING id",
-      [orgId, workflowId, label, JSON.stringify(cleanValues(specs, values)), userId],
+      "INSERT INTO workflow_runs (org_id, workflow_id, status, input_label, inputs, created_by, matter_id) VALUES ($1, $2, 'running', $3, $4, $5, $6) RETURNING id",
+      [orgId, workflowId, label, JSON.stringify(cleanValues(specs, values)), userId, matterId],
     );
     await audit(db, orgId, userId, "workflow.ran", wf.name, { runId: r.rows[0].id, input: label });
     return r.rows[0].id;
   });
-  background(() => executeRun(orgId, runId, wf.steps, texts));
+  await enqueue("workflow", orgId, { runId }, { uniqueKey: `workflow:${runId}` });
   return runId;
 }
 
@@ -281,6 +308,7 @@ export function readValues(body: Record<string, unknown>): RunValues {
 
 export type RunRow = {
   id: string;
+  matter_id: string | null;
   workflow_id: string;
   workflow_name: string;
   status: "running" | "done" | "failed";
@@ -298,17 +326,40 @@ export async function getRun(orgId: string, userId: string, runId: string): Prom
   if (!isUuid(runId)) return null;
   return withOrg(orgId, async (db) => {
     const r = await db.query<RunRow>(
-      `SELECT r.id, r.workflow_id, w.name AS workflow_name, r.status, r.input_label, r.inputs, r.outputs, r.error,
+      `SELECT r.id, r.matter_id, r.workflow_id, w.name AS workflow_name, r.status, r.input_label, r.inputs, r.outputs, r.error,
               r.created_at, r.updated_at, w.steps
          FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
         WHERE r.id = $1 AND r.created_by = $2`,
       [runId, userId],
     );
-    return r.rows[0] ?? null;
+    const run = r.rows[0];
+    if (!run) return null;
+    if (await isWalled(db, userId, run.matter_id)) {
+      await logWallBlock(db, userId, run.workflow_name, { runId, matterId: run.matter_id });
+      return null;
+    }
+    return run;
   });
 }
 
 /** True when a running run has not saved anything for STALL_MS (the server likely restarted). */
 export function isStalled(run: { status: string; updated_at: Date }, now: number): boolean {
   return run.status === "running" && now - new Date(run.updated_at).getTime() > STALL_MS;
+}
+
+const SAMPLE_LIMIT = 200;
+
+/** Ready files the user can see, newest first, for a workflow test run. */
+export async function sampleFiles(orgId: string, userId: string) {
+  return withOrg(orgId, async (db) =>
+    (
+      await db.query<{ id: string; filename: string; vault_id: string; vault_name: string }>(
+        `SELECT d.id, d.filename, d.vault_id, v.name AS vault_name
+           FROM documents d JOIN vaults v ON v.id = d.vault_id
+          WHERE d.status = 'ready' AND ${visibleVaultSql("v", "$1")}
+          ORDER BY d.created_at DESC LIMIT $2`,
+        [userId, SAMPLE_LIMIT],
+      )
+    ).rows,
+  );
 }

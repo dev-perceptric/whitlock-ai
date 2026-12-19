@@ -17,6 +17,8 @@ export const PUT = route<{ id: string }>(async (req, ctx, { id }) => {
       [id, name, description, JSON.stringify(steps), practiceArea, JSON.stringify(inputs)],
     );
     if (!r.rowCount) throw new HttpError(404, "Workflow not found.");
+    // The draft copy the editor test-ran is no longer needed.
+    if (isUuid(body.draftId)) await db.query("DELETE FROM workflows WHERE id = $1 AND created_by = $2 AND draft", [body.draftId, ctx.user.id]);
     await audit(db, ctx.org.id, ctx.user.id, "workflow.updated", name);
   });
   return json({ ok: true });

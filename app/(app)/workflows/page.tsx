@@ -18,6 +18,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
       await db.query<{ id: string; name: string; description: string; steps: WorkflowStep[]; practice_area: string; runs: number }>(
         `SELECT w.id, w.name, w.description, w.steps, w.practice_area, count(r.id)::int AS runs
            FROM workflows w LEFT JOIN workflow_runs r ON r.workflow_id = w.id
+          WHERE NOT w.draft
           GROUP BY w.id ORDER BY w.name`,
       )
     ).rows,

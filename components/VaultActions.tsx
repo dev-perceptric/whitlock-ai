@@ -6,6 +6,7 @@ import { ChevronDown, FolderPlus, MessageSquare, MoreHorizontal, PenLine, Plus, 
 import { api } from "@/lib/client";
 import { Modal } from "./Modal";
 import { ShareVault } from "./ShareVault";
+import { ImportFiles } from "./Connectors";
 
 function useOutside(onOut: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -117,6 +118,7 @@ export function VaultActions({
           <Upload size={15} /> Upload
         </button>
       )}
+      {canEdit && <ImportFiles vaultId={vaultId} folderId={folderId} />}
       <input ref={file} type="file" multiple accept=".pdf,.docx,.txt,.md" style={{ display: "none" }} onChange={(e) => upload(e.target.files)} data-testid="file-input" />
       <div className="rel">
         <button className="btn" onClick={() => setMenu(menu === "new" ? "" : "new")}>

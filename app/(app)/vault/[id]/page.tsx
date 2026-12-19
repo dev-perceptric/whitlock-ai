@@ -6,6 +6,7 @@ import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { getVault } from "@/lib/vaults";
 import { VaultActions } from "@/components/VaultActions";
+import { FileUnderMatter } from "@/components/Matters";
 import { FileTable } from "@/components/FileTable";
 import { ensureLibrary, listColumnSets } from "@/lib/library";
 
@@ -60,10 +61,14 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         WHERE t.vault_id = $1 GROUP BY t.id ORDER BY t.created_at DESC`,
       [id],
     );
-    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows };
+    const matter = await db.query<{ id: string; name: string; status: string }>(
+      "SELECT m.id, m.name, m.status FROM vaults v JOIN matters m ON m.id = v.matter_id WHERE v.id = $1",
+      [id],
+    );
+    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows, matter: matter.rows[0] ?? null };
   });
   if (!data) notFound();
-  const { vault, access, folder, folders, docs, totals, tables } = data;
+  const { vault, access, folder, folders, docs, totals, tables, matter } = data;
   const iso = <T extends { created_at: Date }>(r: T) => ({ ...r, created_at: r.created_at.toISOString() });
 
   return (
@@ -86,6 +91,7 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
           )}
         </div>
         <span className="spacer" />
+        {access.manage && !folder && <FileUnderMatter vaultId={vault.id} matter={matter} />}
         <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} sets={sets} />
       </div>
 
@@ -93,6 +99,15 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         <h1 className="title">{folder ? folder.name : vault.name}</h1>
         <span className="title-meta">
           {totals.n} {totals.n === 1 ? "file" : "files"} · {size(Number(totals.bytes))}
+          {matter && (
+            <>
+              {" · "}
+              <Link href={`/matters/${matter.id}`} data-testid="vault-matter">
+                {matter.name}
+              </Link>
+              {matter.status === "closed" && " (closed, read-only)"}
+            </>
+          )}
         </span>
       </div>
       {vault.description && !folder && <p className="lede" style={{ marginBottom: 0 }}>{vault.description}</p>}
