@@ -13,11 +13,11 @@ type Report = Record<string, unknown>;
  * Matches: "\n", "\r", "\u001b". Rejects: "a", " ", "/".
  * Test at https://regex101.com/ with the pattern below and the "g" flag.
  */
-const CONTROL_CHARS = /[\n\r\x00-\x1f\x7f]/g;
+const CONTROL_CHARS = /\n|\r|[\x00-\x1f\x7f]/g;
 
-/** The value as one safe log line: control characters become spaces. */
+/** The value as one safe log line, with control characters removed. */
 function oneLine(value: string): string {
-  return value.replace(CONTROL_CHARS, " ");
+  return value.replace(CONTROL_CHARS, "");
 }
 
 let windowStart = 0;
