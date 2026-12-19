@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { requireOrgPage } from "@/lib/auth";
 import { aiMode } from "@/lib/ai";
 import { getSharedChat } from "@/lib/chats";
-import { canEditVault } from "@/lib/access";
+import { canEditVault, visibleVaultSql } from "@/lib/access";
 import { query, withOrg } from "@/lib/db";
 import { getFirmSettings } from "@/lib/orgs";
 import { ThreadView } from "@/components/ThreadView";
@@ -16,6 +16,13 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
   const mine = data.chat.user_id === ctx.user.id;
   const canSave = !!vaultId && (await withOrg(ctx.org.id, (db) => canEditVault(db, ctx.user.id, vaultId)));
   const allowed = await getFirmSettings(ctx.org.id);
+  const saveVaults = allowed.edgar
+    ? await withOrg(ctx.org.id, async (db) => {
+        const seen = await db.query<{ id: string; name: string }>(`SELECT v.id, v.name FROM vaults v WHERE ${visibleVaultSql("v", "$1")} ORDER BY v.name`, [ctx.user.id]);
+        const ok = await Promise.all(seen.rows.map((v) => canEditVault(db, ctx.user.id, v.id)));
+        return seen.rows.filter((_, i) => ok[i]);
+      })
+    : [];
   const owner = mine ? null : (await query<{ name: string }>("SELECT name FROM users WHERE id = $1", [data.chat.user_id]))[0];
   return (
     <ThreadView
@@ -24,6 +31,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
       allowed={allowed}
       readOnly={!mine}
       canSave={canSave}
+      saveVaults={saveVaults}
       chat={{
         id: data.chat.id,
         title: data.chat.title,

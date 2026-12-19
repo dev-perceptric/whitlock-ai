@@ -75,7 +75,7 @@ function toFilingHit(h: SearchHit): FilingHit | null {
   };
 }
 
-/** EDGAR full-text search. `forms` is a comma list like "10-K,8-K". */
+/** EDGAR full-text search, newest filings first. `forms` is a comma list like "10-K,8-K". */
 export async function searchFilings(query: string, opts: { forms?: string; company?: string; from?: string; to?: string } = {}): Promise<FilingHit[]> {
   const params = new URLSearchParams({ q: query });
   if (opts.forms) params.set("forms", opts.forms);
@@ -90,6 +90,7 @@ export async function searchFilings(query: string, opts: { forms?: string; compa
   return (data.hits?.hits ?? [])
     .map(toFilingHit)
     .filter((h): h is FilingHit => h !== null)
+    .sort((a, b) => b.filed.localeCompare(a.filed))
     .slice(0, MAX_HITS);
 }
 

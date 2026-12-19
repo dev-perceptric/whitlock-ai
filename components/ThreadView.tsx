@@ -27,6 +27,7 @@ import { Markdown } from "./Markdown";
 import { Composer, type Mode, type OutsideSources } from "./Composer";
 import { DocPanel, type DocTarget } from "./DocPanel";
 import { SavePromptButton } from "./PromptDialog";
+import { SaveFiling } from "./SaveFiling";
 import { DraftPanel } from "./DraftPanel";
 
 export type Source = {
@@ -66,6 +67,8 @@ type Props = {
   readOnly?: boolean;
   /** Can this user save files to the chat's Vault? */
   canSave?: boolean;
+  /** Vaults the user can add files to, for saving SEC filings. */
+  saveVaults?: { id: string; name: string }[];
 };
 
 const QUOTE_CHARS = 400;
@@ -74,7 +77,7 @@ const DRAFT_TITLE_CHARS = 60;
 
 const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark };
 
-export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, canSave = false }: Props) {
+export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, canSave = false, saveVaults = [] }: Props) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>(initial);
   const [pending, setPending] = useState<Pending | null>(null);
@@ -395,7 +398,12 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
             </div>
             {!allSources.length && <div className="muted small">{chat.vault_id ? "Cited files show here." : "Add a Vault or turn on web search to get cited sources."}</div>}
             {allSources.map((s) => (
-              <SourceRow key={s.url ?? s.documentId} source={s} onOpen={() => openSource(s)} />
+              <div key={s.url ?? s.documentId} className="rp-row">
+                <SourceRow source={s} onOpen={() => openSource(s)} />
+                {s.kind === "filing" && s.url && saveVaults.length > 0 && (
+                  <SaveFiling url={s.url} title={s.filename} vaults={saveVaults} defaultVault={canSave ? chat.vault_id : null} />
+                )}
+              </div>
             ))}
           </div>
           <div className="rp-sec" style={{ borderBottom: 0 }}>

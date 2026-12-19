@@ -259,7 +259,7 @@ const readTable = defineTool({
 
 const searchFilingsTool = defineTool({
   name: "search_filings",
-  description: "Full-text search of SEC EDGAR filings (public company 10-Ks, 8-Ks, proxy statements, exhibits like material contracts). Returns filing ids to read.",
+  description: "Full-text search of SEC EDGAR filings (public company 10-Ks, 8-Ks, proxy statements, exhibits like material contracts). Returns filing ids to read, newest first.",
   schema: SearchFilingsInput,
   run: async (input) => {
     const hits = await searchFilings(input.query, { forms: input.forms, company: input.company, from: input.from, to: input.to });

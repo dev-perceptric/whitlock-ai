@@ -486,3 +486,12 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .file-pick input { width: auto; }
 .run-input { margin-bottom: 14px; }
 .run-input > label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; }
+
+/* Outside sources */
+.rp-row { display: flex; align-items: center; gap: 2px; }
+.rp-row > .rp-file { flex: 1; min-width: 0; }
+.toggle-row { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.toggle-row:last-of-type { border-bottom: 0; }
+.toggle-row input { width: auto; margin-top: 3px; }
+.toggle-row .t { font-weight: 500; font-size: 14px; }
+.toggle-row .d { font-size: 13px; color: var(--muted); }
