@@ -1,6 +1,7 @@
 import { requireDoc, requireFolder, requireTable, requireVault } from "@/lib/access";
 import { isUuid, withOrg } from "@/lib/db";
-import { COLUMN_SETS, KINDS, type PresetColumn } from "@/lib/presets";
+import { KINDS, type PresetColumn } from "@/lib/presets";
+import { getColumnSet } from "@/lib/library";
 import { HttpError, json, readJson, route, str } from "@/lib/http";
 
 const MAX_COLUMNS = 20;
@@ -9,17 +10,17 @@ const MAX_COLUMNS = 20;
 export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   if (!isUuid(id)) throw new HttpError(404, "Table not found.");
   const body = await readJson(req);
-  let cols: PresetColumn[];
-  if (typeof body.preset === "string") {
-    const set = COLUMN_SETS.find((s) => s.id === body.preset);
-    if (!set) throw new HttpError(400, "Unknown column set.");
-    cols = set.columns;
-  } else {
+  const single = (): PresetColumn[] => {
     const kind = typeof body.kind === "string" && (KINDS as readonly string[]).includes(body.kind) ? (body.kind as PresetColumn["kind"]) : "text";
-    cols = [{ label: str(body.label, "Column name", 60), question: str(body.question, "Question", 1000), kind }];
-  }
+    return [{ label: str(body.label, "Column name", 60), question: str(body.question, "Question", 1000), kind }];
+  };
+  const preset = typeof body.preset === "string" ? body.preset : null;
+  const singleCols = preset ? null : single();
   const ids = await withOrg(ctx.org.id, async (db) => {
     await requireTable(db, ctx.user.id, id, "edit");
+    const set = preset && isUuid(preset) ? await getColumnSet(db, preset) : null;
+    if (preset && !set) throw new HttpError(400, "Unknown column set.");
+    const cols: PresetColumn[] = set ? set.columns : (singleCols ?? []);
     const count = await db.query<{ n: number; pos: number }>(
       "SELECT count(*)::int AS n, COALESCE(max(position), 0)::int AS pos FROM review_columns WHERE table_id = $1",
       [id],

@@ -15,6 +15,7 @@ export function StartThread({
   autoFocus,
   initialMode,
   allowed,
+  initialText,
 }: {
   vaults?: Vault[];
   fixedVault?: Vault | null;
@@ -22,6 +23,7 @@ export function StartThread({
   autoFocus?: boolean;
   initialMode?: Mode;
   allowed?: OutsideSources;
+  initialText?: string;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -43,7 +45,7 @@ export function StartThread({
   return (
     <div>
       {error && <div className="alert error">{error}</div>}
-      <Composer onSend={start} busy={busy} vaults={vaults} fixedVault={fixedVault} placeholder={placeholder} autoFocus={autoFocus} initialMode={initialMode} allowed={allowed} />
+      <Composer onSend={start} busy={busy} vaults={vaults} fixedVault={fixedVault} placeholder={placeholder} autoFocus={autoFocus} initialMode={initialMode} allowed={allowed} initialText={initialText} />
     </div>
   );
 }

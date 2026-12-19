@@ -7,6 +7,7 @@ import { isUuid, withOrg } from "@/lib/db";
 import { getVault } from "@/lib/vaults";
 import { VaultActions } from "@/components/VaultActions";
 import { FileTable } from "@/components/FileTable";
+import { ensureLibrary, listColumnSets } from "@/lib/library";
 
 function size(b: number) {
   return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
@@ -17,6 +18,8 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const ctx = await requireOrgPage();
   const folderId = isUuid(sp.folder) ? sp.folder : null;
+  await ensureLibrary(ctx.org.id);
+  const sets = (await withOrg(ctx.org.id, listColumnSets)).map((x) => ({ id: x.id, name: x.name, count: x.columns.length }));
   const data = await withOrg(ctx.org.id, async (db) => {
     const vault = await getVault(db, id);
     if (!vault) return null;
@@ -82,7 +85,7 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
           )}
         </div>
         <span className="spacer" />
-        <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} />
+        <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} sets={sets} />
       </div>
 
       <div className="title-row">

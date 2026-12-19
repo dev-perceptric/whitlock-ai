@@ -21,7 +21,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/client";
-import { COLUMN_SETS, KIND_LABEL, KINDS, type ColumnKind } from "@/lib/presets";
+import { KIND_LABEL, KINDS, type ColumnKind } from "@/lib/presets";
 import { FileIcon } from "./FileIcon";
 
 type Column = { id: string; label: string; question: string; kind: string };
@@ -46,8 +46,11 @@ export function ReviewGrid({
   docs,
   cells,
   rows,
+  sets,
 }: {
   tableId: string;
+  /** Column sets from the firm's Library. */
+  sets: { id: string; name: string; description: string }[];
   vaultId: string;
   columns: Column[];
   docs: Doc[];
@@ -208,7 +211,8 @@ export function ReviewGrid({
                 Or add a column set
               </div>
               <div className="row">
-                {COLUMN_SETS.map((s) => (
+                {sets.length === 0 && <span className="small muted">No column sets in the Library yet.</span>}
+                {sets.map((s) => (
                   <button key={s.id} type="button" className="chip" style={{ cursor: "pointer" }} onClick={() => addSet(s.id)} title={s.description}>
                     <Plus size={12} /> {s.name}
                   </button>

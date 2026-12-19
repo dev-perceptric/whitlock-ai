@@ -2,13 +2,25 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Archive, ArrowUp, Check, Globe, Landmark, MessageSquare, PenLine, Plus, Square, X } from "lucide-react";
+import { api } from "@/lib/client";
 
 export type Mode = "ask" | "draft";
 export type OutsideSources = { web: boolean; edgar: boolean };
 type Vault = { id: string; name: string };
 
+type Prompt = { id: string; title: string; prompt: string };
+
 const NO_SOURCES: OutsideSources = { web: false, edgar: false };
 const MAX_BOX_PX = 280;
+const MAX_PICKS = 8;
+const SLASH = "/";
+
+/** Saved prompts that match what was typed after "/". */
+function matchPrompts(prompts: Prompt[] | null, typed: string | null): Prompt[] {
+  if (typed === null || !prompts) return [];
+  const q = typed.toLowerCase();
+  return prompts.filter((p) => p.title.toLowerCase().includes(q) || p.prompt.toLowerCase().includes(q)).slice(0, MAX_PICKS);
+}
 
 /** The message box used on the home page, in threads and in Vaults. */
 export function Composer({
@@ -22,6 +34,7 @@ export function Composer({
   initialMode = "ask",
   allowed,
   initialSources = NO_SOURCES,
+  initialText = "",
 }: {
   onSend: (text: string, opts: { vaultId: string | null; mode: Mode; sources: OutsideSources }) => void;
   busy?: boolean;
@@ -36,8 +49,13 @@ export function Composer({
   /** Outside sources the firm allows. Leave out to hide the source picker. */
   allowed?: OutsideSources;
   initialSources?: OutsideSources;
+  /** Text to start with, such as a prompt picked in the Library. */
+  initialText?: string;
 }) {
-  const [text, setText] = useState("");
+  const [text, setText] = useState(initialText);
+  const [prompts, setPrompts] = useState<Prompt[] | null>(null);
+  const [pick, setPick] = useState(0);
+  const [pickerOff, setPickerOff] = useState(false);
   const [mode, setMode] = useState<Mode>(initialMode);
   const [vault, setVault] = useState<Vault | null>(null);
   const [menu, setMenu] = useState(false);
@@ -68,6 +86,50 @@ export function Composer({
     return () => window.removeEventListener("mousedown", onClick);
   }, []);
 
+  const typed = text.startsWith(SLASH) && !pickerOff ? text.slice(SLASH.length) : null;
+  const picks = matchPrompts(prompts, typed);
+  const picking = typed !== null && (prompts === null || picks.length > 0);
+
+  useEffect(() => {
+    if (typed === null || prompts !== null) return;
+    let live = true;
+    const load = async () => {
+      try {
+        const r = await api<{ prompts: Prompt[] }>("/api/library/prompts");
+        if (live) setPrompts(r.prompts);
+      } catch {
+        if (live) setPrompts([]);
+      }
+    };
+    load();
+    return () => {
+      live = false;
+    };
+  }, [typed, prompts]);
+
+  function choose(p: Prompt) {
+    setText(p.prompt);
+    setPick(0);
+    area.current?.focus();
+  }
+
+  /** Arrow keys, Enter, Tab and Escape while the "/" prompt list is open. Returns true when the key was used. */
+  function pickerKey(e: React.KeyboardEvent<HTMLTextAreaElement>): boolean {
+    if (!picking || !picks.length) return false;
+    const keys: Record<string, () => void> = {
+      ArrowDown: () => setPick((i) => (i + 1) % picks.length),
+      ArrowUp: () => setPick((i) => (i - 1 + picks.length) % picks.length),
+      Enter: () => choose(picks[Math.min(pick, picks.length - 1)]),
+      Tab: () => choose(picks[Math.min(pick, picks.length - 1)]),
+      Escape: () => setPickerOff(true),
+    };
+    const act = keys[e.key];
+    if (!act || e.shiftKey) return false;
+    e.preventDefault();
+    act();
+    return true;
+  }
+
   function submit() {
     const t = text.trim();
     if (!t || busy) return;
@@ -80,15 +142,43 @@ export function Composer({
 
   return (
     <div className="composer" ref={wrap}>
+      {picking && (
+        <div className="menu prompt-picker" role="listbox" aria-label="Saved prompts">
+          <div className="menu-label">Saved prompts</div>
+          {prompts === null && <div className="menu-label">Loading...</div>}
+          {picks.map((p, i) => (
+            <button
+              key={p.id}
+              type="button"
+              role="option"
+              aria-selected={i === pick}
+              className={`menu-item ${i === pick ? "active" : ""}`}
+              onMouseDown={(e) => e.preventDefault()}
+              onMouseEnter={() => setPick(i)}
+              onClick={() => choose(p)}
+            >
+              <span>{p.title}</span>
+              <span className="pp-text">{p.prompt}</span>
+            </button>
+          ))}
+        </div>
+      )}
       <textarea
         ref={area}
         value={text}
-        onChange={(e) => setText(e.target.value)}
+        onChange={(e) => {
+          const next = e.target.value;
+          setText(next);
+          setPick(0);
+          if (!next.startsWith(SLASH)) setPickerOff(false);
+        }}
         placeholder={mode === "draft" ? "Describe what you want drafted..." : placeholder}
+        title="Type / to use a saved prompt"
         maxLength={20000}
         rows={2}
         aria-label="Message"
         onKeyDown={(e) => {
+          if (pickerKey(e)) return;
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             submit();

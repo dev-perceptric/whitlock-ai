@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, FolderPlus, MessageSquare, MoreHorizontal, PenLine, Plus, Table2, Trash2, Upload, Workflow } from "lucide-react";
 import { api } from "@/lib/client";
-import { COLUMN_SETS } from "@/lib/presets";
 import { Modal } from "./Modal";
 import { ShareVault } from "./ShareVault";
 
@@ -25,8 +24,11 @@ export function VaultActions({
   folderId,
   canEdit,
   canManage,
+  sets,
 }: {
   vaultId: string;
+  /** Column sets from the firm's Library, for "Start with columns". */
+  sets: { id: string; name: string; count: number }[];
   vaultName: string;
   folderId: string | null;
   canEdit: boolean;
@@ -168,9 +170,9 @@ export function VaultActions({
                 <label htmlFor="m-preset">Start with columns</label>
                 <select id="m-preset" name="preset" defaultValue="">
                   <option value="">Empty table</option>
-                  {COLUMN_SETS.map((s) => (
+                  {sets.map((s) => (
                     <option key={s.id} value={s.id}>
-                      {s.name} ({s.columns.length} columns)
+                      {s.name} ({s.count} {s.count === 1 ? "column" : "columns"})
                     </option>
                   ))}
                 </select>

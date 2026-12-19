@@ -26,6 +26,7 @@ import { api } from "@/lib/client";
 import { Markdown } from "./Markdown";
 import { Composer, type Mode, type OutsideSources } from "./Composer";
 import { DocPanel, type DocTarget } from "./DocPanel";
+import { SavePromptButton } from "./PromptDialog";
 import { DraftPanel } from "./DraftPanel";
 
 export type Source = {
@@ -292,6 +293,9 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
               m.role === "user" ? (
                 <div className="msg-user" key={m.id}>
                   <div className="bubble">{m.content}</div>
+                  <div className="msg-tools">
+                    <SavePromptButton text={m.content} />
+                  </div>
                 </div>
               ) : (
                 <div className="msg-ai" key={m.id}>
