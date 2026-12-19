@@ -1,4 +1,5 @@
 import { vaultAccess } from "@/lib/access";
+import { DdMemoButton } from "@/components/DdMemoButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Table2 } from "lucide-react";
@@ -95,6 +96,7 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         </div>
         <span className="spacer" />
         {access.manage && !folder && <FileUnderMatter vaultId={vault.id} matter={matter} />}
+        {access.edit && !folder && <DdMemoButton vaultId={vault.id} />}
         <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} sets={sets} />
       </div>
 

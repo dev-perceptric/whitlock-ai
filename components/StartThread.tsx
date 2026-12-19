@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
-import { Composer, type Mode, type OutsideSources } from "./Composer";
+import { Composer, type Mode, type OutsideSources, type SendOptions } from "./Composer";
 
 type Vault = { id: string; name: string };
 
@@ -29,12 +29,12 @@ export function StartThread({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function start(message: string, opts: { vaultId: string | null; mode: Mode; sources: OutsideSources }) {
+  async function start(message: string, opts: SendOptions) {
     setBusy(true);
     setError("");
     try {
       const r = await api<{ id: string }>("/api/chats", { body: { message, vaultId: opts.vaultId ?? "", sources: opts.sources } });
-      sessionStorage.setItem(`wl-first-${r.id}`, JSON.stringify({ message, mode: opts.mode, sources: opts.sources }));
+      sessionStorage.setItem(`wl-first-${r.id}`, JSON.stringify({ message, mode: opts.mode, sources: opts.sources, speed: opts.speed, plan: opts.plan }));
       router.push(`/chat/${r.id}`);
     } catch (err) {
       setError((err as Error).message);
@@ -45,7 +45,7 @@ export function StartThread({
   return (
     <div>
       {error && <div className="alert error">{error}</div>}
-      <Composer onSend={start} busy={busy} vaults={vaults} fixedVault={fixedVault} placeholder={placeholder} autoFocus={autoFocus} initialMode={initialMode} allowed={allowed} initialText={initialText} />
+      <Composer onSend={start} busy={busy} vaults={vaults} fixedVault={fixedVault} placeholder={placeholder} autoFocus={autoFocus} initialMode={initialMode} allowed={allowed} initialText={initialText} canPlan />
     </div>
   );
 }

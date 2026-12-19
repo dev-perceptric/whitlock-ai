@@ -7,11 +7,20 @@ import { query, withOrg } from "./db";
 // The firm for each AI call comes from the request (route() sets it) or the job,
 // through AsyncLocalStorage, so AI helpers do not need an extra argument.
 
-const store = new AsyncLocalStorage<{ orgId: string; userId: string | null }>();
+type Tally = { tokens: number };
+const store = new AsyncLocalStorage<{ orgId: string; userId: string | null; tally?: Tally }>();
 
 /** Run fn with orgId as the firm (and userId as the person) that AI calls are counted against. */
 export function inOrg<T>(orgId: string, fn: () => Promise<T>, userId: string | null = null): Promise<T> {
   return store.run({ orgId, userId }, fn);
+}
+
+/** Run fn and also count the tokens its AI calls use, for one task's running cost. */
+export async function withTally<T>(fn: () => Promise<T>): Promise<{ result: T; tokens: number }> {
+  const tally: Tally = { tokens: 0 };
+  const now = store.getStore();
+  const result = await store.run({ orgId: now?.orgId ?? "", userId: now?.userId ?? null, tally }, fn);
+  return { result, tokens: tally.tokens };
 }
 
 function currentUser(): string | null {
@@ -77,6 +86,8 @@ export async function trackUsage(usage: Usage | null | undefined): Promise<void>
   if (!orgId || !usage) return;
   const input = (usage.input_tokens ?? 0) + (usage.cache_creation_input_tokens ?? 0) + (usage.cache_read_input_tokens ?? 0);
   const output = usage.output_tokens ?? 0;
+  const tally = store.getStore()?.tally;
+  if (tally) tally.tokens += input + output;
   try {
     await withOrg(orgId, async (db) => {
       const month = monthKey(new Date());

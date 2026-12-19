@@ -1,7 +1,7 @@
 import "server-only";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
-import { streamChat, type ChatMode, type ChatTurn, type Source } from "./ai";
+import { streamChat, type ChatMode, type ChatTurn, type Source, type Speed } from "./ai";
 import { runAgent, storedSources, type AgentStep } from "./agent";
 import { findSources, getVault, WHOLE_VAULT_CHARS } from "./vaults";
 import { canSeeVault, isWalled, logWallBlock } from "./access";
@@ -25,6 +25,12 @@ const SPACES_RE = /\s+/g;
 const TITLE_CHARS = 80;
 
 export type ChatSources = OutsideSources;
+
+/** Keep only the sources an answer actually cites. */
+export function citedOnly(answer: string, sources: Source[]): Source[] {
+  const cited = new Set(Array.from(answer.matchAll(CITE_RE), (m) => Number(m[1])));
+  return sources.filter((s) => cited.has(s.n));
+}
 
 /** Read the outside sources from a request body. Anything else counts as off. */
 export const parseSources = pickSources;
@@ -146,6 +152,7 @@ export async function streamMessage(
   mode: ChatMode,
   requested: Partial<ChatSources> | null,
   emit: (e: ChatEvent) => void,
+  speed: Speed = "standard",
 ) {
   const data = await getChat(orgId, userId, chatId);
   if (!data) throw notFound("Chat");
@@ -169,12 +176,10 @@ export async function streamMessage(
 
   const vault = vaultId ? { id: vaultId, name: data.chat.vault_name ?? "the Vault" } : null;
   const result = (await shouldUseAgent(orgId, vaultId, text, sources))
-    ? await runAgent({ orgId, vault, sources, history, question: text, mode, emit })
-    : await quickAnswer(orgId, vault, history, text, mode, emit);
+    ? await runAgent({ orgId, vault, sources, speed, history, question: text, mode, emit })
+    : await quickAnswer(orgId, vault, history, text, mode, emit, speed);
 
-  // Keep only the sources the answer actually cites.
-  const cited = new Set(Array.from(result.answer.matchAll(CITE_RE), (m) => Number(m[1])));
-  const usedSources = result.sources.filter((s) => cited.has(s.n));
+  const usedSources = citedOnly(result.answer, result.sources);
 
   await withOrg(orgId, async (db) => {
     await db.query(
@@ -186,6 +191,7 @@ export async function streamMessage(
       chatId,
       vaultId,
       mode,
+      speed,
       agent: result.steps.length > 0,
       ...sources,
       sources: usedSources.length,
@@ -202,6 +208,7 @@ async function quickAnswer(
   text: string,
   mode: ChatMode,
   emit: (e: ChatEvent) => void,
+  speed: Speed,
 ): Promise<{ answer: string; sources: Source[]; steps: AgentStep[] }> {
   const found = vault ? await withOrg(orgId, (db) => findSources(db, vault.id, text)) : null;
   if (vault && found) {
@@ -210,6 +217,6 @@ async function quickAnswer(
     emit({ type: "files", files: Array.from(files, ([documentId, filename]) => ({ documentId, filename })) });
   }
   emit({ type: "status", text: mode === "draft" ? "Drafting" : "Writing the answer" });
-  const answer = await streamChat(history, text, found, mode, (delta) => emit({ type: "delta", text: delta }));
+  const answer = await streamChat(history, text, found, mode, (delta) => emit({ type: "delta", text: delta }), speed);
   return { answer, sources: storedSources(found ?? []), steps: [] };
 }

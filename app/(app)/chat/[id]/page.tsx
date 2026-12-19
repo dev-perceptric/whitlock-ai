@@ -7,6 +7,7 @@ import { query, withOrg } from "@/lib/db";
 import { outsideAllowed } from "@/lib/orgs";
 import { pickSources } from "@/lib/sources";
 import { ThreadView } from "@/components/ThreadView";
+import { listPlans } from "@/lib/task-plans";
 
 export default async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -24,6 +25,22 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
         return seen.rows.filter((_, i) => ok[i]);
       })
     : [];
+  const plans = (await listPlans(ctx.org.id, data.chat.id)).map((p) => ({
+    id: p.id,
+    chat_id: p.chat_id,
+    message_id: p.message_id,
+    kind: p.kind,
+    question: p.question,
+    steps: p.steps,
+    status: p.status,
+    current: p.current,
+    notes: p.notes,
+    speed: p.speed,
+    tokens: p.tokens,
+    table_id: p.table_id,
+    memo_id: p.memo_id,
+    error: p.error,
+  }));
   const owner = mine ? null : (await query<{ name: string }>("SELECT name FROM users WHERE id = $1", [data.chat.user_id]))[0];
   return (
     <ThreadView
@@ -33,6 +50,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
       readOnly={!mine}
       canSave={canSave}
       saveVaults={saveVaults}
+      plans={plans}
       chat={{
         id: data.chat.id,
         title: data.chat.title,

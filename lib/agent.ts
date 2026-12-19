@@ -11,15 +11,16 @@ import {
   claude,
   demoChat,
   DRAFT_NOTE,
-  EFFORT,
   escapeAttr,
   FALLBACK_BETA,
   friendly,
   MODEL,
   textOf,
+  effortFor,
   type ChatMode,
   type ChatTurn,
   type Source,
+  type Speed,
 } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { searchChunks } from "./vaults";
@@ -53,6 +54,11 @@ export type AgentOptions = {
   orgId: string;
   vault: { id: string; name: string } | null;
   sources: OutsideSources;
+  speed?: Speed;
+  /** Sources found earlier in the same task, so their numbers stay the same. */
+  startSources?: Source[];
+  /** Replaces the usual system prompt rules, for one step of a plan. */
+  extraSystem?: string;
   history: ChatTurn[];
   question: string;
   mode: ChatMode;
@@ -485,7 +491,7 @@ How to work:
 - For questions about every file or a comparison, list the files first, then check each one.
 - Cite every fact from a tool result with its source number in square brackets, like [3]. Only use numbers that appear in tool results. Web results carry their own citations.
 - When you cite a case, give its name, court and year. When you cite a statute or an EU law, give the section or article. Never cite a case, statute or article you did not read in a tool result.
-- Stop using tools once you have what you need, then write the answer for the user.`;
+- Stop using tools once you have what you need, then write the answer for the user.${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -493,7 +499,7 @@ How to work:
 // ---------------------------------------------------------------------------
 
 export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
-  const sources: Source[] = [];
+  const sources: Source[] = [...(opts.startSources ?? [])];
   const steps: AgentStep[] = [];
   const addSource = (s: Omit<Source, "n">): number => {
     const found = sources.find((x) => x.documentId && x.documentId === s.documentId && x.page === s.page && x.text === s.text);
@@ -572,7 +578,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       system: agentSystem(opts),
       tools: env.tools,
       tool_choice: outOfCalls ? { type: "none" } : { type: "auto" },
-      output_config: { effort: EFFORT },
+      output_config: { effort: effortFor(opts.speed) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
       messages,
@@ -701,4 +707,20 @@ const DEMO_WORD_MS = 6;
 /** Shrink sources before saving: the viewer only needs a short quote. */
 export function storedSources(sources: Source[]): Source[] {
   return sources.map((s) => ({ ...s, text: s.text.slice(0, STORED_SOURCE_CHARS) }));
+}
+
+/**
+ * Demo mode for one plan step: list the Vault and search it, with the real tools.
+ * Returns every source so far (start sources first) and the steps it took.
+ */
+export async function demoResearch(orgId: string, vault: { id: string; name: string } | null, query: string, startSources: Source[]): Promise<{ sources: Source[]; steps: AgentStep[] }> {
+  if (!vault) return { sources: startSources, steps: [] };
+  const found = await withOrg(orgId, (db) => searchChunks(db, vault.id, query, SEARCH_HITS));
+  const fresh = found.filter((h) => !startSources.some((s) => s.documentId === h.document_id && s.page === h.page_no));
+  const added = fresh.map((h, i) => ({ documentId: h.document_id, vaultId: vault.id, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const, n: startSources.length + i + 1 }));
+  const files = new Set(found.map((h) => h.filename)).size;
+  return {
+    sources: storedSources([...startSources, ...added]),
+    steps: [{ kind: "search", text: `Searched for "${short(query)}"`, detail: found.length ? `${found.length} passages in ${files} ${files === 1 ? "file" : "files"}` : "No matches" }],
+  };
 }

@@ -1,11 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Archive, ArrowUp, BookOpen, Check, Gavel, Globe, Landmark, MessageSquare, PenLine, Plus, Scale, Square, X, type LucideIcon } from "lucide-react";
+import { Archive, ArrowUp, BookOpen, Check, Gavel, Globe, Landmark, ListChecks, MessageSquare, PenLine, Plus, Scale, Square, X, Zap, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/client";
 import { NO_SOURCES, OUTSIDE, OUTSIDE_NAMES, type OutsideKey, type OutsideSources } from "@/lib/sources";
 
 export type Mode = "ask" | "draft";
+export type Speed = "fast" | "standard";
+export type SendOptions = { vaultId: string | null; mode: Mode; sources: OutsideSources; speed: Speed; plan: boolean };
 export type { OutsideSources };
 type Vault = { id: string; name: string };
 
@@ -37,8 +39,9 @@ export function Composer({
   allowed,
   initialSources = NO_SOURCES,
   initialText = "",
+  canPlan = false,
 }: {
-  onSend: (text: string, opts: { vaultId: string | null; mode: Mode; sources: OutsideSources }) => void;
+  onSend: (text: string, opts: SendOptions) => void;
   busy?: boolean;
   onStop?: () => void;
   /** Vaults the user can pick from. Leave out to hide the picker. */
@@ -53,6 +56,8 @@ export function Composer({
   initialSources?: OutsideSources;
   /** Text to start with, such as a prompt picked in the Library. */
   initialText?: string;
+  /** Show "Plan first", for big tasks that run as a plan. */
+  canPlan?: boolean;
 }) {
   const [text, setText] = useState(initialText);
   const [prompts, setPrompts] = useState<Prompt[] | null>(null);
@@ -63,6 +68,8 @@ export function Composer({
   const [menu, setMenu] = useState(false);
   const [sources, setSources] = useState<OutsideSources>(initialSources);
   const [srcMenu, setSrcMenu] = useState(false);
+  const [speed, setSpeed] = useState<Speed>("standard");
+  const [plan, setPlan] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
 
@@ -136,7 +143,7 @@ export function Composer({
     const t = text.trim();
     if (!t || busy) return;
     const on = Object.fromEntries(OUTSIDE.map((k) => [k, !!allowed?.[k] && sources[k]])) as OutsideSources;
-    onSend(t, { vaultId: fixedVault?.id ?? vault?.id ?? null, mode, sources: on });
+    onSend(t, { vaultId: fixedVault?.id ?? vault?.id ?? null, mode, sources: on, speed, plan: canPlan && plan });
     setText("");
   }
 
@@ -269,6 +276,27 @@ export function Composer({
           );
         })}
         <span className="spacer" />
+        {canPlan && (
+          <button
+            type="button"
+            className={`chip toggle ${plan ? "on" : ""}`}
+            onClick={() => setPlan((p) => !p)}
+            aria-pressed={plan}
+            title="Write a plan you can edit and approve before Whitlock starts. For big tasks."
+          >
+            <ListChecks size={13} /> Plan first
+          </button>
+        )}
+        <button
+          type="button"
+          className={`chip toggle ${speed === "fast" ? "on" : ""}`}
+          onClick={() => setSpeed((v) => (v === "fast" ? "standard" : "fast"))}
+          aria-pressed={speed === "fast"}
+          aria-label="Fast answers"
+          title={speed === "fast" ? "Fast: quicker, lighter answers. Click for Standard." : "Standard. Click for Fast: quicker, lighter answers."}
+        >
+          <Zap size={13} /> {speed === "fast" ? "Fast" : "Standard"}
+        </button>
         <div className="seg" role="tablist" aria-label="Mode">
           <button type="button" className={mode === "ask" ? "on" : ""} onClick={() => setMode("ask")} role="tab" aria-selected={mode === "ask"}>
             <MessageSquare size={13} /> Ask

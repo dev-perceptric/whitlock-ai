@@ -3,6 +3,7 @@ import { syncSeats } from "./billing";
 import { enqueue, registerJob, startWorker } from "./jobs";
 import { runWorkflowJob } from "./workflows";
 import { runReviewJob } from "./review";
+import { runPlanJob } from "./task-plans";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
@@ -21,6 +22,10 @@ registerJob("billing-seats", {
 
 registerJob("workflow", {
   run: (job) => runWorkflowJob(job.org_id ?? "", id(job.payload.runId)),
+});
+
+registerJob("task-plan", {
+  run: (job) => runPlanJob(job.org_id ?? "", id(job.payload.planId)),
 });
 
 registerJob("review", {

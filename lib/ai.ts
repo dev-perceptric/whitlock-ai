@@ -98,6 +98,11 @@ export function escapeAttr(s: string): string {
 
 export type ChatMode = "ask" | "draft";
 
+/** Fast answers use lower effort. Standard uses the server's setting. */
+export type Speed = "fast" | "standard";
+export const effortFor = (speed: Speed = "standard") => (speed === "fast" ? "low" : EFFORT);
+export const parseSpeed = (v: unknown): Speed => (v === "fast" ? "fast" : "standard");
+
 export const DRAFT_NOTE =
   "\n\nThe user wants a draft. Write the full document they asked for, ready to edit, with headings and numbered sections where they fit. " +
   "Use [brackets] for facts you do not have. Keep any short note to the user after the draft.";
@@ -124,6 +129,7 @@ export async function streamChat(
   sources: Source[] | null,
   mode: ChatMode,
   onText: (delta: string) => void,
+  speed: Speed = "standard",
 ): Promise<string> {
   if (aiMode() === "demo") {
     const text = demoChat(question, sources, mode);
@@ -141,7 +147,7 @@ export async function streamChat(
       model: MODEL,
       max_tokens: 16000,
       system: CHAT_SYSTEM,
-      output_config: { effort: EFFORT },
+      output_config: { effort: effortFor(speed) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",
       messages: buildMessages(history, question, sources, mode),
