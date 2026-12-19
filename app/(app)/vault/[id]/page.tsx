@@ -2,7 +2,7 @@ import { vaultAccess } from "@/lib/access";
 import { DdMemoButton } from "@/components/DdMemoButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight, Table2 } from "lucide-react";
+import { ArrowLeft, ChevronRight, Table2, Users } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { getVault } from "@/lib/vaults";
@@ -114,6 +114,11 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         {access.manage && !folder && <FileUnderMatter vaultId={vault.id} matter={matter} />}
         {!folder && <TrackContracts vaultId={vault.id} on={tracking} canManage={access.manage} />}
         {access.edit && !folder && <DdMemoButton vaultId={vault.id} />}
+        {!folder && (
+          <Link href={`/vault/${vault.id}/facts`} className="btn secondary" data-testid="vault-facts">
+            <Users size={15} /> Facts
+          </Link>
+        )}
         <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} sets={sets} />
       </div>
 

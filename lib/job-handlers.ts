@@ -12,6 +12,8 @@ import { runUploadItem } from "./uploads";
 import { embedDocument } from "./embed";
 import { readContract } from "./contract-terms";
 import { documentSetFailed, runDocumentSet } from "./document-set";
+import { factsFailed, runFacts } from "./facts";
+import { DOCKET_EVERY_MS, docketJob, syncDocket } from "./dockets";
 import { ALERTS_EVERY_MS, dateAlertsJob } from "./date-alerts";
 import { TRIAGE_EVERY_MS, triageJob } from "./inbox-triage";
 import { regWatchJob } from "./reg-watch";
@@ -65,6 +67,24 @@ registerJob("contract-terms", {
 registerJob("document-set", {
   run: (job) => runDocumentSet(job.org_id ?? "", id(job.payload.setId)),
   failed: (job, message) => documentSetFailed(job.org_id ?? "", id(job.payload.setId), message),
+});
+
+registerJob("facts", {
+  run: (job) => runFacts(job.org_id ?? "", id(job.payload.runId)),
+  failed: (job, message) => factsFailed(job.org_id ?? "", id(job.payload.runId), message),
+});
+
+// One docket, right after it is linked or when someone clicks "Check now".
+registerJob("docket-sync", {
+  run: async (job) => {
+    await syncDocket(job.org_id ?? "", id(job.payload.linkId));
+  },
+});
+
+// Every linked docket, every 6 hours.
+registerJob("docket-sync-all", {
+  run: () => docketJob(),
+  repeat: () => ({ delayMs: DOCKET_EVERY_MS, uniqueKey: "docket-sync-all" }),
 });
 
 registerJob("backup-upload", {
@@ -128,4 +148,5 @@ export async function startJobs(): Promise<void> {
   await enqueue("date-alerts", null, {}, { uniqueKey: "date-alerts", delayMs: HOUR_MS });
   await enqueue("reg-watch", null, {}, { uniqueKey: "reg-watch", delayMs: HOUR_MS });
   await enqueue("inbox-triage", null, {}, { uniqueKey: "inbox-triage", delayMs: HOUR_MS });
+  await enqueue("docket-sync-all", null, {}, { uniqueKey: "docket-sync-all", delayMs: HOUR_MS });
 }

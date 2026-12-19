@@ -13,6 +13,9 @@ import { NewSpace } from "@/components/Spaces";
 import { listSpaces } from "@/lib/spaces";
 import { upcomingDates } from "@/lib/contract-terms";
 import { DatesList } from "@/components/ContractTracking";
+import { Dockets } from "@/components/Dockets";
+import { docketsFor } from "@/lib/dockets";
+import { caseLawConfigured } from "@/lib/courtlistener";
 
 const COMING_UP_DAYS = 120;
 
@@ -49,6 +52,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       walls: admin ? await matterWalls(db, matter.id) : [],
       work: await matterWork(db, ctx.user.id, matter.id),
       spaces: await listSpaces(db, matter.id),
+      dockets: await docketsFor(db, matter.id),
       dates: (await upcomingDates(db, ctx.user.id, { matterId: matter.id, days: COMING_UP_DAYS })).filter((d) => !d.done),
       people: people.rows,
       everyone: everyone.rows,
@@ -127,6 +131,15 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           </table>
         )}
       </div>
+
+      {(data.dockets.length > 0 || (open && caseLawConfigured())) && (
+        <Dockets
+          matterId={matter.id}
+          dockets={JSON.parse(JSON.stringify(data.dockets))}
+          vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))}
+          canLink={open && caseLawConfigured()}
+        />
+      )}
 
       <div className="card" data-testid="spaces">
         <div className="card-head">

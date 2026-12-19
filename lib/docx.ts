@@ -1,5 +1,5 @@
 import "server-only";
-import { AlignmentType, Document, Footer, HeadingLevel, Packer, PageNumber, Paragraph, TextRun, convertInchesToTwip } from "docx";
+import { AlignmentType, Document, Footer, HeadingLevel, Packer, PageNumber, PageOrientation, Paragraph, Table, TableCell, TableRow, TextRun, WidthType, convertInchesToTwip } from "docx";
 
 // Turn a Markdown draft into a Word file. Covers what drafts use: headings,
 // paragraphs, bullet and numbered lists, quotes, simple tables (as tabbed
@@ -159,6 +159,48 @@ export async function markdownToDocx(markdown: string, title: string): Promise<B
           default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT] })] })] }),
         },
         children: paragraphs.length ? paragraphs : [new Paragraph({ children: [] })],
+      },
+    ],
+  });
+  return Packer.toBuffer(doc);
+}
+
+const TABLE_HALF_POINTS = 20; // 10 pt
+const SMALL_HALF_POINTS = 18; // 9 pt
+const PERCENT = 100;
+
+export type DocTable = { title: string; subtitle: string; headers: string[]; widths: number[]; rows: { cells: string[]; notes?: string[] }[] };
+
+function cell(text: string, width: number, opts: { bold?: boolean; notes?: string } = {}): TableCell {
+  const lines = [new Paragraph({ children: [new TextRun({ text, bold: opts.bold, size: TABLE_HALF_POINTS })] })];
+  const notes = opts.notes ? [new Paragraph({ children: [new TextRun({ text: opts.notes, italics: true, size: SMALL_HALF_POINTS, color: "555555" })] })] : [];
+  return new TableCell({ width: { size: width, type: WidthType.PERCENTAGE }, children: [...lines, ...notes] });
+}
+
+/** A landscape Word file holding one table, like a chronology: a header row, then one row per item. */
+export async function tableToDocx(t: DocTable): Promise<Buffer> {
+  const header = new TableRow({ tableHeader: true, children: t.headers.map((h, i) => cell(h, t.widths[i], { bold: true })) });
+  const rows = t.rows.map((r) => new TableRow({ cantSplit: true, children: r.cells.map((c, i) => cell(c, t.widths[i], { notes: r.notes?.[i] })) }));
+  const doc = new Document({
+    title: t.title,
+    creator: "Whitlock",
+    styles: { default: { document: { run: { font: FONT, size: SIZE_HALF_POINTS } } } },
+    sections: [
+      {
+        properties: {
+          page: {
+            size: { orientation: PageOrientation.LANDSCAPE },
+            margin: { top: convertInchesToTwip(MARGIN_IN), bottom: convertInchesToTwip(MARGIN_IN), left: convertInchesToTwip(MARGIN_IN), right: convertInchesToTwip(MARGIN_IN) },
+          },
+        },
+        footers: {
+          default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT] })] })] }),
+        },
+        children: [
+          new Paragraph({ heading: HeadingLevel.HEADING_1, children: [new TextRun({ text: t.title, bold: true, size: H1_HALF_POINTS })] }),
+          new Paragraph({ spacing: { after: AFTER_TWIPS }, children: [new TextRun({ text: t.subtitle, italics: true })] }),
+          new Table({ width: { size: PERCENT, type: WidthType.PERCENTAGE }, rows: [header, ...rows] }),
+        ],
       },
     ],
   });

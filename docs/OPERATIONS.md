@@ -120,6 +120,17 @@ the daily `inbox-triage` job are in [OUTLOOK-ADDIN.md](OUTLOOK-ADDIN.md).
 Clauses, closing checklists and document sets are described in [DRAFTING.md](DRAFTING.md).
 Document sets are drafted by the `document-set` job, which runs once per set (no retries).
 
+## Litigation facts and dockets
+
+Facts, chronology and docket sync are described in [LITIGATION.md](LITIGATION.md).
+- Facts are read by the `facts` job, once per run (no retries). A failed run shows its error on the facts page.
+- `docket-sync-all` runs every 6 hours and queues a `docket-sync` job per linked docket.
+- `COURTLISTENER_STORAGE_URL` sets where free RECAP PDFs are fetched from (default
+  `https://storage.courtlistener.com`). Only paths under `recap/` ending in `.pdf` are fetched.
+- If CourtListener refuses the docket-entries API (403), the sync falls back to the RECAP search
+  API, which returns up to 3 documents per entry.
+- A sync error is saved on the link and shown on the matter page.
+
 ## Security monitoring
 
 - **Uptime:** point an uptime monitor (Better Stack, UptimeRobot or similar) at `https://app.askwhitlock.com/api/health` every minute, and have it page the on-call phone. It returns 200 with `{"ok": true, ...}`, or 503 when the database, the bucket or the job queue fails.

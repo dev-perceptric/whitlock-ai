@@ -48,6 +48,8 @@ const COSTLY = new Set([
   "/api/word/clauses/:id/fit",
   "/api/documents/:id/checklist",
   "/api/vaults/:id/document-sets",
+  "/api/vaults/:id/facts/read",
+  "/api/vaults/:id/facts/ask",
   "/api/workflows/:id/run",
   "/api/workflows/build",
   "/api/workflows/improve-step",

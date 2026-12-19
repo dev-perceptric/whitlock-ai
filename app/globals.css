@@ -885,3 +885,22 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .set-ok { display: flex; align-items: center; gap: 8px; color: var(--green, #15803d); margin: 0; }
 .set-problems li { color: var(--amber, #b45309); }
 .set-deal, [data-testid="set-drafts"], [data-testid="set-check"] { margin-top: 16px; }
+
+/* Litigation facts */
+.facts-bar { margin-bottom: 12px; }
+.facts-gap { margin-top: 16px; }
+.dtable.facts td { vertical-align: top; }
+.fact-quote { color: var(--muted); font-size: 12.5px; margin-top: 4px; font-style: italic; }
+.fact-source { font-size: 13px; }
+.fact-cites { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
+.fact-filters { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; flex-wrap: wrap; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 18px; border-left: 2px solid var(--line); }
+.timeline li { position: relative; padding: 0 0 18px 14px; }
+.timeline li::before { content: ""; position: absolute; left: -25px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); }
+.timeline .tl-date { font-weight: 600; font-size: 13.5px; }
+.timeline .tl-year { list-style: none; margin: 8px 0 10px -32px; font-weight: 600; color: var(--muted); font-size: 12px; letter-spacing: .04em; }
+.timeline .tl-year::before { display: none; }
+.docket-entries { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; font-size: 13.5px; }
+.docket { padding: 10px 0; border-top: 1px solid var(--line); }
+
+.docket-vault { width: auto; }
