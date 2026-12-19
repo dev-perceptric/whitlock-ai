@@ -1,0 +1,13 @@
+import { isUuid, withOrg } from "@/lib/db";
+import { audit } from "@/lib/audit";
+import { HttpError, json, route } from "@/lib/http";
+
+export const DELETE = route<{ id: string }>(async (_req, ctx, { id }) => {
+  if (!isUuid(id)) throw new HttpError(404, "Table not found.");
+  await withOrg(ctx.org.id, async (db) => {
+    const r = await db.query<{ name: string }>("DELETE FROM review_tables WHERE id = $1 RETURNING name", [id]);
+    if (!r.rows.length) throw new HttpError(404, "Table not found.");
+    await audit(db, ctx.org.id, ctx.user.id, "review.deleted", r.rows[0].name);
+  });
+  return json({ ok: true });
+});

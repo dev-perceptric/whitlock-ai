@@ -1,0 +1,261 @@
+import "server-only";
+import Anthropic from "@anthropic-ai/sdk";
+import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { z } from "zod";
+
+// ---------------------------------------------------------------------------
+// Setup
+// ---------------------------------------------------------------------------
+// Real mode: ANTHROPIC_API_KEY is set. Calls Claude.
+// Demo mode: no key. Returns simple, clearly labeled answers built from the
+// documents, so the whole app can be clicked through and tested without a key.
+
+export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
+const EFFORT = (process.env.ANTHROPIC_EFFORT || "medium") as "low" | "medium" | "high" | "xhigh" | "max";
+
+// Server-side refusal fallback: if the model declines a request, the API retries it
+// on a fallback model in the same call.
+const FALLBACK_BETA = "server-side-fallback-2026-07-01";
+
+export function aiMode(): "claude" | "demo" {
+  return process.env.ANTHROPIC_API_KEY ? "claude" : "demo";
+}
+
+let client: Anthropic | null = null;
+function claude(): Anthropic {
+  if (!client) client = new Anthropic();
+  return client;
+}
+
+export class AiError extends Error {}
+
+function textOf(content: Anthropic.Beta.BetaContentBlock[]): string {
+  return content
+    .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === "text")
+    .map((b) => b.text)
+    .join("")
+    .trim();
+}
+
+function checkStop(stopReason: string | null): void {
+  if (stopReason === "refusal") throw new AiError("The AI declined this request. Try rewording it.");
+  if (stopReason === "max_tokens") throw new AiError("The answer was too long and got cut off. Try a narrower request.");
+}
+
+function friendly(err: unknown): never {
+  if (err instanceof AiError) throw err;
+  if (err instanceof Anthropic.AuthenticationError) throw new AiError("The Anthropic API key is not valid.");
+  if (err instanceof Anthropic.RateLimitError) throw new AiError("The AI is busy (rate limited). Try again in a minute.");
+  if (err instanceof Anthropic.BadRequestError) throw new AiError(`The AI rejected the request: ${err.message}`);
+  if (err instanceof Anthropic.APIError) throw new AiError(`AI service error (${err.status ?? "network"}). Try again.`);
+  throw err;
+}
+
+// ---------------------------------------------------------------------------
+// Chat
+// ---------------------------------------------------------------------------
+
+export type Source = {
+  n: number;
+  documentId: string;
+  vaultId: string;
+  filename: string;
+  page: number;
+  text: string;
+};
+
+export type ChatTurn = { role: "user" | "assistant"; content: string };
+
+const CHAT_SYSTEM = `You are Whitlock, an AI assistant for lawyers and legal staff.
+
+How to answer:
+- Be accurate, clear, and direct. Use plain English and short paragraphs or lists.
+- When document excerpts are provided, base your answer on them and cite each claim with its source number in square brackets, like [1] or [2][3]. Only cite numbers that appear in the provided sources.
+- If the excerpts do not contain the answer, say so plainly. Do not guess or invent facts, quotes, cases, or citations.
+- You help with legal work but do not replace a lawyer's judgment. Flag real uncertainty when it matters.`;
+
+function formatSources(sources: Source[]): string {
+  return sources
+    .map((s) => `<source n="${s.n}" document="${escapeAttr(s.filename)}" page="${s.page}">\n${s.text}\n</source>`)
+    .join("\n\n");
+}
+
+function escapeAttr(s: string): string {
+  return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+}
+
+export async function answerChat(history: ChatTurn[], question: string, sources: Source[] | null): Promise<string> {
+  if (aiMode() === "demo") return demoChat(question, sources);
+
+  const userContent =
+    sources === null
+      ? question
+      : sources.length === 0
+        ? `No document excerpts matched this question in the selected Vault.\n\nQuestion: ${question}`
+        : `Document excerpts from the selected Vault:\n\n${formatSources(sources)}\n\nQuestion: ${question}`;
+
+  const messages: Anthropic.Beta.BetaMessageParam[] = [
+    ...history.map((t) => ({ role: t.role, content: t.content })),
+    { role: "user", content: userContent },
+  ];
+
+  try {
+    const res = await claude().beta.messages.create({
+      model: MODEL,
+      max_tokens: 16000,
+      system: CHAT_SYSTEM,
+      output_config: { effort: EFFORT },
+      betas: [FALLBACK_BETA],
+      fallbacks: "default",
+      messages,
+    });
+    checkStop(res.stop_reason);
+    const text = textOf(res.content);
+    if (!text) throw new AiError("The AI returned an empty answer. Try again.");
+    return text;
+  } catch (err) {
+    friendly(err);
+  }
+}
+
+function demoChat(question: string, sources: Source[] | null): string {
+  const note = "_Demo mode: no ANTHROPIC_API_KEY is set, so this answer was built without AI._";
+  if (sources === null) {
+    return `${note}\n\nYou asked: "${question}"\n\nAdd an Anthropic API key to get real answers. To ask about documents, start a chat from a Vault.`;
+  }
+  if (sources.length === 0) {
+    return `${note}\n\nNo passages in this Vault matched your question. Try different words.`;
+  }
+  const lines = sources.slice(0, 3).map((s) => `- ${s.text.slice(0, 220).trim()}... [${s.n}]`);
+  return `${note}\n\nThese passages matched your question best:\n\n${lines.join("\n")}`;
+}
+
+// ---------------------------------------------------------------------------
+// Review table cells
+// ---------------------------------------------------------------------------
+
+const CellSchema = z.object({
+  found: z.boolean().describe("true if the document answers the question"),
+  answer: z.string().describe("Short answer, at most 2 sentences. Empty if not found."),
+  quote: z.string().describe("Exact sentence copied word for word from the document that supports the answer. Empty if not found."),
+  page: z.number().int().describe("Page number of the quote. 0 if not found."),
+});
+
+export type CellResult = { found: boolean; answer: string; quote: string; page: number | null; note: string };
+
+// About 100K tokens of document text per call. Longer documents are cut, and the
+// cell says so, so a lawyer never mistakes a partial read for a full one.
+const MAX_DOC_CHARS = 400_000;
+
+function pagesForPrompt(pages: string[]): { text: string; note: string } {
+  let total = 0;
+  const parts: string[] = [];
+  let lastPage = 0;
+  for (let i = 0; i < pages.length; i++) {
+    const block = `<page n="${i + 1}">\n${pages[i]}\n</page>`;
+    if (total + block.length > MAX_DOC_CHARS) break;
+    parts.push(block);
+    total += block.length;
+    lastPage = i + 1;
+  }
+  const note = lastPage < pages.length ? `Only pages 1-${lastPage} of ${pages.length} were read (document too long).` : "";
+  return { text: parts.join("\n"), note };
+}
+
+export async function reviewCell(question: string, filename: string, pages: string[]): Promise<CellResult> {
+  const { text, note } = pagesForPrompt(pages);
+  if (!text.trim() || pages.every((p) => !p.trim())) {
+    return { found: false, answer: "", quote: "", page: null, note: "No text could be read from this document." };
+  }
+  if (aiMode() === "demo") return { ...demoCell(question, pages), note: joinNotes("Demo mode", note) };
+
+  try {
+    const res = await claude().beta.messages.parse({
+      model: MODEL,
+      max_tokens: 4000,
+      output_config: { effort: "low", format: betaZodOutputFormat(CellSchema) },
+      betas: [FALLBACK_BETA],
+      fallbacks: "default",
+      system:
+        "You extract answers from legal documents for a review table. Answer only from the document. " +
+        "The quote must be copied exactly from the document text. If the document does not answer the question, set found to false.",
+      messages: [
+        {
+          role: "user",
+          content: `<document name="${escapeAttr(filename)}">\n${text}\n</document>\n\nQuestion: ${question}`,
+        },
+      ],
+    });
+    checkStop(res.stop_reason);
+    const out = res.parsed_output;
+    if (!out) throw new AiError("The AI did not return a valid answer.");
+    const page = out.found && out.page >= 1 && out.page <= pages.length ? out.page : null;
+    const quote = out.found ? out.quote : "";
+    // Flag quotes we cannot find in the page text, so reviewers check them.
+    const quoteNote = quote && page && !normalize(pages[page - 1]).includes(normalize(quote)) ? "Quote not found word for word on that page; please verify." : "";
+    return { found: out.found, answer: out.found ? out.answer : "", quote, page, note: joinNotes(note, quoteNote) };
+  } catch (err) {
+    friendly(err);
+  }
+}
+
+function normalize(s: string): string {
+  return s.replace(/\s+/g, " ").trim().toLowerCase();
+}
+
+function joinNotes(...notes: string[]): string {
+  return notes.filter(Boolean).join(" ");
+}
+
+const STOP = new Set(
+  "what which when where does this that with from have there their about would could should shall will into under over than then them they these those your yours ours other such each only also been being were is are the and for any all not but can may who whom how why".split(
+    " ",
+  ),
+);
+
+// Crude stems ("governs" and "governed" both become "gover") so demo matching is less literal.
+function keywords(q: string): string[] {
+  const words = (q.toLowerCase().match(/[a-z0-9]+/g) ?? []).filter((w) => w.length > 2 && !STOP.has(w));
+  return Array.from(new Set(words.map((w) => w.slice(0, 5))));
+}
+
+function demoCell(question: string, pages: string[]): Omit<CellResult, "note"> {
+  const words = keywords(question);
+  let best = { score: 0, sentence: "", page: 0 };
+  pages.forEach((p, i) => {
+    for (const sentence of p.split(/(?<=[.!?])\s+|\n+/)) {
+      const lower = sentence.toLowerCase();
+      const score = words.filter((w) => lower.includes(w)).length;
+      if (score > best.score) best = { score, sentence: sentence.trim(), page: i + 1 };
+    }
+  });
+  if (!best.score) return { found: false, answer: "", quote: "", page: null };
+  return { found: true, answer: best.sentence.slice(0, 200), quote: best.sentence, page: best.page };
+}
+
+// ---------------------------------------------------------------------------
+// Workflow steps
+// ---------------------------------------------------------------------------
+
+export async function runStep(stepTitle: string, prompt: string): Promise<string> {
+  if (aiMode() === "demo") {
+    return `_Demo mode: no ANTHROPIC_API_KEY is set._\n\nStep "${stepTitle}" would send this prompt to Claude:\n\n${prompt.slice(0, 600)}${prompt.length > 600 ? "..." : ""}`;
+  }
+  try {
+    const res = await claude().beta.messages.create({
+      model: MODEL,
+      max_tokens: 16000,
+      system: CHAT_SYSTEM,
+      output_config: { effort: EFFORT },
+      betas: [FALLBACK_BETA],
+      fallbacks: "default",
+      messages: [{ role: "user", content: prompt }],
+    });
+    checkStop(res.stop_reason);
+    const text = textOf(res.content);
+    if (!text) throw new AiError("The AI returned an empty answer.");
+    return text;
+  } catch (err) {
+    friendly(err);
+  }
+}
