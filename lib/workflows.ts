@@ -1,106 +1,314 @@
 import "server-only";
-import { isUuid, withOrg } from "./db";
+import { query, isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { AiError, runStep } from "./ai";
-import { fillPrompt, type WorkflowStep } from "./templates";
+import {
+  DEFAULT_INPUTS,
+  fillPrompt,
+  INPUT_TYPES,
+  PRACTICE_AREAS,
+  TEMPLATES,
+  type InputType,
+  type PracticeArea,
+  type WorkflowInput,
+  type WorkflowStep,
+} from "./templates";
 import { getDocumentPages } from "./vaults";
 import { canSeeVault } from "./access";
-import { HttpError, str } from "./http";
+import { BAD_REQUEST, HttpError, notFound, str } from "./http";
 
-export type WorkflowRow = { id: string; name: string; description: string; steps: WorkflowStep[]; updated_at: Date };
+export type WorkflowRow = {
+  id: string;
+  name: string;
+  description: string;
+  steps: WorkflowStep[];
+  practice_area: PracticeArea;
+  inputs: WorkflowInput[];
+  updated_at: Date;
+};
 export type StepOutput = { title: string; output: string };
 
+/** What the user gave for one input: a file or pasted text, several files, a Vault, or a text answer. */
+export type InputValue = { documentId?: string; documentIds?: string[]; vaultId?: string; text?: string };
+export type RunValues = Record<string, InputValue>;
+
 export const MAX_STEPS = 10;
+export const MAX_INPUTS = 5;
+export const MAX_FILES = 10;
+const MIN_FILES = 2;
 const MAX_INPUT_CHARS = 400_000;
+const MAX_TEXT_ANSWER = 5000;
+const STEP_TITLE_MAX = 120;
+const STEP_PROMPT_MAX = 20000;
+const INPUT_LABEL_MAX = 80;
+const KEY_MAX = 30;
+const STALL_MINUTES = 10;
+const MS_PER_MINUTE = 60_000;
+
+/** A run that has not saved anything for this long is treated as stopped. */
+export const STALL_MS = STALL_MINUTES * MS_PER_MINUTE;
 
 export function parseSteps(value: unknown): WorkflowStep[] {
-  if (!Array.isArray(value) || value.length === 0) throw new HttpError(400, "Add at least one step.");
-  if (value.length > MAX_STEPS) throw new HttpError(400, `A workflow can have at most ${MAX_STEPS} steps.`);
+  if (!Array.isArray(value) || value.length === 0) throw new HttpError(BAD_REQUEST, "Add at least one step.");
+  if (value.length > MAX_STEPS) throw new HttpError(BAD_REQUEST, `A workflow can have at most ${MAX_STEPS} steps.`);
   return value.map((s, i) => {
     const step = (s ?? {}) as Record<string, unknown>;
     return {
-      title: str(step.title, `Step ${i + 1} title`, 120),
-      prompt: str(step.prompt, `Step ${i + 1} prompt`, 20000),
+      title: str(step.title, `Step ${i + 1} title`, STEP_TITLE_MAX),
+      prompt: str(step.prompt, `Step ${i + 1} prompt`, STEP_PROMPT_MAX),
     };
   });
+}
+
+export function parsePracticeArea(value: unknown): PracticeArea {
+  return (PRACTICE_AREAS as readonly unknown[]).includes(value) ? (value as PracticeArea) : "General";
+}
+
+/** Turns a label into a prompt name, such as "Client notes" into client_notes. */
+export function inputKey(label: string): string {
+  // Accepts: runs of anything but a-z and 0-9, so "Client notes!" becomes "client_notes_".
+  // Rejects: nothing; plain letters and digits are left as they are ("notes2" stays "notes2").
+  // https://regex101.com/?regex=%5B%5Ea-z0-9%5D%2B&flags=g&testString=client%20notes!
+  const key = label.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  // Accepts: underscores at the start or end, as in "_client_notes_".
+  // Rejects: underscores in the middle, as in "client_notes".
+  // https://regex101.com/?regex=%5E_%2B%7C_%2B%24&flags=g&testString=_client_notes_
+  return key.replace(/^_+|_+$/g, "").slice(0, KEY_MAX) || "input";
+}
+
+export function parseInputs(value: unknown): WorkflowInput[] {
+  const list = Array.isArray(value) ? value : [];
+  if (list.length > MAX_INPUTS) throw new HttpError(BAD_REQUEST, `A workflow can ask for at most ${MAX_INPUTS} inputs.`);
+  const inputs = list.map((x, i) => {
+    const item = (x ?? {}) as Record<string, unknown>;
+    const label = str(item.label, `Input ${i + 1} name`, INPUT_LABEL_MAX);
+    const type = (INPUT_TYPES as readonly unknown[]).includes(item.type) ? (item.type as InputType) : "file";
+    const key = typeof item.key === "string" && item.key ? inputKey(item.key) : inputKey(label);
+    return { key, label, type };
+  });
+  const keys = new Set(inputs.map((x) => x.key));
+  if (keys.size !== inputs.length) throw new HttpError(BAD_REQUEST, "Each input needs a different name.");
+  if (keys.has("previous")) throw new HttpError(BAD_REQUEST, "\"previous\" is saved for the step before. Pick another input name.");
+  return inputs;
+}
+
+/** The inputs a run asks for. Workflows that list none ask for one file or pasted text. */
+export function inputsOf(wf: { inputs: WorkflowInput[] }): WorkflowInput[] {
+  return wf.inputs.length ? wf.inputs : DEFAULT_INPUTS;
 }
 
 export async function getWorkflow(orgId: string, id: string): Promise<WorkflowRow | null> {
   if (!isUuid(id)) return null;
   return withOrg(orgId, async (db) => {
     const r = await db.query<WorkflowRow>(
-      "SELECT id, name, description, steps, updated_at FROM workflows WHERE id = $1",
+      "SELECT id, name, description, steps, practice_area, inputs, updated_at FROM workflows WHERE id = $1",
       [id],
     );
     return r.rows[0] ?? null;
   });
 }
 
+async function insertTemplates(db: Db, orgId: string, userId: string | null, names: Set<string> | null): Promise<void> {
+  const todo = TEMPLATES.filter((t) => !names || !names.has(t.name));
+  await Promise.all(
+    todo.map((t) =>
+      db.query(
+        "INSERT INTO workflows (org_id, name, description, steps, practice_area, inputs, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7)",
+        [orgId, t.name, t.description, JSON.stringify(t.steps), t.practiceArea, JSON.stringify(t.inputs), userId],
+      ),
+    ),
+  );
+}
+
+/** Adds the starter workflows to a new firm. */
+export async function seedWorkflows(db: Db, orgId: string, userId: string | null): Promise<void> {
+  await insertTemplates(db, orgId, userId, null);
+}
+
 /**
- * Run a workflow on pasted text or on one document. Steps run in order;
- * each step's output is saved as soon as it finishes.
+ * Firms made before the gallery get the new starter workflows once, and their
+ * copies of the first four get a practice area. The flag is claimed in one UPDATE.
  */
-export async function runWorkflow(
-  orgId: string,
-  userId: string,
-  workflowId: string,
-  input: { text?: string; documentId?: string },
-): Promise<string> {
-  const wf = await getWorkflow(orgId, workflowId);
-  if (!wf) throw new HttpError(404, "Workflow not found.");
-
-  let inputText: string;
-  let inputLabel: string;
-  if (input.documentId) {
-    const docId = input.documentId;
-    if (!isUuid(docId)) throw new HttpError(404, "Document not found.");
-    const doc = await withOrg(orgId, async (db) => {
-      const r = await db.query<{ filename: string; status: string; vault_id: string }>("SELECT filename, status, vault_id FROM documents WHERE id = $1", [docId]);
-      if (!r.rows.length || !(await canSeeVault(db, userId, r.rows[0].vault_id))) return null;
-      return { ...r.rows[0], pages: await getDocumentPages(db, docId) };
-    });
-    if (!doc) throw new HttpError(404, "Document not found.");
-    if (doc.status !== "ready") throw new HttpError(400, "That document is not ready yet.");
-    inputText = doc.pages.map((p, i) => `[Page ${i + 1}]\n${p}`).join("\n\n");
-    inputLabel = doc.filename;
-  } else {
-    inputText = (input.text ?? "").trim();
-    if (!inputText) throw new HttpError(400, "Paste some text or choose a document.");
-    inputLabel = `Pasted text (${inputText.length.toLocaleString("en-US")} characters)`;
-  }
-  if (inputText.length > MAX_INPUT_CHARS) {
-    throw new HttpError(400, "This input is too long for one run. Split it into smaller documents.");
-  }
-
-  const runId = await withOrg(orgId, async (db) => {
-    const r = await db.query<{ id: string }>(
-      "INSERT INTO workflow_runs (org_id, workflow_id, status, input_label, created_by) VALUES ($1, $2, 'running', $3, $4) RETURNING id",
-      [orgId, workflowId, inputLabel, userId],
+export async function ensureGallery(orgId: string): Promise<void> {
+  const claimed = await query(
+    `UPDATE organizations SET settings = settings || '{"gallery": true}'::jsonb
+      WHERE id = $1 AND NOT (settings ? 'gallery') RETURNING id`,
+    [orgId],
+  );
+  if (!claimed.length) return;
+  await withOrg(orgId, async (db) => {
+    const have = await db.query<{ name: string }>("SELECT name FROM workflows");
+    const names = new Set(have.rows.map((r) => r.name));
+    await Promise.all(
+      TEMPLATES.filter((t) => names.has(t.name)).map((t) =>
+        db.query("UPDATE workflows SET practice_area = $2 WHERE name = $1 AND practice_area = 'General'", [t.name, t.practiceArea]),
+      ),
     );
-    await audit(db, orgId, userId, "workflow.ran", wf.name, { runId: r.rows[0].id, input: inputLabel });
-    return r.rows[0].id;
+    await insertTemplates(db, orgId, null, names);
   });
+}
 
-  const outputs: StepOutput[] = [];
-  let previous = "";
-  try {
-    for (const step of wf.steps) {
-      const output = await runStep(step.title, fillPrompt(step.prompt, inputText, previous));
-      outputs.push({ title: step.title, output });
-      previous = output;
-      await withOrg(orgId, (db) =>
-        db.query("UPDATE workflow_runs SET outputs = $2 WHERE id = $1", [runId, JSON.stringify(outputs)]),
-      );
+type Resolved = { text: string; label: string };
+
+function joinFiles(files: { filename: string; pages: string[] }[]): string {
+  return files
+    .map((f, i) => `=== File ${i + 1}: ${f.filename} ===\n${f.pages.map((p, n) => `[Page ${n + 1}]\n${p}`).join("\n\n")}`)
+    .join("\n\n");
+}
+
+async function loadDoc(db: Db, userId: string, docId: unknown): Promise<{ filename: string; pages: string[] }> {
+  if (!isUuid(docId)) throw notFound("Document");
+  const r = await db.query<{ filename: string; status: string; vault_id: string }>("SELECT filename, status, vault_id FROM documents WHERE id = $1", [docId]);
+  const doc = r.rows[0];
+  if (!doc || !(await canSeeVault(db, userId, doc.vault_id))) throw notFound("Document");
+  if (doc.status !== "ready") throw new HttpError(BAD_REQUEST, `${doc.filename} is not ready yet.`);
+  return { filename: doc.filename, pages: await getDocumentPages(db, docId) };
+}
+
+const RESOLVERS: Record<InputType, (db: Db, userId: string, input: WorkflowInput, v: InputValue) => Promise<Resolved>> = {
+  file: async (db, userId, input, v) => {
+    if (v.documentId) {
+      const doc = await loadDoc(db, userId, v.documentId);
+      return { text: doc.pages.map((p, i) => `[Page ${i + 1}]\n${p}`).join("\n\n"), label: doc.filename };
     }
-    await withOrg(orgId, (db) =>
-      db.query("UPDATE workflow_runs SET status = 'done', finished_at = now() WHERE id = $1", [runId]),
+    const text = (v.text ?? "").trim();
+    if (!text) throw new HttpError(BAD_REQUEST, `${input.label}: choose a file or paste some text.`);
+    return { text, label: `Pasted text (${text.length.toLocaleString("en-US")} characters)` };
+  },
+  files: async (db, userId, input, v) => {
+    const ids = Array.from(new Set(Array.isArray(v.documentIds) ? v.documentIds : []));
+    if (ids.length < MIN_FILES) throw new HttpError(BAD_REQUEST, `${input.label}: choose at least ${MIN_FILES} files.`);
+    if (ids.length > MAX_FILES) throw new HttpError(BAD_REQUEST, `${input.label}: choose at most ${MAX_FILES} files.`);
+    const docs = await Promise.all(ids.map((id) => loadDoc(db, userId, id)));
+    return { text: joinFiles(docs), label: docs.map((d) => d.filename).join(", ") };
+  },
+  vault: async (db, userId, input, v) => {
+    if (!isUuid(v.vaultId) || !(await canSeeVault(db, userId, v.vaultId))) throw notFound("Vault");
+    const vault = await db.query<{ name: string }>("SELECT name FROM vaults WHERE id = $1", [v.vaultId]);
+    const docs = await db.query<{ id: string; filename: string }>(
+      "SELECT id, filename FROM documents WHERE vault_id = $1 AND status = 'ready' ORDER BY filename",
+      [v.vaultId],
     );
+    if (!docs.rows.length) throw new HttpError(BAD_REQUEST, `${input.label}: this Vault has no ready files.`);
+    const files = await Promise.all(docs.rows.map(async (d) => ({ filename: d.filename, pages: await getDocumentPages(db, d.id) })));
+    return { text: joinFiles(files), label: `${vault.rows[0]?.name ?? "Vault"} (${files.length} files)` };
+  },
+  text: async (_db, _userId, input, v) => {
+    const text = str(v.text, input.label, MAX_TEXT_ANSWER);
+    return { text, label: "" };
+  },
+};
+
+/** Loads every input's text, checking the user can see each file and Vault. */
+async function resolveInputs(orgId: string, userId: string, specs: WorkflowInput[], values: RunValues) {
+  const resolved = await withOrg(orgId, (db) =>
+    Promise.all(specs.map(async (s) => ({ key: s.key, ...(await RESOLVERS[s.type](db, userId, s, values[s.key] ?? {})) }))),
+  );
+  const total = resolved.reduce((n, r) => n + r.text.length, 0);
+  if (total > MAX_INPUT_CHARS) throw new HttpError(BAD_REQUEST, "These inputs are too long for one run. Choose fewer or smaller files.");
+  const texts = Object.fromEntries(resolved.map((r) => [r.key, r.text]));
+  const label = resolved.map((r) => r.label).filter(Boolean).join(" · ") || "Text answers";
+  return { texts, label };
+}
+
+/** Keeps only the fields each input type uses, so a run can be retried later. */
+function cleanValues(specs: WorkflowInput[], values: RunValues): RunValues {
+  return Object.fromEntries(
+    specs.map((s) => {
+      const v = values[s.key] ?? {};
+      return [s.key, { documentId: v.documentId, documentIds: v.documentIds, vaultId: v.vaultId, text: v.text }];
+    }),
+  );
+}
+
+async function saveRun(orgId: string, runId: string, sql: string, args: unknown[]): Promise<void> {
+  await withOrg(orgId, (db) => db.query(sql, [runId, ...args]));
+}
+
+/** Runs the steps in order and saves each output as soon as it is done. */
+async function executeRun(orgId: string, runId: string, steps: WorkflowStep[], texts: Record<string, string>): Promise<void> {
+  try {
+    await steps.reduce<Promise<StepOutput[]>>(async (prev, step) => {
+      const outputs = await prev;
+      const previous = outputs.at(-1)?.output ?? "";
+      const output = await runStep(step.title, fillPrompt(step.prompt, texts, previous));
+      const next = [...outputs, { title: step.title, output }];
+      await saveRun(orgId, runId, "UPDATE workflow_runs SET outputs = $2, updated_at = now() WHERE id = $1", [JSON.stringify(next)]);
+      return next;
+    }, Promise.resolve([]));
+    await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'done', finished_at = now(), updated_at = now() WHERE id = $1", []);
   } catch (err) {
     const message = err instanceof AiError ? err.message : "The run failed. Please try again.";
     if (!(err instanceof AiError)) console.error(err);
-    await withOrg(orgId, (db) =>
-      db.query("UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now() WHERE id = $1", [runId, message]),
-    );
+    await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now(), updated_at = now() WHERE id = $1", [message]);
   }
+}
+
+/**
+ * Starts a run. The inputs are checked and the run row is saved before this returns;
+ * the steps then run in the background, so closing the page does not stop them.
+ */
+export async function startRun(
+  orgId: string,
+  userId: string,
+  workflowId: string,
+  values: RunValues,
+  background: (task: () => Promise<void>) => void,
+): Promise<string> {
+  const wf = await getWorkflow(orgId, workflowId);
+  if (!wf) throw notFound("Workflow");
+  const specs = inputsOf(wf);
+  const { texts, label } = await resolveInputs(orgId, userId, specs, values);
+  const runId = await withOrg(orgId, async (db) => {
+    const r = await db.query<{ id: string }>(
+      "INSERT INTO workflow_runs (org_id, workflow_id, status, input_label, inputs, created_by) VALUES ($1, $2, 'running', $3, $4, $5) RETURNING id",
+      [orgId, workflowId, label, JSON.stringify(cleanValues(specs, values)), userId],
+    );
+    await audit(db, orgId, userId, "workflow.ran", wf.name, { runId: r.rows[0].id, input: label });
+    return r.rows[0].id;
+  });
+  background(() => executeRun(orgId, runId, wf.steps, texts));
   return runId;
+}
+
+/** Reads the request body's {inputs} (or the older {documentId} / {text}) into run values. */
+export function readValues(body: Record<string, unknown>): RunValues {
+  if (body.inputs && typeof body.inputs === "object") return body.inputs as RunValues;
+  const documentId = typeof body.documentId === "string" && body.documentId ? body.documentId : undefined;
+  const text = typeof body.text === "string" ? body.text : undefined;
+  return { input: { documentId, text } };
+}
+
+export type RunRow = {
+  id: string;
+  workflow_id: string;
+  workflow_name: string;
+  status: "running" | "done" | "failed";
+  input_label: string;
+  inputs: RunValues;
+  outputs: StepOutput[];
+  error: string | null;
+  created_at: Date;
+  updated_at: Date;
+  steps: WorkflowStep[];
+};
+
+/** A run, for the person who started it. Runs can hold private files, so others get nothing. */
+export async function getRun(orgId: string, userId: string, runId: string): Promise<RunRow | null> {
+  if (!isUuid(runId)) return null;
+  return withOrg(orgId, async (db) => {
+    const r = await db.query<RunRow>(
+      `SELECT r.id, r.workflow_id, w.name AS workflow_name, r.status, r.input_label, r.inputs, r.outputs, r.error,
+              r.created_at, r.updated_at, w.steps
+         FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
+        WHERE r.id = $1 AND r.created_by = $2`,
+      [runId, userId],
+    );
+    return r.rows[0] ?? null;
+  });
+}
+
+/** True when a running run has not saved anything for STALL_MS (the server likely restarted). */
+export function isStalled(run: { status: string; updated_at: Date }, now: number): boolean {
+  return run.status === "running" && now - new Date(run.updated_at).getTime() > STALL_MS;
 }

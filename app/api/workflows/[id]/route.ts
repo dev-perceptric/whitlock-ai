@@ -1,6 +1,6 @@
 import { isUuid, withOrg } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { parseSteps } from "@/lib/workflows";
+import { parseInputs, parsePracticeArea, parseSteps } from "@/lib/workflows";
 import { HttpError, json, readJson, route, str } from "@/lib/http";
 
 export const PUT = route<{ id: string }>(async (req, ctx, { id }) => {
@@ -9,10 +9,12 @@ export const PUT = route<{ id: string }>(async (req, ctx, { id }) => {
   const name = str(body.name, "Workflow name", 120);
   const description = str(body.description, "Description", 500, false);
   const steps = parseSteps(body.steps);
+  const practiceArea = parsePracticeArea(body.practiceArea);
+  const inputs = parseInputs(body.inputs);
   await withOrg(ctx.org.id, async (db) => {
     const r = await db.query(
-      "UPDATE workflows SET name = $2, description = $3, steps = $4, updated_at = now() WHERE id = $1",
-      [id, name, description, JSON.stringify(steps)],
+      "UPDATE workflows SET name = $2, description = $3, steps = $4, practice_area = $5, inputs = $6, updated_at = now() WHERE id = $1",
+      [id, name, description, JSON.stringify(steps), practiceArea, JSON.stringify(inputs)],
     );
     if (!r.rowCount) throw new HttpError(404, "Workflow not found.");
     await audit(db, ctx.org.id, ctx.user.id, "workflow.updated", name);

@@ -292,6 +292,8 @@ function demoCell(question: string, pages: string[], kind: string): Omit<CellRes
 
 export async function runStep(stepTitle: string, prompt: string): Promise<string> {
   if (aiMode() === "demo") {
+    const pause = Number(process.env.DEMO_STEP_DELAY_MS ?? 0);
+    if (pause > 0) await new Promise((done) => setTimeout(done, pause));
     return `_Demo mode: no ANTHROPIC_API_KEY is set._\n\nStep "${stepTitle}" would send this prompt to Claude:\n\n${prompt.slice(0, 600)}${prompt.length > 600 ? "..." : ""}`;
   }
   try {

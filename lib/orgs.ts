@@ -2,20 +2,8 @@ import "server-only";
 import { query, setOrg, withTx, type Db } from "./db";
 import { audit } from "./audit";
 import { hashPassword, normalizeEmail } from "./auth";
-import { TEMPLATES } from "./templates";
+import { seedWorkflows } from "./workflows";
 import { seedLibrary } from "./library";
-
-export async function seedWorkflows(db: Db, orgId: string, userId: string | null): Promise<void> {
-  for (const t of TEMPLATES) {
-    await db.query("INSERT INTO workflows (org_id, name, description, steps, created_by) VALUES ($1, $2, $3, $4, $5)", [
-      orgId,
-      t.name,
-      t.description,
-      JSON.stringify(t.steps),
-      userId,
-    ]);
-  }
-}
 
 /** Sign-up: create a firm, its first user (owner), and starter workflows. */
 export async function createFirmWithOwner(input: {
@@ -33,7 +21,7 @@ export async function createFirmWithOwner(input: {
       "INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) RETURNING id",
       [email, input.name, passwordHash],
     );
-    const org = await db.query<{ id: string }>(`INSERT INTO organizations (name, settings) VALUES ($1, '{"web": true, "edgar": true, "library": true}'::jsonb) RETURNING id`, [input.firm]);
+    const org = await db.query<{ id: string }>(`INSERT INTO organizations (name, settings) VALUES ($1, '{"web": true, "edgar": true, "library": true, "gallery": true}'::jsonb) RETURNING id`, [input.firm]);
     const userId = user.rows[0].id;
     const orgId = org.rows[0].id;
     await db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'owner')", [orgId, userId]);

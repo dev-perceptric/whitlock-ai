@@ -21,7 +21,7 @@ export default async function EditWorkflowPage({ params }: { params: Promise<{ i
         <h1 className="title">Edit workflow</h1>
       </div>
       <p className="lede">Each step sends a prompt to Whitlock. Steps run in order.</p>
-      <WorkflowEditor id={wf.id} initial={{ name: wf.name, description: wf.description, steps: wf.steps }} />
+      <WorkflowEditor id={wf.id} initial={{ name: wf.name, description: wf.description, steps: wf.steps, practiceArea: wf.practice_area, inputs: wf.inputs }} />
     </div>
   );
 }

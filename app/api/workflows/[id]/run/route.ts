@@ -1,13 +1,10 @@
-import { runWorkflow } from "@/lib/workflows";
+import { after } from "next/server";
+import { readValues, startRun } from "@/lib/workflows";
 import { json, readJson, route } from "@/lib/http";
 
-export const maxDuration = 800;
-
+/** Starts a run and answers at once. The steps keep running after the response is sent. */
 export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   const body = await readJson(req);
-  const runId = await runWorkflow(ctx.org.id, ctx.user.id, id, {
-    text: typeof body.text === "string" ? body.text : undefined,
-    documentId: typeof body.documentId === "string" && body.documentId ? body.documentId : undefined,
-  });
+  const runId = await startRun(ctx.org.id, ctx.user.id, id, readValues(body), (task) => after(task));
   return json({ runId });
 });
