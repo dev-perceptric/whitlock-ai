@@ -154,7 +154,7 @@ test("trial emails are due on day 1, day 7 and 2 days before the trial ends", op
   const day1 = lib.trial.trialEmail("day1", "Acme Law", { ...none, upload: true }, "https://app.test", 0);
   assert.ok(!day1.text.includes("Upload a file"), "done steps are left out");
   const links = day1.text.split("\n").join(" ").split(" ").map((w) => w.trim());
-  assert.ok(links.includes("https://app.test/workflows"), "steps still to try are linked");
+  assert.equal(links.filter((w) => w === "https://app.test/workflows").length, 1, "steps still to try are linked");
   const ending = lib.trial.trialEmail("ending", "Acme Law", none, "https://app.test", TWO_DAYS_AGO);
   assert.equal(ending.subject, "Your Whitlock trial ends in 2 days");
   assert.ok(ending.text.includes("/settings#billing"));

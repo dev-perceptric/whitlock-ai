@@ -19,12 +19,10 @@ function people(list: Box[] | Box | undefined): string {
 
 /** Plain text from an HTML-only email body. */
 function htmlText(html: string): string {
-  // Accepts: a whole tag, as in "<p class=x>". Rejects: plain text, as in "a < b".
-  // https://regex101.com/?regex=%3C%5B%5E%3E%5D%2B%3E&flags=g&testString=%3Cp%20class%3Dx%3Ehi%3C%2Fp%3E
-  const TAG = /<[^>]+>/g;
   const blocks = html.split("</p>").join("\n\n").split("<br>").join("\n").split("<br/>").join("\n");
-  // In valid HTML a bare "<" or ">" only comes from a tag, so drop any left after a broken or nested tag.
-  const text = blocks.replace(TAG, "").split("<").join("").split(">").join("");
+  // Keep only what sits outside tags: after each "<", skip to the next ">". No "<" survives.
+  const [first, ...rest] = blocks.split("<");
+  const text = first.split(">").join("") + rest.map((part) => (part.includes(">") ? part.slice(part.indexOf(">") + 1).split(">").join("") : "")).join("");
   // Decode &amp; last so "&amp;lt;" stays the text "&lt;".
   return text.split("&nbsp;").join(" ").split("&lt;").join("<").split("&gt;").join(">").split("&amp;").join("&").trim();
 }
