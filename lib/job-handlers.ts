@@ -6,6 +6,7 @@ import { runReviewJob } from "./review";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
+import { sendTrialEmails } from "./trial-emails";
 import { buildExport, exportFailed, nightlyCleanup, NIGHTLY_MS } from "./data-controls";
 
 // Every kind of background job, in one place. Each payload holds ids only.
@@ -51,6 +52,14 @@ registerJob("data-export", {
   failed: (job, message) => exportFailed(job.org_id ?? "", id(job.payload.exportId), message),
 });
 
+// Trial emails: day 1, day 7 and 2 days before the trial ends. Checked every hour.
+registerJob("trial-emails", {
+  run: async () => {
+    await sendTrialEmails();
+  },
+  repeat: () => ({ delayMs: HOUR_MS, uniqueKey: "trial-emails" }),
+});
+
 // Retention rules, firms past their 30 days, and old export files.
 registerJob("nightly-cleanup", {
   run: () => nightlyCleanup(),
@@ -62,4 +71,5 @@ export async function startJobs(): Promise<void> {
   startWorker();
   await enqueue("backup-upload", null, {}, { uniqueKey: "backup-upload" });
   await enqueue("nightly-cleanup", null, {}, { uniqueKey: "nightly-cleanup", delayMs: HOUR_MS });
+  await enqueue("trial-emails", null, {}, { uniqueKey: "trial-emails" });
 }

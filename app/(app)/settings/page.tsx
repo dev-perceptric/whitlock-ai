@@ -100,7 +100,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <SourceSettings initial={sources} canChange={admin} />
       </div>
 
-      <div className="card">
+      <div className="card" id="members">
         <h2>Members</h2>
         <table className={admin ? "dtable space-bottom" : "dtable"}>
           <thead>

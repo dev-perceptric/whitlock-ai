@@ -9,6 +9,7 @@ import { VaultActions } from "@/components/VaultActions";
 import { FileUnderMatter } from "@/components/Matters";
 import { FileTable } from "@/components/FileTable";
 import { ensureLibrary, listColumnSets } from "@/lib/library";
+import { SampleBanner } from "@/components/Onboarding";
 
 function size(b: number) {
   return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
@@ -65,10 +66,12 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
       "SELECT m.id, m.name, m.status FROM vaults v JOIN matters m ON m.id = v.matter_id WHERE v.id = $1",
       [id],
     );
-    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows, matter: matter.rows[0] ?? null };
+    const sample = (await db.query<{ sample: boolean }>("SELECT sample FROM vaults WHERE id = $1", [id])).rows[0]?.sample ?? false;
+    const sampleThread = sample ? (await db.query<{ id: string }>("SELECT id FROM chats WHERE sample AND vault_id = $1 LIMIT 1", [id])).rows[0]?.id ?? null : null;
+    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows, matter: matter.rows[0] ?? null, sample, sampleThread };
   });
   if (!data) notFound();
-  const { vault, access, folder, folders, docs, totals, tables, matter } = data;
+  const { vault, access, folder, folders, docs, totals, tables, matter, sample, sampleThread } = data;
   const iso = <T extends { created_at: Date }>(r: T) => ({ ...r, created_at: r.created_at.toISOString() });
 
   return (
@@ -95,6 +98,9 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} sets={sets} />
       </div>
 
+      {sample && !folder && (
+        <SampleBanner tableHref={tables[0] ? `/vault/${vault.id}/review/${tables[0].id}` : null} threadHref={sampleThread ? `/chat/${sampleThread}` : null} />
+      )}
       <div className="title-row">
         <h1 className="title">{folder ? folder.name : vault.name}</h1>
         <span className="title-meta">

@@ -733,3 +733,28 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .for-you .fy-row { display: flex; gap: 10px; align-items: center; padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
 .for-you .fy-row:last-child { border-bottom: 0; }
 .for-you .fy-row.unread b { font-weight: 600; }
+
+/* Onboarding */
+.getting-started { margin-top: 26px; border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; background: #fff; }
+.getting-started h4 { margin: 0; font-size: 15px; }
+.getting-started .row { gap: 10px; }
+.gs-list { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px; margin-top: 10px; }
+.gs-item { display: flex; align-items: center; gap: 8px; padding: 6px 0; font-size: 14px; color: var(--ink-2); }
+.gs-item svg { color: var(--faint); flex-shrink: 0; }
+.gs-item:hover span { text-decoration: underline; }
+.gs-item.done { color: var(--muted); }
+.gs-item.done span { text-decoration: line-through; }
+.gs-item.done svg { color: var(--green); }
+.gs-sample { margin-top: 8px; }
+.gs-sample a { text-decoration: underline; }
+.sample-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 14px; margin: 4px 0 16px; border: 1px solid #f1e2bf; background: var(--amber-soft); border-radius: 10px; font-size: 14px; color: #7a5512; }
+.sample-banner .grow { flex: 1; min-width: 240px; }
+.stat-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 18px; }
+.stat { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; background: #fff; }
+.stat-value { font-family: var(--serif); font-size: 30px; }
+.stat-label { font-size: 13px; color: var(--muted); }
+.bars { display: flex; align-items: flex-end; gap: 10px; height: 160px; }
+.bar-col { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.bar-col .bar { width: 100%; max-width: 44px; background: var(--ink-2); border-radius: 4px 4px 0 0; min-height: 2px; }
+.bar-col .num { font-size: 12px; color: var(--ink-2); }
+.bar-col .lbl { font-size: 11.5px; color: var(--muted); }
