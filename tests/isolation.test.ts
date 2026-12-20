@@ -103,3 +103,29 @@ test("every tenant table has forced RLS", opts, async () => {
   );
   assert.deepEqual(r.rows, []);
 });
+
+test("matters stay inside their firm", opts, async () => {
+  const matterA = await asOrg(orgA, async (c) => {
+    const r = await c.query(
+      "INSERT INTO matters (org_id, vault_id, title, client_name) VALUES ($1, $2, 'Reyes v. Pacific', 'Jordan Reyes') RETURNING id",
+      [orgA, vaultA],
+    );
+    return r.rows[0].id as string;
+  });
+  try {
+    const seen = await asOrg(orgB, (c) => c.query("SELECT id FROM matters WHERE id = $1", [matterA]));
+    assert.equal(seen.rowCount, 0);
+    // Firm B cannot attach a demand to firm A's matter, even with its own org_id.
+    await assert.rejects(
+      asOrg(orgB, (c) => c.query("INSERT INTO demands (org_id, matter_id) VALUES ($1, $2)", [orgB, matterA])),
+      /foreign key/,
+    );
+    // Firm B cannot open a matter on firm A's vault.
+    await assert.rejects(
+      asOrg(orgB, (c) => c.query("INSERT INTO matters (org_id, vault_id, title, client_name) VALUES ($1, $2, 'x', 'x')", [orgB, vaultA])),
+      /foreign key/,
+    );
+  } finally {
+    await asOrg(orgA, (c) => c.query("DELETE FROM matters WHERE id = $1", [matterA]));
+  }
+});

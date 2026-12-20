@@ -3,14 +3,16 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { api } from "@/lib/client";
+import { Icon, type IconName } from "./Icon";
 
 type Org = { org_id: string; name: string };
 
-const NAV = [
-  { href: "/chat", label: "Chat" },
-  { href: "/vault", label: "Vault" },
-  { href: "/workflows", label: "Workflows" },
-  { href: "/settings", label: "Settings" },
+const NAV: { href: string; label: string; icon: IconName }[] = [
+  { href: "/matters", label: "Matters", icon: "briefcase" },
+  { href: "/chat", label: "Chat", icon: "chat" },
+  { href: "/vault", label: "Vault", icon: "vault" },
+  { href: "/workflows", label: "Workflows", icon: "flow" },
+  { href: "/settings", label: "Settings", icon: "settings" },
 ];
 
 export function Sidebar({ orgs, activeOrg, userName, demo }: { orgs: Org[]; activeOrg: string; userName: string; demo: boolean }) {
@@ -50,6 +52,7 @@ export function Sidebar({ orgs, activeOrg, userName, demo }: { orgs: Org[]; acti
       <nav className="nav">
         {NAV.map((n) => (
           <Link key={n.href} href={n.href} className={path === n.href || path.startsWith(n.href + "/") ? "active" : ""}>
+            <Icon name={n.icon} />
             {n.label}
           </Link>
         ))}

@@ -259,3 +259,240 @@ export async function runStep(stepTitle: string, prompt: string): Promise<string
     friendly(err);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Personal injury: chronology facts and demand letter sections
+// ---------------------------------------------------------------------------
+
+export type FactKind = "visit" | "bill" | "injury" | "event";
+
+export type ExtractedFact = {
+  kind: FactKind;
+  date: string | null; // YYYY-MM-DD
+  provider: string;
+  summary: string;
+  amount: number | null;
+  quote: string;
+  page: number | null;
+  needsReview: boolean;
+  note: string;
+};
+
+const FactsSchema = z.object({
+  facts: z.array(
+    z.object({
+      kind: z.enum(["visit", "bill", "injury", "event"]).describe(
+        "visit = a medical appointment or treatment; bill = a charge or invoice line; injury = a diagnosis; event = the accident or anything else that matters",
+      ),
+      date: z.string().describe("Date of service or event as YYYY-MM-DD. Empty if the record gives no date."),
+      provider: z.string().describe("Doctor, clinic or hospital name. Empty if unknown."),
+      summary: z.string().describe("One plain sentence: what happened, what was found, or what was billed."),
+      amount: z.number().describe("Billed amount in dollars for bills. 0 for everything else."),
+      quote: z.string().describe("Exact text copied word for word from the page that supports this fact."),
+      page: z.number().int().describe("Page number of the quote."),
+    }),
+  ),
+});
+
+const EXTRACT_SYSTEM =
+  "You build medical chronologies for personal injury lawyers. Read the record and list every medical visit, " +
+  "diagnosis, procedure, bill, and the accident itself. Use only what the document says. Copy each quote exactly " +
+  "from the page text. Never guess a date or an amount: leave the date empty and the amount 0 when the record does not give one. " +
+  "For bills, list each provider's charges once, using the total for that provider when the record shows one.";
+
+export async function extractFacts(filename: string, pages: string[]): Promise<{ facts: ExtractedFact[]; note: string }> {
+  const { text, note } = pagesForPrompt(pages);
+  if (!text.trim() || pages.every((p) => !p.trim())) return { facts: [], note: "No text could be read from this document." };
+  if (aiMode() === "demo") return { facts: demoFacts(filename, pages), note: joinNotes("Demo mode", note) };
+
+  try {
+    const res = await claude().beta.messages.parse({
+      model: MODEL,
+      max_tokens: 32000,
+      output_config: { effort: "low", format: betaZodOutputFormat(FactsSchema) },
+      betas: [FALLBACK_BETA],
+      fallbacks: "default",
+      system: EXTRACT_SYSTEM,
+      messages: [{ role: "user", content: `<document name="${escapeAttr(filename)}">\n${text}\n</document>` }],
+    });
+    checkStop(res.stop_reason);
+    const out = res.parsed_output;
+    if (!out) throw new AiError("The AI did not return a valid chronology.");
+    const facts = out.facts.slice(0, 300).map((f) => checkFact(f, pages));
+    return { facts, note };
+  } catch (err) {
+    friendly(err);
+  }
+}
+
+function checkFact(f: z.infer<typeof FactsSchema>["facts"][number], pages: string[]): ExtractedFact {
+  const page = f.page >= 1 && f.page <= pages.length ? f.page : null;
+  const date = validDate(f.date);
+  const notes: string[] = [];
+  if (!date) notes.push("No date found in the record.");
+  if (!page) notes.push("Page number is missing.");
+  else if (f.quote && !normalize(pages[page - 1]).includes(normalize(f.quote))) notes.push("Quote not found word for word on that page.");
+  return {
+    kind: f.kind,
+    date,
+    provider: f.provider.slice(0, 200),
+    summary: f.summary.slice(0, 1000) || "(No summary)",
+    amount: f.kind === "bill" && f.amount > 0 ? Math.round(f.amount * 100) / 100 : null,
+    quote: f.quote.slice(0, 2000),
+    page,
+    needsReview: notes.length > 0,
+    note: notes.join(" "),
+  };
+}
+
+export function validDate(s: string | null | undefined): string | null {
+  if (!s || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const d = new Date(`${s}T00:00:00Z`);
+  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== s ? null : s;
+}
+
+const MONTHS = "january february march april may june july august september october november december".split(" ");
+
+/** Find the first date in a line: 03/14/2026, 2026-03-14, or March 14, 2026. */
+export function findDate(s: string): string | null {
+  let m = /\b(\d{4})-(\d{2})-(\d{2})\b/.exec(s);
+  if (m) return validDate(`${m[1]}-${m[2]}-${m[3]}`);
+  m = /\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/.exec(s);
+  if (m) return validDate(`${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+  m = /\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})\b/i.exec(s);
+  if (m) {
+    const month = MONTHS.findIndex((x) => x.startsWith(m![1].toLowerCase())) + 1;
+    return validDate(`${m[3]}-${String(month).padStart(2, "0")}-${m[2].padStart(2, "0")}`);
+  }
+  return null;
+}
+
+function findAmount(s: string): number | null {
+  const m = /\$\s?(\d{1,3}(?:,\d{3})*(?:\.\d{2})?|\d+(?:\.\d{2})?)/.exec(s);
+  return m ? Number(m[1].replace(/,/g, "")) : null;
+}
+
+/** Demo mode: pull dated lines and dollar amounts out of the text without AI. */
+function demoFacts(filename: string, pages: string[]): ExtractedFact[] {
+  const fallbackProvider = filename.replace(/\.[a-z0-9]+$/i, "");
+  const out: ExtractedFact[] = [];
+  pages.forEach((page, i) => {
+    const providerLine = /^(?:provider|facility|physician|doctor|clinic)\s*:\s*(.+)$/im.exec(page);
+    const provider = (providerLine?.[1] ?? fallbackProvider).trim().slice(0, 200);
+    for (const raw of page.split(/\n+|(?<=[.!?])\s+/)) {
+      const line = raw.trim();
+      if (line.length < 8 || out.length >= 60) continue;
+      const date = findDate(line);
+      const amount = findAmount(line);
+      if (!date && amount === null) continue;
+      const kind: FactKind = amount !== null ? "bill" : /diagnos|fracture|strain|sprain|tear|herniat|injur/i.test(line) ? "injury" : "visit";
+      out.push({
+        kind,
+        date,
+        provider,
+        summary: line.slice(0, 240),
+        amount,
+        quote: line,
+        page: i + 1,
+        needsReview: !date,
+        note: date ? "" : "No date found in the record.",
+      });
+    }
+  });
+  return out;
+}
+
+export type DemandTone = "standard" | "persuasive" | "concise";
+
+export type DraftInput = {
+  sectionTitle: string;
+  guidance: string;
+  matter: string; // case details, already formatted
+  facts: { n: number; date: string | null; kind: string; provider: string; summary: string; amount: number | null; quote: string }[];
+  specialsTotal: number;
+  tone: DemandTone;
+  instruction: string;
+  current: string;
+};
+
+const DEMAND_SYSTEM = `You draft sections of personal injury demand letters for plaintiff lawyers. The letter goes to the at-fault driver's insurance adjuster.
+
+Rules:
+- Use only the case details and numbered facts provided. Never invent injuries, dates, providers, amounts, or quotes.
+- Cite the facts you rely on with their numbers in square brackets, like [3] or [2][5]. Only cite numbers that appear in the list.
+- Write in clear, professional prose that a claims adjuster can read quickly. Use the client's name. Use dollar figures exactly as given.
+- If a fact you would need is missing, write a short bracketed placeholder such as [CONFIRM: wage loss amount] for the lawyer to fill in.
+- Return only the section body. Do not add the section title, a greeting, or a signature unless the section asks for one.`;
+
+const TONE_NOTE: Record<DemandTone, string> = {
+  standard: "Tone: firm, factual, and professional.",
+  persuasive: "Tone: more persuasive. Stress how the injuries changed the client's daily life and why the claim is worth the full amount, while staying factual.",
+  concise: "Tone: concise. Keep it short and tight, about half the usual length, with no repetition.",
+};
+
+function formatFacts(facts: DraftInput["facts"]): string {
+  return facts
+    .map((f) => {
+      const parts = [f.date ?? "undated", f.kind, f.provider, f.summary, f.amount !== null ? `$${f.amount.toFixed(2)}` : ""].filter(Boolean);
+      return `[${f.n}] ${parts.join(" | ")}`;
+    })
+    .join("\n");
+}
+
+export async function draftSection(input: DraftInput): Promise<string> {
+  if (aiMode() === "demo") return demoSection(input);
+  const prompt = [
+    `<case>\n${input.matter}\nMedical specials total: $${money(input.specialsTotal)}\n</case>`,
+    `<facts>\n${formatFacts(input.facts) || "(No facts have been extracted yet.)"}\n</facts>`,
+    input.current ? `<current_draft>\n${input.current}\n</current_draft>` : "",
+    `Write the "${input.sectionTitle}" section. ${input.guidance}`,
+    TONE_NOTE[input.tone],
+    input.instruction ? `Lawyer's instruction for this draft: ${input.instruction}` : "",
+  ]
+    .filter(Boolean)
+    .join("\n\n");
+  try {
+    const res = await claude().beta.messages.create({
+      model: MODEL,
+      max_tokens: 8000,
+      system: DEMAND_SYSTEM,
+      output_config: { effort: EFFORT },
+      betas: [FALLBACK_BETA],
+      fallbacks: "default",
+      messages: [{ role: "user", content: prompt }],
+    });
+    checkStop(res.stop_reason);
+    const text = textOf(res.content);
+    if (!text) throw new AiError("The AI returned an empty section. Try again.");
+    return text;
+  } catch (err) {
+    friendly(err);
+  }
+}
+
+export function money(n: number): string {
+  return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+/** Demo mode: a plain template filled from the facts, so the editor can be tried without a key. */
+function demoSection(input: DraftInput): string {
+  const note = "_Demo mode: no ANTHROPIC_API_KEY is set, so this draft was built from a template._";
+  const visits = input.facts.filter((f) => f.kind === "visit" || f.kind === "injury");
+  const bills = input.facts.filter((f) => f.kind === "bill" && f.amount !== null);
+  const list = (fs: DraftInput["facts"]) => fs.slice(0, 8).map((f) => `- ${f.date ?? "Undated"}: ${f.summary} [${f.n}]`).join("\n");
+  const t = input.sectionTitle.toLowerCase();
+  let body: string;
+  if (t.includes("special")) {
+    body = bills.length
+      ? `| Provider | Date | Amount |\n|---|---|---|\n${bills.map((b) => `| ${b.provider || "Unknown"} | ${b.date ?? "Undated"} | $${money(b.amount!)} [${b.n}] |`).join("\n")}\n\nTotal medical specials: $${money(input.specialsTotal)}.`
+      : "No bills have been found in the records yet. [CONFIRM: medical bills]";
+  } else if (t.includes("treatment")) {
+    body = visits.length ? `The records show this course of care:\n\n${list(visits)}` : "No treatment records have been found yet. [CONFIRM: treatment history]";
+  } else if (t.includes("demand")) {
+    const amount = /^Settlement demand amount: (.+)$/m.exec(input.matter)?.[1] ?? "[CONFIRM: demand amount]";
+    body = `To resolve this claim, we demand ${amount}, payable within 30 days of this letter. Medical specials alone total $${money(input.specialsTotal)}.`;
+  } else {
+    body = `${input.matter.split("\n").slice(0, 4).join(" ")}\n\n${list(input.facts.slice(0, 4)) || "[CONFIRM: incident facts]"}`;
+  }
+  return `${note}\n\n${body}`;
+}

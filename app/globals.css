@@ -89,7 +89,7 @@ mark { background: var(--mark); color: inherit; padding: 0 1px; border-radius: 2
 
 /* ---------- Forms ---------- */
 label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: 5px; }
-input[type="text"], input[type="email"], input[type="password"], textarea, select {
+input[type="text"], input[type="email"], input[type="password"], input[type="date"], textarea, select {
   width: 100%; font: inherit; color: var(--ink);
   background: var(--panel); border: 1px solid var(--line-2); border-radius: 6px; padding: 9px 11px;
 }
@@ -181,7 +181,80 @@ table.review td { min-width: 220px; max-width: 340px; }
 .step-num { width: 24px; height: 24px; border-radius: 50%; background: var(--ink); color: #fff; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; }
 .output { white-space: normal; }
 
+
+/* ---------- Matters (personal injury) ---------- */
+.icon { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; vertical-align: -3px; }
+.nav a { display: flex; align-items: center; gap: 9px; }
+.nav a .icon { color: var(--muted); }
+.nav a.active .icon { color: var(--accent); }
+
+.props { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 20px; }
+.prop .k { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; margin-bottom: 2px; }
+.prop .v { font-weight: 500; overflow-wrap: anywhere; }
+.metrics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin: 16px 0; }
+.metric { padding: 14px 18px; border-left: 1px solid var(--line); }
+.metric:first-child { border-left: 0; }
+.metric .n { font-family: var(--serif); font-size: 24px; line-height: 1.2; }
+.metric .l { font-size: 12.5px; color: var(--muted); }
+
+.tabs { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 1px solid var(--line); margin: 24px 0 16px; }
+.tabs a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 12px; color: var(--muted); border-bottom: 2px solid transparent; margin-bottom: -1px; font-size: 14px; }
+.tabs a:hover { color: var(--ink); text-decoration: none; }
+.tabs a.active { color: var(--ink); border-bottom-color: var(--ink); font-weight: 500; }
+.tabs .count { font-size: 11.5px; background: var(--sidebar); border-radius: 999px; padding: 0 7px; color: var(--muted); }
+
+table.grid { width: 100%; border-collapse: collapse; font-size: 14px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+table.grid th { text-align: left; font-weight: 500; font-size: 12.5px; color: var(--muted); background: var(--sidebar); padding: 8px 12px; border-bottom: 1px solid var(--line); }
+table.grid td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+table.grid tr.flag td { background: #fffbef; }
+table.grid tfoot td { font-weight: 600; background: var(--sidebar); }
+.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.quote { margin-top: 4px; font-size: 12.5px; color: var(--muted); border-left: 2px solid var(--line-2); padding-left: 8px; }
+.kind { display: inline-block; font-size: 11.5px; padding: 1px 7px; border-radius: 4px; background: var(--sidebar); color: var(--ink-2); }
+.kind.visit { background: #e3edf5; color: #1f4466; }
+.kind.bill { background: #e7eee9; color: var(--accent); }
+.kind.injury { background: #f8e9e7; color: var(--danger); }
+.kind.event { background: #fbf3dc; color: #6d5410; }
+
+.gap { display: flex; gap: 14px; align-items: flex-start; padding: 14px 16px; border-top: 1px solid var(--line); }
+.gap:first-child { border-top: 0; }
+.gap .days { font-family: var(--serif); font-size: 22px; min-width: 70px; }
+
+/* ---------- Demand Studio ---------- */
+.studio { display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; gap: 20px; align-items: start; }
+.studio-nav { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 2px; }
+.studio-nav button { display: flex; align-items: center; gap: 9px; text-align: left; font: inherit; font-size: 14px; color: var(--ink-2); background: none; border: 0; border-radius: 6px; padding: 8px 10px; cursor: pointer; }
+.studio-nav button:hover { background: var(--sidebar); }
+.studio-nav button.active { background: var(--panel); color: var(--ink); box-shadow: var(--shadow); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; border: 1.5px solid var(--line-2); }
+.dot.draft { background: #e8c35a; border-color: #e8c35a; }
+.dot.approved { background: var(--accent); border-color: var(--accent); }
+.letter { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px 34px; min-height: 360px; font-family: var(--serif); font-size: 16px; line-height: 1.7; }
+.letter .prose table { font-family: var(--sans); }
+.letter textarea { font-family: var(--serif); font-size: 15.5px; min-height: 380px; }
+.seg { display: inline-flex; border: 1px solid var(--line-2); border-radius: 6px; overflow: hidden; }
+.seg button { font: 500 13px var(--sans); background: var(--panel); color: var(--ink-2); border: 0; border-left: 1px solid var(--line-2); padding: 6px 11px; cursor: pointer; }
+.seg button:first-child { border-left: 0; }
+.seg button.on { background: var(--ink); color: #fff; }
+.toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.source-card { font-size: 13px; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px; }
+.source-card.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+.source-card .meta { display: flex; gap: 6px; align-items: center; color: var(--muted); font-size: 12px; margin-bottom: 4px; }
+.cite.on { background: var(--accent); color: #fff; }
+.progress { height: 6px; background: var(--sidebar); border-radius: 999px; overflow: hidden; }
+.progress > span { display: block; height: 100%; background: var(--accent); }
+
+@media (max-width: 1100px) {
+  .studio { grid-template-columns: 200px minmax(0, 1fr); }
+  .studio-side { grid-column: 1 / -1; }
+}
+
 @media (max-width: 860px) {
+  .props { grid-template-columns: 1fr 1fr; }
+  .metrics { grid-template-columns: 1fr 1fr; }
+  .studio { grid-template-columns: 1fr; }
+  .studio-nav { position: static; }
   .shell { grid-template-columns: 1fr; }
   .sidebar { position: static; height: auto; }
   .page { padding: 24px 18px 60px; }

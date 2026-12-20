@@ -13,7 +13,7 @@ export function QuickForm({
   inline = false,
 }: {
   action: string;
-  fields: { name: string; label: string; placeholder?: string; type?: "text" | "textarea" | "email" | "password"; required?: boolean; hint?: string }[];
+  fields: { name: string; label: string; placeholder?: string; type?: "text" | "textarea" | "email" | "password" | "date"; required?: boolean; hint?: string }[];
   submitLabel: string;
   /** Use {id} to insert the id the API returns. */
   redirectTo?: string;
