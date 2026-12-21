@@ -5,6 +5,6 @@ import { AuthForm } from "@/components/AuthForm";
 export const metadata = { title: "Sign in · Whitlock" };
 
 export default async function LoginPage() {
-  if (await getOrgContext()) redirect("/chat");
+  if (await getOrgContext()) redirect("/matters");
   return <AuthForm mode="login" />;
 }

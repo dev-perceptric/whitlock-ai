@@ -15,7 +15,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const form = new FormData(e.currentTarget);
     try {
       await api(`/api/auth/${mode}`, { body: Object.fromEntries(form.entries()) });
-      window.location.href = "/chat";
+      window.location.href = "/matters";
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

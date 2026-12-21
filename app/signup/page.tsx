@@ -5,6 +5,6 @@ import { AuthForm } from "@/components/AuthForm";
 export const metadata = { title: "Create workspace · Whitlock" };
 
 export default async function SignupPage() {
-  if (await getOrgContext()) redirect("/chat");
+  if (await getOrgContext()) redirect("/matters");
   return <AuthForm mode="signup" />;
 }
