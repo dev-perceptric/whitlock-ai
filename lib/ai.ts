@@ -476,23 +476,38 @@ export function money(n: number): string {
 
 /** Demo mode: a plain template filled from the facts, so the editor can be tried without a key. */
 function demoSection(input: DraftInput): string {
-  const note = "_Demo mode: no ANTHROPIC_API_KEY is set, so this draft was built from a template._";
+  // The sidebar already says demo mode is on, so the draft itself stays clean.
   const visits = input.facts.filter((f) => f.kind === "visit" || f.kind === "injury");
   const bills = input.facts.filter((f) => f.kind === "bill" && f.amount !== null);
   const list = (fs: DraftInput["facts"]) => fs.slice(0, 8).map((f) => `- ${f.date ?? "Undated"}: ${f.summary} [${f.n}]`).join("\n");
+  const field = (k: string) => new RegExp(`^${k}: (.+)$`, "m").exec(input.matter)?.[1] ?? "";
+  const client = field("Client") || "our client";
+  const insurer = field("Insurance company");
+  const when = field("Date of loss");
   const t = input.sectionTitle.toLowerCase();
   let body: string;
   if (t.includes("special")) {
     body = bills.length
-      ? `| Provider | Date | Amount |\n|---|---|---|\n${bills.map((b) => `| ${b.provider || "Unknown"} | ${b.date ?? "Undated"} | $${money(b.amount!)} [${b.n}] |`).join("\n")}\n\nTotal medical specials: $${money(input.specialsTotal)}.`
+      ? `${client} has incurred the following medical expenses to date:\n\n| Provider | Date | Amount |\n|---|---|---|\n${bills.map((b) => `| ${b.provider || "Unknown"} | ${b.date ?? "Undated"} | $${money(b.amount!)} [${b.n}] |`).join("\n")}\n\nTotal medical specials: $${money(input.specialsTotal)}.`
       : "No bills have been found in the records yet. [CONFIRM: medical bills]";
   } else if (t.includes("treatment")) {
-    body = visits.length ? `The records show this course of care:\n\n${list(visits)}` : "No treatment records have been found yet. [CONFIRM: treatment history]";
+    body = visits.length
+      ? `The records show the following course of care for ${client}:\n\n${list(visits)}`
+      : "No treatment records have been found yet. [CONFIRM: treatment history]";
   } else if (t.includes("demand")) {
-    const amount = /^Settlement demand amount: (.+)$/m.exec(input.matter)?.[1] ?? "[CONFIRM: demand amount]";
-    body = `To resolve this claim, we demand ${amount}, payable within 30 days of this letter. Medical specials alone total $${money(input.specialsTotal)}.`;
+    const amount = field("Settlement demand amount") || "[CONFIRM: demand amount]";
+    body = `To resolve this claim, we demand ${amount}. Medical specials alone total $${money(input.specialsTotal)}. This offer remains open for 30 days from the date of this letter.`;
+  } else if (t.includes("pain")) {
+    const first = visits[0];
+    const last = visits[visits.length - 1];
+    body = first
+      ? `${client} has been in treatment since ${first.date ?? "the incident"} [${first.n}], with care continuing through ${last.date ?? "today"} [${last.n}]. The injuries have limited daily activities and work throughout recovery. [CONFIRM: impact on work and daily life]`
+      : `${client}'s injuries have limited daily activities and work. [CONFIRM: impact on work and daily life]`;
   } else {
-    body = `${input.matter.split("\n").slice(0, 4).join(" ")}\n\n${list(input.facts.slice(0, 4)) || "[CONFIRM: incident facts]"}`;
+    const incident = field("Incident") || "[CONFIRM: how the incident happened]";
+    const seen = visits[0] ? ` ${client} was first seen for treatment on ${visits[0].date ?? "the day of the incident"} [${visits[0].n}].` : "";
+    const to = insurer ? ` Your insured is responsible for this collision, and we are writing to ${insurer} to resolve the claim.` : "";
+    body = `This firm represents ${client} for injuries from the incident on ${when || "[CONFIRM: date of loss]"}. ${incident}${to}${seen}`;
   }
-  return `${note}\n\n${body}`;
+  return body;
 }

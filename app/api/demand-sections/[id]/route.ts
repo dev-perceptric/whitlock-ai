@@ -21,12 +21,13 @@ export const PATCH = route<{ id: string }>(async (req, ctx, { id }) => {
   }
   if (!sets.length) throw new HttpError(400, "Nothing to update.");
   await withOrg(ctx.org.id, async (db) => {
-    const r = await db.query<{ title: string }>(
-      `UPDATE demand_sections SET ${sets.join(", ")}, updated_at = now() WHERE id = $1 RETURNING title`,
+    const r = await db.query<{ title: string; matter_id: string }>(
+      `UPDATE demand_sections SET ${sets.join(", ")}, updated_at = now() WHERE id = $1
+       RETURNING title, (SELECT matter_id FROM demands d WHERE d.id = demand_id) AS matter_id`,
       vals,
     );
     if (!r.rowCount) throw new HttpError(404, "Section not found.");
-    if (body.status === "approved") await audit(db, ctx.org.id, ctx.user.id, "demand.approved", r.rows[0].title, { sectionId: id });
+    if (body.status === "approved") await audit(db, ctx.org.id, ctx.user.id, "demand.approved", r.rows[0].title, { sectionId: id, matterId: r.rows[0].matter_id });
   });
   return json({ ok: true });
 });

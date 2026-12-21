@@ -4,15 +4,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import { Icon } from "./Icon";
+import { STATUS_LABELS } from "@/lib/matter-status";
 
-const STATUS_LABELS: Record<string, string> = {
-  intake: "Intake",
-  records: "Gathering records",
-  drafting: "Drafting demand",
-  sent: "Demand sent",
-  settled: "Settled",
-  closed: "Closed",
-};
+
 
 type MatterValues = Partial<Record<"title" | "client_name" | "incident" | "incident_date" | "state" | "insurer" | "claim_number" | "policy_limit" | "sol_date", string | null>>;
 
@@ -102,7 +96,7 @@ export function StatusSelect({ matterId, status }: { matterId: string; status: s
     }
   }
   return (
-    <select aria-label="Matter status" value={value} onChange={(e) => change(e.target.value)} style={{ padding: "4px 8px", width: "auto" }}>
+    <select aria-label="Matter status" value={value} onChange={(e) => change(e.target.value)}>
       {Object.entries(STATUS_LABELS).map(([k, label]) => (
         <option key={k} value={k}>
           {label}
@@ -112,21 +106,16 @@ export function StatusSelect({ matterId, status }: { matterId: string; status: s
   );
 }
 
-export function statusLabel(s: string): string {
-  return STATUS_LABELS[s] ?? s;
-}
 
 /** Reads unread documents into the chronology, a few per request, until all are done. */
-export function BuildChronology({ matterId, unread, total }: { matterId: string; unread: number; total: number }) {
+export function BuildChronology({ matterId, unread, rebuild = false }: { matterId: string; unread: number; rebuild?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
-  const [error, setError] = useState("");
 
-  async function run(rebuild: boolean) {
+  async function run() {
     if (rebuild && !window.confirm("Read every document again? This replaces the current chronology, including facts you've checked or removed.")) return;
     setBusy(true);
-    setError("");
     try {
       for (let i = 0; i < 200; i++) {
         const r = await api<{ processed: number; remaining: number; error: string | null }>(`/api/matters/${matterId}/chronology`, {
@@ -134,11 +123,11 @@ export function BuildChronology({ matterId, unread, total }: { matterId: string;
         });
         router.refresh();
         if (r.error) throw new Error(r.error);
-        setProgress(r.remaining ? `${r.remaining} ${r.remaining === 1 ? "document" : "documents"} left...` : "");
+        setProgress(r.remaining ? `${r.remaining} left` : "");
         if (!r.remaining || !r.processed) break;
       }
     } catch (err) {
-      setError((err as Error).message);
+      window.alert((err as Error).message);
     } finally {
       setBusy(false);
       setProgress("");
@@ -146,22 +135,18 @@ export function BuildChronology({ matterId, unread, total }: { matterId: string;
     }
   }
 
+  if (rebuild) {
+    return (
+      <button className="btn secondary sm" onClick={run} disabled={busy}>
+        {busy ? `Reading records${progress ? ` (${progress})` : "..."}` : "Rebuild chronology from scratch"}
+      </button>
+    );
+  }
   return (
-    <div>
-      <div className="row">
-        <button className="btn" onClick={() => run(false)} disabled={busy || unread === 0}>
-          <Icon name="sparkle" />
-          {busy ? "Reading records..." : unread ? `Build chronology (${unread} new)` : "Chronology is up to date"}
-        </button>
-        {total > 0 && (
-          <button className="btn secondary" onClick={() => run(true)} disabled={busy}>
-            Rebuild from scratch
-          </button>
-        )}
-        {progress && <span className="muted small">{progress}</span>}
-      </div>
-      {error && <div className="alert error" style={{ marginTop: 10 }}>{error}</div>}
-    </div>
+    <button className="btn secondary" onClick={run} disabled={busy || unread === 0} title={unread ? "" : "Every uploaded document is already in the chronology"}>
+      <Icon name="sparkle" />
+      {busy ? `Reading records${progress ? ` (${progress})` : "..."}` : unread ? `Build chronology (${unread} new)` : "Chronology up to date"}
+    </button>
   );
 }
 
@@ -180,23 +165,24 @@ export function FactActions({ factId, needsReview }: { factId: string; needsRevi
     }
   }
   return (
-    <div className="row" style={{ gap: 4, flexWrap: "nowrap" }}>
+    <div className="row-actions">
       <button
         className="btn ghost sm"
         disabled={busy}
         title={needsReview ? "Mark as checked" : "Flag for review"}
+        aria-label={needsReview ? "Mark as checked" : "Flag for review"}
         onClick={() => act(() => api(`/api/facts/${factId}`, { method: "PATCH", body: { needs_review: !needsReview } }))}
       >
-        <Icon name={needsReview ? "check" : "flag"} />
-        {needsReview ? "Mark checked" : "Flag"}
+        <Icon name={needsReview ? "tick" : "flag"} size={15} />
       </button>
       <button
         className="btn ghost sm"
         disabled={busy}
         title="Remove this fact"
+        aria-label="Remove this fact"
         onClick={() => window.confirm("Remove this fact from the chronology?") && act(() => api(`/api/facts/${factId}`, { method: "DELETE" }))}
       >
-        Remove
+        <Icon name="trash" size={15} />
       </button>
     </div>
   );
@@ -206,9 +192,9 @@ export function EditMatter({ matterId, values }: { matterId: string; values: Mat
   const [open, setOpen] = useState(false);
   return (
     <>
-      <button className="btn secondary sm" onClick={() => setOpen(!open)}>
-        <Icon name="pen" />
-        {open ? "Close" : "Edit details"}
+      <button className="btn ghost sm" onClick={() => setOpen(!open)} style={{ color: "var(--muted)" }}>
+        <Icon name="pen" size={14} />
+        {open ? "Close editor" : "Edit details"}
       </button>
       {open && (
         <div className="card" style={{ marginTop: 12, flexBasis: "100%" }}>

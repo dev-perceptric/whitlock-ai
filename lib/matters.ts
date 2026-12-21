@@ -456,3 +456,34 @@ export function demandDocHtml(matter: Matter, sections: DemandSection[], facts: 
 ${parts.join("\n")}
 </body></html>`;
 }
+
+// ---------------------------------------------------------------------------
+// Case file extras: recent activity and demand progress
+// ---------------------------------------------------------------------------
+
+export type Activity = { action: string; target: string; detail: Record<string, unknown>; user_name: string | null; created_at: Date };
+
+/** Recent audit events for this matter, including uploads to its Vault. */
+export async function matterActivity(db: Db, matter: Matter, limit = 6): Promise<Activity[]> {
+  const r = await db.query<Activity>(
+    `SELECT a.action, a.target, a.detail, u.name AS user_name, a.created_at
+       FROM audit_events a LEFT JOIN users u ON u.id = a.user_id
+      WHERE a.detail->>'matterId' = $1 OR (a.action = 'document.uploaded' AND a.detail->>'vaultId' = $2)
+      ORDER BY a.created_at DESC LIMIT $3`,
+    [matter.id, matter.vault_id, limit],
+  );
+  return r.rows;
+}
+
+export async function demandProgress(db: Db, matterId: string) {
+  const r = await db.query<{ total: number; drafted: number; approved: number; exported: boolean }>(
+    `SELECT count(s.id)::int AS total,
+            count(s.id) FILTER (WHERE s.status <> 'empty')::int AS drafted,
+            count(s.id) FILTER (WHERE s.status = 'approved')::int AS approved,
+            EXISTS (SELECT 1 FROM audit_events a WHERE a.action = 'demand.exported' AND a.detail->>'matterId' = $1) AS exported
+       FROM demands d LEFT JOIN demand_sections s ON s.demand_id = d.id
+      WHERE d.matter_id = $1::uuid`,
+    [matterId],
+  );
+  return r.rows[0] ?? { total: 0, drafted: 0, approved: 0, exported: false };
+}

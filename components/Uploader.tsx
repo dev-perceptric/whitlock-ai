@@ -3,10 +3,11 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { api } from "@/lib/client";
+import { Icon } from "./Icon";
 
 type Result = { filename: string; ok: boolean; error?: string };
 
-export function Uploader({ vaultId }: { vaultId: string }) {
+export function Uploader({ vaultId, compact = false, label = "Upload records" }: { vaultId: string; compact?: boolean; label?: string }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -23,6 +24,8 @@ export function Uploader({ vaultId }: { vaultId: string }) {
     try {
       const res = await api<{ results: Result[] }>(`/api/vaults/${vaultId}/documents`, { form });
       setResults(res.results);
+      const failed = res.results.filter((r) => !r.ok);
+      if (compact && failed.length) window.alert(failed.map((r) => `${r.filename}: ${r.error}`).join("\n"));
       router.refresh();
     } catch (err) {
       setError((err as Error).message);
@@ -30,6 +33,28 @@ export function Uploader({ vaultId }: { vaultId: string }) {
       setBusy(false);
       if (input.current) input.current.value = "";
     }
+  }
+
+  if (compact) {
+    return (
+      <>
+        <button className="btn secondary" onClick={() => input.current?.click()} disabled={busy}>
+          <Icon name="upload" />
+          {busy ? "Uploading..." : label}
+        </button>
+        <input
+          ref={input}
+          type="file"
+          multiple
+          accept=".pdf,.docx,.txt,.md"
+          style={{ display: "none" }}
+          onChange={(e) => upload(e.target.files)}
+          data-testid="file-input"
+          aria-label={label}
+        />
+        {error && <span className="small" style={{ color: "var(--danger)" }}>{error}</span>}
+      </>
+    );
   }
 
   return (
