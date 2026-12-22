@@ -3,11 +3,12 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { textToDocx } from "../lib/docx";
+import { parseMail } from "../lib/mail";
 import { outbound } from "../lib/outbound";
 import { extractPages, detectType } from "../lib/parse";
 import { runAway } from "../lib/parse-away";
@@ -49,6 +50,11 @@ test("a saved email comes back with its attachments", async () => {
   assert.equal(mail.subject, "Hi");
   assert.ok(Buffer.isBuffer(mail.attachments[0].data));
   assert.match(mail.attachments[0].data.toString(), /inside/);
+});
+
+test("an Outlook email reads the same in its own thread", async () => {
+  const data = readFileSync("tests/fixtures/outlook-with-attachment.msg");
+  assert.deepEqual(await runAway({ kind: "mail", filename: "x.msg", data }, { script: real }), await parseMail("x.msg", data));
 });
 
 test("a damaged file fails with the reader's own error", async () => {
