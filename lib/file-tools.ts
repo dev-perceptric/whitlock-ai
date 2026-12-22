@@ -53,7 +53,7 @@ export async function zipDocuments(orgId: string, userId: string, picked: string
     for (const id of ids) await requireDoc(db, userId, id, "see");
     const r = await db.query<{ filename: string; storage_key: string; size_bytes: number }>("SELECT filename, storage_key, size_bytes FROM documents WHERE id = ANY($1::uuid[]) AND storage_key <> '' ORDER BY filename, id", [ids]);
     if (r.rows.reduce((n, d) => n + Number(d.size_bytes), 0) > MAX_ZIP_BYTES) throw new HttpError(BAD_REQUEST, "These files are over 200 MB together. Please pick fewer at a time.");
-    await audit(db, orgId, userId, "document.zip", `${r.rows.length} files`, { documentIds: ids });
+    await audit(db, orgId, userId, "document.zip", `${r.rows.length} ${r.rows.length === 1 ? "file" : "files"}`, { documentIds: ids });
     return r.rows;
   });
   const used = new Map<string, number>();

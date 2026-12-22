@@ -111,7 +111,7 @@ export async function createBatch(orgId: string, userId: string, vaultId: string
         ],
       );
     }
-    await audit(db, orgId, userId, "upload.started", `${ok.length} files`, { batchId, vaultId, files: ok.length, refused: refused.length });
+    await audit(db, orgId, userId, "upload.started", `${ok.length} ${ok.length === 1 ? "file" : "files"}`, { batchId, vaultId, files: ok.length, refused: refused.length });
     return { batchId };
   });
   const targets = await Promise.all(

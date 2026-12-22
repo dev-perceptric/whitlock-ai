@@ -104,6 +104,7 @@ svg { flex-shrink: 0; }
 .back { width: 28px; height: 28px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; color: var(--ink-2); }
 .back:hover { background: var(--bg-2); }
 .title-row { display: flex; align-items: baseline; gap: 16px; flex-wrap: wrap; margin-bottom: 6px; }
+.title-row .select { width: auto; min-width: 170px; }
 .title { font-family: var(--serif); font-size: 40px; line-height: 1.15; letter-spacing: -0.015em; }
 .title-meta { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: 14px; }
 .lede { color: var(--muted); font-size: 15px; margin-bottom: 28px; max-width: 680px; }
@@ -249,7 +250,8 @@ input:focus, textarea:focus, .select:focus-visible, .select[aria-expanded="true"
 @media (max-width: 760px) { .cards.four { grid-template-columns: minmax(0, 1fr); } }
 
 /* Wizards and panels: a page over the work area, with the sidebar still in reach. */
-.takeover { position: fixed; inset: 0 0 0 264px; z-index: 90; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: takeover-in 0.18s ease-out; }
+/* A setup screen can open from inside a table cell, so it sets its own text rules. */
+.takeover { text-align: left; white-space: normal; position: fixed; inset: 0 0 0 264px; z-index: 90; background: var(--bg); overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; animation: takeover-in 0.18s ease-out; }
 .shell.collapsed .takeover { left: 60px; }
 @keyframes takeover-in { from { opacity: 0; } }
 .takeover-bar { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 10px; padding: 14px 20px; background: var(--bg); color: var(--muted); font-size: 14px; }
@@ -597,6 +599,7 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .share-row { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .share-row .select { width: 130px; flex: none; }
 .share-who { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.share-who > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .share-add { display: flex; gap: 8px; margin-top: 10px; }
 
 /* Workflow gallery */
@@ -1172,6 +1175,7 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 
 /* AI use page */
 .stat-row.three { grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; }
+.use-table td:first-child { overflow-wrap: anywhere; }
 .use-table .use-bar { height: 4px; margin-top: 6px; max-width: 320px; }
 .use-table td a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
 @media (max-width: 760px) { .stat-row.three { grid-template-columns: 1fr; } }
