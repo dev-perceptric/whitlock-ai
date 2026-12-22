@@ -50,7 +50,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </nav>
-      <div className="cards drawn">
+      <div className="cards drawn four">
         {workflows.map((w) => (
           <Link key={w.id} href={`/workflows/${w.id}`} className="tile">
             <div className="tile-thumb">
