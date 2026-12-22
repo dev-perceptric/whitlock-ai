@@ -14,6 +14,9 @@ import { enqueue } from "./jobs";
 import { escapeHtml, sendEmail } from "./email";
 import { toCsv } from "./review";
 import type { DemandSource } from "./demand-check";
+import { REQUEST_LABEL, waiting, type RequestItem } from "./request-items";
+import { letterFor, type LetterKind } from "./request-letters";
+import { requestsToExport, type ExportedRequest } from "./request-store";
 import { cancelNow, setRenewal } from "./billing";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
 
@@ -446,6 +449,28 @@ async function missingCsv(db: Db, reach: Reach): Promise<string> {
   return CSV_BOM + toCsv([header, ...r.rows.map((a) => [a.matter, a.label, a.status === "covered" ? "Covered by a file" : "Not needed", a.reason, a.filename, a.who, a.day])]);
 }
 
+const ASKED_BY: Record<LetterKind, string> = { firm: "The firm", patient: "The client" };
+
+/** Who was asked for which records, and how far each request got. */
+function requestsCsv(rows: ExportedRequest[]): string {
+  const header = ["Matter", "Provider", "Asked by", "Status", "Sent", "Reply due", "Second letter sent", "Asked for", "Still missing", "Note"];
+  const list = (items: RequestItem[]) => items.map((i) => i.left || i.ask).join("; ");
+  return csv(
+    header,
+    rows.map((r) => [r.matter, r.provider, ASKED_BY[r.kind], REQUEST_LABEL[r.status], r.sent_on ?? "", r.due_on ?? "", r.second_sent_on ?? "", r.items.map((i) => i.ask).join("; "), list(r.items.filter(waiting)), r.note]),
+  );
+}
+
+/** Each records request as the letter it is, with the second letter in a file of its own. */
+function requestFiles(rows: ExportedRequest[]): TextFile[] {
+  const used = new Map<string, number>();
+  const today = new Date().toISOString().slice(0, "YYYY-MM-DD".length);
+  return rows.flatMap((r) => {
+    const file = (second: boolean) => ({ path: uniquePath(used, `request letters/${safeName(`${r.matter} - ${r.provider}${second ? " - second letter" : ""}`)}.txt`), text: letterFor(r, second, today) });
+    return [file(false), ...(r.second_sent_on ? [file(true)] : [])];
+  });
+}
+
 /** Each demand letter as a Markdown file, with the sources under each section. */
 async function letterFiles(db: Db, reach: Reach): Promise<{ path: string; text: string }[]> {
   const r = await db.query<{ demand_id: string; matter: string; title: string; status: string; body: string; sources: DemandSource[] }>(
@@ -528,6 +553,8 @@ const SHARED_PARTS = [
   "demand letters/   every demand letter as a Markdown file",
   "facts.csv         every fact read from the files, with its quote and page",
   "injury cases.csv  the details of every injury case",
+  "request letters/  every records request letter as a text file",
+  "records requests.csv   who was asked for which records, and what came back",
   "missing records.csv    what people decided about records that looked missing",
   "matters.csv       the matter's details, one row each",
   "contract dates.csv     key dates and obligations read from signed contracts",
@@ -561,16 +588,19 @@ async function writtenFiles(db: Db, reach: Reach, title: string): Promise<TextFi
   const firmOnly = reach
     ? []
     : [...(await playbookFiles(db)), { path: "firm profile.md", text: await firmProfileText(db) }, { path: "regulation watch.csv", text: await watchesCsv(db) }];
+  const requests = await requestsToExport(db, reach?.matterId ?? null);
   return [
     ...(await threadFiles(db, reach)),
     ...(await tableFiles(db, reach)),
     ...(await checkFiles(db, reach)),
     ...(await letterFiles(db, reach)),
+    ...requestFiles(requests),
     ...firmOnly,
     ...(withLog ? [{ path: "audit log.csv", text: await auditCsv(db, reach?.matterId ?? null) }] : []),
     { path: "facts.csv", text: await factsCsv(db, reach) },
     { path: "injury cases.csv", text: await injuryCsv(db, reach) },
     { path: "missing records.csv", text: await missingCsv(db, reach) },
+    { path: "records requests.csv", text: requestsCsv(requests) },
     { path: "matters.csv", text: await mattersCsv(db, reach) },
     { path: "contract dates.csv", text: await datesCsv(db, reach) },
     { path: "README.txt", text: readme(title, reach, withLog) },

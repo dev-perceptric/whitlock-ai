@@ -23,7 +23,7 @@ const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g;
 // https://regex101.com/?flavor=javascript&regex=%5Cs%3F%5C%5B%5Cd%2B%5C%5D&flags=g&testString=term%20%5B2%5D.%20%5BCONFIRM%3A%20wages%5D
 const SPACED_CITE_RE = /\s?\[\d+\]/g;
 
-const printable = (s: string) => s.replace(CONTROL_RE, "");
+export const printable = (s: string) => s.replace(CONTROL_RE, "");
 const sourceKey = (s: DemandSource) => [s.documentId, s.version, s.page, s.quote].join("\n");
 
 /** Give each source one number for the whole letter, in order of first use. */

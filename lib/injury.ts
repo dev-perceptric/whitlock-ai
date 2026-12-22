@@ -9,6 +9,7 @@ import { requireOpenMatter } from "./matters";
 import type { MissingItem } from "./missing-records";
 import { dateField, moneyField } from "./money-field";
 import { recordGaps, type Settled } from "./record-gaps";
+import { listRequests, requestStart, type RecordRequest, type RequestStart } from "./request-store";
 import { INJURY_STAGES, type InjuryStage } from "./injury-stages";
 
 // Personal injury matters. A matter with a row in injury_cases is an injury matter. Its records
@@ -147,7 +148,7 @@ export function daysLeft(date: string, today = new Date().toISOString().slice(0,
   return Math.round((Date.parse(date) - Date.parse(today)) / DAY_MS);
 }
 
-export type InjuryView = { injury: InjuryCase; canEdit: boolean; solDaysLeft: number | null; records: InjuryRecords | null };
+export type InjuryView = { injury: InjuryCase; canEdit: boolean; solDaysLeft: number | null; records: InjuryRecords | null; requestStart: RequestStart };
 
 /** What the matter page shows. "exists" is true even when this person cannot open the records. */
 export async function injuryView(db: Db, userId: string, matterId: string): Promise<{ exists: boolean; view: InjuryView | null }> {
@@ -163,7 +164,7 @@ export async function injuryView(db: Db, userId: string, matterId: string): Prom
     }
   };
   if (!(await can("see"))) return { exists: true, view: null };
-  return { exists: true, view: { injury, canEdit: await can("edit"), solDaysLeft: injury.sol_date ? daysLeft(injury.sol_date) : null, records: await injuryRecords(db, injury) } };
+  return { exists: true, view: { injury, canEdit: await can("edit"), solDaysLeft: injury.sol_date ? daysLeft(injury.sol_date) : null, records: await injuryRecords(db, injury), requestStart: await requestStart(db, userId, matterId) } };
 }
 
 /** Facts shown on the matter page. The rest are one click away, in the records Vault. */
@@ -190,6 +191,8 @@ export type InjuryRecords = {
   settled: Settled[];
   /** The Vault's files, to pick from when one covers a missing item. */
   files: { id: string; filename: string }[];
+  /** Letters asking providers for missing records. */
+  requests: RecordRequest[];
 };
 
 /** What the case's records add up to, or null when it has no records Vault. */
@@ -198,6 +201,7 @@ export async function injuryRecords(db: Db, injury: InjuryCase): Promise<InjuryR
   const facts = await listFacts(db, injury.vault_id);
   const run = await latestRun(db, injury.vault_id);
   const byId = new Map(facts.map((f) => [f.id, f]));
+  const found = await recordGaps(db, { matterId: injury.matter_id, vaultId: injury.vault_id, incidentDate: injury.incident_date }, facts);
   return {
     vaultId: injury.vault_id,
     running: run?.status === "running",
@@ -211,6 +215,7 @@ export async function injuryRecords(db: Db, injury: InjuryCase): Promise<InjuryR
     duplicates: possibleDuplicates(facts).map((group) => group.flatMap((id) => byId.get(id) ?? [])),
     leftOut: facts.filter((f) => f.kind === "bill" && !f.counted),
     gaps: findGaps(facts, injury.incident_date),
-    ...(await recordGaps(db, { matterId: injury.matter_id, vaultId: injury.vault_id, incidentDate: injury.incident_date }, facts)),
+    ...found,
+    requests: await listRequests(db, injury.matter_id, found),
   };
 }
