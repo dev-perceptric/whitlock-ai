@@ -1,38 +1,48 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, X } from "lucide-react";
+import dynamic from "next/dynamic";
+import { useEffect, useState } from "react";
+import { ChevronLeft, ChevronRight, Download, ExternalLink, X } from "lucide-react";
 import { api } from "@/lib/client";
-import { findQuote } from "@/lib/highlight";
 import { FileIcon } from "./FileIcon";
+import { TextPages } from "./TextPages";
 import { TranslateText } from "./Translate";
+import { ViewSwitch } from "./FilePages";
+
+const PdfView = dynamic(() => import("./PdfView").then((m) => m.PdfView), { ssr: false });
 
 export type DocTarget = { documentId: string; vaultId: string; filename: string; page: number | null; quote: string };
 
-/** Side panel that shows a document's text and highlights the cited quote. */
-export function DocPanel({ target, onClose }: { target: DocTarget; onClose: () => void }) {
+const LINK_QUOTE_CHARS = 500;
+
+/** Move between the sources of one answer without closing the panel. */
+export type SourceSteps = { at: number; total: number; go: (by: 1 | -1) => void };
+
+/** Side panel that shows a file with the cited quote marked: a PDF's real pages, or the text of other files. */
+export function DocPanel({ target, onClose, steps }: { target: DocTarget; onClose: () => void; steps?: SourceSteps }) {
+  const isPdf = target.filename.toLowerCase().endsWith(".pdf");
+  const [view, setView] = useState<"pages" | "text">("pages");
   const [pages, setPages] = useState<string[] | null>(null);
   const [error, setError] = useState("");
-  const body = useRef<HTMLDivElement>(null);
+  const asText = !isPdf || view === "text";
 
   useEffect(() => {
-    let live = true;
     setPages(null);
     setError("");
+  }, [target.documentId]);
+
+  useEffect(() => {
+    if (!asText) return;
+    let live = true;
     api<{ pages: string[] }>(`/api/documents/${target.documentId}/pages`)
       .then((r) => live && setPages(r.pages))
       .catch((e) => live && setError((e as Error).message));
     return () => {
       live = false;
     };
-  }, [target.documentId]);
+  }, [target.documentId, asText]);
 
-  useEffect(() => {
-    if (!pages || !body.current) return;
-    const el = body.current.querySelector("mark") ?? (target.page ? body.current.querySelector(`#dp-page-${target.page}`) : null);
-    el?.scrollIntoView({ block: "center" });
-  }, [pages, target.page, target.quote]);
-
+  const full = `/vault/${target.vaultId}/documents/${target.documentId}${target.page ? `?page=${target.page}&q=${encodeURIComponent(target.quote.slice(0, LINK_QUOTE_CHARS))}#page-${target.page}` : ""}`;
   return (
     <div className="docview">
       <div className="docview-head">
@@ -42,7 +52,20 @@ export function DocPanel({ target, onClose }: { target: DocTarget; onClose: () =
           {target.page ? <span className="muted"> · page {target.page}</span> : null}
         </div>
         <span className="spacer" />
-        <a className="icon-btn" href={`/vault/${target.vaultId}/documents/${target.documentId}${target.page ? `?page=${target.page}&q=${encodeURIComponent(target.quote.slice(0, 500))}#page-${target.page}` : ""}`} title="Open full page" aria-label="Open full page">
+        {steps && steps.total > 1 && (
+          <>
+            <button className="icon-btn" onClick={() => steps.go(-1)} disabled={steps.at <= 0} aria-label="Previous source">
+              <ChevronLeft size={16} />
+            </button>
+            <span className="small muted nowrap">
+              {steps.at + 1} of {steps.total}
+            </span>
+            <button className="icon-btn" onClick={() => steps.go(1)} disabled={steps.at >= steps.total - 1} aria-label="Next source">
+              <ChevronRight size={16} />
+            </button>
+          </>
+        )}
+        <a className="icon-btn" href={full} title="Open full page" aria-label="Open full page">
           <ExternalLink size={16} />
         </a>
         <a className="icon-btn" href={`/api/documents/${target.documentId}/file`} title="Download" aria-label="Download">
@@ -52,39 +75,26 @@ export function DocPanel({ target, onClose }: { target: DocTarget; onClose: () =
           <X size={17} />
         </button>
       </div>
-      <div className="docview-body" ref={body}>
-        {error && <div className="alert error">{error}</div>}
-        {!pages && !error && (
-          <div className="step-line">
-            <span className="spin" /> Opening document...
-          </div>
-        )}
-        {pages && target.quote && (
-          <div className="dp-quote">
-            <TranslateText key={target.quote} text={target.quote} small />
-          </div>
-        )}
-        {pages?.map((text, i) => {
-          const n = i + 1;
-          const hit = target.quote && (target.page === n || (!target.page && i === 0)) ? findQuote(text, target.quote) : null;
-          return (
-            <div className="doc-page" id={`dp-page-${n}`} key={i}>
-              <div className="pno">Page {n}</div>
-              {!text.trim() ? (
-                <span className="muted">(No text on this page)</span>
-              ) : hit ? (
-                <>
-                  {text.slice(0, hit[0])}
-                  <mark>{text.slice(hit[0], hit[1])}</mark>
-                  {text.slice(hit[1])}
-                </>
-              ) : (
-                text
-              )}
+      {(isPdf || target.quote) && (
+        <div className="docview-tools">
+          {isPdf && <ViewSwitch view={view} onChange={setView} />}
+          <span className="spacer" />
+          {target.quote && <TranslateText key={target.quote} text={target.quote} small />}
+        </div>
+      )}
+      {!asText ? (
+        <PdfView src={`/api/documents/${target.documentId}/file`} page={target.page} quote={target.quote} />
+      ) : (
+        <div className="docview-body">
+          {error && <div className="alert error">{error}</div>}
+          {!pages && !error && (
+            <div className="step-line">
+              <span className="spin" /> Opening document...
             </div>
-          );
-        })}
-      </div>
+          )}
+          {pages && <TextPages pages={pages} page={target.page} quote={target.quote} />}
+        </div>
+      )}
     </div>
   );
 }

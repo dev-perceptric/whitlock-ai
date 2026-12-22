@@ -7,6 +7,8 @@ export async function api<T = Record<string, unknown>>(
     method: options.method ?? (options.body !== undefined || options.form ? "POST" : "GET"),
     headers: options.form ? undefined : { "Content-Type": "application/json" },
     body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
+  }).catch(() => {
+    throw new Error(noConnection());
   });
   let data: unknown = null;
   try {
@@ -17,11 +19,31 @@ export async function api<T = Record<string, unknown>>(
   if (!res.ok) {
     const message = (data as { error?: string } | null)?.error;
     if (res.status === 401) {
-      window.location.href = "/login";
+      // Come back to this page after signing in.
+      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
     }
-    throw new Error(message || `Request failed (${res.status}).`);
+    throw new Error(message || plainError(res.status));
   }
   return data as T;
+}
+
+/** What to say when the request never reached the server. */
+function noConnection(): string {
+  return navigator.onLine === false
+    ? "You're offline. Please check your internet connection and try again."
+    : "Whitlock could not be reached. Please check your connection and try again in a moment.";
+}
+
+const TOO_LARGE = 413;
+const TOO_MANY = 429;
+const SERVER_ERROR = 500;
+
+/** Plain words for an error the server did not explain. */
+export function plainError(status: number): string {
+  if (status === TOO_LARGE) return "This file is too large to send. Please try a smaller one.";
+  if (status === TOO_MANY) return "There were too many requests at once. Please wait a minute and try again.";
+  if (status >= SERVER_ERROR) return "Something went wrong on our side. Please try again in a moment.";
+  return "This could not be done. Please refresh the page and try again.";
 }
 
 export function formatDate(value: string | Date): string {
@@ -33,7 +55,7 @@ export async function downloadPost(url: string, body: unknown, fallbackName: str
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
-    throw new Error(data?.error || `Request failed (${res.status}).`);
+    throw new Error(data?.error || plainError(res.status));
   }
   const blob = await res.blob();
   const name = filenameFrom(res.headers.get("Content-Disposition")) || fallbackName;

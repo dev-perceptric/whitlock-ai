@@ -23,7 +23,7 @@ import {
   Share2,
   Trash2,
   Users, Plug, BookMarked } from "lucide-react";
-import { api } from "@/lib/client";
+import { api, plainError } from "@/lib/client";
 import { Markdown } from "./Markdown";
 import { Composer, SOURCE_ICONS, type Mode, type OutsideSources } from "./Composer";
 import { OUTSIDE, OUTSIDE_NAMES } from "@/lib/sources";
@@ -110,6 +110,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   const [retry, setRetry] = useState<Retry | null>(null);
   const [panel, setPanel] = useState(!!chat.vault_id || initialPlans.some((p) => planActive(p.status)));
   const [doc, setDoc] = useState<DocTarget | null>(null);
+  const [steps, setSteps] = useState<{ list: Source[]; at: number } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState("");
@@ -270,7 +271,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       });
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(data?.error ?? `Request failed (${res.status}).`);
+        throw new Error(data?.error ?? plainError(res.status));
       }
       await readLines(res.body, (line) => handle(JSON.parse(line) as StreamEvent));
       if (!state.finished) throw new Error("The answer stopped early. Please try again.");
@@ -288,12 +289,15 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     }
   }
 
-  function openSource(s: Source) {
+  function openSource(s: Source, among: Source[] = []) {
     if (s.url) {
       window.open(s.url, "_blank", "noopener,noreferrer");
       return;
     }
     setDraft(null);
+    // The previous and next buttons move through this answer's own files.
+    const list = among.filter((x) => !x.url);
+    setSteps(list.length > 1 ? { list, at: list.indexOf(s) } : null);
     setDoc({ documentId: s.documentId, vaultId: s.vaultId, filename: s.filename, page: s.page, quote: s.quote ?? (s.whole ? "" : s.text.slice(0, QUOTE_CHARS)) });
   }
 
@@ -309,7 +313,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       }
       const where = s.url ? s.url : `${s.filename}, page ${s.page}`;
       return (
-        <button key={key} className={`cite ${s.url ? "web" : ""}`} onClick={() => openSource(s)} title={where}>
+        <button key={key} className={`cite ${s.url ? "web" : ""}`} onClick={() => openSource(s, m.sources)} title={where}>
           {n}
         </button>
       );
@@ -552,7 +556,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
         )}
       </div>
 
-      {doc && <DocPanel target={doc} onClose={() => setDoc(null)} />}
+      {doc && <DocPanel target={doc} onClose={() => setDoc(null)} steps={steps ? { at: steps.at, total: steps.list.length, go: (by) => openSource(steps.list[steps.at + by], steps.list) } : undefined} />}
       {draft && <DraftPanel draft={draft} vaultId={canSave ? chat.vault_id : null} onClose={() => setDraft(null)} />}
       {!doc && !draft && panel && (
         <aside className="rpanel">
