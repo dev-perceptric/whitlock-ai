@@ -273,7 +273,7 @@ test("a quote is found on the page the AI named, even when it repeats", opts, ()
 });
 
 test("demo mode reads visits, diagnoses and bills", opts, async () => {
-  const facts = await lib.medical.readMedicalRecord("er.txt", ["Facility: Mercy General Hospital\n03/14/2026 Diagnosis: cervical strain\n03/24/2026 Therapy visit", "Total due $1,250.00"]);
+  const { facts } = await lib.medical.readMedicalRecord("er.txt", ["Facility: Mercy General Hospital\n03/14/2026 Diagnosis: cervical strain\n03/24/2026 Therapy visit", "Total due $1,250.00"]);
   assert.deepEqual(
     facts.map((f) => [f.kind, f.date, f.provider, f.amount, f.page, f.needsReview]),
     [

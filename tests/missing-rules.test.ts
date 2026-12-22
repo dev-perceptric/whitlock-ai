@@ -1,0 +1,211 @@
+// The fixed rules that find missing records, bills, results and pages. No database, no AI.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { findMissing, pageLabels, sameProvider, specialtyOf, type Clue, type FinderFact, type MissingItem } from "../lib/missing-records";
+
+const LOSS = "2026-03-14";
+let n = 0;
+const clue = (kind: Clue["kind"], provider: string, more: Partial<Clue> = {}): Clue => ({ kind, provider, people: "", specialty: "", what: "", date: null, end_date: null, document_id: "chart", filename: "chart.pdf", page: 1, quote: "words", ...more });
+const fact = (kind: FinderFact["kind"], provider: string, date: string | null, more: Partial<FinderFact> = {}): FinderFact => ({ id: `f${(n += 1)}`, kind, provider, happened_on: date, amount: kind === "bill" ? "100.00" : null, counted: true, document_id: "chart", filename: "chart.pdf", page: 1, quote: "words", source: "ai", ...more });
+const find = (facts: FinderFact[], clues: Clue[]) => findMissing({ facts, clues, incidentDate: LOSS });
+const kinds = (items: MissingItem[]) => items.map((i) => i.kind);
+const bill = (provider: string, date: string | null, more: Partial<Clue> = {}) => clue("service", provider, { date, document_id: "bill", filename: "bill.pdf", ...more });
+
+test("names of the same provider match, and different ones do not", () => {
+  for (const [a, b] of [
+    ["Mercy General Hospital, Inc.", "Mercy General Hospital - Emergency Department"],
+    ["Summit Orthopaedics & Sports Medicine", "Summit Orthopedics"],
+    ["Dr. Anita Rao, MD", "A. Rao"],
+    ["Lakeside PT", "Lakeside Physical Therapy, LLC"],
+  ]) assert.ok(sameProvider(a, b), `${a} = ${b}`);
+  for (const [a, b] of [
+    ["Lakeside Physical Therapy", "Lakeside Imaging"],
+    ["Mercy General Hospital", "Mercy Urgent Care"],
+    ["Harbor Orthopedics", "Summit Orthopedics"],
+    ["", ""],
+  ]) assert.ok(!sameProvider(a, b), `${a} is not ${b}`);
+});
+
+test("a specialty is read from a provider's name", () => {
+  assert.equal(specialtyOf("Lakeside PT"), "physical therapy");
+  assert.equal(specialtyOf("Summit Orthopaedics"), "orthopedics");
+  assert.equal(specialtyOf("County EMS"), "ambulance");
+  assert.equal(specialtyOf("Mercy General Hospital"), "hospital");
+  assert.equal(specialtyOf("Dr. Rao"), "");
+});
+
+test("a visit no bill covers is missing its bill, and the line points to the page", () => {
+  const items = find([fact("visit", "Mercy General Hospital", LOSS, { page: 14 })], [clue("chart", "Mercy General Hospital")]);
+  assert.deepEqual(kinds(items), ["bill"]);
+  assert.match(items[0].title, /No bill from Mercy General Hospital/);
+  assert.match(items[0].why, /Mar 14, 2026/);
+  assert.equal(items[0].sources[0].page, 14);
+});
+
+test("a bill covers its visit by date, by a range of dates, or a day or two later", () => {
+  const visit = fact("visit", "Lakeside Physical Therapy", "2026-03-24");
+  const chart = clue("chart", "Lakeside Physical Therapy");
+  const covers = (b: Clue) => assert.deepEqual(find([visit], [chart, b]), []);
+  covers(bill("Lakeside PT", "2026-03-24"));
+  covers(bill("Lakeside PT", "2026-03-20", { end_date: "2026-04-20" }));
+  covers(bill("Lakeside PT", "2026-03-25"));
+  covers(bill("Lakeside PT", null));
+  assert.deepEqual(kinds(find([visit], [chart, bill("Harbor PT", "2026-03-24")])), ["bill", "records"]);
+});
+
+test("a bill for one therapy visit does not hide the next visit two days later", () => {
+  const P = "Lakeside Physical Therapy";
+  const items = find([fact("visit", P, "2026-03-24"), fact("visit", P, "2026-03-26")], [clue("chart", P), bill(P, "2026-03-24")]);
+  assert.deepEqual(items.map((i) => [i.kind, i.keys.length]), [["bill", 1]]);
+  assert.match(items[0].why, /Mar 26, 2026/);
+});
+
+test("visits with no bill from one provider share a line, with a key for each date", () => {
+  const P = "Lakeside Physical Therapy";
+  const items = find(["2026-03-24", "2026-04-07", "2026-05-20"].map((d) => fact("visit", P, d)), [clue("chart", P)]);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].keys.length, 3);
+  assert.match(items[0].why, /3 visits/);
+});
+
+test("a bill with no record of the visit is missing its records", () => {
+  const items = find([], [bill("Harbor Pain Center", "2026-05-02")]);
+  assert.deepEqual(kinds(items), ["records"]);
+  assert.match(items[0].title, /No records from Harbor Pain Center/);
+});
+
+test("bills that never come with a visit note raise nothing", () => {
+  assert.deepEqual(find([], [bill("Corner Pharmacy", "2026-05-02"), bill("Ace Medical Supply", "2026-05-02")]), []);
+});
+
+test("an emergency doctor's separate bill is covered by the hospital's records", () => {
+  const facts = [fact("visit", "Mercy General Hospital", LOSS)];
+  const own = [clue("chart", "Mercy General Hospital"), bill("Mercy General Hospital", LOSS)];
+  assert.deepEqual(find(facts, [...own, bill("Bayview Emergency Physicians", LOSS), bill("Tri-County Radiology Associates", LOSS)]), []);
+});
+
+test("an imaging bill is covered by the report, whoever wrote it", () => {
+  assert.deepEqual(find([], [bill("Bayview Imaging", "2026-04-02"), clue("result", "Tri-County Radiologists", { what: "MRI lumbar spine", date: "2026-04-03" })]), []);
+});
+
+test("a provider named in someone else's record, with no records of their own, is missing", () => {
+  const items = find([], [clue("chart", "Lakeside PT"), clue("care", "Dr. Omar Haddad", { specialty: "chiropractic", page: 3 })]);
+  assert.deepEqual(kinds(items), ["provider"]);
+  assert.match(items[0].title, /Omar Haddad/);
+});
+
+test("a doctor who works at a clinic in the file is not missing", () => {
+  assert.deepEqual(find([], [clue("chart", "Summit Orthopedics", { people: "Anita Rao, MD; Joel Park, PA-C" }), clue("care", "Dr. Rao")]), []);
+});
+
+test("a dated visit that only another record mentions is missing, even when that provider's other records are here", () => {
+  const P = "Summit Orthopedics";
+  const own = [clue("chart", P, { document_id: "ortho" }), bill(P, "2026-04-01")];
+  const facts = [fact("visit", P, "2026-04-01", { document_id: "ortho" })];
+  const items = find(facts, [...own, clue("care", P, { date: "2026-05-02" })]);
+  assert.deepEqual(kinds(items), ["provider"]);
+  assert.match(items[0].why, /May 2, 2026/);
+  assert.deepEqual(find(facts, [...own, clue("care", P, { date: "2026-04-02" }), clue("care", P)]), [], "the same visit, dated a day out or not at all");
+});
+
+test("a visit another record only mentions is not a visit with records", () => {
+  const items = find([fact("visit", "Harbor Urgent Care", "2026-04-20")], [clue("chart", "Lakeside PT")]);
+  assert.deepEqual(kinds(items), ["provider"]);
+});
+
+test("care elsewhere during a gap in treatment is named as such", () => {
+  const P = "Lakeside Physical Therapy";
+  const facts = ["2026-03-20", "2026-06-01"].map((d) => fact("visit", P, d));
+  const items = find(facts, [clue("chart", P), bill(P, "2026-03-20", { end_date: "2026-06-01" }), clue("care", "an urgent care in Tampa", { date: "2026-04-20" })]);
+  assert.deepEqual(kinds(items), ["gap"]);
+  assert.match(items[0].why, /gap in care/);
+});
+
+test("care before the accident is left alone", () => {
+  const facts = [fact("visit", "Dr. Old", "2025-01-10")];
+  assert.deepEqual(find(facts, [clue("chart", "Dr. Old"), bill("Dr. Older", "2025-02-01"), clue("care", "Dr. Oldest", { date: "2024-02-01" }), clue("referral", "Dr. Elder", { date: "2025-01-10" })]), []);
+});
+
+test("a referral with no follow-up is missing, and one followed up under another name is not", () => {
+  const sent = clue("referral", "", { specialty: "neurology", date: LOSS });
+  assert.deepEqual(kinds(find([], [sent])), ["referral"]);
+  assert.deepEqual(find([], [sent, clue("chart", "Bay Neurology Group", { document_id: "neuro" })]), []);
+  assert.deepEqual(find([], [clue("referral", "Harbor Orthopedics", { date: LOSS }), clue("chart", "Summit Orthopedics", { document_id: "o" })]), [], "the client chose another orthopedist");
+});
+
+test("one referral named twice, and also mentioned as care, is one line", () => {
+  const items = find([], [clue("referral", "Dr. Kim", { specialty: "neurology", date: LOSS }), clue("referral", "", { specialty: "neurology", date: "2026-04-01" }), clue("care", "Dr. Kim", { specialty: "neurology" })]);
+  assert.equal(items.length, 1);
+});
+
+test("a test with no result is missing, and the right result closes it", () => {
+  const order = clue("test", "Summit Orthopedics", { what: "MRI of the left knee", date: "2026-04-01" });
+  const result = (what: string, date: string | null) => clue("result", "Bayview Imaging", { what, date });
+  assert.deepEqual(kinds(find([], [order])), ["result"]);
+  assert.deepEqual(find([], [order, result("MRI left knee without contrast", "2026-04-09")]), []);
+  assert.deepEqual(find([], [order, result("Magnetic resonance imaging, knee", null)]), []);
+  assert.equal(find([], [order, result("MRI lumbar spine", "2026-04-09")]).length, 1, "another body part");
+  assert.equal(find([], [order, result("X-ray left knee", "2026-04-09")]).length, 1, "another kind of test");
+  assert.equal(find([], [order, result("MRI left knee", "2026-03-20")]).length, 1, "done before it was ordered");
+  assert.equal(find([], [order, result("MRI right knee", "2026-04-09")]).length, 1, "the other side");
+});
+
+test("a prescription with no pharmacy record is missing, and brand names match", () => {
+  const rx = (what: string) => clue("prescription", "Dr. Rao", { what, date: LOSS });
+  const fill = (what: string) => clue("fill", "Corner Pharmacy", { what });
+  assert.deepEqual(find([], [rx("cyclobenzaprine 10 mg"), fill("Flexeril 10mg tab #30")]), []);
+  const items = find([], [rx("cyclobenzaprine 10 mg"), rx("Meloxicam"), rx("meloxicam 15 mg"), fill("Cyclobenzaprine HCl")]);
+  assert.deepEqual([kinds(items), items[0].keys.length], [["prescription"], 1]);
+  assert.match(items[0].title, /meloxicam/i);
+});
+
+test("page labels are read from headers and footers", () => {
+  assert.deepEqual(pageLabels("Mercy General\nPage 3 of 9\nNote"), ["3 of 9"]);
+  assert.deepEqual(pageLabels("Pg. 4/12"), ["4 of 12"]);
+  assert.deepEqual(pageLabels("Notes\n- 2 of 5 -"), ["2 of 5"]);
+  assert.deepEqual(pageLabels("Page 7"), ["7"]);
+  assert.deepEqual(pageLabels("Pain is 5 of 10 today. See page 7 for the plan. Seen 3/9."), []);
+  assert.deepEqual(pageLabels("Page 9 of 3"), []);
+});
+
+const pages = (labels: string[], doc = "er") => labels.flatMap((what, i) => (what ? [clue("page", "", { what, page: i + 1, document_id: doc, filename: `${doc}.pdf` })] : []));
+const pageItems = (clues: Clue[]) => find([], clues).filter((i) => i.kind === "pages").map((i) => i.title);
+
+test("skipped page numbers are missing", () => {
+  assert.deepEqual(pageItems(pages(["1 of 9", "2 of 9", "3 of 9", "6 of 9", "7 of 9", "8 of 9", "9 of 9"])), ["Pages 4 and 5 are missing from er.pdf"]);
+  assert.deepEqual(pageItems(pages(["1 of 3", "2 of 3"])), ["Page 3 is missing from er.pdf"]);
+  assert.deepEqual(pageItems(pages(["1", "2", "5"])), ["Pages 3 and 4 are missing from er.pdf"]);
+});
+
+test("complete sets, and a page whose number was not printed, are left alone", () => {
+  assert.deepEqual(pageItems(pages(["1 of 2", "2 of 2", "1 of 2", "2 of 2"])), []);
+  assert.deepEqual(pageItems(pages(["1 of 4", "", "3 of 4", "4 of 4"])), []);
+  assert.deepEqual(pageItems(pages(["", "2 of 3", "3 of 3"])), []);
+});
+
+test("missing pages that arrive in another file close the line", () => {
+  const er = pages(["1 of 5", "2 of 5", "5 of 5"]);
+  assert.equal(pageItems(er).length, 1);
+  assert.deepEqual(pageItems([...er, ...pages(["3 of 5", "4 of 5"], "rest")]), []);
+  assert.equal(pageItems([...er, ...pages(["1 of 5", "2 of 5", "3 of 5", "4 of 5", "5 of 5"], "other")]).length, 1, "a complete set is another record");
+});
+
+test("a key stays the same when a provider's name is written another way", () => {
+  const keys = (p: string) => find([fact("visit", p, LOSS)], [clue("chart", p)])[0].keys;
+  assert.deepEqual(keys("Mercy General Hospital, Inc."), keys("The Mercy General Hospital"));
+});
+
+test("what a person has settled is left out, and a new visit still shows", () => {
+  const P = "Lakeside Physical Therapy";
+  const visits = [fact("visit", P, "2026-03-24"), fact("visit", P, "2026-04-07")];
+  const input = { clues: [clue("chart", P)], incidentDate: LOSS };
+  const answered = new Set(findMissing({ ...input, facts: visits.slice(0, 1) })[0].keys);
+  assert.deepEqual(findMissing({ ...input, facts: visits.slice(0, 1), answered }), []);
+  assert.match(findMissing({ ...input, facts: visits, answered })[0].why, /a visit on Apr 7, 2026/);
+});
+
+test("facts a person added count as records", () => {
+  const visit = fact("visit", "Dr. Rao", LOSS, { source: "person", document_id: null, filename: null, page: null, quote: "" });
+  assert.deepEqual(kinds(find([visit], [])), ["bill"]);
+  assert.deepEqual(find([visit, fact("bill", "Dr. Rao", LOSS, { source: "person", document_id: null })], []), []);
+});

@@ -434,6 +434,18 @@ async function injuryCsv(db: Db, reach: Reach): Promise<string> {
   return CSV_BOM + toCsv([header, ...r.rows.map((c) => [c.matter, c.stage, c.incident_date, c.incident, c.state, c.insurer, c.claim_number, c.policy_limit, c.sol_date, c.filed, c.amount])]);
 }
 
+/** What people decided about records that looked missing. */
+async function missingCsv(db: Db, reach: Reach): Promise<string> {
+  const r = await db.query<Record<"matter" | "label" | "status" | "reason" | "filename" | "who" | "day", string>>(
+    `SELECT m.name AS matter, a.label, a.status, a.reason, COALESCE(d.filename, '') AS filename, COALESCE(u.name, '') AS who, a.created_at::date::text AS day
+       FROM record_answers a JOIN matters m ON m.id = a.matter_id LEFT JOIN documents d ON d.id = a.document_id LEFT JOIN users u ON u.id = a.created_by
+      WHERE $1::uuid IS NULL OR m.id = $1 GROUP BY m.name, a.label, a.status, a.reason, d.filename, u.name, a.created_at ORDER BY m.name, a.created_at`,
+    [reach?.matterId ?? null],
+  );
+  const header = ["Matter", "What looked missing", "Decision", "Reason", "File that covers it", "Decided by", "Date"];
+  return CSV_BOM + toCsv([header, ...r.rows.map((a) => [a.matter, a.label, a.status === "covered" ? "Covered by a file" : "Not needed", a.reason, a.filename, a.who, a.day])]);
+}
+
 /** Each demand letter as a Markdown file, with the sources under each section. */
 async function letterFiles(db: Db, reach: Reach): Promise<{ path: string; text: string }[]> {
   const r = await db.query<{ demand_id: string; matter: string; title: string; status: string; body: string; sources: DemandSource[] }>(
@@ -516,6 +528,7 @@ const SHARED_PARTS = [
   "demand letters/   every demand letter as a Markdown file",
   "facts.csv         every fact read from the files, with its quote and page",
   "injury cases.csv  the details of every injury case",
+  "missing records.csv    what people decided about records that looked missing",
   "matters.csv       the matter's details, one row each",
   "contract dates.csv     key dates and obligations read from signed contracts",
 ];
@@ -557,6 +570,7 @@ async function writtenFiles(db: Db, reach: Reach, title: string): Promise<TextFi
     ...(withLog ? [{ path: "audit log.csv", text: await auditCsv(db, reach?.matterId ?? null) }] : []),
     { path: "facts.csv", text: await factsCsv(db, reach) },
     { path: "injury cases.csv", text: await injuryCsv(db, reach) },
+    { path: "missing records.csv", text: await missingCsv(db, reach) },
     { path: "matters.csv", text: await mattersCsv(db, reach) },
     { path: "contract dates.csv", text: await datesCsv(db, reach) },
     { path: "README.txt", text: readme(title, reach, withLog) },

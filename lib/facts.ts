@@ -10,7 +10,7 @@ import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { clean, datesIn, isoDate, MONTHS, orgKey, sentences } from "./fact-text";
 import { withFirm } from "./firm-profile";
 import { moneyField } from "./money-field";
-import { FACT_KINDS, quotePage, readMedicalRecord, type FactKind, type MedicalFact } from "./medical-facts";
+import { FACT_KINDS, quotePage, readMedicalRecord, type FactKind, type FoundClue, type MedicalFact } from "./medical-facts";
 import { enqueue } from "./jobs";
 import { notify } from "./notifications";
 import { currentFirmAi, guardUsage, inOrg, trackUsage, usageSummary, inScope } from "./usage";
@@ -353,11 +353,16 @@ export async function isRecordsVault(db: Db, vaultId: string): Promise<boolean> 
   return (await db.query("SELECT 1 FROM injury_cases WHERE vault_id = $1", [vaultId])).rows.length > 0;
 }
 
+/** Goes up when the medical reader finds something new, so files it read before are read again. */
+export const READER = 2;
+/** SQL: this file (d, with its fact_files row f) still has to be read. */
+const UNREAD_SQL = `(f.document_id IS NULL OR f.version <> d.version OR (f.reader < ${READER} AND EXISTS (SELECT 1 FROM injury_cases c WHERE c.vault_id = d.vault_id)))`;
+
 async function markRead(db: Db, orgId: string, doc: { id: string; version: number }): Promise<void> {
   await db.query(
-    `INSERT INTO fact_files (org_id, document_id, version) VALUES ($1, $2, $3)
-     ON CONFLICT (document_id) DO UPDATE SET version = $3, read_at = now()`,
-    [orgId, doc.id, doc.version],
+    `INSERT INTO fact_files (org_id, document_id, version, reader) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (document_id) DO UPDATE SET version = $3, reader = $4, read_at = now()`,
+    [orgId, doc.id, doc.version, READER],
   );
 }
 
@@ -409,6 +414,17 @@ async function recheckKept(db: Db, version: number, kept: Kept[], pages: string[
       await db.query("UPDATE facts SET review_note = $2, needs_review = counted WHERE id = $1", [k.id, `${k.review_note} ${GONE_NOTE}`.trim()]);
     }
   }, Promise.resolve());
+}
+
+/** Save what one file points to, replacing what an earlier read found. */
+async function saveClues(db: Db, orgId: string, vaultId: string, documentId: string, clues: FoundClue[]): Promise<void> {
+  await db.query("DELETE FROM record_clues WHERE document_id = $1", [documentId]);
+  await db.query(
+    `INSERT INTO record_clues (org_id, vault_id, document_id, kind, provider, people, specialty, what, happened_on, ended_on, page, quote)
+     SELECT $1, $2, $3, c.kind, c.provider, c.people, c.specialty, c.what, c.date, c.end_date, c.page, c.quote
+       FROM jsonb_to_recordset($4::jsonb) AS c(kind text, provider text, people text, specialty text, what text, date date, end_date date, page int, quote text)`,
+    [orgId, vaultId, documentId, JSON.stringify(clues)],
+  );
 }
 
 /** Save one medical record's facts, replacing what an earlier read found. What people changed or added stays. */
@@ -472,7 +488,7 @@ export async function unreadSize(db: Db, vaultId: string): Promise<{ files: numb
   const r = await db.query<{ files: number; chars: string }>(
     `SELECT count(DISTINCT d.id)::int AS files, COALESCE(sum(length(p.text)), 0) AS chars
        FROM documents d LEFT JOIN fact_files f ON f.document_id = d.id LEFT JOIN document_pages p ON p.document_id = d.id
-      WHERE d.vault_id = $1 AND d.status = 'ready' AND (f.document_id IS NULL OR f.version <> d.version)`,
+      WHERE d.vault_id = $1 AND d.status = 'ready' AND ${UNREAD_SQL}`,
     [vaultId],
   );
   return { files: r.rows[0].files, tokens: Math.round(Number(r.rows[0].chars) / CHARS_PER_TOKEN) };
@@ -542,7 +558,7 @@ export async function runFacts(orgId: string, runId: string): Promise<void> {
     await requireVault(db, run.created_by, run.vault_id, "edit");
     const docs = await db.query<{ id: string; version: number; filename: string }>(
       `SELECT d.id, d.version, d.filename FROM documents d LEFT JOIN fact_files f ON f.document_id = d.id
-        WHERE d.vault_id = $1 AND d.status = 'ready' AND (f.document_id IS NULL OR f.version <> d.version)
+        WHERE d.vault_id = $1 AND d.status = 'ready' AND ${UNREAD_SQL}
         ORDER BY d.created_at LIMIT $2`,
       [run.vault_id, MAX_FILES],
     );
@@ -556,7 +572,10 @@ export async function runFacts(orgId: string, runId: string): Promise<void> {
     const pages = await withOrg(orgId, async (db) => (await db.query<{ text: string }>("SELECT text FROM document_pages WHERE document_id = $1 ORDER BY page_no", [doc.id])).rows.map((p) => p.text));
     if (start.medical) await checkRoom(orgId, pages);
     const save = start.medical
-      ? await inScope(scope, () => readMedicalRecord(doc.filename, pages)).then((found) => (db: Db) => saveMedicalFacts(db, orgId, start.vaultId, doc, found, pages))
+      ? await inScope(scope, () => readMedicalRecord(doc.filename, pages)).then((found) => async (db: Db) => {
+          await saveClues(db, orgId, start.vaultId, doc.id, found.clues);
+          return saveMedicalFacts(db, orgId, start.vaultId, doc, found.facts, pages);
+        })
       : await inScope(scope, () => findFacts(doc.filename, pages)).then((found) => (db: Db) => saveFileFacts(db, orgId, start.vaultId, doc, found));
     return withOrg(orgId, async (db) => {
       const saved = await save(db);
