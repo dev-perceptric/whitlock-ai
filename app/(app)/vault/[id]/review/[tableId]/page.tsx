@@ -54,7 +54,10 @@ export default async function ReviewPage({
         <span className="spacer" />
         <SaveColumnSet tableId={tableId} tableName={data.table.name} columnCount={data.columns.length} />
         <a className="btn secondary" href={`/api/review-tables/${tableId}/export`}>
-          <Download size={15} /> Export CSV
+          <Download size={15} /> Excel
+        </a>
+        <a className="btn secondary" href={`/api/review-tables/${tableId}/export?format=csv`}>
+          <Download size={15} /> CSV
         </a>
         <DeleteButton url={`/api/review-tables/${tableId}`} confirmText="Delete this review table?" redirectTo={`/vault/${id}`} label="Delete" />
       </div>

@@ -5,50 +5,37 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import {
   AlertTriangle,
-  BookCheck,
-  Calendar,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ChevronUp,
   CircleCheck,
-  DollarSign,
   ExternalLink,
   Flag,
-  Hash,
-  List,
   MessageSquare,
   MessagesSquare,
   Pencil,
-  UserRound,
   Plus,
-  Quote,
+  RefreshCw,
   Sparkles,
-  ToggleLeft,
   Trash2,
   Type,
+  UserRound,
   X,
 } from "lucide-react";
 import { api } from "@/lib/client";
-import { KIND_LABEL, KINDS, type ColumnKind } from "@/lib/presets";
+import type { ColumnKind } from "@/lib/presets";
 import { EmptyState } from "./EmptyState";
 import { FileIcon } from "./FileIcon";
 import { AskTable, AssignSelect, CellTeamPanel, TeamProgress, type Assignment, type Member, type TeamComment } from "./ReviewTeam";
 import { confirmBox } from "./Confirm";
+import { ColumnWizard, KIND_ICON, type Column } from "./ColumnWizard";
 
-type Column = { id: string; label: string; question: string; kind: string };
 type Doc = { id: string; filename: string; status: string; doc_type: string };
-type Cell = { column_id: string; document_id: string; status: string; answer: string; quote: string; page_no: number | null; found: boolean; note: string; stale?: boolean; manual?: boolean; ai_answer?: string };
+type Cell = { column_id: string; document_id: string; status: string; answer: string; quote: string; page_no: number | null; found: boolean; note: string; stale?: boolean; manual?: boolean; ai_answer?: string; edited_mark?: string };
 type RowMark = { document_id: string; status: "verified" | "flagged" };
 
 const POLL_MS = 2000;
-
-const KIND_ICON: Record<string, typeof Type> = {
-  text: Type,
-  verbatim: Quote,
-  date: Calendar,
-  money: DollarSign,
-  yes_no: ToggleLeft,
-  number: Hash,
-  list: List,
-  playbook: BookCheck,
-};
 
 const PLAYBOOK_STATUS: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "" };
 
@@ -64,6 +51,26 @@ function PlaybookAnswer({ text }: { text: string }) {
     </span>
   );
 }
+
+const TAG_COLORS = ["green", "blue", "amber", "purple", "red"];
+
+/** A pick-list answer as a label. Each choice keeps the same color in every row. */
+function TagAnswer({ text, options }: { text: string; options: string[] }) {
+  const at = options.indexOf(text);
+  return (
+    <span className="txt" data-testid="tag-cell">
+      <span className={`pill ${at < 0 ? "" : TAG_COLORS[at % TAG_COLORS.length]}`}>{text}</span>
+    </span>
+  );
+}
+
+const STEPS: { label: string; Icon: typeof ChevronUp; by: [number, number] }[] = [
+  { label: "Previous file", Icon: ChevronUp, by: [-1, 0] },
+  { label: "Next file", Icon: ChevronDown, by: [1, 0] },
+  { label: "Previous column", Icon: ChevronLeft, by: [0, -1] },
+  { label: "Next column", Icon: ChevronRight, by: [0, 1] },
+];
+const ARROWS: Record<string, [number, number]> = { ArrowUp: [-1, 0], ArrowDown: [1, 0], ArrowLeft: [0, -1], ArrowRight: [0, 1] };
 
 export function ReviewGrid({
   tableId,
@@ -102,15 +109,13 @@ export function ReviewGrid({
   const [busy, setBusy] = useState(false);
   const [progress, setProgress] = useState("");
   const [error, setError] = useState("");
-  const [form, setForm] = useState(false);
-  const [label, setLabel] = useState("");
-  const [question, setQuestion] = useState("");
-  const [kind, setKind] = useState<ColumnKind>("text");
+  /** The column wizard: "new", or the column being changed. */
+  const [form, setForm] = useState<"new" | Column | null>(null);
   const [open, setOpen] = useState<{ col: string; doc: string } | null>(initialOpen?.col ? { col: initialOpen.col, doc: initialOpen.doc } : null);
   const [filter, setFilter] = useState<"all" | "flagged" | "verified" | "mine">("all");
   const [asking, setAsking] = useState(false);
   const [marks, setMarks] = useState<Map<string, RowMark["status"]>>(new Map(rows.map((r) => [r.document_id, r.status])));
-  const formRef = useRef<HTMLDivElement>(null);
+  const table = useRef<HTMLTableElement>(null);
 
   useEffect(() => setMarks(new Map(rows.map((r) => [r.document_id, r.status]))), [rows]);
 
@@ -119,15 +124,9 @@ export function ReviewGrid({
     if (initialOpen) document.getElementById(`row-${initialOpen.doc}`)?.scrollIntoView({ block: "center" });
   }, [initialOpen]);
 
-  useEffect(() => {
-    const f = (e: MouseEvent) => formRef.current && !formRef.current.contains(e.target as Node) && setForm(false);
-    window.addEventListener("mousedown", f);
-    return () => window.removeEventListener("mousedown", f);
-  }, []);
-
   const cell = new Map(cells.map((c) => [`${c.column_id}:${c.document_id}`, c]));
   const readyDocs = docs.filter((d) => d.status === "ready");
-  const empty = readyDocs.length * columns.length - readyDocs.reduce((n, d) => n + columns.filter((c) => { const x = cell.get(`${c.id}:${d.id}`); return !!x && !x.stale; }).length, 0);
+  const empty = readyDocs.length * columns.length - readyDocs.reduce((n, d) => n + columns.filter((c) => { const x = cell.get(`${c.id}:${d.id}`); return !!x && (!!x.manual || (!x.stale && x.status !== "error")); }).length, 0);
   const reviewer = new Map(assignments.map((a) => [a.document_id, a.user_id]));
   const mine = docs.filter((d) => reviewer.get(d.id) === me);
   const shown = docs.filter((d) => filter === "all" || (filter === "mine" ? reviewer.get(d.id) === me : marks.get(d.id) === filter));
@@ -137,30 +136,41 @@ export function ReviewGrid({
   const flagged = docs.filter((d) => marks.get(d.id) === "flagged").length;
   const verified = docs.filter((d) => marks.get(d.id) === "verified").length;
 
-  async function addColumn(e: React.FormEvent) {
-    e.preventDefault();
+  /** Read one file again for the open cell. A hand edit is replaced only after the person agrees. */
+  async function rerun(col: string, doc: string) {
+    const c = cell.get(`${col}:${doc}`);
+    if (c?.manual && !(await confirmBox("Someone edited this answer by hand. Replace it with a new AI answer?", "Replace"))) return;
     setError("");
     try {
-      await api(`/api/review-tables/${tableId}/columns`, { body: { label, question, kind } });
-      setLabel("");
-      setQuestion("");
-      setKind("text");
-      setForm(false);
-      router.refresh();
+      await api(`/api/review-tables/${tableId}/cells`, { body: { columnId: col, documentId: doc, edited: c?.edited_mark ?? "" } });
+      setBusy(true);
+      setProgress("Reading the file again...");
     } catch (err) {
       setError((err as Error).message);
     }
   }
 
-  async function addSet(preset: string) {
-    setError("");
-    try {
-      await api(`/api/review-tables/${tableId}/columns`, { body: { preset } });
-      setForm(false);
-      router.refresh();
-    } catch (err) {
-      setError((err as Error).message);
-    }
+  /** The cell that is `down` rows and `right` columns away in the rows on screen, or null at the edge. */
+  const neighbor = (col: string, doc: string, down: number, right: number) => {
+    const row = shown[shown.findIndex((d) => d.id === doc) + down];
+    const column = columns[columns.findIndex((c) => c.id === col) + right];
+    return row && column ? { col: column.id, doc: row.id } : null;
+  };
+
+  function goTo(next: { col: string; doc: string } | null, show: boolean) {
+    if (!next) return;
+    if (show) setOpen(next);
+    const el = table.current?.querySelector<HTMLElement>(`[data-cell="${next.col}:${next.doc}"]`);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }
+
+  function cellKeys(e: React.KeyboardEvent, col: string, doc: string) {
+    const arrow = ARROWS[e.key];
+    if (!arrow && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    if (arrow) goTo(neighbor(col, doc, ...arrow), !!open);
+    else setOpen(open?.col === col && open.doc === doc ? null : { col, doc });
   }
 
   async function run() {
@@ -237,61 +247,14 @@ export function ReviewGrid({
 
   return (
     <div>
+      {form && <ColumnWizard tableId={tableId} column={form === "new" ? undefined : form} sets={sets} onClose={() => setForm(null)} />}
       {error && <div className="alert error">{error}</div>}
       <div className="rt-toolbar">
-        <div className="rel" ref={formRef}>
-          <button className="btn secondary" onClick={() => setForm((f) => !f)}>
+        {canEdit && (
+          <button className="btn secondary" onClick={() => setForm("new")} data-testid="add-column">
             <Plus size={15} /> Add column
           </button>
-          {form && (
-            <div className="colform">
-              <form onSubmit={addColumn}>
-                <div className="field">
-                  <label htmlFor="col-label">Column name</label>
-                  <input id="col-label" type="text" value={label} onChange={(e) => setLabel(e.target.value)} placeholder="Governing law" required maxLength={60} autoFocus autoComplete="off" />
-                </div>
-                <div className="field">
-                  <label htmlFor="col-q">Question to ask each file</label>
-                  <textarea id="col-q" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="What law governs this agreement?" required maxLength={1000} style={{ minHeight: 64 }} />
-                </div>
-                <div className="field">
-                  <label>Answer format</label>
-                  <div className="kinds">
-                    {KINDS.filter((k) => k !== "playbook").map((k) => {
-                      const Icon = KIND_ICON[k];
-                      return (
-                        <button type="button" key={k} className={kind === k ? "on" : ""} onClick={() => setKind(k)}>
-                          <Icon size={13} /> {KIND_LABEL[k]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className="row">
-                  <span className="spacer" />
-                  <button type="button" className="btn secondary sm" onClick={() => setForm(false)}>
-                    Cancel
-                  </button>
-                  <button className="btn sm" type="submit">
-                    Add column
-                  </button>
-                </div>
-              </form>
-              <div className="menu-sep" style={{ margin: "14px 0 8px" }} />
-              <div className="menu-label" style={{ padding: "0 0 6px" }}>
-                Or add a column set
-              </div>
-              <div className="row">
-                {sets.length === 0 && <span className="small muted">No column sets in the Library yet.</span>}
-                {sets.map((s) => (
-                  <button key={s.id} type="button" className="chip" style={{ cursor: "pointer" }} onClick={() => addSet(s.id)} title={s.description}>
-                    <Plus size={12} /> {s.name}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        )}
         <div className="seg">
           <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>
             All {docs.length}
@@ -315,7 +278,7 @@ export function ReviewGrid({
         <button className="btn secondary" onClick={() => setAsking(true)} disabled={cells.length === 0} data-testid="ask-open">
           <MessagesSquare size={15} /> Ask about this table
         </button>
-        <button className="btn" onClick={run} disabled={busy || empty === 0 || columns.length === 0}>
+        <button className="btn" onClick={run} disabled={!canEdit || busy || empty === 0 || columns.length === 0}>
           <Sparkles size={15} />
           {busy ? "Running..." : empty > 0 ? `Fill ${empty} ${empty === 1 ? "cell" : "cells"}` : "All cells filled"}
         </button>
@@ -330,7 +293,7 @@ export function ReviewGrid({
       ) : (
         <div className={`rt-wrap ${open ? "with-panel" : ""}`}>
           <div className="rt-scroll">
-            <table className="rt">
+            <table className="rt" ref={table}>
               <thead>
                 <tr>
                   <th className="rn">#</th>
@@ -341,16 +304,23 @@ export function ReviewGrid({
                     <div className="th">Reviewer</div>
                   </th>
                   {columns.map((c) => {
-                    const Icon = KIND_ICON[c.kind] ?? Type;
+                    const Icon = KIND_ICON[c.kind as ColumnKind] ?? Type;
                     return (
                       <th key={c.id}>
                         <div className="th" title={c.question}>
                           <Icon size={14} />
                           <span>{c.label}</span>
                           <span className="spacer" />
-                          <button className="icon-btn" style={{ width: 24, height: 24 }} aria-label={`Delete column ${c.label}`} onClick={() => removeColumn(c.id)}>
-                            <Trash2 size={13} />
-                          </button>
+                          {canEdit && (
+                            <>
+                              <button className="icon-btn" style={{ width: 24, height: 24 }} title="Change column" aria-label={`Change column ${c.label}`} onClick={() => setForm(c)}>
+                                <Pencil size={13} />
+                              </button>
+                              <button className="icon-btn" style={{ width: 24, height: 24 }} title="Delete column" aria-label={`Delete column ${c.label}`} onClick={() => removeColumn(c.id)}>
+                                <Trash2 size={13} />
+                              </button>
+                            </>
+                          )}
                         </div>
                       </th>
                     );
@@ -400,7 +370,7 @@ export function ReviewGrid({
                         const isOn = open?.col === c.id && open.doc === d.id;
                         return (
                           <td key={c.id}>
-                            <div className={`cell ${isOn ? "on" : ""} ${v?.stale ? "stale" : ""}`} onClick={() => setOpen(isOn ? null : { col: c.id, doc: d.id })} data-testid="cell">
+                            <div className={`cell ${isOn ? "on" : ""} ${v?.stale ? "stale" : ""}`} role="button" tabIndex={0} aria-expanded={isOn} aria-label={`${c.label} for ${d.filename}`} data-cell={`${c.id}:${d.id}`} onKeyDown={(e) => cellKeys(e, c.id, d.id)} onClick={() => setOpen(isOn ? null : { col: c.id, doc: d.id })} data-testid="cell">
                               {d.status !== "ready" ? (
                                 <span className="none">{d.status === "failed" ? "File failed" : "Processing..."}</span>
                               ) : !v ? (
@@ -411,11 +381,13 @@ export function ReviewGrid({
                                 <PlaybookAnswer text={v.found ? v.answer : "Missing"} />
                               ) : !v.found ? (
                                 <span className="none">Not found</span>
+                              ) : c.kind === "tag" ? (
+                                <TagAnswer text={v.answer} options={c.options} />
                               ) : (
                                 <span className="txt">{v.answer}</span>
                               )}
                               {v?.note && !v.note.startsWith("Demo mode") && <AlertTriangle size={13} className="warn" />}
-                              {v?.stale && <span className="stale-tag">Out of date — rerun</span>}
+                              {v?.stale && <span className="stale-tag">{v.manual ? "Changed since you edited it" : "Out of date"}</span>}
                               {v?.manual && <Pencil size={12} className="cell-mark" aria-label="Edited by hand" />}
                               {(openNotes.get(`${c.id}:${d.id}`) ?? 0) > 0 && (
                                 <span className="cell-mark notes" data-testid="cell-notes">
@@ -443,6 +415,22 @@ export function ReviewGrid({
                 <button className="icon-btn" onClick={() => setOpen(null)} aria-label="Close">
                   <X size={16} />
                 </button>
+              </div>
+              <div className="sec row rt-step">
+                {STEPS.map(({ label, Icon, by }) => {
+                  const next = neighbor(openCol.id, openDoc.id, ...by);
+                  return (
+                    <button key={label} className="icon-btn" title={label} aria-label={label} disabled={!next} onClick={() => setOpen(next)}>
+                      <Icon size={16} />
+                    </button>
+                  );
+                })}
+                <span className="spacer" />
+                {canEdit && openDoc.status === "ready" && (
+                  <button className="btn secondary sm" disabled={busy} onClick={() => void rerun(openCol.id, openDoc.id)} data-testid="cell-rerun">
+                    <RefreshCw size={13} /> {openCell ? "Run again" : "Fill this cell"}
+                  </button>
+                )}
               </div>
               <div className="sec">
                 <div className="lbl">{openCol.label}</div>
