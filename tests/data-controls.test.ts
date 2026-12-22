@@ -179,6 +179,55 @@ test("full export holds every file and version, threads, tables and the audit lo
   assert.ok(m.doc);
 });
 
+/** Add an injury case and a letter to a matter. */
+async function addCase(m: { matter: string; vault: string; doc: string }): Promise<string> {
+  return lib.db.withOrg(org, async (db) => {
+    await db.query("INSERT INTO injury_cases (org_id, matter_id, vault_id, incident, insurer, policy_limit, sol_date) VALUES ($1, $2, $3, 'Hit at a red light', 'Harbor Mutual', 100000, '2030-01-31')", [org, m.matter, m.vault]);
+    await db.query(
+      "INSERT INTO facts (org_id, vault_id, document_id, kind, provider, amount, happened_on, description, quote, page) VALUES ($1, $2, $3, 'bill', 'Mercy General', 1250, '2026-03-14', 'Emergency room bill', 'total due $1,250.00', 2)",
+      [org, m.vault, m.doc],
+    );
+    const d = (await db.query<{ id: string }>("INSERT INTO demands (org_id, matter_id, amount) VALUES ($1, $2, 85000) RETURNING id", [org, m.matter])).rows[0].id;
+    await db.query(
+      `INSERT INTO demand_sections (org_id, demand_id, key, title, position, body, status, sources) VALUES
+        ($1, $2, 'treatment', 'Injuries and treatment', 1, 'She was hurt [1].', 'approved', $3), ($1, $2, 'demand', 'Demand', 4, '', 'empty', '[]')`,
+      [org, d, JSON.stringify([{ documentId: m.doc, filename: "er.txt", version: 1, page: 2, quote: "cervical strain" }])],
+    );
+    return d;
+  });
+}
+
+test("retention clears injury cases and letters", opts, async () => {
+  const m = await makeMatter("Old injury", OLD_DAYS);
+  const demand = await addCase(m);
+  await lib.data.setRetention(org, owner, RETENTION_DAYS);
+  await lib.data.runRetention(org);
+  await lib.data.setRetention(org, owner, null);
+  const left = await lib.db.withOrg(org, async (db) => ({
+    matters: (await db.query("SELECT 1 FROM matters WHERE id = $1 AND purged_at IS NOT NULL", [m.matter])).rows.length,
+    cases: (await db.query("SELECT 1 FROM injury_cases WHERE matter_id = $1", [m.matter])).rows.length,
+    demands: (await db.query("SELECT 1 FROM demands WHERE matter_id = $1", [m.matter])).rows.length,
+    sections: (await db.query("SELECT 1 FROM demand_sections WHERE demand_id = $1", [demand])).rows.length,
+  }));
+  assert.deepEqual(left, { matters: 1, cases: 0, demands: 0, sections: 0 });
+});
+
+test("the firm export includes cases, facts and letters", opts, async () => {
+  await addCase(await makeMatter("Reyes / Coastal", null));
+  const id = await lib.data.requestExport(org, owner);
+  await lib.data.buildExport(org, id);
+  const zip = await JSZip.loadAsync((await lib.data.exportFile(org, id)).data);
+  const read = async (name: string) => (await zip.file(name)?.async("string")) ?? "";
+  assert.match(await read("injury cases.csv"), /Reyes \/ Coastal.*Harbor Mutual.*100000\.00.*2030-01-31.*85000\.00/);
+  assert.match(await read("facts.csv"), /2026-03-14.*bill.*Emergency room bill.*Mercy General.*1250\.00.*Reyes \/ Coastal lease\.txt/);
+  const letter = zip.file(/^demand letters\/Reyes.*Coastal\.md$/)[0];
+  assert.ok(letter, "one letter per matter");
+  const text = await letter.async("string");
+  assert.match(text, /## Injuries and treatment \(approved\)\n\nShe was hurt \[1\]\./);
+  assert.match(text, /\[1\] er\.txt, page 2: “cervical strain”/);
+  assert.match(await read("README.txt"), /facts\.csv/);
+});
+
 test("audit search filters by person and date, and keeps names after the person is removed", opts, async () => {
   await lib.db.withOrg(org, async (db) => {
     const { audit } = await import("../lib/audit");

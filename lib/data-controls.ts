@@ -9,6 +9,7 @@ import { deleteFile, getFile, listFiles, putFile } from "./storage";
 import { enqueue } from "./jobs";
 import { escapeHtml, sendEmail } from "./email";
 import { toCsv } from "./review";
+import type { DemandSource } from "./demand-check";
 import { cancelNow, setRenewal } from "./billing";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
 
@@ -140,6 +141,9 @@ async function clearMatter(db: Db, orgId: string, matter: DueMatter, userId: str
   await db.query("DELETE FROM workflow_runs WHERE matter_id = $1", [matter.id]);
   await db.query("DELETE FROM spaces WHERE matter_id = $1", [matter.id]);
   await db.query("DELETE FROM vaults WHERE matter_id = $1", [matter.id]);
+  // The matter itself stays, so its injury case and letter have to be deleted by name.
+  await db.query("DELETE FROM demands WHERE matter_id = $1", [matter.id]);
+  await db.query("DELETE FROM injury_cases WHERE matter_id = $1", [matter.id]);
   await db.query("UPDATE matters SET purged_at = now() WHERE id = $1", [matter.id]);
   await audit(db, orgId, userId, "retention.matter_cleared", matter.name, {
     ...detail,
@@ -376,6 +380,57 @@ async function auditCsv(db: Db): Promise<string> {
   return CSV_BOM + toCsv([["When (UTC)", "Who", "Action", "Target", "Detail"], ...r.rows.map((e) => [e.created_at.toISOString(), e.actor, e.action, e.target, JSON.stringify(e.detail)])]);
 }
 
+/** Every fact in every Vault: litigation events, and the visits and bills of injury cases. */
+async function factsCsv(db: Db): Promise<string> {
+  const r = await db.query<Record<"vault" | "date" | "kind" | "description" | "people" | "issue" | "provider" | "amount" | "filename" | "page" | "quote" | "counted" | "edited" | "check", string>>(
+    `SELECT v.name AS vault, COALESCE(f.happened_on::text, f.date_text) AS date, f.kind, f.description, f.issue, f.provider, COALESCE(f.amount::text, '') AS amount,
+            COALESCE((SELECT string_agg(e.name, '; ' ORDER BY e.name) FROM fact_entities e WHERE e.id = ANY(f.entity_ids)), '') AS people,
+            COALESCE(d.filename, '') AS filename, COALESCE(f.page::text, '') AS page, f.quote,
+            CASE WHEN f.counted THEN 'yes' ELSE 'no' END AS counted, CASE WHEN f.edited_by IS NULL THEN 'no' ELSE 'yes' END AS edited,
+            CASE WHEN f.needs_review THEN 'yes' ELSE 'no' END AS check
+       FROM facts f JOIN vaults v ON v.id = f.vault_id LEFT JOIN documents d ON d.id = f.document_id
+      ORDER BY v.name, f.happened_on NULLS LAST, f.created_at`,
+  );
+  const header = ["Vault", "Date", "Kind", "What happened", "People", "Issue", "Provider", "Amount", "File", "Page", "Quote", "Counted in the total", "Added or changed by a person", "Still to check"];
+  return CSV_BOM + toCsv([header, ...r.rows.map((f) => [f.vault, f.date, f.kind, f.description, f.people, f.issue, f.provider, f.amount, f.filename, f.page, f.quote, f.counted, f.edited, f.check])]);
+}
+
+async function injuryCsv(db: Db): Promise<string> {
+  const r = await db.query<Record<"matter" | "stage" | "incident_date" | "incident" | "state" | "insurer" | "claim_number" | "policy_limit" | "sol_date" | "filed" | "amount", string>>(
+    `SELECT m.name AS matter, c.stage, COALESCE(c.incident_date::text, '') AS incident_date, c.incident, c.state, c.insurer, c.claim_number, COALESCE(c.policy_limit::text, '') AS policy_limit,
+            COALESCE(c.sol_date::text, '') AS sol_date, CASE WHEN c.sol_done_at IS NULL THEN 'no' ELSE 'yes' END AS filed, COALESCE(d.amount::text, '') AS amount
+       FROM injury_cases c JOIN matters m ON m.id = c.matter_id LEFT JOIN demands d ON d.matter_id = m.id ORDER BY m.name`,
+  );
+  const header = ["Matter", "Stage", "Date of loss", "What happened", "State", "Insurance company", "Claim number", "Policy limit", "Limitations date", "Suit filed", "Demand amount"];
+  return CSV_BOM + toCsv([header, ...r.rows.map((c) => [c.matter, c.stage, c.incident_date, c.incident, c.state, c.insurer, c.claim_number, c.policy_limit, c.sol_date, c.filed, c.amount])]);
+}
+
+/** Each demand letter as a Markdown file, with the sources under each section. */
+async function letterFiles(db: Db): Promise<{ path: string; text: string }[]> {
+  const r = await db.query<{ demand_id: string; matter: string; title: string; status: string; body: string; sources: DemandSource[] }>(
+    `SELECT s.demand_id, m.name AS matter, s.title, s.status, s.body, s.sources
+       FROM demand_sections s JOIN demands d ON d.id = s.demand_id JOIN matters m ON m.id = d.matter_id
+      WHERE s.body <> '' ORDER BY m.name, s.demand_id, s.position`,
+  );
+  const used = new Map<string, number>();
+  const ids = [...new Set(r.rows.map((s) => s.demand_id))];
+  const letters = ids.map((id) => r.rows.filter((s) => s.demand_id === id));
+  return letters.map((sections) => ({
+    path: uniquePath(used, `demand letters/${safeName(sections[0].matter)}.md`),
+    text: [
+      `# Demand letter: ${sections[0].matter}`,
+      ...sections.flatMap((s) => [
+        "",
+        `## ${s.title} (${s.status})`,
+        "",
+        s.body,
+        ...(s.sources.length ? ["", "Sources:", ...s.sources.map((x, i) => `- [${i + 1}] ${x.filename}${x.page ? `, page ${x.page}` : ""}: “${x.quote}”`)] : []),
+      ]),
+      "",
+    ].join("\n"),
+  }));
+}
+
 /** Build the zip for one export and store it. Runs as the "data-export" job. */
 export async function buildExport(orgId: string, exportId: string): Promise<void> {
   const org = (await query<{ name: string }>("SELECT name FROM organizations WHERE id = $1", [orgId]))[0];
@@ -386,6 +441,9 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
     tables: await tableFiles(db),
     playbooks: await playbookFiles(db),
     audit: await auditCsv(db),
+    facts: await factsCsv(db),
+    injury: await injuryCsv(db),
+    letters: await letterFiles(db),
     matters: await db.query<{ number: string; name: string; client: string; status: string; hold: boolean; opened_at: Date; closed_at: Date | null; client_side: string }>(
       "SELECT number, name, client, status, hold, opened_at, closed_at, client_side FROM matters ORDER BY opened_at",
     ),
@@ -409,7 +467,10 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
   parts.threads.forEach((t) => zip.file(t.path, t.text));
   parts.tables.forEach((t) => zip.file(t.path, t.text));
   parts.playbooks.forEach((t) => zip.file(t.path, t.text));
+  parts.letters.forEach((t) => zip.file(t.path, t.text));
   zip.file("audit log.csv", parts.audit);
+  zip.file("facts.csv", parts.facts);
+  zip.file("injury cases.csv", parts.injury);
   zip.file("firm profile.md", parts.profile);
   zip.file(
     "matters.csv",
@@ -446,7 +507,10 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
       "review tables/    every review table as a CSV file, plus its comments",
       "playbooks/        every playbook as a Markdown file",
       "playbook checks/  every check of a file against a playbook",
+      "demand letters/   every demand letter as a Markdown file",
       "audit log.csv     every audit event",
+      "facts.csv         every fact read from the files, with its quote and page",
+      "injury cases.csv  the details of every injury case",
       "matters.csv       every matter",
       "firm profile.md   the firm profile and its standard forms",
       "contract dates.csv     key dates and obligations read from signed contracts",

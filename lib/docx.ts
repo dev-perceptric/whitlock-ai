@@ -23,6 +23,8 @@ const QUOTE_INDENT_IN = 0.5;
 const MARGIN_IN = 1;
 const AFTER_TWIPS = 160;
 const LINE_240THS = 276; // 1.15 line spacing
+const PERCENT = 100;
+const CELL_MARGINS = { top: 60, bottom: 60, left: 100, right: 100 };
 
 type Line =
   | { kind: "heading"; level: number; text: string }
@@ -58,6 +60,12 @@ const RULE_RE = /^\s*(-{3,}|\*{3,}|_{3,})\s*$/;
 // A citation mark and the space before it. In "the term [2][3]." it matches " [2]" and "[3]"; rejects "[a]".
 // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5Cs%3F%5C%5B%5Cd%7B1%2C3%7D%5C%5D&testString=the%20term%20%5B2%5D%5B3%5D.%20%5Ba%5D
 const CITE_RE = /\s?\[\d{1,3}\]/g;
+// The same mark on its own, kept when splitting. "term [2]." splits into "term ", "[2]", "."; "[a]" stays whole.
+// Test: https://regex101.com/?flavor=javascript&flags=g&regex=%28%5C%5B%5Cd%7B1%2C3%7D%5C%5D%29&testString=term%20%5B2%5D.%20%5Ba%5D
+const CITE_SPLIT_RE = /(\[\d{1,3}\])/;
+// Text that is only a citation mark. Matches "[2]"; rejects "term [2]".
+// Test: https://regex101.com/?flavor=javascript&regex=%5E%5C%5B%5Cd%7B1%2C3%7D%5C%5D%24&testString=%5B2%5D
+const CITE_ONLY_RE = /^\[\d{1,3}\]$/;
 // Bold or italic spans. "**Term** and *note*" splits into "**Term**", " and ", "*note*"; plain "a * b" stays whole.
 // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%28%5C%2A%5C%2A%5B%5E%2A%5D%2B%5C%2A%5C%2A%7C%5C%2A%5B%5E%2A%5Cs%5D%5B%5E%2A%5D%2A%5C%2A%7C_%5B%5E_%5Cs%5D%5B%5E_%5D%2A_%29&testString=%2A%2ATerm%2A%2A%20and%20%2Anote%2A%20but%20a%20%2A%20b
 const EMPHASIS_RE = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
@@ -81,17 +89,28 @@ function classify(line: string): Line {
   return { kind: "text", text: line.trim() };
 }
 
-function runs(text: string, base: { bold?: boolean; italics?: boolean } = {}): TextRun[] {
+type RunStyle = { bold?: boolean; italics?: boolean };
+
+/** Text runs with citation marks like [3] raised. */
+function citedRuns(text: string, style: RunStyle): TextRun[] {
   return text
-    .replace(CITE_RE, "")
+    .split(CITE_SPLIT_RE)
+    .filter(Boolean)
+    .map((part) => new TextRun({ text: part, ...style, superScript: CITE_ONLY_RE.test(part) || undefined }));
+}
+
+/** Text with its bold and italic marks applied. Citation marks are dropped, unless "cited" asks to keep them, raised. */
+function runs(text: string, base: RunStyle = {}, cited = false): TextRun[] {
+  const make = (t: string, style: RunStyle) => (cited ? citedRuns(t, style) : [new TextRun({ text: t, ...style })]);
+  return (cited ? text : text.replace(CITE_RE, ""))
     .split(EMPHASIS_RE)
     .filter(Boolean)
-    .map((part) => {
+    .flatMap((part) => {
       const bold = part.length > BOLD_MARK.length * 2 && part.startsWith(BOLD_MARK) && part.endsWith(BOLD_MARK);
-      if (bold) return new TextRun({ text: part.slice(BOLD_MARK.length, -BOLD_MARK.length), bold: true, italics: base.italics });
+      if (bold) return make(part.slice(BOLD_MARK.length, -BOLD_MARK.length), { bold: true, italics: base.italics });
       const italic = ITALIC_MARKS.some((m) => part.length > m.length * 2 && part.startsWith(m) && part.endsWith(m));
-      if (italic) return new TextRun({ text: part.slice(1, -1), italics: true, bold: base.bold });
-      return new TextRun({ text: part, ...base });
+      if (italic) return make(part.slice(1, -1), { italics: true, bold: base.bold });
+      return make(part, base);
     });
 }
 
@@ -100,44 +119,78 @@ const HEADINGS = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.H
 const SPACING = { after: AFTER_TWIPS, line: LINE_240THS };
 
 type LineOf<TKind extends Line["kind"]> = Extract<Line, { kind: TKind }>;
-const PARAGRAPH_BUILDERS: { [TKind in Line["kind"]]: (line: LineOf<TKind>) => Paragraph | null } = {
+const PARAGRAPH_BUILDERS: { [TKind in Line["kind"]]: (line: LineOf<TKind>, cited: boolean) => Paragraph | null } = {
   blank: () => null,
   rule: () => new Paragraph({ children: [], border: { bottom: { style: "single", size: RULE_EIGHTHS_PT, color: "999999", space: 1 } }, spacing: SPACING }),
-  heading: (line) => {
+  heading: (line, cited) => {
     const level = Math.min(line.level, HEADINGS.length);
     return new Paragraph({
       heading: HEADINGS[level - 1],
       alignment: level === 1 ? AlignmentType.CENTER : AlignmentType.LEFT,
       spacing: { before: AFTER_TWIPS, after: AFTER_TWIPS },
-      children: runs(line.text, { bold: true }),
+      children: runs(line.text, { bold: true }, cited),
     });
   },
-  bullet: (line) => new Paragraph({ bullet: { level: 0 }, spacing: SPACING, children: runs(line.text) }),
-  number: (line) =>
+  bullet: (line, cited) => new Paragraph({ bullet: { level: 0 }, spacing: SPACING, children: runs(line.text, {}, cited) }),
+  number: (line, cited) =>
     new Paragraph({
       indent: { left: convertInchesToTwip(LIST_INDENT_IN), hanging: convertInchesToTwip(HANGING_IN) },
       spacing: SPACING,
-      children: [new TextRun({ text: `${line.label}\t` }), ...runs(line.text)],
+      children: [new TextRun({ text: `${line.label}\t` }), ...runs(line.text, {}, cited)],
     }),
-  quote: (line) => new Paragraph({ indent: { left: convertInchesToTwip(QUOTE_INDENT_IN) }, spacing: SPACING, children: runs(line.text, { italics: true }) }),
-  row: (line) => new Paragraph({ spacing: SPACING, children: runs(line.cells.join("\t")) }),
-  text: (line) => new Paragraph({ spacing: SPACING, alignment: AlignmentType.JUSTIFIED, children: runs(line.text) }),
+  quote: (line, cited) => new Paragraph({ indent: { left: convertInchesToTwip(QUOTE_INDENT_IN) }, spacing: SPACING, children: runs(line.text, { italics: true }, cited) }),
+  row: (line, cited) => new Paragraph({ spacing: SPACING, children: runs(line.cells.join("\t"), {}, cited) }),
+  text: (line, cited) => new Paragraph({ spacing: SPACING, alignment: AlignmentType.JUSTIFIED, children: runs(line.text, {}, cited) }),
 };
 
-function toParagraph(line: Line): Paragraph | null {
+function toParagraph(line: Line, cited = false): Paragraph | null {
   // The table is keyed by kind, so the builder always matches the line's type.
-  const build = PARAGRAPH_BUILDERS[line.kind] as (l: Line) => Paragraph | null;
-  return build(line);
+  const build = PARAGRAPH_BUILDERS[line.kind] as (l: Line, cited: boolean) => Paragraph | null;
+  return build(line, cited);
 }
+
+const linesOf = (markdown: string) => markdown.replace(CRLF_RE, "\n").split("\n").map(classify);
 
 /** Build a .docx from Markdown. */
 export async function markdownToDocx(markdown: string, title: string): Promise<Buffer> {
-  const paragraphs = markdown
-    .replace(CRLF_RE, "\n")
-    .split("\n")
-    .map(classify)
-    .map(toParagraph)
-    .filter((p): p is Paragraph => p !== null);
+  return pagesToDocx(
+    linesOf(markdown)
+      .map((line) => toParagraph(line))
+      .filter((p) => p !== null),
+    title,
+  );
+}
+
+/** A real Word table from Markdown table rows. The first row is the header. */
+function gridTable(rows: string[][], cited: boolean): Table {
+  const columns = Math.max(...rows.map((r) => r.length));
+  const width = { size: PERCENT / columns, type: WidthType.PERCENTAGE };
+  return new Table({
+    width: { size: PERCENT, type: WidthType.PERCENTAGE },
+    rows: rows.map(
+      (r, i) =>
+        new TableRow({
+          tableHeader: i === 0,
+          cantSplit: true,
+          children: Array.from({ length: columns }, (_, c) => new TableCell({ width, margins: CELL_MARGINS, children: [new Paragraph({ children: runs(r[c] ?? "", { bold: i === 0 }, cited) })] })),
+        }),
+    ),
+  });
+}
+
+/** Markdown as Word blocks with real tables. "cited" keeps citation marks, raised above the line. */
+export function markdownBlocks(markdown: string, cited: boolean): (Paragraph | Table)[] {
+  const groups = linesOf(markdown).reduce<(Line | string[][])[]>((all, line) => {
+    const last = all[all.length - 1];
+    if (line.kind !== "row") return line.kind === "blank" && Array.isArray(last) ? all : [...all, line];
+    return Array.isArray(last) ? [...all.slice(0, -1), [...last, line.cells]] : [...all, [line.cells]];
+  }, []);
+  // A blank paragraph after a table keeps the next line off its border.
+  return groups.flatMap((g) => (Array.isArray(g) ? [gridTable(g, cited), new Paragraph({ children: [] })] : (toParagraph(g, cited) ?? [])));
+}
+
+/** A portrait Word file with page numbers. */
+export async function pagesToDocx(blocks: (Paragraph | Table)[], title: string): Promise<Buffer> {
   const doc = new Document({
     title,
     creator: "Whitlock",
@@ -158,7 +211,7 @@ export async function markdownToDocx(markdown: string, title: string): Promise<B
         footers: {
           default: new Footer({ children: [new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ children: [PageNumber.CURRENT] })] })] }),
         },
-        children: paragraphs.length ? paragraphs : [new Paragraph({ children: [] })],
+        children: blocks.length ? blocks : [new Paragraph({ children: [] })],
       },
     ],
   });
@@ -167,7 +220,6 @@ export async function markdownToDocx(markdown: string, title: string): Promise<B
 
 const TABLE_HALF_POINTS = 20; // 10 pt
 const SMALL_HALF_POINTS = 18; // 9 pt
-const PERCENT = 100;
 
 export type DocTable = { title: string; subtitle: string; headers: string[]; widths: number[]; rows: { cells: string[]; notes?: string[] }[] };
 

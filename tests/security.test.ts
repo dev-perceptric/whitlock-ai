@@ -55,6 +55,7 @@ test("rate limits: costly routes only, per person and per firm, and other firms 
   const id = randomUUID();
   assert.ok(costly.isCostly("POST", `/api/chats/${id}/stream`));
   assert.ok(costly.isCostly("POST", "/api/chats"));
+  assert.ok(costly.isCostly("POST", `/api/demand-sections/${id}/draft`));
   assert.ok(!costly.isCostly("GET", "/api/chats"));
   assert.ok(!costly.isCostly("POST", "/api/vaults"));
 

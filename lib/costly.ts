@@ -18,6 +18,7 @@ const COSTLY = new Set([
   "/api/chats",
   "/api/chats/:id/stream",
   "/api/chats/:id/plans",
+  "/api/demand-sections/:id/draft",
   "/api/plans/:id/approve",
   "/api/plans/:id/resume",
   "/api/citations/check",

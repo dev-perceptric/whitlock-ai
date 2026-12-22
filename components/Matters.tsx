@@ -65,6 +65,13 @@ export function NewMatter() {
                 <input id="matter-client" name="client" maxLength={160} placeholder="e.g. Acme Corp" autoComplete="off" />
               </div>
             </div>
+            <div className="field">
+              <label htmlFor="matter-kind">Type</label>
+              <select id="matter-kind" name="kind" defaultValue="">
+                <option value="">General</option>
+                <option value="injury">Personal injury (medical records and a demand letter)</option>
+              </select>
+            </div>
             <div className="modal-actions">
               <button type="button" className="btn secondary" onClick={() => setOpen(false)}>
                 Cancel

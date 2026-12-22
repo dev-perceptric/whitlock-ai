@@ -5,6 +5,7 @@ AI workspace for law firms. Each firm gets its own private space with:
 - **Chat**: ask legal questions, or ask about the files in a Vault. Answers cite the file and page.
 - **Vault**: folders of PDF, DOCX, TXT and MD files. Click a citation to see the quote on its page.
 - **Review tables**: ask the same questions of every file in a Vault. Each cell shows the answer, the exact quote and the page. Export to CSV.
+- **Personal injury cases**: read medical records into a chronology, add up the bills, watch the limitations date, and draft a demand letter that cites the records. See [docs/INJURY.md](docs/INJURY.md).
 - **Workflows**: saved step-by-step prompts (NDA review, deposition summary, lease abstract, medical timeline). Run one on a Vault file or on pasted text.
 - **Settings**: rename the firm, add or remove members, and read the audit log.
 

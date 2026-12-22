@@ -67,7 +67,7 @@ export function RetentionForm({ initial }: { initial: Retention }) {
       {error && <div className="alert error">{error}</div>}
       {notice && <div className="alert info">{notice}</div>}
       <p className="muted small">
-        Delete a matter&apos;s files, threads, review tables and Spaces a set number of days after it closes. Matters on legal hold are never
+        Delete a matter&apos;s files, threads, review tables, Spaces and injury case a set number of days after it closes. Matters on legal hold are never
         deleted. Leave empty to keep everything.
       </p>
       <div className="inline-form">

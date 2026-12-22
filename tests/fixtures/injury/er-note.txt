@@ -1,0 +1,5 @@
+Facility: Mercy General Hospital
+Patient: Dana Reyes
+On 03/14/2026 the patient arrived by ambulance after a rear-end collision on Route 9.
+03/14/2026 Diagnosis: cervical strain and left wrist sprain.
+Discharged home on 03/14/2026 with a soft collar and a referral to physical therapy.

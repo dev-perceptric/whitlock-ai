@@ -1,0 +1,72 @@
+# Personal injury cases
+
+Tools for plaintiff injury work: case details, a medical chronology, bill totals, limitations dates and demand letters.
+
+## Starting a case
+
+- When you make a matter, choose "Personal injury" as its type. On a matter you already have, choose
+  "Add injury case details".
+- The matter page then shows an "Injury case" card: what happened, the date of loss, state, insurer,
+  claim number, policy limit and limitations date.
+- Each case has one records Vault. A new case gets its own, open to the matter's team. Everyone
+  who can open that Vault can see the case. A person behind the matter's ethical wall can't.
+- The records Vault can't be moved to another matter, because that would hide the case from the team.
+
+## Reading the records
+
+- Add the medical records and bills to the records Vault, then choose "Read new files". The card shows
+  roughly how much of the firm's monthly AI allowance the read will use.
+- Whitlock pulls out visits, injuries and bills. Each one has its date, provider, quote and page.
+- A fact is marked "Check this" when its quote, date or amount could not be matched to the page. Open
+  the source, fix the fact if needed, and save it to clear the mark.
+- Facts you add or change are kept when a file is read again. If a new version no longer has the words
+  of one, or the new read finds something close to it, that fact is marked "Check this".
+- If the AI can't read some pages, the chronology gets a note with the page numbers. If it can't read a
+  whole file, the card names the file and the others are still read.
+- A file that needs more AI tokens than the firm has left this month isn't started.
+- Scanned pages need text on them. A page with no text can't be read, so run text recognition (OCR) first.
+
+## Specials and gaps
+
+- "Specials" adds up the amounts billed, by provider. It does not know what was paid or written off.
+- Bills with the same provider, date and amount are marked as possible duplicates. They all count
+  until someone chooses "Leave out". "Keep both" removes the mark.
+- A bill that equals the charges next to it is marked "Check this", because it may be their total. It
+  counts until someone chooses "Leave out" next to it in the records Vault's facts.
+- "Gaps in care" lists breaks of more than 30 days between visits after the date of loss.
+
+## Limitations dates
+
+- A person enters the limitations date. Whitlock does not work it out, because the rules differ by
+  state and by type of claim.
+- The matter's team is alerted 180, 90, 30 and 7 days before. If the team is empty, the alert goes to
+  whoever added the case, then to the firm's admins.
+- The date shows on Key dates and in each person's calendar link. An overdue date stays in view.
+- "Mark suit filed" stops the alerts. So does moving the case to Settled or closing the matter.
+
+## Demand letters
+
+- "Start the demand letter" opens five sections: liability, treatment, medical specials, pain and
+  suffering, and the demand.
+- Each draft uses only the case details and the facts, and cites them. Click a citation to see the
+  quote on its page. If the file has changed since, you see the quote as it was cited.
+- The table of bills and its total are worked out in code, so they always match the Specials tab at
+  the time of the draft. Redraft that section if the bills change.
+- Anything missing appears as a note like `[CONFIRM: wage loss]` for you to fill in.
+- Ask for a more persuasive or shorter version, ask for a change in your own words, or edit the text.
+  "Undo" brings back the last version and its approval.
+- If two people change a section at once, the second is told, and their text stays on screen.
+- "Check before sending" lists what still needs a look. It never blocks the download.
+- Download the letter with citations and a list of sources, or as a plain copy.
+
+Please have a lawyer read every letter before it goes out.
+
+## Without an AI key
+
+Demo mode reads dates, visits and dollar amounts with simple rules, and drafts from templates.
+
+## Holds, retention and export
+
+- A legal hold stops injury cases and letters from being deleted, along with the rest of the matter.
+- The retention rule deletes them when it clears a closed matter.
+- The firm export holds `injury cases.csv`, `facts.csv` and one file per letter in `demand letters/`.

@@ -19,6 +19,10 @@ import { caseLawConfigured } from "@/lib/courtlistener";
 import { DmsWorkspaces } from "@/components/DmsWorkspaces";
 import { dmsConnections, dmsLinksFor } from "@/lib/dms";
 import { isConfigured } from "@/lib/connectors";
+import { AddInjuryCase, InjuryCaseCard } from "@/components/InjuryCase";
+import { vaultReadingNote } from "@/lib/facts";
+import { demandProgress } from "@/lib/demand";
+import { injuryView } from "@/lib/injury";
 
 const COMING_UP_DAYS = 120;
 
@@ -48,6 +52,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       "SELECT u.id, u.name, u.email FROM memberships ms JOIN users u ON u.id = ms.user_id WHERE ms.org_id = $1 AND u.id <> $2 ORDER BY u.name",
       [ctx.org.id, ctx.user.id],
     );
+    const injury = await injuryView(db, ctx.user.id, matter.id);
     return {
       matter,
       lead: await canLead(db, ctx.user.id, ctx.role, matter.id),
@@ -58,6 +63,8 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       dockets: await docketsFor(db, matter.id),
       dmsLinks: await dmsLinksFor(db, matter.id),
       dmsAccounts: await dmsConnections(db, ctx.user.id),
+      injury,
+      letter: injury.view ? await demandProgress(db, matter.id) : null,
       dates: (await upcomingDates(db, ctx.user.id, { matterId: matter.id, days: COMING_UP_DAYS })).filter((d) => !d.done),
       people: people.rows,
       everyone: everyone.rows,
@@ -66,16 +73,21 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
   if (!data) notFound();
   const { matter, lead, team, walls, work, spaces, people, everyone } = data;
   const open = matter.status === "open";
+  const records = data.injury.view?.canEdit ? data.injury.view.records : null;
+  const readingNote = records && records.unread > 0 && !records.running ? await vaultReadingNote(ctx.org.id, records.vaultId) : "";
 
   return (
     <div className="page">
-      <div className="topbar">
+      <div className="topbar wrap">
         <Link href="/matters" className="btn ghost">
           <ArrowLeft size={15} /> Matters
         </Link>
         <span className="spacer" />
         {admin && <HoldButton matterId={matter.id} hold={matter.hold} />}
         {lead && <MatterStatusButton matterId={matter.id} status={matter.status} />}
+        {open && !data.injury.exists && (lead || team.some((t) => t.user_id === ctx.user.id)) && (
+          <AddInjuryCase matterId={matter.id} vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))} />
+        )}
         {open && <NewVault matterId={matter.id} />}
       </div>
       <div className="title-row">
@@ -98,6 +110,8 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
         </div>
       )}
       {!open && <div className="alert warn">This matter is closed. Its Vaults are read-only.</div>}
+
+      {data.injury.view && <InjuryCaseCard {...JSON.parse(JSON.stringify(data.injury.view))} note={readingNote} letter={data.letter} vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))} />}
 
       {data.dates.length > 0 && (
         <div className="card" data-testid="coming-up">
