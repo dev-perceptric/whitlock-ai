@@ -1,7 +1,19 @@
+import { Bot, Building2, Code, Database, FileDown, KeyRound, Lock, ScrollText, ShieldCheck, UsersRound, type LucideIcon } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
 import { SECURITY_POINTS, SUBPROCESSORS } from "@/lib/trust";
 
 export const metadata = { title: "Trust and security · Whitlock" };
+
+const POINT_ICON: Record<string, LucideIcon> = {
+  "Firms kept apart": Building2,
+  Encryption: Lock,
+  "Sign-in": KeyRound,
+  "Ethical walls and access": UsersRound,
+  "Audit log": ScrollText,
+  "Data controls": Database,
+  "AI use": Bot,
+  "Secure development": Code,
+};
 
 export default function TrustPage() {
   return (
@@ -12,21 +24,26 @@ export default function TrustPage() {
 
         <div className="trust-downloads">
           <a className="btn" href="/trust/dpa.docx" download data-testid="trust-dpa">
-            Data processing agreement (.docx)
+            <FileDown size={15} aria-hidden /> Data processing agreement
           </a>
           <a className="btn secondary" href="/trust/questionnaire.csv" download data-testid="trust-questionnaire">
-            Security questionnaire (.csv)
+            <FileDown size={15} aria-hidden /> Security questionnaire
           </a>
         </div>
 
         <h2>How we protect your data</h2>
         <div className="trust-grid">
-          {SECURITY_POINTS.map((p) => (
-            <div className="trust-point" key={p.title}>
-              <h3>{p.title}</h3>
-              <p>{p.text}</p>
-            </div>
-          ))}
+          {SECURITY_POINTS.map((p) => {
+            const Icon = POINT_ICON[p.title] ?? ShieldCheck;
+            return (
+              <div className="trust-point" key={p.title}>
+                <h3>
+                  <Icon size={15} aria-hidden /> {p.title}
+                </h3>
+                <p>{p.text}</p>
+              </div>
+            );
+          })}
         </div>
 
         <h2>Subprocessors</h2>

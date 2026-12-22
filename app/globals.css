@@ -1527,8 +1527,27 @@ label.pos > svg { margin-top: 0; }
   .terms-table td:nth-child(2) { flex: 1; width: auto; margin: 4px 0 0 24px; }
   .terms-table td:last-child { width: auto; }
   .crumb :is(a:not(.back, :last-child), a + svg) { display: none; }
+  /* Room for a thumb */
+  .crumb a, .files-table .name > a, .meta-item > a { padding-block: 5px; }
   .files-table .icon-btn { width: 28px; }
   .files-table :is(th, td) { padding-inline: 6px; }
   .set-terms > div { grid-template-columns: 104px 1fr; }
   .studio-section.blank .card-head { flex-wrap: wrap; }
+}
+
+/* Public pages */
+.every-plan { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin: 0 0 18px; font-size: 14px; color: var(--ink-2); }
+.every-plan b { font-weight: 500; color: var(--ink); }
+.every-plan span { display: inline-flex; align-items: center; gap: 6px; }
+.every-plan svg, .plan-gets svg, .trust-point h3 svg { color: var(--muted); flex: none; }
+.plan-card .plan-gets { list-style: none; padding: 0; display: grid; gap: 6px; align-content: start; }
+.plan-gets li { display: flex; align-items: flex-start; gap: 7px; }
+.plan-gets svg { margin-top: 3px; }
+.trust-point h3 { display: flex; align-items: center; gap: 7px; }
+@media (max-width: 760px) {
+  .public-head { padding: 14px 18px; gap: 12px; }
+  .public-head nav { gap: 14px; white-space: nowrap; }
+  .public-main { padding: 32px 18px; }
+  .public-title { font-size: 32px; line-height: 1.15; }
+  .public-foot { padding: 18px; }
 }

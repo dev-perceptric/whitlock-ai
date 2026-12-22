@@ -225,6 +225,8 @@ export function signInDialog(office: OfficeApi, url: string): Promise<string> {
 
 /** In the dialog: send the token back to the task pane. */
 export function sendToPane(office: OfficeApi, token: string): void {
+  // Opened in an ordinary browser tab there is no pane to answer.
+  if (!office.context?.ui) throw new Error("This page works inside Word or Outlook. Open Whitlock there and choose Sign in.");
   office.context.ui.messageParent(JSON.stringify({ token }));
 }
 
