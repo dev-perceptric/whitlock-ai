@@ -1,4 +1,5 @@
 import "server-only";
+import { outbound } from "./outbound";
 import { queueSeatSync, requireFeature } from "./billing";
 import crypto from "node:crypto";
 import dns from "node:dns";
@@ -88,7 +89,7 @@ type OidcDriver = {
 };
 
 async function getJson<T>(url: string, token: string): Promise<T> {
-  const res = await fetch(url, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await outbound(url, { headers: { Authorization: `Bearer ${token}` } });
   if (!res.ok) throw new SsoError(`Sign-in failed: the provider answered ${res.status}.`);
   return res.json() as Promise<T>;
 }
@@ -149,7 +150,7 @@ export function startOidc(provider: OidcProvider): { url: string; state: string;
 
 export async function finishOidc(provider: OidcProvider, code: string, verifier: string): Promise<Identity> {
   const d = OIDC[provider];
-  const res = await fetch(d.tokenUrl(), {
+  const res = await outbound(d.tokenUrl(), {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
     body: new URLSearchParams({ ...d.client(), code, code_verifier: verifier, grant_type: "authorization_code", redirect_uri: oidcRedirectUri(provider) }),

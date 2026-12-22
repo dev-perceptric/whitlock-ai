@@ -6,7 +6,10 @@ import { audit } from "./audit";
 import { aiMode, AiError, checkStop, claude, effortFor, escapeAttr, FALLBACK_BETA, friendly, MODEL, type ChatMode, type Source, type Speed } from "./ai";
 import { demoResearch, runAgent, storedSources, type AgentStep } from "./agent";
 import { canSeeVault } from "./access";
-import { citedOnly, getChat, getSharedChat } from "./chats";
+import { citedOnly, getChat, getSharedChat, questionNotes, type AskExtra } from "./chats";
+import { threadFiles } from "./chat-files";
+import { askText, type AnswerNotes, type ChatFile } from "./chat-answer";
+import { inReachSql } from "./vaults";
 import { enqueue } from "./jobs";
 import { guardUsage, inOrg, trackUsage, usageSummary, withTally } from "./usage";
 import { notify } from "./notifications";
@@ -116,16 +119,20 @@ function demoPlan(question: string, vault: { name: string } | null): PlanStep[] 
   ];
 }
 
-async function filesIn(db: Db, vaultId: string): Promise<{ filename: string; doc_type: string }[]> {
-  const r = await db.query<{ filename: string; doc_type: string }>("SELECT filename, doc_type FROM documents WHERE vault_id = $1 AND status = 'ready' ORDER BY filename", [vaultId]);
+async function filesIn(db: Db, vaultId: string | null, attached: ChatFile[] = []): Promise<{ filename: string; doc_type: string }[]> {
+  const r = await db.query<{ filename: string; doc_type: string }>(
+    `SELECT filename, doc_type FROM documents WHERE ${inReachSql("vault_id", "id")} AND status = 'ready' ORDER BY filename`,
+    [vaultId, attached.map((f) => f.id)],
+  );
   return r.rows;
 }
 
-async function draftSteps(orgId: string, question: string, vault: { id: string; name: string } | null, outside: OutsideSources, speed: Speed): Promise<PlanStep[]> {
+async function draftSteps(orgId: string, question: string, vault: { id: string; name: string } | null, attached: ChatFile[], outside: OutsideSources, speed: Speed): Promise<PlanStep[]> {
   if (aiMode() === "demo") return demoPlan(question, vault);
   const files = vault ? await withOrg(orgId, (db) => filesIn(db, vault.id)) : [];
   const have = [
     vault ? `the Vault "${vault.name}" with ${files.length} files: ${files.slice(0, MAX_FILES_IN_PROMPT).map((f) => f.filename).join("; ")}` : "",
+    attached.length ? `files the user attached: ${attached.map((f) => f.name).join("; ")}` : "",
     outside.web ? "web search" : "",
     outside.edgar ? "SEC filings" : "",
     outside.caselaw ? "US case law" : "",
@@ -164,9 +171,9 @@ async function insertPlan(
   orgId: string,
   userId: string,
   chatId: string,
-  p: { question: string; kind: PlanRow["kind"]; steps: PlanStep[]; outside: OutsideSources; speed: Speed; mode: ChatMode },
+  p: { question: string; kind: PlanRow["kind"]; steps: PlanStep[]; outside: OutsideSources; speed: Speed; mode: ChatMode; notes?: AnswerNotes },
 ): Promise<PlanRow> {
-  const msg = await db.query<{ id: string }>("INSERT INTO messages (org_id, chat_id, role, content, mode) VALUES ($1, $2, 'user', $3, $4) RETURNING id", [orgId, chatId, p.question, p.mode]);
+  const msg = await db.query<{ id: string }>("INSERT INTO messages (org_id, chat_id, role, content, mode, notes) VALUES ($1, $2, 'user', $3, $4, $5) RETURNING id", [orgId, chatId, p.question, p.mode, JSON.stringify(p.notes ?? {})]);
   const r = await db.query<PlanRow>(
     `INSERT INTO task_plans (org_id, chat_id, user_id, message_id, kind, question, steps, outside, speed)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING ${PLAN_COLUMNS}`,
@@ -183,14 +190,17 @@ export async function createPlan(
   userId: string,
   chatId: string,
   question: string,
-  opts: { mode: ChatMode; outside: OutsideSources; speed: Speed; allowed: OutsideSources },
+  opts: { mode: ChatMode; outside: OutsideSources; speed: Speed; allowed: OutsideSources } & AskExtra,
 ): Promise<PlanRow> {
   const data = await getChat(orgId, userId, chatId);
   if (!data) throw notFound("Chat");
   const vault = data.chat.vault_id ? { id: data.chat.vault_id, name: data.chat.vault_name ?? "the Vault" } : null;
   const outside = allowedOnly(opts.outside, opts.allowed);
-  const steps = await draftSteps(orgId, question, vault, outside, opts.speed);
-  return withOrg(orgId, (db) => insertPlan(db, orgId, userId, chatId, { question, kind: "custom", steps, outside, speed: opts.speed, mode: opts.mode }));
+  const notes = await questionNotes(orgId, userId, opts);
+  const earlier = await threadFiles(orgId, userId, chatId);
+  const attached = [...earlier, ...(notes.files ?? []).filter((f) => !earlier.some((e) => e.id === f.id))];
+  const steps = await draftSteps(orgId, askText(question, { quote: notes.quote }), vault, attached, outside, opts.speed);
+  return withOrg(orgId, (db) => insertPlan(db, orgId, userId, chatId, { question, kind: "custom", steps, outside, speed: opts.speed, mode: opts.mode, notes }));
 }
 
 /** The built-in due diligence memo plan, in a thread on the data room Vault. */
@@ -293,7 +303,7 @@ export async function resumePlan(orgId: string, userId: string, planId: string):
 // ---------------------------------------------------------------------------
 
 type StepResult = { output: string; sources: Source[]; agentSteps: AgentStep[]; files: string[]; tableId?: string; memo?: { id: string; filename: string } };
-type RunCtx = { orgId: string; userId: string; plan: PlanRow; vault: { id: string; name: string } | null; last: boolean; index: number };
+type RunCtx = { orgId: string; userId: string; plan: PlanRow; vault: { id: string; name: string } | null; about: AnswerNotes; attached: ChatFile[]; last: boolean; index: number };
 
 const OPEN_QUESTIONS = "open questions";
 const NONE = new Set(["none", "none."]);
@@ -313,7 +323,7 @@ function stepPrompt(ctx: RunCtx): string {
   const list = plan.steps.map((s, i) => `${i + 1}. ${s.title}${s.detail ? ` - ${s.detail}` : ""}`).join("\n");
   const facts = plan.notes.facts.map((f) => `- (step ${f.step}) ${f.text}`).join("\n");
   const step = plan.steps[index];
-  return `The task: ${plan.question}\n\nThe approved plan:\n${list}\n\nNotes from earlier steps:\n${facts || "(none yet)"}\n\nNow do step ${index + 1} only: ${step.title}. ${step.detail}`;
+  return `The task: ${askText(plan.question, ctx.about)}\n\nThe approved plan:\n${list}\n\nNotes from earlier steps:\n${facts || "(none yet)"}\n\nNow do step ${index + 1} only: ${step.title}. ${step.detail}`;
 }
 
 const STEP_RULES =
@@ -327,9 +337,9 @@ const oneLine = (s: string) => s.split("\n").join(" ").trim();
 const actions: Record<PlanAction, (ctx: RunCtx) => Promise<StepResult>> = {
   list: async (ctx) => {
     if (ctx.last) return writeAnswer(ctx);
-    if (!ctx.vault) return { output: "This thread has no Vault, so there are no files to list.", sources: ctx.plan.sources, agentSteps: [], files: [] };
-    const vault = ctx.vault;
-    const files = await withOrg(ctx.orgId, (db) => filesIn(db, vault.id));
+    if (!ctx.vault && !ctx.attached.length) return { output: "This thread has no Vault, so there are no files to list.", sources: ctx.plan.sources, agentSteps: [], files: [] };
+    const where = ctx.vault?.name ?? "this thread";
+    const files = await withOrg(ctx.orgId, (db) => filesIn(db, ctx.vault?.id ?? null, ctx.attached));
     const types = Array.from(new Set(files.map((f) => f.doc_type || "Other")));
     const counts = types.map((t) => {
       const n = files.filter((f) => (f.doc_type || "Other") === t).length;
@@ -338,9 +348,9 @@ const actions: Record<PlanAction, (ctx: RunCtx) => Promise<StepResult>> = {
     const names = files.slice(0, MAX_LIST_LINES).map((f) => f.filename);
     const more = files.length > MAX_LIST_LINES ? ` (and ${files.length - MAX_LIST_LINES} more)` : "";
     return {
-      output: `${files.length} files in ${vault.name}.\n\n${counts.join("; ")}.\n\nFiles: ${names.join("; ")}${more}`,
+      output: `${files.length} ${files.length === 1 ? "file" : "files"} in ${where}.\n\n${counts.join("; ")}.\n\nFiles: ${names.join("; ")}${more}`,
       sources: ctx.plan.sources,
-      agentSteps: [{ kind: "list", text: `Listed the files in ${vault.name}`, detail: `${files.length} files` }],
+      agentSteps: [{ kind: "list", text: `Listed the files in ${where}`, detail: `${files.length} files` }],
       files: [],
     };
   },
@@ -371,7 +381,7 @@ async function research(ctx: RunCtx): Promise<StepResult> {
   if (ctx.last) return writeAnswer(ctx);
   const step = plan.steps[ctx.index];
   if (aiMode() === "demo") {
-    const r = await demoResearch(ctx.orgId, ctx.vault, `${step.title} ${step.detail}`, plan.sources);
+    const r = await demoResearch(ctx.orgId, ctx.vault, `${step.title} ${step.detail}`, plan.sources, ctx.attached);
     const fresh = r.sources.slice(plan.sources.length);
     const bullets = fresh.map((s) => `- ${s.filename}, page ${s.page}: "${oneLine(s.text.slice(0, DEMO_SNIPPET))}" [${s.n}]`);
     const output = `${bullets.join("\n") || "Nothing matched in the files."}\n\nOpen questions:\n- Demo mode: no AI read these passages, so check them.`;
@@ -380,6 +390,7 @@ async function research(ctx: RunCtx): Promise<StepResult> {
   const r = await runAgent({
     orgId: ctx.orgId,
     vault: ctx.vault,
+    files: ctx.attached,
     sources: plan.outside,
     speed: plan.speed,
     startSources: plan.sources,
@@ -409,6 +420,7 @@ async function writeAnswer(ctx: RunCtx): Promise<StepResult> {
       : await runAgent({
           orgId: ctx.orgId,
           vault: ctx.vault,
+          files: ctx.attached,
           sources: plan.outside,
           speed: plan.speed,
           startSources: plan.sources,
@@ -455,10 +467,12 @@ export async function runPlanJob(orgId: string, planId: string): Promise<void> {
   }
   const vault = chat.vault_id ? { id: chat.vault_id, name: chat.vault_name ?? "the Vault" } : null;
   await save(orgId, planId, "status = 'running', started_at = COALESCE(started_at, now())", []);
-  await inOrg(orgId, () => runFrom(orgId, userId, planId, vault, chat.title), userId);
+  const attached = await threadFiles(orgId, userId, plan.chat_id);
+  const about = await withOrg(orgId, async (db) => (await db.query<{ notes: AnswerNotes }>("SELECT notes FROM messages WHERE id = $1", [plan.message_id])).rows[0]?.notes ?? {});
+  await inOrg(orgId, () => runFrom(orgId, userId, planId, { vault, about, attached, title: chat.title }), userId);
 }
 
-async function runFrom(orgId: string, userId: string, planId: string, vault: RunCtx["vault"], title: string): Promise<void> {
+async function runFrom(orgId: string, userId: string, planId: string, chat: Pick<RunCtx, "vault" | "about" | "attached"> & { title: string }): Promise<void> {
   const plan = await withOrg(orgId, (db) => loadPlan(db, planId));
   if (!plan) return;
   if (plan.status === "stopping" || plan.status === "stopped") {
@@ -470,7 +484,7 @@ async function runFrom(orgId: string, userId: string, planId: string, vault: Run
   const last = i === plan.steps.length - 1;
   await save(orgId, planId, "steps = $2", [JSON.stringify(withStep(plan.steps, i, { status: "running", output: "" }))]);
   try {
-    const { result, tokens } = await withTally(() => actions[plan.steps[i].action]({ orgId, userId, plan, vault, last, index: i }));
+    const { result, tokens } = await withTally(() => actions[plan.steps[i].action]({ orgId, userId, plan, vault: chat.vault, about: chat.about, attached: chat.attached, last, index: i }));
     const found = last ? { facts: [], questions: [] } : notesFrom(result.output);
     const notes: PlanNotes = {
       files: Array.from(new Set([...plan.notes.files, ...result.files])),
@@ -484,8 +498,8 @@ async function runFrom(orgId: string, userId: string, planId: string, vault: Run
       "steps = $2, current = $3, notes = $4, sources = $5, agent_steps = $6, tokens = tokens + $7, table_id = COALESCE($8, table_id), memo_id = COALESCE($9, memo_id)",
       [JSON.stringify(steps), i + 1, JSON.stringify(notes), JSON.stringify(result.sources), JSON.stringify([...plan.agent_steps, ...result.agentSteps]), tokens, result.tableId ?? null, result.memo?.id ?? null],
     );
-    if (last) return finish(orgId, userId, planId, result, title);
-    return runFrom(orgId, userId, planId, vault, title);
+    if (last) return finish(orgId, userId, planId, result, chat.title);
+    return runFrom(orgId, userId, planId, chat);
   } catch (err) {
     const known = err instanceof AiError || err instanceof HttpError;
     if (!known) console.error("plan step", err);

@@ -1,0 +1,18 @@
+import { parentPort, workerData } from "node:worker_threads";
+import { parseMail } from "./mail";
+import type { ReadJob, Reply } from "./parse-away";
+import { readFile } from "./parse-file";
+
+// Runs in its own thread: reads one file, sends back its words, and ends.
+
+async function run(job: ReadJob): Promise<unknown> {
+  const data = Buffer.from(job.data);
+  return job.kind === "mail" ? parseMail(job.filename, data) : readFile(data, job.mime);
+}
+
+const answer = (reply: Reply) => parentPort?.postMessage(reply);
+
+run(workerData as ReadJob).then(
+  (value) => answer({ ok: true, value }),
+  (err: unknown) => answer({ ok: false, error: err instanceof Error ? err.message : "Could not read this file." }),
+);

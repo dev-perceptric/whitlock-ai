@@ -9,6 +9,9 @@ import { EmptyState } from "@/components/EmptyState";
 
 export const metadata = { title: "Review tables · Whitlock" };
 
+/** The bell shows every notice. This page repeats the ones about rows in a table. */
+const REVIEW_NOTES = new Set(["mention", "assigned"]);
+
 export default async function ReviewIndex() {
   const ctx = await requireOrgPage();
   const tables = await withOrg(ctx.org.id, async (db) =>
@@ -27,7 +30,7 @@ export default async function ReviewIndex() {
   );
   const forYou = await withOrg(ctx.org.id, async (db) => ({
     assigned: await assignedTables(db, ctx.user.id),
-    notes: (await listNotifications(db, ctx.user.id)).filter((n) => !n.read_at),
+    notes: (await listNotifications(db, ctx.user.id)).filter((n) => !n.read_at && REVIEW_NOTES.has(n.kind)),
   }));
   return (
     <div className="page">

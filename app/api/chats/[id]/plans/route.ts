@@ -2,6 +2,7 @@ import { parseSpeed } from "@/lib/ai";
 import { outsideAllowed } from "@/lib/orgs";
 import { createPlan } from "@/lib/task-plans";
 import { pickSources } from "@/lib/sources";
+import { fileIds } from "@/lib/chat-files";
 import { json, readJson, route, str } from "@/lib/http";
 
 export const maxDuration = 120;
@@ -16,6 +17,8 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
     outside: pickSources(body.sources),
     speed: parseSpeed(body.speed),
     allowed: await outsideAllowed(ctx.org.id),
+    files: fileIds(body.files),
+    quote: typeof body.quote === "string" ? body.quote : undefined,
   });
   return json({ plan });
 });

@@ -48,7 +48,9 @@ async function parseEml(data: Buffer): Promise<ParsedMail> {
 }
 
 async function parseMsg(data: Buffer): Promise<ParsedMail> {
-  const MsgReader = (await import("@kenjiuno/msgreader")).default;
+  const { default: found } = await import("@kenjiuno/msgreader");
+  // An older kind of package: inside the bundled file reader, the class sits one level deeper.
+  const MsgReader = (found as unknown as { default?: typeof found }).default ?? found;
   const reader = new MsgReader(new DataView(data.buffer, data.byteOffset, data.byteLength));
   const f = reader.getFileData();
   if (f.error) throw new Error(f.error);

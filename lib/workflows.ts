@@ -111,6 +111,15 @@ export async function getWorkflow(orgId: string, id: string): Promise<WorkflowRo
   });
 }
 
+/** Save a new workflow for the firm. Returns its id. */
+export async function addWorkflow(db: Db, orgId: string, userId: string, w: Pick<WorkflowRow, "name" | "description" | "steps" | "inputs" | "practice_area">): Promise<string> {
+  const r = await db.query<{ id: string }>(
+    "INSERT INTO workflows (org_id, name, description, steps, practice_area, inputs, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
+    [orgId, w.name, w.description, JSON.stringify(w.steps), w.practice_area, JSON.stringify(w.inputs), userId],
+  );
+  return r.rows[0].id;
+}
+
 const FORBIDDEN = 403;
 
 /** The whole firm shares workflows, so only the author and firm admins may change or delete one. */

@@ -1,11 +1,9 @@
 "use client";
 
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Archive, Check, Download, PenLine, TriangleAlert, X } from "lucide-react";
-import { diffWords } from "diff";
-import { api, downloadPost } from "@/lib/client";
+import { PenLine, TriangleAlert } from "lucide-react";
+import { api } from "@/lib/client";
+import { EditDiff, RedlineOut, TakeOrLeave } from "./RedlineOut";
 import { Panel } from "./Wizard";
 
 type PlannedEdit = { find: string; replace: string; reason: string; found: boolean };
@@ -19,19 +17,16 @@ const PRESETS = [
 
 /** Ask for edits, review them one by one, then get a Word file with tracked changes. */
 export function Redline({ documentId, vaultId, filename, canEdit }: { documentId: string; vaultId: string; filename: string; canEdit: boolean }) {
-  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [instructions, setInstructions] = useState("");
   const [edits, setEdits] = useState<PlannedEdit[] | null>(null);
   const [accepted, setAccepted] = useState<boolean[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState<{ documentId: string; filename: string } | null>(null);
 
   async function plan() {
     setBusy("plan");
     setError("");
-    setSaved(null);
     try {
       const r = await api<{ edits: PlannedEdit[] }>(`/api/documents/${documentId}/redline-plan`, { body: { instructions } });
       setEdits(r.edits);
@@ -45,36 +40,10 @@ export function Redline({ documentId, vaultId, filename, canEdit }: { documentId
 
   const chosen = (edits ?? []).filter((e, i) => accepted[i] && e.found).map(({ find, replace, reason }) => ({ find, replace, reason }));
 
-  async function download() {
-    setBusy("download");
-    setError("");
-    try {
-      await downloadPost(`/api/documents/${documentId}/redline`, { edits: chosen }, `${filename} (Whitlock redline).docx`);
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function save() {
-    setBusy("save");
-    setError("");
-    try {
-      setSaved(await api<{ documentId: string; filename: string }>(`/api/documents/${documentId}/redline`, { body: { edits: chosen, save: true } }));
-      router.refresh();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy("");
-    }
-  }
-
   function close() {
     setOpen(false);
     setEdits(null);
     setError("");
-    setSaved(null);
   }
 
   if (!open) {
@@ -86,7 +55,6 @@ export function Redline({ documentId, vaultId, filename, canEdit }: { documentId
   }
 
   const planning = busy === "plan" ? "Reading the document..." : "Propose edits";
-  const saving = busy === "save" ? "Saving..." : "Save to Vault";
 
   return (
     <Panel title="Redline" onClose={close} wide>
@@ -127,53 +95,19 @@ export function Redline({ documentId, vaultId, filename, canEdit }: { documentId
                   <span className="muted small">Edit {i + 1}</span>
                   <span className="spacer" />
                   {e.found ? (
-                    <div className="seg">
-                      <button className={accepted[i] ? "on" : ""} onClick={() => setAccepted((a) => a.map((x, j) => (j === i ? true : x)))}>
-                        <Check size={13} /> Accept
-                      </button>
-                      <button className={accepted[i] ? "" : "on"} onClick={() => setAccepted((a) => a.map((x, j) => (j === i ? false : x)))}>
-                        <X size={13} /> Reject
-                      </button>
-                    </div>
+                    <TakeOrLeave on={accepted[i]} set={(v) => setAccepted((a) => a.map((x, j) => (j === i ? v : x)))} />
                   ) : (
                     <span className="pill amber">
                       <TriangleAlert size={12} /> Text not found, skipped
                     </span>
                   )}
                 </div>
-                <div className="edit-diff">
-                  {diffWords(e.find, e.replace).map((part, j) => {
-                    if (part.removed) return <del key={j}>{part.value}</del>;
-                    if (part.added) return <ins key={j}>{part.value}</ins>;
-                    return <span key={j}>{part.value}</span>;
-                  })}
-                </div>
+                <EditDiff find={e.find} replace={e.replace} />
                 {e.reason && <div className="edit-reason">{e.reason}</div>}
               </div>
             ))}
           </div>
-          {saved && (
-            <div className="alert success">
-              Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
-            </div>
-          )}
-          <div className="form-actions">
-            <button className="btn secondary" onClick={() => setEdits(null)} disabled={!!busy}>
-              Back
-            </button>
-            <span className="spacer" />
-            <span className="muted small">
-              {chosen.length} of {edits.length} accepted
-            </span>
-            {canEdit && (
-              <button className="btn secondary" onClick={save} disabled={!chosen.length || !!busy || !!saved}>
-                <Archive size={14} /> {saved ? "Saved" : saving}
-              </button>
-            )}
-            <button className="btn" onClick={download} disabled={!chosen.length || !!busy}>
-              <Download size={14} /> Download Word
-            </button>
-          </div>
+          <RedlineOut documentId={documentId} vaultId={vaultId} filename={filename} canEdit={canEdit} chosen={chosen} count={`${chosen.length} of ${edits.length} accepted`} onBack={() => setEdits(null)} />
         </>
       )}
     </Panel>

@@ -33,17 +33,32 @@ export async function notify(db: Db, orgId: string, userIds: string[], n: NewNot
   );
 }
 
+/**
+ * Leaves out news about a matter its reader has been walled off from since. A notice has no matter of its
+ * own, so its link is compared with the pages of the walled matters. $1 is the reader.
+ */
+const NOT_WALLED = `NOT EXISTS (
+  SELECT 1 FROM walls w
+    LEFT JOIN vaults v ON v.matter_id = w.matter_id
+    LEFT JOIN chats c ON c.matter_id = w.matter_id OR c.vault_id = v.id
+   WHERE w.user_id = $1 AND (starts_with(n.link, '/matters/' || w.matter_id) OR starts_with(n.link, '/vault/' || v.id) OR starts_with(n.link, '/chat/' || c.id)))`;
+
 export async function listNotifications(db: Db, userId: string): Promise<Notification[]> {
   const r = await db.query<Notification>(
-    "SELECT id, kind, title, body, link, read_at, created_at FROM notifications WHERE user_id = $1 ORDER BY created_at DESC LIMIT $2",
+    `SELECT n.id, n.kind, n.title, n.body, n.link, n.read_at, n.created_at FROM notifications n
+      WHERE n.user_id = $1 AND ${NOT_WALLED} ORDER BY n.created_at DESC LIMIT $2`,
     [userId, RECENT],
   );
   return r.rows;
 }
 
 export async function unreadCount(db: Db, userId: string): Promise<number> {
-  const r = await db.query<{ n: number }>("SELECT count(*)::int AS n FROM notifications WHERE user_id = $1 AND read_at IS NULL", [userId]);
+  const r = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM notifications n WHERE n.user_id = $1 AND n.read_at IS NULL AND ${NOT_WALLED}`, [userId]);
   return r.rows[0].n;
+}
+
+export async function markOneRead(db: Db, userId: string, id: string): Promise<void> {
+  await db.query("UPDATE notifications SET read_at = now() WHERE user_id = $1 AND id = $2 AND read_at IS NULL", [userId, id]);
 }
 
 /** Mark notifications read: all of them, or those whose link starts with this page path (made of ids, so no LIKE wildcards). */

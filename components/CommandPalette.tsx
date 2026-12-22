@@ -2,16 +2,17 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { Archive, FileText, MessageSquare, Plus, Search, Table2, Workflow } from "lucide-react";
+import { Archive, Briefcase, FileText, MessageSquare, Plus, Search, Table2, Workflow } from "lucide-react";
 import { api } from "@/lib/client";
 
-type Hit = { kind: "chat" | "vault" | "document" | "workflow" | "review"; id: string; title: string; sub: string; href: string };
+type Hit = { kind: "matter" | "chat" | "vault" | "document" | "workflow" | "review"; id: string; title: string; sub: string; href: string };
 
-const ICON = { chat: MessageSquare, vault: Archive, document: FileText, workflow: Workflow, review: Table2 };
-const GROUP = { chat: "Threads", vault: "Vaults", document: "Files", review: "Review tables", workflow: "Workflows" };
+const ICON = { matter: Briefcase, chat: MessageSquare, vault: Archive, document: FileText, workflow: Workflow, review: Table2 };
+const GROUP = { matter: "Matters", chat: "Threads", vault: "Vaults", document: "Files", review: "Review tables", workflow: "Workflows" };
 
 const ACTIONS: Hit[] = [
   { kind: "chat", id: "new", title: "New thread", sub: "", href: "/chat" },
+  { kind: "matter", id: "matters", title: "Go to Matters", sub: "", href: "/matters" },
   { kind: "vault", id: "vaults", title: "Go to Vaults", sub: "", href: "/vault" },
   { kind: "workflow", id: "wfs", title: "Go to Workflows", sub: "", href: "/workflows" },
   { kind: "review", id: "rts", title: "Go to Review tables", sub: "", href: "/review" },
@@ -69,7 +70,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
       <div className="palette" onMouseDown={(e) => e.stopPropagation()} onKeyDown={onKey}>
         <div className="palette-input">
           <Search size={17} />
-          <input ref={input} type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search threads, Vaults, files, workflows..." aria-label="Search" />
+          <input ref={input} type="text" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search matters, threads, Vaults, files..." aria-label="Search" />
           <span className="kbd">esc</span>
         </div>
         <div className="palette-list">

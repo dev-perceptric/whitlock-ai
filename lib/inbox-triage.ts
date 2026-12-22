@@ -1,4 +1,5 @@
 import "server-only";
+import { outbound } from "./outbound";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
@@ -151,7 +152,7 @@ export async function readInbox(token: string, since: Date): Promise<Mail[]> {
     $orderby: "receivedDateTime desc",
     $top: String(MAX_MESSAGES),
   });
-  const res = await fetch(`${msGraph()}/me/mailFolders/inbox/messages?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await outbound(`${msGraph()}/me/mailFolders/inbox/messages?${params}`, { headers: { Authorization: `Bearer ${token}` } });
   if (res.status === FORBIDDEN) throw new NoMailScope(MAIL_SCOPE_MESSAGE);
   if (!res.ok) throw new Error(`Microsoft 365 answered ${res.status} when reading the inbox.`);
   const data = (await res.json()) as { value?: GraphMessage[] };

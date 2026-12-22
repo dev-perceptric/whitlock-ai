@@ -34,7 +34,7 @@ export function StartThread({
     setError("");
     try {
       const r = await api<{ id: string }>("/api/chats", { body: { message, vaultId: opts.vaultId ?? "", sources: opts.sources } });
-      sessionStorage.setItem(`wl-first-${r.id}`, JSON.stringify({ message, mode: opts.mode, sources: opts.sources, speed: opts.speed, plan: opts.plan }));
+      sessionStorage.setItem(`wl-first-${r.id}`, JSON.stringify({ message, mode: opts.mode, sources: opts.sources, speed: opts.speed, plan: opts.plan, files: opts.files }));
       router.push(`/chat/${r.id}`);
     } catch (err) {
       setError((err as Error).message);

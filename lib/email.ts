@@ -1,3 +1,4 @@
+import { outbound } from "./outbound";
 // Send email through Resend's HTTP API when RESEND_API_KEY is set.
 // Without a key nothing is sent and callers show the link on screen instead.
 
@@ -16,7 +17,7 @@ export async function sendEmail(email: Email): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   try {
-    const res = await fetch(resendUrl(), {
+    const res = await outbound(resendUrl(), {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: process.env.EMAIL_FROM || DEFAULT_FROM, ...email }),

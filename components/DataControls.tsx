@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { api, formatDate } from "@/lib/client";
 import { confirmBox } from "./Confirm";
 
@@ -107,31 +107,33 @@ export function RetentionForm({ initial }: { initial: Retention }) {
   );
 }
 
-/** Full export of the firm's data. Owners only. */
-export function ExportPanel({ initial }: { initial: ExportRow[] }) {
+/** Export the firm's data (owners), or one matter (its leads). */
+export function ExportPanel({ initial, api: base = "/api/org/exports", matter = false }: { initial: ExportRow[]; api?: string; matter?: boolean }) {
   const [rows, setRows] = useState(initial);
   const { busy, error, run } = useBusy();
   const pending = rows.some((r) => r.status === "queued");
 
   const start = () =>
     run(async () => {
-      const r = await api<{ exports: ExportRow[] }>("/api/org/exports", { method: "POST" });
+      const r = await api<{ exports: ExportRow[] }>(base, { method: "POST" });
       setRows(r.exports);
     });
   const refresh = () =>
     run(async () => {
-      setRows((await api<{ exports: ExportRow[] }>("/api/org/exports")).exports);
+      setRows((await api<{ exports: ExportRow[] }>(base)).exports);
     });
 
   return (
     <div data-testid="exports">
       {error && <div className="alert error">{error}</div>}
       <p className="muted small">
-        Every file with all its versions, every thread, every review table and the audit log, in one zip. You get an email when it is ready. The
-        link works for 24 hours.
+        {matter
+          ? "Get this matter's files, threads, review tables and dates in one zip, for example to send the file to a client or to another firm. It holds what you can open, so other people's private Vaults and threads are left out."
+          : "Every file with all its versions, every thread, every review table and the audit log, in one zip."}{" "}
+        It also lists a fingerprint for each file, so anyone can check that nothing changed. You&apos;ll hear from us when it&apos;s ready, and the download works for 24 hours.
       </p>
       <button className="btn secondary" onClick={pending ? refresh : start} disabled={busy} data-testid="export-start">
-        {pending ? "Check again" : "Export everything"}
+        {pending ? "Check again" : matter ? "Export matter" : "Export everything"}
       </button>
       {rows.length > 0 && (
         <table className="dtable space-top">
@@ -148,7 +150,7 @@ export function ExportPanel({ initial }: { initial: ExportRow[] }) {
                   </td>
                   <td className="num">
                     {r.status === "ready" && !expired && (
-                      <a className="btn secondary" href={`/api/org/exports/${r.id}`} download data-testid="export-download">
+                      <a className="btn secondary" href={`${base}/${r.id}`} download data-testid="export-download">
                         Download
                       </a>
                     )}
@@ -159,6 +161,61 @@ export function ExportPanel({ initial }: { initial: ExportRow[] }) {
             })}
           </tbody>
         </table>
+      )}
+    </div>
+  );
+}
+
+type Found = { what: string; madeAt: string; by: string; files: number };
+
+const HEX = 16;
+const BYTE_DIGITS = 2;
+
+async function fingerprint(file: File): Promise<string> {
+  const hash = await crypto.subtle.digest("SHA-256", await file.arrayBuffer());
+  return Array.from(new Uint8Array(hash), (b) => b.toString(HEX).padStart(BYTE_DIGITS, "0")).join("");
+}
+
+/** Check that a zip is an export from this firm and has not changed since. Admins only. */
+export function CheckExport() {
+  const input = useRef<HTMLInputElement>(null);
+  const [result, setResult] = useState<{ name: string; found: Found | null } | null>(null);
+  const { busy, error, run } = useBusy();
+  const check = (file: File | undefined) => {
+    if (!file) return;
+    setResult(null);
+    void run(async () => {
+      const { found } = await api<{ found: Found | null }>("/api/org/exports/check", { body: { hash: await fingerprint(file) } });
+      setResult({ name: file.name, found });
+    });
+  };
+  return (
+    <div data-testid="check-export">
+      {error && <div className="alert error">{error}</div>}
+      <p className="muted small">Pick an export zip to see if it still matches the one Whitlock made. The file stays on your computer, and only its fingerprint is sent.</p>
+      <input
+        ref={input}
+        type="file"
+        accept=".zip"
+        hidden
+        data-testid="check-export-file"
+        onChange={(e) => {
+          check(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
+      <button className="btn secondary" onClick={() => input.current?.click()} disabled={busy}>
+        {busy ? "Checking..." : "Check a zip"}
+      </button>
+      {result?.found && (
+        <div className="alert success space-top">
+          {result.name} is unchanged. It&apos;s the export of {result.found.what} that {result.found.by} made on {formatDate(result.found.madeAt)}, with {plural(result.found.files, "file")}.
+        </div>
+      )}
+      {result && !result.found && (
+        <div className="alert warn space-top">
+          {result.name} doesn&apos;t match any export from this firm. It may have been changed or unzipped and zipped again. Exports made before this check was added can&apos;t be matched either.
+        </div>
       )}
     </div>
   );

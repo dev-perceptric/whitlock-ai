@@ -12,7 +12,7 @@ import { withFirm } from "./firm-profile";
 import { enqueue } from "./jobs";
 import { notify } from "./notifications";
 import { listForms } from "./standard-forms";
-import { guardUsage, trackUsage } from "./usage";
+import { guardUsage, trackUsage, inScope } from "./usage";
 import { ingestBuffer } from "./vaults";
 
 // Draft a document set: from a term sheet (and the firm's purchase agreement form, if it has one),
@@ -451,9 +451,10 @@ export async function runDocumentSet(orgId: string, setId: string): Promise<void
     return { ...row, userId: row.created_by, termSheet: await pagesText(db, row.term_sheet_id), form: await purchaseForm(db, row.created_by) };
   });
   if (!start) return;
-  const deal = await readDeal(start.termSheet);
+  const scope = { vaultId: start.vault_id, task: "Document sets" };
+  const deal = await inScope(scope, () => readDeal(start.termSheet));
   await withOrg(orgId, (db) => db.query("UPDATE document_sets SET deal = $2 WHERE id = $1", [setId, JSON.stringify(deal)]));
-  const drafts = await draftSet(deal, start.termSheet, start.form);
+  const drafts = await inScope(scope, () => draftSet(deal, start.termSheet, start.form));
   const problems = checkSet(drafts, deal);
   const saved = await drafts.reduce<Promise<SavedDraft[]>>(async (prev, d) => [...(await prev), await saveDraft(orgId, start.userId, start.vault_id, deal, d)], Promise.resolve([]));
   await withOrg(orgId, async (db) => {

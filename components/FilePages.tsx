@@ -2,24 +2,26 @@
 
 import dynamic from "next/dynamic";
 import { useState } from "react";
+import { pageKind } from "@/lib/page-file";
 import { TextPages } from "./TextPages";
 
-const PdfView = dynamic(() => import("./PdfView").then((m) => m.PdfView), { ssr: false });
+const PageView = dynamic(() => import("./PageView").then((m) => m.PageView), { ssr: false });
 
-/** The full document page: a PDF's real pages with a switch to its text, or just the text for other files. */
-export function FilePages({ src, isPdf, pages, page, quote }: { src: string; isPdf: boolean; pages: string[]; page: number | null; quote: string }) {
-  const [view, setView] = useState<"pages" | "text">(isPdf ? "pages" : "text");
+/** The full document page: the real pages of a PDF or Word file with a switch to the text, or just the text for other files. */
+export function FilePages({ src, filename, pages, page, quote }: { src: string; filename: string; pages: string[]; page: number | null; quote: string }) {
+  const kind = pageKind(filename);
+  const [view, setView] = useState<"pages" | "text">(kind ? "pages" : "text");
   return (
-    <>
-      {isPdf && <ViewSwitch view={view} onChange={setView} />}
-      {view === "pages" ? (
+    <div className="space-top">
+      {kind && <ViewSwitch view={view} onChange={setView} />}
+      {kind && view === "pages" ? (
         <div className="pdf-frame">
-          <PdfView src={src} page={page} quote={quote} />
+          <PageView kind={kind} src={src} page={page} quote={quote} />
         </div>
       ) : (
         <TextPages pages={pages} page={page} quote={quote} />
       )}
-    </>
+    </div>
   );
 }
 

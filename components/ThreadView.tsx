@@ -22,9 +22,13 @@ import {
   TriangleAlert,
   Share2,
   Trash2,
-  Users, Plug, BookMarked } from "lucide-react";
+  Users, Plug, BookMarked, BookCheck } from "lucide-react";
 import { api, plainError } from "@/lib/client";
 import { Markdown } from "./Markdown";
+import { AskAbout } from "./AskAbout";
+import { WorkCards } from "./WorkCards";
+import { QuotedPart } from "./ChatFiles";
+import { FileIcon } from "./FileIcon";
 import { Composer, SOURCE_ICONS, type Mode, type OutsideSources } from "./Composer";
 import { OUTSIDE, OUTSIDE_NAMES } from "@/lib/sources";
 import { TranslateText } from "./Translate";
@@ -36,7 +40,7 @@ import { DraftPanel } from "./DraftPanel";
 import { CitationCheck } from "./CitationCheck";
 import { PlanCard, planActive, TaskNotes, type PlanData, type UsageNow } from "./PlanCard";
 import type { Speed } from "./Composer";
-import { copyText, type AnswerNotes } from "@/lib/chat-answer";
+import { copyText, MAX_QUOTE_CHARS, type AnswerNotes, type ChatFile } from "@/lib/chat-answer";
 import { confirmBox } from "./Confirm";
 
 export type Source = {
@@ -54,11 +58,13 @@ export type Source = {
 export type AgentStep = { kind: string; text: string; detail?: string };
 export type Message = { id: string; role: "user" | "assistant"; content: string; sources: Source[]; steps: AgentStep[]; notes?: AnswerNotes; mode: Mode };
 type LiveStep = { text: string; detail?: string; done: boolean };
-type Pending = { question: string; steps: LiveStep[]; text: string };
-type FirstMessage = { message: string; mode: Mode; sources?: OutsideSources; speed?: Speed; plan?: boolean };
+type Pending = { question: string; about: About; steps: LiveStep[]; text: string };
+type FirstMessage = { message: string; mode: Mode; sources?: OutsideSources; speed?: Speed; plan?: boolean; files?: ChatFile[] };
+/** What a question brings along: files, and the part of an answer it is about. */
+type About = { files?: ChatFile[]; quote?: string };
 const POLL_MS = 2500;
 type Draft = { title: string; markdown: string };
-type Retry = { question: string; mode: Mode; sources?: OutsideSources; speed?: Speed };
+type Retry = { question: string; mode: Mode; sources?: OutsideSources; speed?: Speed; about?: About };
 
 type Props = {
   chat: {
@@ -93,7 +99,7 @@ const QUOTE_CHARS = 400;
 const COPIED_MS = 1500;
 const DRAFT_TITLE_CHARS = 60;
 
-const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes, app: Plug, clause: BookMarked };
+const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes, app: Plug, clause: BookMarked, playbook: BookCheck, edits: PenLine };
 
 export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, running = false, canSave = false, saveVaults = [], plans: initialPlans = [] }: Props) {
   const router = useRouter();
@@ -112,6 +118,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   const [doc, setDoc] = useState<DocTarget | null>(null);
   const [steps, setSteps] = useState<{ list: Source[]; at: number } | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [quote, setQuote] = useState("");
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState("");
   const [shared, setShared] = useState(chat.shared);
@@ -191,12 +198,12 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     if (planActive(p.status)) setPanel(true);
   }
 
-  async function startPlan(question: string, mode: Mode, sources: OutsideSources | undefined, speed: Speed) {
+  async function startPlan(question: string, mode: Mode, sources: OutsideSources | undefined, speed: Speed, about: About) {
     setError("");
-    setPending({ question, steps: [{ text: "Writing a plan", done: false }], text: "" });
+    setPending({ question, about, steps: [{ text: "Writing a plan", done: false }], text: "" });
     try {
-      const r = await api<{ plan: PlanData }>(`/api/chats/${chat.id}/plans`, { body: { message: question, mode, sources, speed } });
-      setMessages((m) => [...m, { id: r.plan.message_id ?? `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], mode }]);
+      const r = await api<{ plan: PlanData }>(`/api/chats/${chat.id}/plans`, { body: { message: question, mode, sources, speed, ...aboutBody(about) } });
+      setMessages((m) => [...m, { id: r.plan.message_id ?? `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], notes: about, mode }]);
       setPlans((all) => [...all, r.plan]);
     } catch (err) {
       setError((err as Error).message);
@@ -214,21 +221,21 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     sessionStorage.removeItem(key);
     if (!raw || initial.length) return;
     const first = parseFirst(raw);
-    if (first) send(first.message, first.mode, first.sources, first.speed, first.plan);
+    if (first) send(first.message, first.mode, first.sources, first.speed, first.plan, { files: first.files });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function send(question: string, mode: Mode, sources?: OutsideSources, speed: Speed = "standard", plan = false) {
+  async function send(question: string, mode: Mode, sources?: OutsideSources, speed: Speed = "standard", plan = false, about: About = {}) {
     if (pending || catchingUp) return;
-    if (plan) return startPlan(question, mode, sources, speed);
+    if (plan) return startPlan(question, mode, sources, speed, about);
     setError("");
     setRetry(null);
     setStopping(false);
     // Asking again after a failed answer: the question is already on the page.
     const last = messages.at(-1);
     const again = last?.role === "user" && last.content === question;
-    const asked: Message[] = again ? [] : [{ id: `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], mode }];
-    setPending({ question, steps: [], text: "" });
+    const asked: Message[] = again ? [] : [{ id: `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], notes: about, mode }];
+    setPending({ question, about, steps: [], text: "" });
     const update = (fn: (p: Pending) => Pending) => setPending((cur) => (cur ? fn(cur) : cur));
     const ctrl = new AbortController();
     abort.current = ctrl;
@@ -266,7 +273,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       const res = await fetch(`/api/chats/${chat.id}/stream`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: question, mode, sources, speed }),
+        body: JSON.stringify({ message: question, mode, sources, speed, ...aboutBody(about) }),
         signal: ctrl.signal,
       });
       if (!res.ok || !res.body) {
@@ -280,7 +287,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       if (!state.finished) {
         setMessages((m) => [...m, ...asked]);
         setError(stopped ? "Stopped." : (err as Error).message);
-        setRetry({ question, mode, sources, speed });
+        setRetry({ question, mode, sources, speed, about });
       }
     } finally {
       abort.current = null;
@@ -299,6 +306,12 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     const list = among.filter((x) => !x.url);
     setSteps(list.length > 1 ? { list, at: list.indexOf(s) } : null);
     setDoc({ documentId: s.documentId, vaultId: s.vaultId, filename: s.filename, page: s.page, quote: s.quote ?? (s.whole ? "" : s.text.slice(0, QUOTE_CHARS)) });
+  }
+
+  function openFile(f: ChatFile, find = "") {
+    setDraft(null);
+    setSteps(null);
+    setDoc({ documentId: f.id, vaultId: f.vaultId, filename: f.name, page: null, quote: find });
   }
 
   function cite(m: Message) {
@@ -360,7 +373,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   );
   const lastMessage = messages.at(-1);
   const unanswered = lastMessage?.role === "user" && !plans.some((p) => p.message_id === lastMessage.id) ? lastMessage : null;
-  const canRetry: Retry | null = readOnly || pending || catchingUp ? null : (retry ?? (unanswered && { question: unanswered.content, mode: unanswered.mode }));
+  const canRetry: Retry | null = readOnly || pending || catchingUp ? null : (retry ?? (unanswered && { question: unanswered.content, mode: unanswered.mode, about: unanswered.notes }));
   const liveSteps = pending?.steps ?? lastSteps;
   const sidePanel = doc || draft ? "with-doc" : "";
   const layout = sidePanel || (panel ? "with-panel" : "");
@@ -445,6 +458,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
               m.role === "user" ? (
                 <Fragment key={m.id}>
                   <div className="msg-user">
+                    <QuestionAbout about={m.notes ?? {}} onOpen={(f) => openFile(f)} />
                     <div className="bubble">{m.content}</div>
                     <div className="msg-tools">
                       <SavePromptButton text={m.content} />
@@ -462,6 +476,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                   <div id={`answer-${m.id}`}>
                     <Markdown text={m.content} cite={cite(m)} />
                   </div>
+                  {!!m.notes?.cards?.length && <WorkCards cards={m.notes.cards} readOnly={readOnly} onOpen={openFile} />}
                   {m.notes?.stopped && <div className="muted small">{m.content ? "You stopped this answer, so it may be incomplete." : "You stopped this answer before it began."}</div>}
                   {!!m.notes?.badQuotes?.length && <BadQuotes quotes={m.notes.badQuotes} />}
                   {!!m.notes?.choices?.length && !readOnly && m.id === messages.at(-1)?.id && !pending && (
@@ -499,6 +514,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
               <>
                 {!(messages.at(-1)?.role === "user" && messages.at(-1)?.content === pending.question) && (
                   <div className="msg-user">
+                    <QuestionAbout about={pending.about} onOpen={(f) => openFile(f)} />
                     <div className="bubble">{pending.question}</div>
                   </div>
                 )}
@@ -528,7 +544,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
             {canRetry && (
               <div className="row">
                 {!error && <span className="muted small">This question was not answered.</span>}
-                <button className="btn secondary sm" onClick={() => send(canRetry.question, canRetry.mode, canRetry.sources, canRetry.speed)} data-testid="retry-answer">
+                <button className="btn secondary sm" onClick={() => send(canRetry.question, canRetry.mode, canRetry.sources, canRetry.speed, false, canRetry.about)} data-testid="retry-answer">
                   <RotateCcw size={14} /> Try again
                 </button>
               </div>
@@ -541,7 +557,9 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
           <div className="thread-composer">
             <div className="assist-col">
               <Composer
-                onSend={(t, o) => send(t, o.mode, o.sources, o.speed, o.plan)}
+                onSend={(t, o) => send(t, o.mode, o.sources, o.speed, o.plan, { files: o.files, quote: o.quote })}
+                quote={quote}
+                onQuoteDone={() => setQuote("")}
                 canPlan
                 busy={!!pending || catchingUp}
                 onStop={stop}
@@ -556,6 +574,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
         )}
       </div>
 
+      {!readOnly && <AskAbout onAsk={(t) => setQuote(t.slice(0, MAX_QUOTE_CHARS))} />}
       {doc && <DocPanel target={doc} onClose={() => setDoc(null)} steps={steps ? { at: steps.at, total: steps.list.length, go: (by) => openSource(steps.list[steps.at + by], steps.list) } : undefined} />}
       {draft && <DraftPanel draft={draft} vaultId={canSave ? chat.vault_id : null} onClose={() => setDraft(null)} />}
       {!doc && !draft && panel && (
@@ -623,6 +642,23 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
           </div>
         </aside>
       )}
+    </div>
+  );
+}
+
+const aboutBody = (about: About) => ({ files: about.files?.map((f) => f.id), quote: about.quote });
+
+/** The files and the selected passage sent with a question, shown above it. */
+function QuestionAbout({ about, onOpen }: { about: About; onOpen: (f: ChatFile) => void }) {
+  if (!about.quote && !about.files?.length) return null;
+  return (
+    <div className="q-about">
+      {about.quote && <QuotedPart text={about.quote} />}
+      {about.files?.map((f) => (
+        <button key={f.id} type="button" className="chip file-chip" onClick={() => onOpen(f)} title={`Open ${f.name}`}>
+          <FileIcon name={f.name} /> <span className="ellipsis">{f.name}</span>
+        </button>
+      ))}
     </div>
   );
 }

@@ -1,13 +1,10 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy, RenderTask, TextLayer } from "pdfjs-dist";
+import { MAX_ZOOM, MIN_ZOOM, type PageFile } from "./page-file";
 import { findAll, findQuoteIn, type Range } from "./pdf-find";
 
 // Draws a PDF's real pages in a scrolling box. Only pages near the screen are drawn, one at a
 // time, and pages far away give their memory back. Text lies over each page, so it can be
 // selected, and quotes can be marked. Browser only.
-
-export const MIN_ZOOM = 0.5;
-export const MAX_ZOOM = 3;
-export const ZOOM_STEP = 0.25;
 
 /** Draw pages this far outside the box, so scrolling does not show blanks. */
 const NEAR = "600px 0px";
@@ -19,16 +16,11 @@ const MAX_FIT_WIDTH = 900;
 const ASSETS = "/pdf/";
 /** How far above a mark to stop, so the lines before it can be read too. */
 const MARK_MARGIN = 120;
-const HTTP_AUTH = [401, 403];
-const NOT_FOUND = 404;
 
 export type Mark = { page: number; ranges: Range[] };
 type Page = { n: number; box: HTMLDivElement; proxy: PDFPageProxy | null; drawn: number; near: boolean; task: RenderTask | null; layer: TextLayer | null; words: string[] | null };
 
-/** Open failures the viewer can explain. */
-export type PdfProblem = "locked" | "broken" | "gone" | "network";
-
-export class PdfPages {
+export class PdfPages implements PageFile {
   private pages: Page[] = [];
   private queue: Promise<void> = Promise.resolve();
   private zoom = 1;
@@ -289,12 +281,4 @@ export class PdfPages {
     this.box.replaceChildren();
     void this.task.destroy();
   }
-}
-
-/** Why a PDF did not open, from the error pdf.js gives. */
-export function problemOf(err: unknown): PdfProblem {
-  const { name = "", status = 0 } = (err ?? {}) as { name?: string; status?: number };
-  if (name === "PasswordException") return "locked";
-  if (name === "InvalidPDFException") return "broken";
-  return status === NOT_FOUND || HTTP_AUTH.includes(status) ? "gone" : "network";
 }

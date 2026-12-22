@@ -1,6 +1,6 @@
 import { isUuid, withOrg } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { parseInputs, parsePracticeArea, parseSteps } from "@/lib/workflows";
+import { addWorkflow, parseInputs, parsePracticeArea, parseSteps } from "@/lib/workflows";
 import { json, readJson, route, str } from "@/lib/http";
 
 export const POST = route(async (req, ctx) => {
@@ -23,12 +23,8 @@ export const POST = route(async (req, ctx) => {
       await audit(db, ctx.org.id, ctx.user.id, "workflow.created", name);
       return promoted.rows[0].id;
     }
-    const r = await db.query<{ id: string }>(
-      "INSERT INTO workflows (org_id, name, description, steps, practice_area, inputs, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
-      [ctx.org.id, name, description, JSON.stringify(steps), practiceArea, JSON.stringify(inputs), ctx.user.id],
-    );
     await audit(db, ctx.org.id, ctx.user.id, "workflow.created", name);
-    return r.rows[0].id;
+    return addWorkflow(db, ctx.org.id, ctx.user.id, { name, description, steps, practice_area: practiceArea, inputs });
   });
   return json({ id });
 });

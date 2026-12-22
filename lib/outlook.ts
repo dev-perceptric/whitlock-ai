@@ -7,8 +7,8 @@ import { audit } from "./audit";
 import { isUuid, query, withOrg } from "./db";
 import { BAD_REQUEST, HttpError, str } from "./errors";
 import { fullReview, getFullReview, pickPlaybook, saveFullReview, type FullReview, type SavedReview } from "./full-review";
-import { mailText, parseMail } from "./mail";
-import { detectType, extractPages, MAIL_TYPES, MAX_UPLOAD_BYTES } from "./parse";
+import { mailText } from "./mail";
+import { detectType, extractPages, MAIL_TYPES, MAX_UPLOAD_BYTES, readMail } from "./parse";
 import { hashToken } from "./passwords";
 import { ruleStats } from "./playbook-choices";
 import { findSources, ingestBuffer, type UploadResult } from "./vaults";
@@ -119,7 +119,7 @@ export async function attachmentText(a: OutlookAttachment): Promise<string> {
   const mime = detectType(a.name);
   if (!mime || !a.data.length) return "";
   try {
-    if (MAIL_TYPES.includes(mime)) return mailText(await parseMail(a.name, a.data));
+    if (MAIL_TYPES.includes(mime)) return mailText(await readMail(a.name, a.data));
     return (await extractPages(a.data, mime)).join("\n");
   } catch {
     return "";

@@ -1,8 +1,9 @@
 import "server-only";
 import { groundRules } from "./ai";
+import { getStyle, NO_STYLE, styleNote } from "./answer-style";
 import { withOrg, type Db } from "./db";
 import { BAD_REQUEST, HttpError } from "./errors";
-import { currentOrg, currentScope, currentUser, type Scope } from "./usage";
+import { currentOrg, currentScope, currentUser, type Scope, SCOPE_MATTER_SQL, scopeIds } from "./usage";
 
 // How the firm works and how each lawyer likes things done, added to AI prompts in a short block.
 // The firm profile is shared. Memory notes belong to one person and are never shown to anyone else.
@@ -135,23 +136,8 @@ export function rememberCommand(message: string): string | null {
 async function matterSide(db: Db, scope: Scope): Promise<{ matter: string; side: string } | null> {
   const r = await db.query<{ name: string; client_side: string }>(
     `SELECT m.name, m.client_side FROM matters m
-      WHERE m.id = COALESCE(
-        $1::uuid,
-        (SELECT COALESCE(c.matter_id, cv.matter_id) FROM chats c LEFT JOIN vaults cv ON cv.id = c.vault_id WHERE c.id = $2::uuid),
-        (SELECT v.matter_id FROM vaults v WHERE v.id = $3::uuid),
-        (SELECT dv.matter_id FROM documents d JOIN vaults dv ON dv.id = d.vault_id WHERE d.id = $4::uuid),
-        (SELECT tv.matter_id FROM review_tables t JOIN vaults tv ON tv.id = t.vault_id WHERE t.id = $5::uuid),
-        (SELECT COALESCE(pc.matter_id, pv.matter_id) FROM task_plans tp JOIN chats pc ON pc.id = tp.chat_id LEFT JOIN vaults pv ON pv.id = pc.vault_id WHERE tp.id = $6::uuid),
-        (SELECT r.matter_id FROM workflow_runs r WHERE r.id = $7::uuid))`,
-    [
-      scope.matterId ?? null,
-      scope.chatId ?? null,
-      scope.vaultId ?? null,
-      scope.documentId ?? null,
-      scope.tableId ?? null,
-      scope.planId ?? null,
-      scope.runId ?? null,
-    ],
+      WHERE m.id = ${SCOPE_MATTER_SQL}`,
+    scopeIds(scope),
   );
   const m = r.rows[0];
   return m?.client_side ? { matter: m.name, side: m.client_side } : null;
@@ -192,17 +178,25 @@ export async function firmNote(): Promise<{ text: string; side: string }> {
   });
 }
 
-/** A system prompt with the firm block added at the end. */
-export async function withFirm(system: string): Promise<string> {
+/** The current person's answer style, as a rule for chat prompts. */
+async function myStyle(): Promise<string> {
+  const orgId = currentOrg();
+  const userId = currentUser();
+  return styleNote(orgId && userId ? await withOrg(orgId, (db) => getStyle(db, userId)) : NO_STYLE);
+}
+
+/** A system prompt with the firm block added at the end. Chat answers also follow the person's answer style. */
+export async function withFirm(system: string, opts: { style?: boolean } = {}): Promise<string> {
   const note = (await firmNote()).text;
-  const base = `${system}\n\n${groundRules()}`;
-  return note ? `${base}\n\n${note}` : base;
+  const style = opts.style ? await myStyle() : "";
+  return [system, groundRules(), note, style].filter(Boolean).join("\n\n");
 }
 
 /** In demo mode, a line that shows the profile and memory reached the AI. */
 export async function demoFirmLine(): Promise<string> {
   const note = await firmNote();
-  if (!note.text) return "";
+  const style = (await myStyle()) ? "\n\n_Answer style used._" : "";
+  if (!note.text) return style;
   const notes = note.text.split("\n").filter((l) => l.startsWith("- ")).length;
-  return `\n\n_Firm profile used${note.side ? `: acting for the ${note.side}` : ""} (${notes} ${notes === 1 ? "line" : "lines"})._`;
+  return `\n\n_Firm profile used${note.side ? `: acting for the ${note.side}` : ""} (${notes} ${notes === 1 ? "line" : "lines"})._${style}`;
 }

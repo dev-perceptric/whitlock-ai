@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, Download, FileText, ScanSearch, X } from "lucide-react";
-import { diffWords } from "diff";
+import { EditDiff } from "./RedlineOut";
 import { api, downloadPost } from "@/lib/client";
 import { Select } from "./Select";
 import { Panel } from "./Wizard";
@@ -28,18 +28,6 @@ const SEVERITY_PILL: Record<Severity, string> = { high: "red", medium: "amber", 
 const SEVERITY_LABEL: Record<Severity, string> = { high: "High", medium: "Medium", low: "Low" };
 export const SOURCE_LABEL: Record<Source, string> = { playbook: "Playbook", risk: "Risk", proofread: "Proofread" };
 const FILTERS: ("all" | Source)[] = ["all", "playbook", "risk", "proofread"];
-
-export function EditDiff({ find, replace }: { find: string; replace: string }) {
-  return (
-    <div className="edit-diff">
-      {diffWords(find, replace).map((part, j) => {
-        if (part.removed) return <del key={j}>{part.value}</del>;
-        if (part.added) return <ins key={j}>{part.value}</ins>;
-        return <span key={j}>{part.value}</span>;
-      })}
-    </div>
-  );
-}
 
 export function FullReview({
   documentId,

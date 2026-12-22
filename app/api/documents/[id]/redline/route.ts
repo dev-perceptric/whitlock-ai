@@ -2,7 +2,7 @@ import { audit } from "@/lib/audit";
 import { assertWritable } from "@/lib/billing";
 import { withOrg } from "@/lib/db";
 import { DOCX_MIME } from "@/lib/docx";
-import { BAD_REQUEST, fileResponse, HttpError, json, notFound, readJson, route } from "@/lib/http";
+import { BAD_REQUEST, fileResponse, FORBIDDEN, HttpError, json, readJson, route } from "@/lib/http";
 import { applyRedline, type Edit } from "@/lib/redline";
 import { redlineName, redlineSource } from "@/lib/redline-source";
 import { ingestFile } from "@/lib/vaults";
@@ -37,7 +37,7 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
     audit(db, ctx.org.id, ctx.user.id, body.save ? "redline.saved" : "redline.downloaded", doc.filename, { documentId: doc.id, edits: count }),
   );
   if (!body.save) return fileResponse(out, name, DOCX_MIME);
-  if (!canEdit) throw notFound("Document");
+  if (!canEdit) throw new HttpError(FORBIDDEN, "You can read this Vault but not add files to it. Please download the Word file instead.");
   await assertWritable(ctx.org.id);
   const result = await ingestFile(ctx.org.id, ctx.user.id, doc.vault_id, new File([new Uint8Array(out)], name, { type: DOCX_MIME }), doc.folder_id);
   if (!result.ok) throw new HttpError(BAD_REQUEST, result.error ?? "Could not save the redline.");

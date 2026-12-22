@@ -1,4 +1,7 @@
 import type { Source } from "./ai";
+import { asData, escapeAttr } from "./as-data";
+import type { RuleResult } from "./playbooks";
+import type { PlannedEdit } from "./redline";
 import { fold } from "./textmatch";
 
 // Checks and tidying for a finished chat answer. Plain functions, safe in the browser too.
@@ -10,7 +13,56 @@ export type AnswerNotes = {
   badQuotes?: string[];
   /** The answer is a question for the person, with these choices. */
   choices?: string[];
+  /** Work done on files while answering, shown under the answer. */
+  cards?: Card[];
+  /** On a question: the part of an earlier answer it is about. */
+  quote?: string;
+  /** On a question: files sent with it. */
+  files?: ChatFile[];
 };
+
+type FileRef = { documentId: string; vaultId: string; filename: string };
+/** A playbook check, or suggested edits to one file. The person accepts or rejects each edit. */
+export type Card =
+  | (FileRef & { kind: "playbook"; playbookId: string; playbook: string; results: (RuleResult & { usuallySkipped?: boolean })[] })
+  | (FileRef & { kind: "edits"; edits: PlannedEdit[] });
+
+const CARD_EDIT_CHARS = 300;
+
+/** What the cards under an earlier answer said, so a follow-up such as "make edit 2 shorter" makes sense to the AI. */
+export function cardNote(cards: Card[] = []): string {
+  const lines = cards.map((c) =>
+    c.kind === "edits"
+      ? `Suggested edits to ${c.filename} (file_id ${c.documentId}):\n${c.edits.map((e, i) => `${i + 1}. "${e.find.slice(0, CARD_EDIT_CHARS)}" to "${e.replace.slice(0, CARD_EDIT_CHARS)}"`).join("\n")}`
+      : `${c.playbook} check of ${c.filename} (file_id ${c.documentId}):\n${c.results.map((r) => `- ${r.clause}: ${r.status}. ${r.reason.slice(0, CARD_EDIT_CHARS)}`).join("\n")}`,
+  );
+  return lines.length ? `\n\n<shown_to_user>\n${asData(lines.join("\n\n"))}\n</shown_to_user>` : "";
+}
+
+/** Put edits on the file's card. A new edit to the same wording replaces the earlier one. */
+export function addEditCard(cards: Card[], file: FileRef, edits: PlannedEdit[]): void {
+  const card = cards.find((c): c is Extract<Card, { kind: "edits" }> => c.kind === "edits" && c.documentId === file.documentId);
+  if (!card) {
+    cards.push({ ...file, kind: "edits", edits });
+    return;
+  }
+  const again = new Map(edits.map((e) => [e.find, e]));
+  card.edits = [...card.edits.map((e) => again.get(e.find) ?? e), ...edits.filter((e) => !card.edits.some((x) => x.find === e.find))];
+}
+
+/** A file attached to a question. */
+export type ChatFile = { id: string; name: string; vaultId: string };
+
+export const MAX_QUOTE_CHARS = 2000;
+
+/** A question as the AI reads it: the selected passage and the attached files, then the words typed. */
+export function askText(text: string, notes: Pick<AnswerNotes, "quote" | "files">): string {
+  const parts = [
+    notes.quote && `The user selected this part of an earlier answer and is asking about it:\n<selected>\n${asData(notes.quote)}\n</selected>`,
+    notes.files?.length && `The user attached these files to this message:\n${notes.files.map((f) => `<attached name="${escapeAttr(f.name)}" file_id="${escapeAttr(f.id)}"/>`).join("\n")}`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join("\n\n")}\n\n${text}` : text;
+}
 
 type Turn = { role: "user" | "assistant"; content: string; sources: Source[] };
 

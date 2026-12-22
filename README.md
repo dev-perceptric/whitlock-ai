@@ -2,13 +2,13 @@
 
 AI workspace for law firms. Each firm gets its own private space with:
 
-- **Chat**: ask legal questions, or ask about the files in a Vault. Answers cite the file and page. A quote that cannot be found in the file is flagged. You can stop an answer, try again, and copy it with its sources.
-- **Vault**: folders of PDF, Word, Excel, PowerPoint, text and email files. Click a citation to see the quote marked on the real PDF page. Rename files, or download several as one zip.
+- **Chat**: ask legal questions, or ask about the files in a Vault. Answers cite the file and page. A quote that cannot be found in the file is flagged. You can stop an answer, try again, and copy it with its sources. Attach files to a question, ask about one part of an answer, check a file against a playbook, or ask for suggested edits that download as tracked changes in Word.
+- **Vault**: folders of PDF, Word, Excel, PowerPoint, text and email files. Click a citation to see the quote marked on the real PDF or Word page. Rename files, or download several as one zip. Accept or reject the tracked changes in a Word file, and open any older version.
 - **Review tables**: ask the same questions of every file in a Vault. Each cell shows the answer, the exact quote and the page. Run one cell again, change a column, or let Whitlock write the question. Edits made by hand are kept. Export to Excel (with a Sources sheet) or CSV.
 - **Playbooks**: your negotiation rules. Import the guide you already have, then check a contract against it. A rule Whitlock could not check is marked as not checked.
 - **Personal injury cases**: read medical records into a chronology, add up the bills, watch the limitations date, and draft a demand letter that cites the records. See [docs/INJURY.md](docs/INJURY.md).
 - **Workflows**: saved step-by-step prompts (NDA review, deposition summary, lease abstract, medical timeline). Run one on a Vault file or on pasted text.
-- **Settings**: rename the firm, add or remove members, and read the audit log.
+- **Settings**: rename the firm, add or remove members, and read the audit log. See AI use and cost by matter and person, export one matter with a fingerprint for every file, and hand over a leaver's work.
 
 Built with Next.js 16, Postgres and Claude.
 
@@ -86,10 +86,16 @@ app/api/        JSON routes, all wrapped in route() from lib/http.ts
 lib/db.ts       Postgres pool, withOrg(), withTx()
 lib/auth.ts     sessions, passwords, current firm
 lib/ai.ts       all Claude calls, plus demo mode
-lib/parse.ts    file checks, text extraction per page, chunking
+lib/parse.ts    reading a file's text, chunking
+lib/parse-away.ts reads each file in its own thread, with time and memory limits
+lib/outbound.ts calls to outside services, with a time limit
+lib/tracked-changes.ts lists, accepts and rejects tracked changes in a Word file
+lib/usage-report.ts AI use and cost by matter, person and kind of work
+lib/handover.ts moves a leaver's work to a colleague
 lib/office-text.ts text from Excel and PowerPoint
 lib/file-tools.ts rename files, download several as a zip
 lib/pdf-pages.ts the PDF page viewer (pdf.js)
+lib/word-pages.ts the Word page viewer (docx-preview)
 lib/vaults.ts   uploads and passage search
 lib/review.ts   review table runs
 lib/review-export.ts Excel and CSV
@@ -123,7 +129,8 @@ One-time setup:
 ## Limits in this version
 
 - Scanned PDFs are read with AI (OCR), which needs `ANTHROPIC_API_KEY`. Without it they are marked "no text found".
-- The page viewer is for PDFs. Word, Excel and PowerPoint files show their text.
+- The page viewer is for PDF and Word files. Excel and PowerPoint files show their text. Word pages are drawn in the browser, so line and page breaks can differ a little from Word.
+- Costs on the usage page are estimates from list prices. They start from the day this version is installed.
 - Stopping an answer works when one copy of the app runs, because running answers are kept in memory.
 - Search uses Postgres full-text search. Small Vaults send every passage to the AI.
 - Files are stored on local disk unless `S3_BUCKET` is set (S3, R2 or OVH Object Storage).

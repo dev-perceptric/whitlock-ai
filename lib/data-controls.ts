@@ -3,7 +3,10 @@ import { safeName, uniquePath } from "./zip-names";
 import { forgetNango } from "./nango";
 import { getProfile } from "./firm-profile";
 import { listForms } from "./standard-forms";
+import { createHash } from "node:crypto";
 import JSZip from "jszip";
+import { isWalled, requireMatter, visibleVaultSql } from "./access";
+import { notify } from "./notifications";
 import { query, withOrg, withTx, type Db } from "./db";
 import { audit } from "./audit";
 import { deleteFile, getFile, listFiles, putFile } from "./storage";
@@ -181,43 +184,70 @@ export type ExportRow = {
   expires_at: Date | null;
 };
 
-export async function listExports(orgId: string): Promise<ExportRow[]> {
+/** One matter as one person sees it. null is the whole firm, for its owner. */
+type Reach = { matterId: string; userId: string } | null;
+
+/** The two ids every export query takes as $1 and $2. */
+const reachIds = (reach: Reach) => [reach?.matterId ?? null, reach?.userId ?? null];
+
+/** SQL: this Vault is in the export. A matter's export holds only the Vaults the person asking may open. */
+const inReach = (v: string) => `($1::uuid IS NULL OR (${v}.matter_id = $1 AND ${visibleVaultSql(v, "$2::uuid")}))`;
+
+/** Finished exports of the whole firm, or the ones this person made of one matter. */
+export async function listExports(orgId: string, reach: Reach = null): Promise<ExportRow[]> {
   return withOrg(orgId, async (db) =>
     (
       await db.query<ExportRow & { size_bytes: string }>(
-        "SELECT id, status, size_bytes, file_count, error, created_at, expires_at FROM data_exports ORDER BY created_at DESC LIMIT 5",
+        `SELECT id, status, size_bytes, file_count, error, created_at, expires_at FROM data_exports
+          WHERE matter_id IS NOT DISTINCT FROM $1::uuid AND ($2::uuid IS NULL OR requested_by = $2) ORDER BY created_at DESC LIMIT 5`,
+        reachIds(reach),
       )
     ).rows.map((r) => ({ ...r, size_bytes: Number(r.size_bytes) })),
   );
 }
 
-/** Start a full export. Only one runs at a time per firm. */
-export async function requestExport(orgId: string, userId: string): Promise<string> {
+/** Start an export of the firm, or of one matter. Only one of each runs at a time. */
+export async function requestExport(orgId: string, userId: string, matterId: string | null = null): Promise<string> {
   const id = await withOrg(orgId, async (db) => {
-    const running = await db.query<{ id: string }>("SELECT id FROM data_exports WHERE status = 'queued' LIMIT 1");
+    const running = await db.query<{ id: string }>(
+      "SELECT id FROM data_exports WHERE status = 'queued' AND matter_id IS NOT DISTINCT FROM $1::uuid AND ($1::uuid IS NULL OR requested_by = $2) LIMIT 1",
+      [matterId, userId],
+    );
     if (running.rows[0]) return running.rows[0].id;
-    const r = await db.query<{ id: string }>("INSERT INTO data_exports (org_id, requested_by) VALUES ($1, $2) RETURNING id", [orgId, userId]);
-    await audit(db, orgId, userId, "export.requested", "Full export");
+    const r = await db.query<{ id: string }>("INSERT INTO data_exports (org_id, requested_by, matter_id) VALUES ($1, $2, $3) RETURNING id", [orgId, userId, matterId]);
+    await audit(db, orgId, userId, "export.requested", await exportTitle(db, matterId), matterId ? { matterId } : {});
     return r.rows[0].id;
   });
   await enqueue("data-export", orgId, { exportId: id, userId }, { uniqueKey: `export:${id}`, maxAttempts: EXPORT_ATTEMPTS });
   return id;
 }
 
+const FULL_EXPORT = "Full export";
+
+/** What an export holds, in words: the matter's name, or "Full export". */
+async function exportTitle(db: Db, matterId: string | null): Promise<string> {
+  if (!matterId) return FULL_EXPORT;
+  return (await db.query<{ name: string }>("SELECT name FROM matters WHERE id = $1", [matterId])).rows[0]?.name ?? "A matter";
+}
+
 type ZipFile = { path: string; key: string };
 
-async function exportFiles(db: Db): Promise<ZipFile[]> {
+async function exportFiles(db: Db, reach: Reach): Promise<ZipFile[]> {
   const used = new Map<string, number>();
   const docs = await db.query<{ filename: string; storage_key: string; vault: string }>(
-    "SELECT d.filename, d.storage_key, v.name AS vault FROM documents d JOIN vaults v ON v.id = d.vault_id ORDER BY v.name, d.filename",
+    `SELECT d.filename, d.storage_key, v.name AS vault FROM documents d JOIN vaults v ON v.id = d.vault_id
+      WHERE ${inReach("v")} ORDER BY v.name, d.filename`,
+    reachIds(reach),
   );
   const versions = await db.query<{ filename: string; storage_key: string; vault: string; version: number }>(
     `SELECT dv.filename, dv.storage_key, dv.version, v.name AS vault
        FROM document_versions dv JOIN documents d ON d.id = dv.document_id JOIN vaults v ON v.id = d.vault_id
-      ORDER BY v.name, dv.filename, dv.version`,
+      WHERE ${inReach("v")} ORDER BY v.name, dv.filename, dv.version`,
+    reachIds(reach),
   );
   const uploads = await db.query<{ filename: string; storage_key: string; space: string }>(
-    "SELECT u.filename, u.storage_key, s.name AS space FROM space_uploads u JOIN spaces s ON s.id = u.space_id ORDER BY s.name, u.filename",
+    "SELECT u.filename, u.storage_key, s.name AS space FROM space_uploads u JOIN spaces s ON s.id = u.space_id WHERE $1::uuid IS NULL OR s.matter_id = $1 ORDER BY s.name, u.filename",
+    [reach?.matterId ?? null],
   );
   return [
     ...docs.rows.map((d) => ({ path: uniquePath(used, `files/${safeName(d.vault)}/${safeName(d.filename)}`), key: d.storage_key })),
@@ -226,13 +256,18 @@ async function exportFiles(db: Db): Promise<ZipFile[]> {
   ].filter((f) => f.key);
 }
 
-async function threadFiles(db: Db): Promise<{ path: string; text: string }[]> {
+async function threadFiles(db: Db, reach: Reach): Promise<{ path: string; text: string }[]> {
   const used = new Map<string, number>();
   const chats = await db.query<{ id: string; title: string; author: string | null; created_at: Date }>(
-    "SELECT c.id, c.title, u.name AS author, c.created_at FROM chats c LEFT JOIN users u ON u.id = c.user_id ORDER BY c.created_at",
+    `SELECT c.id, c.title, u.name AS author, c.created_at FROM chats c LEFT JOIN users u ON u.id = c.user_id LEFT JOIN vaults v ON v.id = c.vault_id
+      WHERE $1::uuid IS NULL
+         OR ((c.matter_id = $1 OR v.matter_id = $1) AND (c.user_id = $2::uuid OR (c.shared AND (c.vault_id IS NULL OR ${visibleVaultSql("v", "$2::uuid")}))))
+      ORDER BY c.created_at`,
+    reachIds(reach),
   );
   const messages = await db.query<{ chat_id: string; role: string; content: string; created_at: Date }>(
-    "SELECT chat_id, role, content, created_at FROM messages ORDER BY created_at",
+    "SELECT chat_id, role, content, created_at FROM messages WHERE chat_id = ANY($1::uuid[]) ORDER BY created_at",
+    [chats.rows.map((c) => c.id)],
   );
   const byChat = Map.groupBy(messages.rows, (m) => m.chat_id);
   return chats.rows.map((c) => ({
@@ -247,21 +282,26 @@ async function threadFiles(db: Db): Promise<{ path: string; text: string }[]> {
   }));
 }
 
-async function tableFiles(db: Db): Promise<{ path: string; text: string }[]> {
+async function tableFiles(db: Db, reach: Reach): Promise<{ path: string; text: string }[]> {
   const used = new Map<string, number>();
   const tables = await db.query<{ id: string; name: string; vault: string }>(
-    "SELECT t.id, t.name, v.name AS vault FROM review_tables t JOIN vaults v ON v.id = t.vault_id ORDER BY v.name, t.name",
+    `SELECT t.id, t.name, v.name AS vault FROM review_tables t JOIN vaults v ON v.id = t.vault_id WHERE ${inReach("v")} ORDER BY v.name, t.name`,
+    reachIds(reach),
   );
-  const columns = await db.query<{ id: string; table_id: string; label: string }>("SELECT id, table_id, label FROM review_columns ORDER BY position");
+  const ids = [tables.rows.map((t) => t.id)];
+  const columns = await db.query<{ id: string; table_id: string; label: string }>("SELECT id, table_id, label FROM review_columns WHERE table_id = ANY($1::uuid[]) ORDER BY position", ids);
   const cells = await db.query<{ column_id: string; document_id: string; filename: string; answer: string; quote: string; page_no: number | null; found: boolean; status: string }>(
     `SELECT c.column_id, c.document_id, d.filename, c.answer, c.quote, c.page_no, c.found, c.status
-       FROM review_cells c JOIN documents d ON d.id = c.document_id ORDER BY d.filename`,
+       FROM review_cells c JOIN documents d ON d.id = c.document_id JOIN review_columns col ON col.id = c.column_id
+      WHERE col.table_id = ANY($1::uuid[]) ORDER BY d.filename`,
+    ids,
   );
   const comments = await db.query<{ table_id: string; filename: string; label: string | null; author: string | null; body: string; created_at: Date; resolved_at: Date | null }>(
     `SELECT c.table_id, d.filename, col.label, u.name AS author, c.body, c.created_at, c.resolved_at
        FROM review_comments c JOIN documents d ON d.id = c.document_id
        LEFT JOIN review_columns col ON col.id = c.column_id LEFT JOIN users u ON u.id = c.user_id
-      ORDER BY c.created_at`,
+      WHERE c.table_id = ANY($1::uuid[]) ORDER BY c.created_at`,
+    ids,
   );
   const commentsByTable = Map.groupBy(comments.rows, (c) => c.table_id);
   const colsByTable = Map.groupBy(columns.rows, (c) => c.table_id);
@@ -290,7 +330,7 @@ async function tableFiles(db: Db): Promise<{ path: string; text: string }[]> {
 
 const STATUS_WORD: Record<string, string> = { meets: "Meets", fallback: "Fallback", fails: "Fails", missing: "Missing", unchecked: "Needs review" };
 
-/** Each playbook as Markdown, and each playbook check of a file. */
+/** Each playbook as Markdown. */
 async function playbookFiles(db: Db): Promise<{ path: string; text: string }[]> {
   const used = new Map<string, number>();
   const books = await db.query<{ id: string; name: string; contract_type: string; description: string }>("SELECT id, name, contract_type, description FROM playbooks ORDER BY name");
@@ -298,7 +338,7 @@ async function playbookFiles(db: Db): Promise<{ path: string; text: string }[]> 
     "SELECT playbook_id, clause, preferred, fallback, never, sample FROM playbook_rules ORDER BY position",
   );
   const byBook = Map.groupBy(rules.rows, (r) => r.playbook_id);
-  const bookFiles = books.rows.map((b) => ({
+  return books.rows.map((b) => ({
     path: uniquePath(used, `playbooks/${safeName(b.name)}.md`),
     text: [
       `# ${b.name}`,
@@ -308,11 +348,18 @@ async function playbookFiles(db: Db): Promise<{ path: string; text: string }[]> 
       ...(byBook.get(b.id) ?? []).flatMap((r) => [`## ${r.clause}`, `- Preferred: ${r.preferred}`, `- Fallback: ${r.fallback}`, `- Never OK: ${r.never}`, r.sample && `- Sample: ${r.sample}`, ""]),
     ].join("\n"),
   }));
+}
+
+/** Each playbook check of a file. */
+async function checkFiles(db: Db, reach: Reach): Promise<{ path: string; text: string }[]> {
+  const used = new Map<string, number>();
   const checks = await db.query<{ playbook: string; created_at: Date; results: { clause: string; status: string; quote: string; reason: string }[]; filename: string; vault: string }>(
     `SELECT r.playbook, r.created_at, r.results, d.filename, v.name AS vault
-       FROM playbook_reviews r JOIN documents d ON d.id = r.document_id JOIN vaults v ON v.id = d.vault_id ORDER BY r.created_at`,
+       FROM playbook_reviews r JOIN documents d ON d.id = r.document_id JOIN vaults v ON v.id = d.vault_id
+      WHERE ${inReach("v")} ORDER BY r.created_at`,
+    reachIds(reach),
   );
-  const checkFiles = checks.rows.map((c) => ({
+  return checks.rows.map((c) => ({
     path: uniquePath(used, `playbook checks/${safeName(c.vault)}/${safeName(c.filename)} - ${safeName(c.playbook)}.md`),
     text: [
       `# ${c.filename} checked against ${c.playbook}`,
@@ -321,7 +368,6 @@ async function playbookFiles(db: Db): Promise<{ path: string; text: string }[]> 
       ...c.results.flatMap((r) => [`## ${r.clause}: ${STATUS_WORD[r.status] ?? r.status}`, r.reason, r.quote && `> ${r.quote}`, ""]),
     ].join("\n"),
   }));
-  return [...bookFiles, ...checkFiles];
 }
 
 /** The firm profile, the standard forms, and how often each playbook rule's fixes were applied. */
@@ -351,15 +397,17 @@ async function firmProfileText(db: Db): Promise<string> {
   ].join("\n");
 }
 
-async function auditCsv(db: Db): Promise<string> {
+/** The audit log, or the events that name one matter. */
+async function auditCsv(db: Db, matterId: string | null): Promise<string> {
   const r = await db.query<{ created_at: Date; actor: string; action: string; target: string; detail: unknown }>(
-    "SELECT created_at, actor, action, target, detail FROM audit_events ORDER BY created_at, id",
+    "SELECT created_at, actor, action, target, detail FROM audit_events WHERE $1::text IS NULL OR detail->>'matterId' = $1 ORDER BY created_at, id",
+    [matterId],
   );
   return CSV_BOM + toCsv([["When (UTC)", "Who", "Action", "Target", "Detail"], ...r.rows.map((e) => [e.created_at.toISOString(), e.actor, e.action, e.target, JSON.stringify(e.detail)])]);
 }
 
 /** Every fact in every Vault: litigation events, and the visits and bills of injury cases. */
-async function factsCsv(db: Db): Promise<string> {
+async function factsCsv(db: Db, reach: Reach): Promise<string> {
   const r = await db.query<Record<"vault" | "date" | "kind" | "description" | "people" | "issue" | "provider" | "amount" | "filename" | "page" | "quote" | "counted" | "edited" | "check", string>>(
     `SELECT v.name AS vault, COALESCE(f.happened_on::text, f.date_text) AS date, f.kind, f.description, f.issue, f.provider, COALESCE(f.amount::text, '') AS amount,
             COALESCE((SELECT string_agg(e.name, '; ' ORDER BY e.name) FROM fact_entities e WHERE e.id = ANY(f.entity_ids)), '') AS people,
@@ -367,28 +415,32 @@ async function factsCsv(db: Db): Promise<string> {
             CASE WHEN f.counted THEN 'yes' ELSE 'no' END AS counted, CASE WHEN f.edited_by IS NULL THEN 'no' ELSE 'yes' END AS edited,
             CASE WHEN f.needs_review THEN 'yes' ELSE 'no' END AS check
        FROM facts f JOIN vaults v ON v.id = f.vault_id LEFT JOIN documents d ON d.id = f.document_id
-      ORDER BY v.name, f.happened_on NULLS LAST, f.created_at`,
+      WHERE ${inReach("v")} ORDER BY v.name, f.happened_on NULLS LAST, f.created_at`,
+    reachIds(reach),
   );
   const header = ["Vault", "Date", "Kind", "What happened", "People", "Issue", "Provider", "Amount", "File", "Page", "Quote", "Counted in the total", "Added or changed by a person", "Still to check"];
   return CSV_BOM + toCsv([header, ...r.rows.map((f) => [f.vault, f.date, f.kind, f.description, f.people, f.issue, f.provider, f.amount, f.filename, f.page, f.quote, f.counted, f.edited, f.check])]);
 }
 
-async function injuryCsv(db: Db): Promise<string> {
+async function injuryCsv(db: Db, reach: Reach): Promise<string> {
   const r = await db.query<Record<"matter" | "stage" | "incident_date" | "incident" | "state" | "insurer" | "claim_number" | "policy_limit" | "sol_date" | "filed" | "amount", string>>(
     `SELECT m.name AS matter, c.stage, COALESCE(c.incident_date::text, '') AS incident_date, c.incident, c.state, c.insurer, c.claim_number, COALESCE(c.policy_limit::text, '') AS policy_limit,
             COALESCE(c.sol_date::text, '') AS sol_date, CASE WHEN c.sol_done_at IS NULL THEN 'no' ELSE 'yes' END AS filed, COALESCE(d.amount::text, '') AS amount
-       FROM injury_cases c JOIN matters m ON m.id = c.matter_id LEFT JOIN demands d ON d.matter_id = m.id ORDER BY m.name`,
+       FROM injury_cases c JOIN matters m ON m.id = c.matter_id LEFT JOIN demands d ON d.matter_id = m.id
+      WHERE $1::uuid IS NULL OR m.id = $1 ORDER BY m.name`,
+    [reach?.matterId ?? null],
   );
   const header = ["Matter", "Stage", "Date of loss", "What happened", "State", "Insurance company", "Claim number", "Policy limit", "Limitations date", "Suit filed", "Demand amount"];
   return CSV_BOM + toCsv([header, ...r.rows.map((c) => [c.matter, c.stage, c.incident_date, c.incident, c.state, c.insurer, c.claim_number, c.policy_limit, c.sol_date, c.filed, c.amount])]);
 }
 
 /** Each demand letter as a Markdown file, with the sources under each section. */
-async function letterFiles(db: Db): Promise<{ path: string; text: string }[]> {
+async function letterFiles(db: Db, reach: Reach): Promise<{ path: string; text: string }[]> {
   const r = await db.query<{ demand_id: string; matter: string; title: string; status: string; body: string; sources: DemandSource[] }>(
     `SELECT s.demand_id, m.name AS matter, s.title, s.status, s.body, s.sources
        FROM demand_sections s JOIN demands d ON d.id = s.demand_id JOIN matters m ON m.id = d.matter_id
-      WHERE s.body <> '' ORDER BY m.name, s.demand_id, s.position`,
+      WHERE s.body <> '' AND ($1::uuid IS NULL OR m.id = $1) ORDER BY m.name, s.demand_id, s.position`,
+    [reach?.matterId ?? null],
   );
   const used = new Map<string, number>();
   const ids = [...new Set(r.rows.map((s) => s.demand_id))];
@@ -409,104 +461,147 @@ async function letterFiles(db: Db): Promise<{ path: string; text: string }[]> {
   }));
 }
 
+type TextFile = { path: string; text: string };
+
+const csv = (header: string[], rows: string[][]) => CSV_BOM + toCsv([header, ...rows]);
+
+async function mattersCsv(db: Db, reach: Reach): Promise<string> {
+  const r = await db.query<{ number: string; name: string; client: string; status: string; hold: boolean; opened_at: Date; closed_at: Date | null; client_side: string }>(
+    "SELECT number, name, client, status, hold, opened_at, closed_at, client_side FROM matters WHERE $1::uuid IS NULL OR id = $1 ORDER BY opened_at",
+    [reach?.matterId ?? null],
+  );
+  return csv(
+    ["Number", "Name", "Client", "Status", "Legal hold", "Opened", "Closed", "We act for"],
+    r.rows.map((m) => [m.number, m.name, m.client, m.status, m.hold ? "yes" : "no", m.opened_at.toISOString(), m.closed_at?.toISOString() ?? "", m.client_side]),
+  );
+}
+
+async function datesCsv(db: Db, reach: Reach): Promise<string> {
+  const r = await db.query<{ vault: string; filename: string; kind: string; label: string; value: string; due_on: string | null; party: string; quote: string; fixed: boolean; done: boolean }>(
+    `SELECT v.name AS vault, d.filename, t.kind, t.label, t.value, to_char(t.due_on, 'YYYY-MM-DD') AS due_on, t.party, t.quote, (t.edited_by IS NOT NULL) AS fixed,
+            EXISTS (SELECT 1 FROM date_alerts a WHERE a.term_id = t.id AND a.due_on = t.due_on AND a.done_at IS NOT NULL) AS done
+       FROM contract_terms t JOIN documents d ON d.id = t.document_id JOIN vaults v ON v.id = d.vault_id
+      WHERE ${inReach("v")} ORDER BY v.name, d.filename, t.due_on NULLS LAST`,
+    reachIds(reach),
+  );
+  return csv(
+    ["Vault", "File", "Kind", "Term", "Value", "Date", "Party", "Quote", "Fixed by a person", "Done"],
+    r.rows.map((t) => [t.vault, t.filename, t.kind, t.label, t.value, t.due_on ?? "", t.party, t.quote, t.fixed ? "yes" : "no", t.done ? "yes" : "no"]),
+  );
+}
+
+async function watchesCsv(db: Db): Promise<string> {
+  const r = await db.query<{ topic: string; source: string; ref: string | null; title: string | null; url: string | null; published_on: string | null }>(
+    `SELECT w.topic, w.source, h.ref, h.title, h.url, to_char(h.published_on, 'YYYY-MM-DD') AS published_on
+       FROM reg_watches w LEFT JOIN reg_hits h ON h.watch_id = w.id ORDER BY w.topic, h.published_on DESC NULLS LAST`,
+  );
+  return csv(["Topic", "Source", "Reference", "Title", "Link", "Published"], r.rows.map((w) => [w.topic, w.source, w.ref ?? "", w.title ?? "", w.url ?? "", w.published_on ?? ""]));
+}
+
+const HASH_LIST = "SHA256SUMS.txt";
+
+const HASH_NOTE = [
+  `${HASH_LIST}    the SHA-256 fingerprint of every other file here, to show that nothing changed`,
+  "",
+  `To check the files yourself, unzip them and run "sha256sum -c ${HASH_LIST}" (Linux) or "shasum -a 256 -c ${HASH_LIST}" (Mac).`,
+  "To check the whole zip, open Whitlock, then Settings, then Check an export.",
+];
+
+const SHARED_PARTS = [
+  "files/            every file, by Vault, with older versions in an 'older versions' folder",
+  "space uploads/    files guests uploaded to Spaces",
+  "threads/          every thread as a Markdown file",
+  "review tables/    every review table as a CSV file, plus its comments",
+  "playbook checks/  every check of a file against a playbook",
+  "demand letters/   every demand letter as a Markdown file",
+  "facts.csv         every fact read from the files, with its quote and page",
+  "injury cases.csv  the details of every injury case",
+  "matters.csv       the matter's details, one row each",
+  "contract dates.csv     key dates and obligations read from signed contracts",
+];
+
+const FIRM_PARTS = [
+  "playbooks/        every playbook as a Markdown file",
+  "audit log.csv     every audit event",
+  "firm profile.md   the firm profile and its standard forms",
+  "regulation watch.csv   watched topics and the new rules found",
+];
+
+function readme(title: string, reach: Reach, withLog: boolean): string {
+  const made = `made ${new Date().toISOString()}.`;
+  if (!reach) return [`Full export of ${title} from Whitlock, ${made}`, "", ...SHARED_PARTS, ...FIRM_PARTS, ...HASH_NOTE, "", "Each person's memory notes are private to them and are not in this export."].join("\n");
+  return [
+    `Export of the matter "${title}" from Whitlock, ${made}`,
+    "",
+    ...SHARED_PARTS,
+    ...(withLog ? ["audit log.csv     the audit events that name this matter"] : []),
+    ...HASH_NOTE,
+    "",
+    "This holds what the person who made it can open. Other people's private Vaults and private threads in this matter are left out.",
+  ].join("\n");
+}
+
+/** Everything in an export that is written fresh, such as threads and tables. */
+async function writtenFiles(db: Db, reach: Reach, title: string): Promise<TextFile[]> {
+  const admin = reach && (await db.query("SELECT 1 FROM memberships WHERE org_id = NULLIF(current_setting('app.org_id', true), '')::uuid AND user_id = $1 AND role IN ('owner', 'admin')", [reach.userId])).rows.length > 0;
+  const withLog = !reach || admin === true;
+  const firmOnly = reach
+    ? []
+    : [...(await playbookFiles(db)), { path: "firm profile.md", text: await firmProfileText(db) }, { path: "regulation watch.csv", text: await watchesCsv(db) }];
+  return [
+    ...(await threadFiles(db, reach)),
+    ...(await tableFiles(db, reach)),
+    ...(await checkFiles(db, reach)),
+    ...(await letterFiles(db, reach)),
+    ...firmOnly,
+    ...(withLog ? [{ path: "audit log.csv", text: await auditCsv(db, reach?.matterId ?? null) }] : []),
+    { path: "facts.csv", text: await factsCsv(db, reach) },
+    { path: "injury cases.csv", text: await injuryCsv(db, reach) },
+    { path: "matters.csv", text: await mattersCsv(db, reach) },
+    { path: "contract dates.csv", text: await datesCsv(db, reach) },
+    { path: "README.txt", text: readme(title, reach, withLog) },
+  ];
+}
+
+const sha256 = (data: Buffer | string) => createHash("sha256").update(data).digest("hex");
+
 /** Build the zip for one export and store it. Runs as the "data-export" job. */
 export async function buildExport(orgId: string, exportId: string): Promise<void> {
   const org = (await query<{ name: string }>("SELECT name FROM organizations WHERE id = $1", [orgId]))[0];
   if (!org) return;
-  const parts = await withOrg(orgId, async (db) => ({
-    files: await exportFiles(db),
-    threads: await threadFiles(db),
-    tables: await tableFiles(db),
-    playbooks: await playbookFiles(db),
-    audit: await auditCsv(db),
-    facts: await factsCsv(db),
-    injury: await injuryCsv(db),
-    letters: await letterFiles(db),
-    matters: await db.query<{ number: string; name: string; client: string; status: string; hold: boolean; opened_at: Date; closed_at: Date | null; client_side: string }>(
-      "SELECT number, name, client, status, hold, opened_at, closed_at, client_side FROM matters ORDER BY opened_at",
-    ),
-    profile: await firmProfileText(db),
-    terms: await db.query<{ vault: string; filename: string; kind: string; label: string; value: string; due_on: string | null; party: string; quote: string; fixed: boolean; done: boolean }>(
-      `SELECT v.name AS vault, d.filename, t.kind, t.label, t.value, to_char(t.due_on, 'YYYY-MM-DD') AS due_on, t.party, t.quote, (t.edited_by IS NOT NULL) AS fixed,
-              EXISTS (SELECT 1 FROM date_alerts a WHERE a.term_id = t.id AND a.due_on = t.due_on AND a.done_at IS NOT NULL) AS done
-         FROM contract_terms t JOIN documents d ON d.id = t.document_id JOIN vaults v ON v.id = d.vault_id
-        ORDER BY v.name, d.filename, t.due_on NULLS LAST`,
-    ),
-    watches: await db.query<{ topic: string; source: string; ref: string | null; title: string | null; url: string | null; published_on: string | null }>(
-      `SELECT w.topic, w.source, h.ref, h.title, h.url, to_char(h.published_on, 'YYYY-MM-DD') AS published_on
-         FROM reg_watches w LEFT JOIN reg_hits h ON h.watch_id = w.id ORDER BY w.topic, h.published_on DESC NULLS LAST`,
-    ),
-  }));
+  const parts = await withOrg(orgId, async (db) => {
+    const row = (await db.query<{ matter_id: string | null; requested_by: string | null }>("SELECT matter_id, requested_by FROM data_exports WHERE id = $1", [exportId])).rows[0];
+    // A matter's export shows what one person may open, so it can't be made once that person is gone.
+    if (!row || (row.matter_id && !row.requested_by)) return null;
+    const reach = row.matter_id && row.requested_by ? { matterId: row.matter_id, userId: row.requested_by } : null;
+    if (reach) await requireMatter(db, reach.userId, reach.matterId);
+    const title = reach ? await exportTitle(db, reach.matterId) : org.name;
+    return { reach, title, files: await exportFiles(db, reach), texts: await writtenFiles(db, reach, title) };
+  });
+  if (!parts) return;
   const zip = new JSZip();
+  const list: string[] = [];
+  const add = (path: string, data: Buffer | string) => {
+    zip.file(path, data);
+    list.push(`${sha256(data)}  ${path}\n`);
+  };
   await parts.files.reduce(async (prev, f) => {
     await prev;
-    zip.file(f.path, await getFile(f.key));
+    add(f.path, await getFile(f.key));
   }, Promise.resolve());
-  parts.threads.forEach((t) => zip.file(t.path, t.text));
-  parts.tables.forEach((t) => zip.file(t.path, t.text));
-  parts.playbooks.forEach((t) => zip.file(t.path, t.text));
-  parts.letters.forEach((t) => zip.file(t.path, t.text));
-  zip.file("audit log.csv", parts.audit);
-  zip.file("facts.csv", parts.facts);
-  zip.file("injury cases.csv", parts.injury);
-  zip.file("firm profile.md", parts.profile);
-  zip.file(
-    "matters.csv",
-    CSV_BOM +
-      toCsv([
-        ["Number", "Name", "Client", "Status", "Legal hold", "Opened", "Closed", "We act for"],
-        ...parts.matters.rows.map((m) => [m.number, m.name, m.client, m.status, m.hold ? "yes" : "no", m.opened_at.toISOString(), m.closed_at?.toISOString() ?? "", m.client_side]),
-      ]),
-  );
-  zip.file(
-    "contract dates.csv",
-    CSV_BOM +
-      toCsv([
-        ["Vault", "File", "Kind", "Term", "Value", "Date", "Party", "Quote", "Fixed by a person", "Done"],
-        ...parts.terms.rows.map((t) => [t.vault, t.filename, t.kind, t.label, t.value, t.due_on ?? "", t.party, t.quote, t.fixed ? "yes" : "no", t.done ? "yes" : "no"]),
-      ]),
-  );
-  zip.file(
-    "regulation watch.csv",
-    CSV_BOM +
-      toCsv([
-        ["Topic", "Source", "Reference", "Title", "Link", "Published"],
-        ...parts.watches.rows.map((w) => [w.topic, w.source, w.ref ?? "", w.title ?? "", w.url ?? "", w.published_on ?? ""]),
-      ]),
-  );
-  zip.file(
-    "README.txt",
-    [
-      `Full export of ${org.name} from Whitlock, made ${new Date().toISOString()}.`,
-      "",
-      "files/            every file, by Vault, with older versions in an 'older versions' folder",
-      "space uploads/    files guests uploaded to Spaces",
-      "threads/          every thread as a Markdown file",
-      "review tables/    every review table as a CSV file, plus its comments",
-      "playbooks/        every playbook as a Markdown file",
-      "playbook checks/  every check of a file against a playbook",
-      "demand letters/   every demand letter as a Markdown file",
-      "audit log.csv     every audit event",
-      "facts.csv         every fact read from the files, with its quote and page",
-      "injury cases.csv  the details of every injury case",
-      "matters.csv       every matter",
-      "firm profile.md   the firm profile and its standard forms",
-      "contract dates.csv     key dates and obligations read from signed contracts",
-      "regulation watch.csv   watched topics and the new rules found",
-      "",
-      "Each person's memory notes are private to them and are not in this export.",
-    ].join("\n"),
-  );
+  parts.texts.forEach((t) => add(t.path, t.text));
+  zip.file(HASH_LIST, list.join(""));
   const data = await zip.generateAsync({ type: "nodebuffer", compression: "DEFLATE" });
   const key = `org/${orgId}/exports/${exportId}.zip`;
   await putFile(key, data);
+  const what = parts.reach ? parts.title : FULL_EXPORT;
   const requester = await withOrg(orgId, async (db) => {
     const r = await db.query<{ requested_by: string | null }>(
-      "UPDATE data_exports SET status = 'ready', storage_key = $2, size_bytes = $3, file_count = $4, expires_at = now() + make_interval(hours => $5) WHERE id = $1 RETURNING requested_by",
-      [exportId, key, data.length, parts.files.length, EXPORT_HOURS],
+      "UPDATE data_exports SET status = 'ready', storage_key = $2, size_bytes = $3, file_count = $4, expires_at = now() + make_interval(hours => $5), sha256 = $6 WHERE id = $1 RETURNING requested_by",
+      [exportId, key, data.length, parts.files.length, EXPORT_HOURS, sha256(data)],
     );
     if (!r.rows[0]) return undefined;
-    await audit(db, orgId, r.rows[0].requested_by, "export.ready", "Full export", { exportId, files: parts.files.length, bytes: data.length });
+    await audit(db, orgId, r.rows[0].requested_by, "export.ready", what, { exportId, files: parts.files.length, bytes: data.length, sha256: sha256(data), ...(parts.reach && { matterId: parts.reach.matterId }) });
     return r.rows[0].requested_by;
   });
   // The firm (or this export) was deleted while the zip was being built: do not leave the file behind.
@@ -516,12 +611,34 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
   }
   const user = requester ? (await query<{ email: string; name: string }>("SELECT email, name FROM users WHERE id = $1", [requester]))[0] : null;
   if (!user) return;
-  const link = `${appUrl()}/settings#data`;
-  await sendEmail({
-    to: user.email,
-    subject: `Your Whitlock export for ${org.name} is ready`,
-    text: `Your full export is ready. Download it from Settings within ${EXPORT_HOURS} hours: ${link}`,
-    html: `<p>Your full export of ${escapeHtml(org.name)} is ready.</p><p><a href="${escapeHtml(link)}">Download it from Settings</a> within ${EXPORT_HOURS} hours.</p>`,
+  const page = parts.reach ? `/matters/${parts.reach.matterId}` : "/settings#data";
+  const link = `${appUrl()}${page}`;
+  if (parts.reach) await withOrg(orgId, (db) => notify(db, orgId, [requester!], { kind: "export", title: `Export ready: ${parts.title}`, body: `Download it from the matter within ${EXPORT_HOURS} hours.`, link: page }, appUrl()));
+  else
+    await sendEmail({
+      to: user.email,
+      subject: `Your Whitlock export for ${org.name} is ready`,
+      text: `Your full export is ready. Download it from Settings within ${EXPORT_HOURS} hours: ${link}`,
+      html: `<p>Your full export of ${escapeHtml(org.name)} is ready.</p><p><a href="${escapeHtml(link)}">Download it from Settings</a> within ${EXPORT_HOURS} hours.</p>`,
+    });
+}
+
+// 64 hex digits, a SHA-256. Matches "e3b0c442…" at full length; rejects shorter text and other letters.
+// https://regex101.com/?regex=%5E%5B0-9a-f%5D%7B64%7D%24&flags=g&testString=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+const SHA256_RE = /^[0-9a-f]{64}$/;
+
+/** The export a zip came from, by the zip's fingerprint. null when the zip was changed or did not come from this firm. */
+export async function findExport(orgId: string, hash: string, viewerId: string): Promise<{ what: string; madeAt: Date; by: string; files: number } | null> {
+  if (!SHA256_RE.test(hash)) throw new HttpError(BAD_REQUEST, "That isn't a SHA-256 fingerprint.");
+  return withOrg(orgId, async (db) => {
+    const r = await db.query<{ matter_id: string | null; created_at: Date; by: string | null; file_count: number }>(
+      "SELECT e.matter_id, e.created_at, u.name AS by, e.file_count FROM data_exports e LEFT JOIN users u ON u.id = e.requested_by WHERE e.sha256 = $1 LIMIT 1",
+      [hash],
+    );
+    const e = r.rows[0];
+    if (!e) return null;
+    const what = (await isWalled(db, viewerId, e.matter_id)) ? "A matter you can't see" : await exportTitle(db, e.matter_id);
+    return { what, madeAt: e.created_at, by: e.by ?? "a former member", files: e.file_count };
   });
 }
 
@@ -529,12 +646,13 @@ export async function exportFailed(orgId: string, exportId: string, message: str
   await withOrg(orgId, (db) => db.query("UPDATE data_exports SET status = 'failed', error = $2 WHERE id = $1", [exportId, message.slice(0, ERROR_MAX)]));
 }
 
-/** The stored zip for a ready export that has not expired. */
-export async function exportFile(orgId: string, exportId: string): Promise<{ data: Buffer; name: string }> {
+/** The stored zip for a ready export that has not expired. A matter's export goes only to the person who made it. */
+export async function exportFile(orgId: string, exportId: string, matterId: string | null = null, userId: string | null = null): Promise<{ data: Buffer; name: string }> {
   const row = await withOrg(orgId, async (db) => {
     const r = await db.query<{ storage_key: string; expires_at: Date | null; status: string; created_at: Date }>(
-      "SELECT storage_key, expires_at, status, created_at FROM data_exports WHERE id = $1",
-      [exportId],
+      `SELECT storage_key, expires_at, status, created_at FROM data_exports
+        WHERE id = $1 AND matter_id IS NOT DISTINCT FROM $2::uuid AND ($2::uuid IS NULL OR requested_by = $3::uuid)`,
+      [exportId, matterId, userId],
     );
     return r.rows[0];
   });

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CircleAlert, CircleCheck, Copy, RotateCw, X } from "lucide-react";
 import { api } from "@/lib/client";
+import { sendFile } from "@/lib/send-file";
 import type { PickedFile } from "@/lib/pick-files";
 
 // Big uploads. Files go straight to storage, four at a time, each with its own
@@ -23,28 +24,7 @@ const PERCENT = 100;
 const HALVES = 2;
 const SHOWN = 8;
 const ICON = 14;
-const HTTP_OK_MAX = 299;
 const FINAL: Status[] = ["ready", "failed", "duplicate", "expanded"];
-
-/** PUT one file, reporting progress. Resolves with an error message, or "" when it worked. */
-function send(target: Target, file: File, onProgress: (p: number) => void): Promise<string> {
-  return new Promise((resolve) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", target.url);
-    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(e.loaded / e.total);
-    xhr.onload = () => resolve(xhr.status <= HTTP_OK_MAX ? "" : readError(xhr.responseText));
-    xhr.onerror = () => resolve("The connection dropped. Try again.");
-    xhr.send(file);
-  });
-}
-
-function readError(text: string): string {
-  try {
-    return (JSON.parse(text) as { error?: string }).error ?? "Upload failed.";
-  } catch {
-    return "Upload failed.";
-  }
-}
 
 const plural = (n: number, one: string, many: string) => `${n.toLocaleString("en-US")} ${n === 1 ? one : many}`;
 
@@ -75,7 +55,7 @@ export function UploadQueue({ vaultId, folderId }: { vaultId: string; folderId: 
     if (!file) return;
     const set = (patch: Partial<Sending>) => setSending((s) => ({ ...s, [t.id]: { ...(s[t.id] ?? { progress: 0, error: "", done: false }), ...patch } }));
     set({ progress: 0, error: "", done: false });
-    const err = await send(t, file, (p) => set({ progress: p }));
+    const err = await sendFile(t, file, (p) => set({ progress: p }));
     if (err) return set({ error: err });
     try {
       await api(`/api/uploads/items/${t.id}/done`, { body: {} });

@@ -13,7 +13,7 @@ import { moneyField } from "./money-field";
 import { FACT_KINDS, quotePage, readMedicalRecord, type FactKind, type MedicalFact } from "./medical-facts";
 import { enqueue } from "./jobs";
 import { notify } from "./notifications";
-import { currentFirmAi, guardUsage, inOrg, trackUsage, usageSummary } from "./usage";
+import { currentFirmAi, guardUsage, inOrg, trackUsage, usageSummary, inScope } from "./usage";
 
 export { isoDate, orgKey, sentences };
 
@@ -550,13 +550,14 @@ export async function runFacts(orgId: string, runId: string): Promise<void> {
     return { vaultId: run.vault_id, userId: run.created_by, docs: docs.rows, medical: await isRecordsVault(db, run.vault_id) };
   });
   if (!start) return;
+  const scope = { vaultId: start.vaultId, task: "Case facts" };
   const failed: string[] = [];
   const readOne = async (doc: (typeof start.docs)[number]): Promise<number> => {
     const pages = await withOrg(orgId, async (db) => (await db.query<{ text: string }>("SELECT text FROM document_pages WHERE document_id = $1 ORDER BY page_no", [doc.id])).rows.map((p) => p.text));
     if (start.medical) await checkRoom(orgId, pages);
     const save = start.medical
-      ? await readMedicalRecord(doc.filename, pages).then((found) => (db: Db) => saveMedicalFacts(db, orgId, start.vaultId, doc, found, pages))
-      : await findFacts(doc.filename, pages).then((found) => (db: Db) => saveFileFacts(db, orgId, start.vaultId, doc, found));
+      ? await inScope(scope, () => readMedicalRecord(doc.filename, pages)).then((found) => (db: Db) => saveMedicalFacts(db, orgId, start.vaultId, doc, found, pages))
+      : await inScope(scope, () => findFacts(doc.filename, pages)).then((found) => (db: Db) => saveFileFacts(db, orgId, start.vaultId, doc, found));
     return withOrg(orgId, async (db) => {
       const saved = await save(db);
       await db.query("UPDATE fact_runs SET files_done = files_done + 1 WHERE id = $1", [runId]);

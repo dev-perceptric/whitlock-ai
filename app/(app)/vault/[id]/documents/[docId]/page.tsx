@@ -1,7 +1,7 @@
 import { SaveToDms } from "@/components/SaveToDms";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight, Download, MessageSquare } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, Eye, MessageSquare } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { getDocumentPages, getVault } from "@/lib/vaults";
@@ -12,7 +12,8 @@ import { Redline } from "@/components/Redline";
 import { CitationCheck } from "@/components/CitationCheck";
 import { outsideAllowed } from "@/lib/orgs";
 import { vaultAccess } from "@/lib/access";
-import { listVersions } from "@/lib/versions";
+import { listVersions, versionPages } from "@/lib/versions";
+import { TrackedChanges } from "@/components/TrackedChanges";
 import { formatDate } from "@/lib/client";
 import { NewVersion } from "@/components/NewVersion";
 import { PlaybookCheck, StatusPill } from "@/components/Playbooks";
@@ -29,6 +30,7 @@ import { listForms } from "@/lib/standard-forms";
 import { isAdmin } from "@/lib/roles";
 import { latestReviews, listPlaybooks, RESULT_STATUSES } from "@/lib/playbooks";
 import { Select } from "@/components/Select";
+import { pageKind } from "@/lib/page-file";
 import { FilePages } from "@/components/FilePages";
 
 const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint", imanage: "iManage", netdocuments: "NetDocuments" };
@@ -40,7 +42,7 @@ export default async function DocumentPage({
   searchParams,
 }: {
   params: Promise<{ id: string; docId: string }>;
-  searchParams: Promise<{ page?: string; q?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; v?: string }>;
 }) {
   const { id, docId } = await params;
   const sp = await searchParams;
@@ -94,6 +96,10 @@ export default async function DocumentPage({
     };
   });
   if (!data) notFound();
+  // An older version is shown on its own, without the tools that work on the current file.
+  const old = data.versions.find((v) => !v.current && String(v.version) === sp.v);
+  const oldPages = old ? await withOrg(ctx.org.id, (db) => versionPages(db, docId, old.version)) : null;
+  const here = `/vault/${data.vault.id}/documents/${data.doc.id}`;
   const caseLaw = (await outsideAllowed(ctx.org.id)).caselaw;
   const target = Number(sp.page);
   const quote = typeof sp.q === "string" ? sp.q.slice(0, 2000) : "";
@@ -113,31 +119,35 @@ export default async function DocumentPage({
             <span className="here">{data.doc.filename}</span>
           </div>
           <span className="spacer" />
-          <Link className="btn secondary" href={`/chat?vault=${data.vault.id}`}>
-            <MessageSquare size={15} /> Ask about this Vault
-          </Link>
-          <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
-          {caseLaw && <CitationCheck documentId={data.doc.id} />}
-          <FullReview documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
-          <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
-          <SaveClauseButton documentId={data.doc.id} />
-          <ChecklistButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.checklists} />
-          {data.access.edit && !data.access.closed && <DocumentSetButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.sets} />}
-          <MarketCompare documentId={data.doc.id} />
-          <TranslateDocument documentId={data.doc.id} filename={data.doc.filename} canEdit={data.access.edit && !data.access.closed} />
-          <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
-          {isAdmin(ctx.role) && <MarkStandardForm documentId={data.doc.id} current={data.forms.find((f) => f.document_id === data.doc.id)?.contract_type ?? ""} />}
-          {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
-          {data.access.edit && !data.access.closed && data.dmsTarget && <SaveToDms documentId={data.doc.id} provider={data.dmsTarget} />}
-          {data.vault.matter_id && !data.access.closed && <AddToSpace matterId={data.vault.matter_id} kind="document" id={data.doc.id} />}
-          <a className="btn secondary" href={`/api/documents/${data.doc.id}/file`}>
+          {!old && (
+            <>
+              <Link className="btn secondary" href={`/chat?vault=${data.vault.id}`}>
+                <MessageSquare size={15} /> Ask about this Vault
+              </Link>
+              <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
+              {caseLaw && <CitationCheck documentId={data.doc.id} />}
+              <FullReview documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
+              <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
+              <SaveClauseButton documentId={data.doc.id} />
+              <ChecklistButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.checklists} />
+              {data.access.edit && !data.access.closed && <DocumentSetButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.sets} />}
+              <MarketCompare documentId={data.doc.id} />
+              <TranslateDocument documentId={data.doc.id} filename={data.doc.filename} canEdit={data.access.edit && !data.access.closed} />
+              <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
+              {isAdmin(ctx.role) && <MarkStandardForm documentId={data.doc.id} current={data.forms.find((f) => f.document_id === data.doc.id)?.contract_type ?? ""} />}
+              {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
+              {data.access.edit && !data.access.closed && data.dmsTarget && <SaveToDms documentId={data.doc.id} provider={data.dmsTarget} />}
+              {data.vault.matter_id && !data.access.closed && <AddToSpace matterId={data.vault.matter_id} kind="document" id={data.doc.id} />}
+            </>
+          )}
+          <a className="btn secondary" href={old ? `/api/documents/${data.doc.id}/versions/${old.version}/file` : `/api/documents/${data.doc.id}/file`}>
             <Download size={15} /> Download
           </a>
         </div>
         <div className="row" style={{ marginBottom: 8, flexWrap: "nowrap" }}>
           <FileIcon name={data.doc.filename} />
           <h1 className="title" style={{ fontSize: 30, overflowWrap: "anywhere" }}>
-            {data.doc.filename}
+            {old?.filename ?? data.doc.filename}
           </h1>
         </div>
         <div className="row" style={{ marginBottom: 24 }}>
@@ -146,7 +156,7 @@ export default async function DocumentPage({
             {data.doc.doc_type || "Other"}
           </span>
           <span className="muted small">
-            {data.pages.length} {data.pages.length === 1 ? "page" : "pages"}
+            {(oldPages ?? data.pages).length} {(oldPages ?? data.pages).length === 1 ? "page" : "pages"}
             {quote && target ? ` · quote on page ${target}` : ""}
           </span>
           {data.related.map((r) => (
@@ -170,6 +180,11 @@ export default async function DocumentPage({
             </span>
           )}
         </div>
+        {old && (
+          <div className="alert info" data-testid="old-version">
+            This is version {old.version}, from {formatDate(old.created_at)}. <Link href={here}>Open the current version</Link>
+          </div>
+        )}
         <div className="card" id="versions">
           <h2>
             Versions <span className="count muted small">{data.versions.length}</span>
@@ -187,6 +202,11 @@ export default async function DocumentPage({
                     {v.author ?? "Former member"} · {formatDate(v.created_at)} · {v.page_count} {v.page_count === 1 ? "page" : "pages"}
                   </div>
                 </span>
+                {v.version !== (old?.version ?? data.versions[0].version) && (
+                  <Link className="btn ghost sm" href={v.current ? here : `${here}?v=${v.version}`} aria-label={`Open version ${v.version}`}>
+                    <Eye size={14} /> Open
+                  </Link>
+                )}
                 <a className="btn ghost sm" href={`/api/documents/${data.doc.id}/versions/${v.version}/file`} aria-label={`Download version ${v.version}`}>
                   <Download size={14} /> Download
                 </a>
@@ -205,7 +225,8 @@ export default async function DocumentPage({
             </form>
           )}
         </div>
-        {data.checks.length > 0 && (
+        {!old && pageKind(data.doc.filename) === "word" && <TrackedChanges key={`changes-${data.versions[0].version}`} documentId={data.doc.id} filename={data.doc.filename} canEdit={data.access.edit && !data.access.closed} />}
+        {!old && data.checks.length > 0 && (
           <div className="card" id="playbook-checks" data-testid="pb-checks">
             <h2>Playbook checks</h2>
             {data.checks.map((c) => (
@@ -226,9 +247,10 @@ export default async function DocumentPage({
           </div>
         )}
         <FilePages
-          src={`/api/documents/${data.doc.id}/file`}
-          isPdf={data.doc.filename.toLowerCase().endsWith(".pdf")}
-          pages={data.pages}
+          key={`pages-${old?.version ?? data.versions[0].version}`}
+          src={old ? `/api/documents/${data.doc.id}/versions/${old.version}/file` : `/api/documents/${data.doc.id}/file`}
+          filename={old?.filename ?? data.doc.filename}
+          pages={oldPages ?? data.pages}
           page={Number.isInteger(target) && target > 0 ? target : null}
           quote={quote}
         />
