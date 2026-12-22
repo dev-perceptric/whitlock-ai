@@ -280,3 +280,67 @@ test("with Claude, the bills table is ours, made-up citations go, and the curren
     globalThis.fetch = realFetch;
   }
 });
+
+// ---------------------------------------------------------------------------
+// The Word letter
+// ---------------------------------------------------------------------------
+
+const CASE: import("../lib/injury").InjuryCase = {
+  matter_id: "m", vault_id: null, stage: "drafting", incident: "", incident_date: "2026-03-14", state: "", insurer: "Harbor & Sons Mutual", claim_number: "HM-1", policy_limit: null, sol_date: null, sol_done: false,
+};
+const LETTER = { firm: "Demand firm A", matter: "Reyes v. Coastal Freight", client: "Dana Reyes", injury: CASE, citations: true, date: new Date("2026-12-22T12:00:00Z") };
+
+async function xmlOf(sections: DemandSection[], citations = true): Promise<string> {
+  const { demandToDocx } = await import("../lib/demand-docx");
+  const { default: JSZip } = await import("jszip");
+  const zip = await JSZip.loadAsync(await demandToDocx({ ...LETTER, sections, citations }));
+  return (await zip.file("word/document.xml")?.async("string")) ?? "";
+}
+// The words in a Word file. Matches ">Text<" inside a w:t tag; rejects an empty tag.
+// https://regex101.com/?flavor=javascript&regex=%3Cw%3At%5B%5E%3E%5D%2A%3E%28%5B%5E%3C%5D%2B%29&flags=g&testString=%3Cw%3At%3EText%3C%2Fw%3At%3E%3Cw%3At%2F%3E
+const WORDS_RE = /<w:t[^>]*>([^<]+)/g;
+const wordsOf = (xml: string) => [...xml.matchAll(WORDS_RE)].map((m) => m[1]).join("");
+
+test("the letter has a real specials table and its case details", opts, async () => {
+  const table = "| Provider | Dates | Amount billed |\n| --- | --- | --- |\n| Mercy | March 14, 2026 | $1,250.00 [1] |\n| **Total** |  | **$1,250.00** |";
+  const xml = await xmlOf([section("specials", { title: "Medical specials", body: `The bills:\n\n${table}\n\nPlease pay.` })]);
+  assert.match(xml, /<w:tbl>/);
+  const words = wordsOf(xml);
+  assert.equal(words.includes("|"), false);
+  assert.equal(words.includes("**"), false);
+  for (const s of ["Demand firm A", "December 22, 2026", "Harbor &amp; Sons Mutual", "HM-1", "Dana Reyes", "March 14, 2026", "Medical specials", "Please pay."]) assert.ok(words.includes(s), s);
+});
+
+test("citations are numbered once through the whole letter", opts, async () => {
+  const xml = await xmlOf([section("liability", { body: "First [1]." }), section("treatment", { body: "Second [1]. Again [2].", sources: [source(2), source(1)] })]);
+  const words = wordsOf(xml);
+  assert.match(words, /First \[1\]\./);
+  assert.match(words, /Second \[2\]\. Again \[1\]\./);
+  assert.match(xml, /<w:vertAlign w:val="superscript"\/>/);
+  assert.equal(words.split("Sources").length, 2, "one list at the end");
+  assert.match(words, /1\.\s*f1\.txt, page 1: “q1”2\.\s*f2\.txt, page 2: “q2”$/);
+});
+
+test("the plain copy has no citation marks", opts, async () => {
+  const words = wordsOf(await xmlOf([section("damages", { body: "Pain [1]. [CONFIRM: wage loss]" })], false));
+  assert.match(words, /Pain\. \[CONFIRM: wage loss\]/);
+  assert.equal(words.includes("Sources"), false);
+  assert.equal(words.includes("f1.txt"), false);
+});
+
+test("odd characters from a scanned page do not break the file", opts, async () => {
+  const xml = await xmlOf([section("damages", { sources: [{ ...source(1), quote: "bad\u0001 & <quote>" }] })]);
+  assert.equal(xml.includes("\u0001"), false);
+  assert.match(wordsOf(xml), /bad &amp; &lt;quote&gt;/);
+});
+
+test("walled people cannot download the letter, and an empty one has nothing to download", opts, async () => {
+  const { exportDemand } = await import("../lib/demand-docx");
+  const get = (org: string, user: string, matter = ids.matter) => lib.db.withOrg(org, (db) => exportDemand(db, { orgId: org, userId: user, firm: "F", matterId: matter, citations: true }));
+  await fails(get(orgA, walled), NOT_FOUND);
+  await fails(get(orgB, outsider), NOT_FOUND);
+  assert.ok((await get(orgA, viewer)).file.length);
+  const logged = await inA((db) => db.query("SELECT 1 FROM audit_events WHERE action = 'demand.exported' AND user_id = $1", [viewer]));
+  assert.equal(logged.rows.length, 1);
+  await fails(get(orgA, lee, (await newCase("No letter", [])).matter), BAD_REQUEST);
+});

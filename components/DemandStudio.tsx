@@ -333,6 +333,16 @@ export function DemandStudio(props: StudioProps) {
             <button type="button" className="btn secondary" onClick={() => setShowCheck(!showCheck)} aria-expanded={showCheck} data-testid="studio-check">
               <ClipboardCheck size={15} /> Check before sending
             </button>
+            {empty.length < sections.length && (
+              <>
+                <a className="btn secondary" href={`/api/matters/${matterId}/demand/export?citations=0`} data-testid="studio-plain">
+                  <Download size={15} /> Plain letter
+                </a>
+                <a className="btn" href={`/api/matters/${matterId}/demand/export`} data-testid="studio-export">
+                  <Download size={15} /> With citations
+                </a>
+              </>
+            )}
           </div>
           <div className="title-row">
             <h1 className="title">Demand letter</h1>
