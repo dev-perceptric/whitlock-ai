@@ -239,6 +239,13 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: #b9b5ab
 .tile-title { font-size: 14.5px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-desc { font-size: 13px; color: var(--muted); margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* Workflows go four to a row, then two, then one. The cards are narrow, so names wrap and nothing is cut short. */
+.cards.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.cards.four .tile-thumb .hairline { width: min(230px, 94%); }
+.cards.four :is(.tile-title, .tile-meta) { white-space: normal; }
+.cards.four .tile-desc { -webkit-line-clamp: 4; }
+@media (max-width: 1100px) { .cards.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 760px) { .cards.four { grid-template-columns: minmax(0, 1fr); } }
 
 /* Modal */
 .overlay { position: fixed; inset: 0; background: rgba(26, 25, 23, 0.35); z-index: 100; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 0; }

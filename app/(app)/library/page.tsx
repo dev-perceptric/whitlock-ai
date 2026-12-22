@@ -111,7 +111,7 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
       )}
 
       {tab === "workflows" && (
-        <div className="cards drawn">
+        <div className="cards drawn four">
           {workflows.map((w) => (
             <Link key={w.id} href={`/workflows/${w.id}`} className="tile">
               <div className="tile-thumb">
