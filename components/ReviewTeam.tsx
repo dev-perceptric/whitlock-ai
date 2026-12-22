@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AtSign, Check, MessageSquare, Pencil, RotateCcw, Sparkles, X } from "lucide-react";
+import { AtSign, Check, MessageSquare, Pencil, RotateCcw, Sparkles } from "lucide-react";
 import { api } from "@/lib/client";
 import { initials } from "@/lib/initials";
 import { Select } from "./Select";

@@ -8,7 +8,6 @@ import {
   BellRing,
   CalendarCheck,
   CalendarX2,
-  CalendarClock,
   Check,
   ClipboardCheck,
   Copy,

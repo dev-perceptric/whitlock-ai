@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowLeftRight, ArrowUp, Ban, BookCheck, Check, ChevronRight, CircleCheck, Download, Archive, FileUp, ListChecks, Plus, Quote, Save, Sparkles, Table2, Trash2, Users, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Ban, BookCheck, Check, ChevronRight, CircleCheck, FileUp, ListChecks, Plus, Quote, Save, Sparkles, Table2, Trash2, Users, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { EditDiff, RedlineOut, TakeOrLeave } from "./RedlineOut";
 import { Select } from "./Select";
