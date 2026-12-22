@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { requireOrgPage } from "@/lib/auth";
 import { PasswordCard, SessionsCard, TwoStepCard } from "@/components/Account";
+import { AnswerStyleCard } from "@/components/AnswerStyle";
 import { MemoryCard } from "@/components/FirmProfile";
+import { getStyle } from "@/lib/answer-style";
 import { withOrg } from "@/lib/db";
 import { listMemories, memoryOn } from "@/lib/firm-profile";
 
@@ -9,7 +11,7 @@ export const metadata = { title: "Account · Whitlock" };
 
 export default async function AccountPage() {
   const ctx = await requireOrgPage();
-  const memory = await withOrg(ctx.org.id, async (db) => ({ notes: await listMemories(db, ctx.user.id), on: await memoryOn(db, ctx.user.id) }));
+  const memory = await withOrg(ctx.org.id, async (db) => ({ notes: await listMemories(db, ctx.user.id), on: await memoryOn(db, ctx.user.id), style: await getStyle(db, ctx.user.id) }));
   const notes = memory.notes.map((n) => ({ ...n, created_at: n.created_at.toISOString() }));
   return (
     <div className="page narrow">
@@ -25,6 +27,10 @@ export default async function AccountPage() {
       <p className="lede">
         {ctx.user.name} · {ctx.user.email}
       </p>
+      <div className="card" id="style">
+        <h2>Answer style</h2>
+        <AnswerStyleCard style={memory.style} />
+      </div>
       <div className="card" id="memory">
         <h2>Memory</h2>
         <MemoryCard notes={notes} firmOn={memory.on.firm} mineOn={memory.on.mine} />

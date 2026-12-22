@@ -4,7 +4,10 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { currentFirmAi, guardUsage, LimitError, trackUsage } from "./usage";
 import { demoRule } from "./demo-match";
+import { asData, escapeAttr } from "./as-data";
 import { demoFirmLine, withFirm } from "./firm-profile";
+
+export { asData, escapeAttr };
 
 // ---------------------------------------------------------------------------
 // Setup
@@ -112,20 +115,6 @@ function formatSources(sources: Source[]): string {
     .join("\n\n");
 }
 
-export function escapeAttr(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
-}
-
-/**
- * Text from a file, email or web page, made safe to put between our own tags. A file that contains
- * "</source>" or "<document>" could otherwise pretend its words are ours. Quote matching treats "\u2039" as "<".
- */
-export function asData(s: string): string {
-  // Matches "<" before a letter or a slash: "</source>", "<p>". Skips "a < b" and "<5%".
-  // https://regex101.com/?regex=%3C(%3F%3D%5B%2Fa-z%5D)&flags=gi&testString=%3C%2Fsource%3E%20a%20%3C%20b%20%3C5%25
-  return s.replace(/<(?=[/a-z])/gi, "\u2039");
-}
-
 /** Most firms on Whitlock are in the US, so "today" follows the US East Coast. */
 const TIME_ZONE = "America/New_York";
 
@@ -156,8 +145,8 @@ function buildMessages(history: ChatTurn[], question: string, sources: Source[] 
     sources === null
       ? ask
       : sources.length === 0
-        ? `No document excerpts matched this question in the selected Vault.\n\nQuestion: ${ask}`
-        : `Document excerpts from the selected Vault:\n\n${formatSources(sources)}\n\nQuestion: ${ask}`;
+        ? `No document excerpts matched this question.\n\nQuestion: ${ask}`
+        : `Document excerpts from the selected files:\n\n${formatSources(sources)}\n\nQuestion: ${ask}`;
   return [...history.map((t) => ({ role: t.role, content: t.content })), { role: "user", content: earlierNote(earlier) + userContent }];
 }
 
@@ -199,7 +188,7 @@ export async function streamChat(
     const stream = claude().beta.messages.stream({
       model: MODEL,
       max_tokens: 16000,
-      system: await withFirm(CHAT_SYSTEM),
+      system: await withFirm(CHAT_SYSTEM, { style: true }),
       output_config: { effort: effortFor(speed) },
       betas: [FALLBACK_BETA],
       fallbacks: "default",

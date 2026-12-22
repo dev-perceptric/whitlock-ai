@@ -3,13 +3,14 @@ import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { streamChat, type ChatMode, type ChatTurn, type Source, type Speed } from "./ai";
 import { mentionsClauses, runAgent, storedSources, type AgentResult, type AgentStep } from "./agent";
-import { findSources, getVault, WHOLE_VAULT_CHARS } from "./vaults";
+import { findSources, getVault, inReachSql, WHOLE_VAULT_CHARS } from "./vaults";
 import { canSeeVault, isWalled, logWallBlock } from "./access";
 import { outsideAllowed } from "./orgs";
 import { mentionsApp, searchAppsFor } from "./nango-search";
 import { anySource, OUTSIDE, pickSources, type OutsideSources } from "./sources";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
-import { carrySources, checkQuotes, tidyCitations, type AnswerNotes } from "./chat-answer";
+import { askText, carrySources, checkQuotes, MAX_QUOTE_CHARS, tidyCitations, type AnswerNotes, type ChatFile } from "./chat-answer";
+import { readyFiles, threadFiles } from "./chat-files";
 import { suggestTitle } from "./chat-title";
 import { endRun, startRun } from "./chat-runs";
 import { inScope } from "./usage";
@@ -152,14 +153,14 @@ export type ChatEvent =
   | { type: "title"; title: string }
   | { type: "error"; error: string };
 
-async function shouldUseAgent(orgId: string, vaultId: string | null, question: string, sources: ChatSources): Promise<boolean> {
+async function shouldUseAgent(orgId: string, vaultId: string | null, docs: string[], question: string, sources: ChatSources): Promise<boolean> {
   if (anySource(sources)) return true;
-  if (!vaultId) return false;
+  if (!vaultId && !docs.length) return false;
   if (MANY_FILES_RE.test(question)) return true;
   const size = await withOrg(orgId, (db) =>
     db.query<{ docs: string; chars: string }>(
-      "SELECT count(*) AS docs, COALESCE(SUM(char_count), 0) AS chars FROM documents WHERE vault_id = $1 AND status = 'ready'",
-      [vaultId],
+      `SELECT count(*) AS docs, COALESCE(SUM(char_count), 0) AS chars FROM documents WHERE ${inReachSql("vault_id", "id")} AND status = 'ready'`,
+      [vaultId, docs],
     ),
   );
   return Number(size.rows[0].docs) > QUICK_MAX_DOCS || Number(size.rows[0].chars) > WHOLE_VAULT_CHARS;
@@ -178,7 +179,17 @@ export async function streamMessage(...args: AnswerArgs): Promise<void> {
   await nameThread(orgId, chatId, args[3], args[6]);
 }
 
-type AnswerArgs = [orgId: string, userId: string, chatId: string, text: string, mode: ChatMode, requested: Partial<ChatSources> | null, emit: (e: ChatEvent) => void, speed?: Speed];
+/** Sent with a question: file ids, and the part of an answer the person selected. */
+export type AskExtra = { files?: string[]; quote?: string };
+
+/** The facts saved with a question, after checking the person can open each file. */
+export async function questionNotes(orgId: string, userId: string, extra: AskExtra): Promise<AnswerNotes> {
+  const files = extra.files?.length ? await readyFiles(orgId, userId, extra.files) : [];
+  const quote = extra.quote?.trim().slice(0, MAX_QUOTE_CHARS);
+  return { ...(quote && { quote }), ...(files.length && { files }) };
+}
+
+type AnswerArgs = [orgId: string, userId: string, chatId: string, text: string, mode: ChatMode, requested: Partial<ChatSources> | null, emit: (e: ChatEvent) => void, speed?: Speed, extra?: AskExtra];
 
 /** Replace the first question with a short title, unless the person has already renamed the thread. */
 async function nameThread(orgId: string, chatId: string, question: string, emit: (e: ChatEvent) => void): Promise<void> {
@@ -193,11 +204,13 @@ async function nameThread(orgId: string, chatId: string, question: string, emit:
  * Save the user's message, answer it (quick path or agent), then save the
  * answer. Events go to `emit` as they happen.
  */
-async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, text, mode, requested, emit, speed = "standard"]: AnswerArgs) {
+async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, text, mode, requested, emit, speed = "standard", extra = {}]: AnswerArgs) {
   const data = await getChat(orgId, userId, chatId);
   if (!data) throw notFound("Chat");
   const vaultId = data.chat.vault_id;
   if (vaultId && !(await withOrg(orgId, (db) => canSeeVault(db, userId, vaultId)))) throw notFound("Chat");
+
+  const about = await questionNotes(orgId, userId, extra);
 
   // Outside sources: what the user picked, limited by the firm's settings.
   const firm = await outsideAllowed(orgId);
@@ -208,7 +221,7 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
   const last = data.messages.at(-1);
   const again = last?.role === "user" && last.content === text;
   const before = again ? data.messages.slice(0, -1) : data.messages;
-  const { history: recent, sources: earlier } = carrySources(before.slice(-HISTORY_TURNS));
+  const { history: recent, sources: earlier } = carrySources(before.slice(-HISTORY_TURNS).map((m) => ({ ...m, content: askText(m.content, m.role === "user" ? m.notes : {}) })));
   // The API needs the history to start with a user turn.
   const firstUser = recent.findIndex((t) => t.role === "user");
   // An answer stopped before its first word is empty, and the API refuses empty turns.
@@ -218,19 +231,23 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
   const note = rememberCommand(text);
   await withOrg(orgId, async (db) => {
     if (note) await addMemory(db, orgId, userId, note, "user").catch(() => null);
-    if (!again) await db.query("INSERT INTO messages (org_id, chat_id, role, content, mode) VALUES ($1, $2, 'user', $3, $4)", [orgId, chatId, text, mode]);
+    if (again) await db.query("UPDATE messages SET notes = notes || $2::jsonb WHERE id = $1", [last.id, JSON.stringify(about)]);
+    else await db.query("INSERT INTO messages (org_id, chat_id, role, content, mode, notes) VALUES ($1, $2, 'user', $3, $4, $5)", [orgId, chatId, text, mode, JSON.stringify(about)]);
     await db.query("UPDATE chats SET sources = sources || $2::jsonb WHERE id = $1", [chatId, JSON.stringify(sources)]);
   });
 
+  // Files attached now or earlier in the thread.
+  const files = await threadFiles(orgId, userId, chatId);
+  const question = askText(text, again ? { ...last.notes, ...about } : about);
   const vault = vaultId ? { id: vaultId, name: data.chat.vault_name ?? "the Vault" } : null;
   // Connected apps (Notion, Confluence, Slack) are searched when the question names one.
   const apps = await searchAppsFor(orgId, userId);
   // The clause library is searched when the firm has saved clauses.
   const clauses = await withOrg(orgId, async (db) => (await db.query("SELECT 1 FROM clauses LIMIT 1")).rows.length > 0);
   const result = await inScope({ chatId }, async () =>
-    mentionsApp(text, apps) || (clauses && mentionsClauses(text)) || (await shouldUseAgent(orgId, vaultId, text, sources))
-      ? runAgent({ orgId, vault, sources, apps, clauses, speed, history, question: text, mode, emit, signal, startSources: earlier, canAsk: mode === "ask" })
-      : quickAnswer(orgId, vault, history, text, mode, emit, speed, earlier, signal),
+    mentionsApp(text, apps) || (clauses && mentionsClauses(text)) || (await shouldUseAgent(orgId, vaultId, files.map((f) => f.id), text, sources))
+      ? runAgent({ orgId, vault, files, sources, apps, clauses, speed, history, question, mode, emit, signal, startSources: earlier, canAsk: mode === "ask" })
+      : quickAnswer(orgId, vault, files, history, question, mode, emit, speed, earlier, signal),
   );
 
   // With no passages at all there are no numbers to tidy, only the AI's own words.
@@ -264,6 +281,7 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
 async function quickAnswer(
   orgId: string,
   vault: { id: string; name: string } | null,
+  attached: ChatFile[],
   history: ChatTurn[],
   text: string,
   mode: ChatMode,
@@ -272,11 +290,11 @@ async function quickAnswer(
   earlier: Source[],
   signal: AbortSignal,
 ): Promise<AgentResult> {
-  const fresh = vault ? await withOrg(orgId, (db) => findSources(db, vault.id, text)) : null;
+  const fresh = vault || attached.length ? await withOrg(orgId, (db) => findSources(db, vault?.id ?? null, text, attached.map((f) => f.id))) : null;
   // New passages are numbered after the ones earlier answers cited.
   const found = fresh?.map((s) => ({ ...s, n: s.n + earlier.length })) ?? null;
-  if (vault && found) {
-    emit({ type: "status", text: `Searching ${vault.name}` });
+  if (found) {
+    emit({ type: "status", text: vault ? `Searching ${vault.name}` : "Reading the attached files" });
     const files = new Map(found.map((s) => [s.documentId, s.filename]));
     emit({ type: "files", files: Array.from(files, ([documentId, filename]) => ({ documentId, filename })) });
   }

@@ -25,7 +25,7 @@ import {
   type Speed,
 } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
-import { searchChunks } from "./vaults";
+import { inReachSql, searchChunks } from "./vaults";
 import { readFiling, searchFilings, urlForFilingId } from "./edgar";
 import { readOpinion, searchCases } from "./courtlistener";
 import { readEuLaw, searchEuLaw } from "./eulaw";
@@ -33,7 +33,7 @@ import { readSection, searchStatutes } from "./govinfo";
 import type { OutsideSources } from "./sources";
 import { demoFirmLine, withFirm } from "./firm-profile";
 import { listClauses } from "./clauses";
-import { checkQuotes } from "./chat-answer";
+import { checkQuotes, type ChatFile } from "./chat-answer";
 import { searchApp, type SearchApp } from "./nango-search";
 
 // ---------------------------------------------------------------------------
@@ -59,6 +59,8 @@ export type AgentEvent =
 export type AgentOptions = {
   orgId: string;
   vault: { id: string; name: string } | null;
+  /** Files attached to the thread. The tools can read these as well as the Vault. */
+  files?: ChatFile[];
   sources: OutsideSources;
   /** Apps the person connected that the agent may search (Notion, Confluence, Slack). */
   apps?: SearchApp[];
@@ -166,7 +168,9 @@ const ReadSectionInput = z.object({
 
 type ToolCtx = {
   orgId: string;
-  vaultId: string;
+  vaultId: string | null;
+  /** Ids of attached files, which may live in another Vault. */
+  docs: string[];
   addSource: (s: Omit<Source, "n">) => number;
 };
 type ToolOutput = { content: string; step: AgentStep };
@@ -208,9 +212,10 @@ const searchVault = defineTool({
         fileType: input.file_type,
         after: input.uploaded_after,
         before: input.uploaded_before,
+        docs: ctx.docs,
       }),);
     const parts = hits.map((h) => {
-      const s = { documentId: h.document_id, vaultId: ctx.vaultId, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const };
+      const s = { documentId: h.document_id, vaultId: h.vault_id, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const };
       return sourceTag(ctx.addSource(s), s, h.text) + `\n(file_id: ${h.document_id})`;
     });
     const files = new Set(hits.map((h) => h.filename)).size;
@@ -230,8 +235,8 @@ const listFiles = defineTool({
       const docs = await db.query<{ id: string; filename: string; folder: string | null; doc_type: string; page_count: number; status: string }>(
         `SELECT d.id, d.filename, f.name AS folder, d.doc_type, d.page_count, d.status
            FROM documents d LEFT JOIN folders f ON f.id = d.folder_id
-          WHERE d.vault_id = $1 ORDER BY f.name NULLS FIRST, d.filename`,
-        [ctx.vaultId],
+          WHERE ${inReachSql("d.vault_id", "d.id")} ORDER BY f.name NULLS FIRST, d.filename`,
+        [ctx.vaultId, ctx.docs],
       );
       const tables = await db.query<{ id: string; name: string; columns: string }>(
         `SELECT t.id, t.name, (SELECT count(*) FROM review_columns c WHERE c.table_id = t.id) AS columns
@@ -246,7 +251,7 @@ const listFiles = defineTool({
     const tableLines = data.tables.map((t) => `- ${t.name} | table_id: ${t.id} | ${t.columns} columns`);
     return {
       content: `Files (${docs.length}):\n${lines.join("\n") || "(none)"}\n\nReview tables (${data.tables.length}):\n${tableLines.join("\n") || "(none)"}`,
-      step: { kind: "list", text: wanted ? `Listed files in ${input.folder}` : "Listed the Vault's files", detail: `${docs.length} files` },
+      step: { kind: "list", text: wanted ? `Listed files in ${input.folder}` : ctx.vaultId ? "Listed the Vault's files" : "Listed the attached files", detail: `${docs.length} files` },
     };
   },
 });
@@ -260,9 +265,9 @@ const readFile = defineTool({
   run: async (input, ctx) => {
     if (!isId(input.file_id)) throw new ToolInputError("file_id is not a valid id. Use an id from list_files.");
     const data = await withOrg(ctx.orgId, async (db) => {
-      const doc = await db.query<{ filename: string; page_count: number }>(
-        "SELECT filename, page_count FROM documents WHERE id = $1 AND vault_id = $2 AND status = 'ready'",
-        [input.file_id, ctx.vaultId],
+      const doc = await db.query<{ filename: string; page_count: number; vault_id: string }>(
+        `SELECT filename, page_count, vault_id FROM documents WHERE id = $1 AND ${inReachSql("vault_id", "id", "$2", "$3")} AND status = 'ready'`,
+        [input.file_id, ctx.vaultId, ctx.docs],
       );
       if (!doc.rows.length) return null;
       const start = input.start_page ?? 1;
@@ -276,7 +281,7 @@ const readFile = defineTool({
     if (!data) throw new ToolInputError("No ready file with that id in this Vault.");
     const kept = takeWithin(data.pages, (p) => p.text.length, READ_CHARS);
     const parts = kept.map((p) => {
-      const s = { documentId: input.file_id, vaultId: ctx.vaultId, filename: data.doc.filename, page: p.page_no, text: p.text, kind: "vault" as const, whole: true };
+      const s = { documentId: input.file_id, vaultId: data.doc.vault_id, filename: data.doc.filename, page: p.page_no, text: p.text, kind: "vault" as const, whole: true };
       return sourceTag(ctx.addSource(s), s, p.text);
     });
     const first = kept[0]?.page_no;
@@ -315,7 +320,7 @@ const readTable = defineTool({
     const lines = data.cells.map((c) => {
       const answer = c.found ? c.answer.slice(0, TABLE_CELL_CHARS) : "(not found)";
       if (!c.found || !c.quote || !c.page_no) return `- ${c.filename} | ${c.label}: ${answer}`;
-      const n = ctx.addSource({ documentId: c.document_id, vaultId: ctx.vaultId, filename: c.filename, page: c.page_no, text: c.quote, kind: "vault" });
+      const n = ctx.addSource({ documentId: c.document_id, vaultId: ctx.vaultId ?? "", filename: c.filename, page: c.page_no, text: c.quote, kind: "vault" });
       return `- ${c.filename} | ${c.label}: ${answer} [source ${n}: "${c.quote.slice(0, TABLE_CELL_CHARS)}"]`;
     });
     return {
@@ -520,23 +525,23 @@ const STRAIGHT = "''".repeat(2) + '""--- ';
 
 export type ExactHits = { total: number; files: { id: string; filename: string; count: number; pages: number[] }[]; checked: number; unread: string[] };
 
-/** Count exact wording in every file of a Vault. Case, spacing and the style of quote marks and dashes are ignored. */
-export async function findExact(orgId: string, vaultId: string, phrase: string): Promise<ExactHits> {
+/** Count exact wording in every file of a Vault, and in the `extra` files. Case, spacing and the style of quote marks and dashes are ignored. */
+export async function findExact(orgId: string, vaultId: string | null, phrase: string, extra: string[] = []): Promise<ExactHits> {
   const same = (sql: string) => `lower(regexp_replace(translate(${sql}, '${CURLY}', '${STRAIGHT}'), '\\s+', ' ', 'g'))`;
   return withOrg(orgId, async (db) => {
     const hits = await db.query<{ id: string; filename: string; page_no: number; n: number }>(
       `WITH q AS (SELECT btrim(${same("$2::text")}) AS q),
             pages AS (SELECT d.id, d.filename, p.page_no, ${same("p.text")} AS t
                         FROM documents d JOIN document_pages p ON p.document_id = d.id
-                       WHERE d.vault_id = $1 AND d.status = 'ready')
+                       WHERE ${inReachSql("d.vault_id", "d.id", "$1", "$3")} AND d.status = 'ready')
        SELECT id, filename, page_no, ((length(t) - length(replace(t, q, ''))) / length(q))::int AS n
          FROM pages, q WHERE q <> '' AND position(q in t) > 0 ORDER BY filename, page_no`,
-      [vaultId, phrase],
+      [vaultId, phrase, extra],
     );
     const docs = await db.query<{ filename: string; readable: boolean }>(
       `SELECT d.filename, d.status = 'ready' AND EXISTS (SELECT 1 FROM document_pages p WHERE p.document_id = d.id AND btrim(p.text) <> '') AS readable
-         FROM documents d WHERE d.vault_id = $1 ORDER BY d.filename`,
-      [vaultId],
+         FROM documents d WHERE ${inReachSql("d.vault_id", "d.id")} ORDER BY d.filename`,
+      [vaultId, extra],
     );
     const byFile = new Map<string, ExactHits["files"][number]>();
     hits.rows.forEach((h) => {
@@ -559,7 +564,7 @@ const findExactTool = defineTool({
     "It checks every file, so it can show that a phrase is absent. It does not see wording split across two pages. To cite a result, read that page.",
   schema: FindExactInput,
   run: async (input, ctx) => {
-    const r = await findExact(ctx.orgId, ctx.vaultId, input.phrase);
+    const r = await findExact(ctx.orgId, ctx.vaultId, input.phrase, ctx.docs);
     const lines = r.files.map((f) => `- ${f.filename} | file_id: ${f.id} | ${f.count} times | pages: ${f.pages.join(", ")}`);
     const unread = r.unread.length ? `\n\nThese files could not be read, so tell the user they were not checked: ${r.unread.join("; ")}` : "";
     return {
@@ -568,6 +573,8 @@ const findExactTool = defineTool({
     };
   },
 });
+
+const docIds = (files: ChatFile[] = []) => files.map((f) => f.id);
 
 const ASK_USER = "ask_user";
 const MIN_CHOICES = 2;
@@ -587,7 +594,8 @@ const askUserTool = defineTool({
   run: async (input) => ({ content: "", step: { kind: "plan", text: "Asked you a question", detail: short(input.question) } }),
 });
 
-const VAULT_TOOLS = [searchVault, findExactTool, listFiles, readFile, readTable];
+const FILE_TOOLS = [searchVault, findExactTool, listFiles, readFile];
+const VAULT_TOOLS = [...FILE_TOOLS, readTable];
 const EDGAR_TOOLS = [searchFilingsTool, readFilingTool];
 const CASE_TOOLS = [searchCaseLaw, readOpinionTool];
 const EU_TOOLS = [searchEuLawTool, readEuLawTool];
@@ -637,6 +645,7 @@ function toolParam(t: ToolDef): Anthropic.Beta.BetaTool {
 function agentSystem(opts: AgentOptions): string {
   const have = [
     opts.vault ? `the Vault "${opts.vault.name}" (search_vault, find_exact_text, list_files, read_file, read_review_table)` : "",
+    opts.files?.length ? `files the user attached: ${opts.files.map((f) => `"${escapeAttr(f.name)}" (file_id ${f.id})`).join(", ")} (search_vault, find_exact_text, list_files, read_file)` : "",
     opts.sources.web ? "the web (web_search)" : "",
     opts.sources.edgar ? "SEC EDGAR filings (search_filings, read_filing)" : "",
     opts.sources.caselaw ? "US case law (search_case_law, read_opinion)" : "",
@@ -682,7 +691,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
 
   const on = opts.sources;
   const tools = [
-    ...(opts.vault ? VAULT_TOOLS : []),
+    ...(opts.vault ? VAULT_TOOLS : opts.files?.length ? FILE_TOOLS : []),
     ...(on.edgar ? EDGAR_TOOLS : []),
     ...(on.caselaw ? CASE_TOOLS : []),
     ...(on.eulaw ? EU_TOOLS : []),
@@ -698,11 +707,11 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       ...(on.web ? [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: WEB_MAX_USES }] : []),
     ],
     byName: new Map(tools.map((t) => [t.name, t])),
-    ctx: { orgId: opts.orgId, vaultId: opts.vault?.id ?? "", addSource },
+    ctx: { orgId: opts.orgId, vaultId: opts.vault?.id ?? null, docs: docIds(opts.files), addSource },
     step,
   };
   const question = opts.mode === "draft" ? opts.question + DRAFT_NOTE : opts.question;
-  const system = await withFirm(agentSystem(opts));
+  const system = await withFirm(agentSystem(opts), { style: true });
 
   // The conversation so far, how many tools ran, and the answer blocks since the last tool round.
   const messages: Anthropic.Beta.BetaMessageParam[] = [
@@ -867,8 +876,10 @@ async function demoAgent(
   steps: AgentStep[],
 ): Promise<AgentResult> {
   step({ kind: "plan", text: "Planning the research" });
-  if (opts.vault) {
-    const ctx: ToolCtx = { orgId: opts.orgId, vaultId: opts.vault.id, addSource };
+  const docs = docIds(opts.files);
+  const reads = !!opts.vault || docs.length > 0;
+  if (reads) {
+    const ctx: ToolCtx = { orgId: opts.orgId, vaultId: opts.vault?.id ?? null, docs, addSource };
     step((await listFiles.run({} as never, ctx)).step);
     step((await searchVault.run({ query: opts.question } as never, ctx)).step);
   }
@@ -880,7 +891,7 @@ async function demoAgent(
   const appLines = await demoApps(opts, addSource, step);
   const clauseLines = await demoClauses(opts, addSource, step);
   const earlier = new Set((opts.startSources ?? []).map((s) => s.n));
-  const answer = demoChat(opts.question, opts.vault ? sources.filter((s) => !earlier.has(s.n)) : null, opts.mode) + appLines + clauseLines + (await demoFirmLine());
+  const answer = demoChat(opts.question, reads ? sources.filter((s) => !earlier.has(s.n)) : null, opts.mode) + appLines + clauseLines + (await demoFirmLine());
   // One word and the spaces after it. In "a  b" it matches "a  " then "b"; it never matches only spaces.
   // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5CS%2B%5Cs%2A&testString=a%20%20b
   const words = answer.match(/\S+\s*/g) ?? [answer];
@@ -905,7 +916,7 @@ async function demoApps(opts: AgentOptions, addSource: (s: Omit<Source, "n">) =>
   const lines = await named.reduce<Promise<string[]>>(async (prev, a) => {
     const acc = await prev;
     const cited: string[] = [];
-    const ctx: ToolCtx = { orgId: opts.orgId, vaultId: "", addSource: (src) => {
+    const ctx: ToolCtx = { orgId: opts.orgId, vaultId: null, docs: [], addSource: (src) => {
       const n = addSource(src);
       cited.push(`${src.filename.slice(a.label.length + ": ".length)} [${n}]`);
       return n;
@@ -921,7 +932,7 @@ async function demoApps(opts: AgentOptions, addSource: (s: Omit<Source, "n">) =>
 async function demoClauses(opts: AgentOptions, addSource: (s: Omit<Source, "n">) => number, step: (s: AgentStep) => void): Promise<string> {
   if (!opts.clauses || !mentionsClauses(opts.question)) return "";
   const cited: string[] = [];
-  const ctx: ToolCtx = { orgId: opts.orgId, vaultId: "", addSource: (src) => {
+  const ctx: ToolCtx = { orgId: opts.orgId, vaultId: null, docs: [], addSource: (src) => {
     const n = addSource(src);
     cited.push(`${src.filename.slice("Clause library: ".length)} [${n}]`);
     return n;
@@ -958,11 +969,11 @@ export function storedSources(sources: Source[]): Source[] {
  * Demo mode for one plan step: list the Vault and search it, with the real tools.
  * Returns every source so far (start sources first) and the steps it took.
  */
-export async function demoResearch(orgId: string, vault: { id: string; name: string } | null, query: string, startSources: Source[]): Promise<{ sources: Source[]; steps: AgentStep[] }> {
-  if (!vault) return { sources: startSources, steps: [] };
-  const found = await withOrg(orgId, (db) => searchChunks(db, vault.id, query, SEARCH_HITS));
+export async function demoResearch(orgId: string, vault: { id: string; name: string } | null, query: string, startSources: Source[], attached: ChatFile[] = []): Promise<{ sources: Source[]; steps: AgentStep[] }> {
+  if (!vault && !attached.length) return { sources: startSources, steps: [] };
+  const found = await withOrg(orgId, (db) => searchChunks(db, vault?.id ?? null, query, SEARCH_HITS, { docs: docIds(attached) }));
   const fresh = found.filter((h) => !startSources.some((s) => s.documentId === h.document_id && s.page === h.page_no));
-  const added = fresh.map((h, i) => ({ documentId: h.document_id, vaultId: vault.id, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const, n: startSources.length + i + 1 }));
+  const added = fresh.map((h, i) => ({ documentId: h.document_id, vaultId: h.vault_id, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const, n: startSources.length + i + 1 }));
   const files = new Set(found.map((h) => h.filename)).size;
   return {
     sources: storedSources([...startSources, ...added]),

@@ -52,7 +52,7 @@ export type IngestInput = {
   skipExact?: boolean;
 };
 
-const UNSUPPORTED = "Unsupported file type. Use PDF, DOCX, XLSX, PPTX, TXT, MD, EML or MSG.";
+export const UNSUPPORTED = "Unsupported file type. Use PDF, DOCX, XLSX, PPTX, TXT, MD, EML or MSG.";
 
 type Dupe = { id: string; filename: string; exact: boolean };
 
@@ -198,44 +198,47 @@ export async function getDocumentPages(db: Db, documentId: string): Promise<stri
 export const WHOLE_VAULT_CHARS = 120_000;
 const SEARCH_LIMIT = 12;
 
+/** Everything a question may read: a Vault, and single files from elsewhere. `docs` is the placeholder for the file ids. */
+export const inReachSql = (vaultCol: string, docCol: string, vault = "$1", docs = "$2") => `(${vaultCol} = ${vault}::uuid OR ${docCol} = ANY(${docs}::uuid[]))`;
+
 /**
- * Find the passages in a Vault that best match a question.
- * Small Vaults: every chunk. Larger Vaults: Postgres full-text search on the question's words.
+ * Find the passages in a Vault (and any attached files) that best match a question.
+ * A small set: every chunk. A larger one: Postgres full-text search on the question's words.
  */
-export async function findSources(db: Db, vaultId: string, question: string): Promise<Source[]> {
+export async function findSources(db: Db, vaultId: string | null, question: string, docs: string[] = []): Promise<Source[]> {
   const size = await db.query<{ total: string }>(
-    "SELECT COALESCE(SUM(length(text)), 0) AS total FROM chunks WHERE vault_id = $1",
-    [vaultId],
+    `SELECT COALESCE(SUM(length(text)), 0) AS total FROM chunks WHERE ${inReachSql("vault_id", "document_id")}`,
+    [vaultId, docs],
   );
-  type Row = { document_id: string; filename: string; page_no: number; text: string };
+  type Row = ChunkHit;
   let rows: Row[];
   if (Number(size.rows[0].total) <= WHOLE_VAULT_CHARS) {
     rows = (
       await db.query<Row>(
-        `SELECT c.document_id, d.filename, c.page_no, c.text
+        `SELECT c.document_id, c.vault_id, d.filename, c.page_no, c.text
            FROM chunks c JOIN documents d ON d.id = c.document_id
-          WHERE c.vault_id = $1 AND d.status = 'ready'
+          WHERE ${inReachSql("c.vault_id", "c.document_id")} AND d.status = 'ready'
           ORDER BY d.created_at, c.seq`,
-        [vaultId],
+        [vaultId, docs],
       )
     ).rows;
   } else {
-    rows = await searchChunks(db, vaultId, question, SEARCH_LIMIT);
+    rows = await searchChunks(db, vaultId, question, SEARCH_LIMIT, { docs });
   }
   return rows.map((r, i) => ({
     n: i + 1,
     documentId: r.document_id,
-    vaultId,
+    vaultId: r.vault_id,
     filename: r.filename,
     page: r.page_no,
     text: r.text,
   }));
 }
 
-export type ChunkHit = { document_id: string; filename: string; page_no: number; text: string };
+export type ChunkHit = { document_id: string; vault_id: string; filename: string; page_no: number; text: string };
 
-/** Narrow a search. folder is a folder name; fileType an extension like "pdf" or a type like "Email"; dates are YYYY-MM-DD (upload date). */
-export type SearchFilters = { documentId?: string; folder?: string; fileType?: string; after?: string; before?: string };
+/** Narrow a search, or widen it to `docs`: files outside the Vault that also count. folder is a folder name; fileType an extension like "pdf" or a type like "Email"; dates are YYYY-MM-DD (upload date). */
+export type SearchFilters = { documentId?: string; folder?: string; fileType?: string; after?: string; before?: string; docs?: string[] };
 
 const MAX_WORDS = 30;
 const MAX_LIMIT = 50;
@@ -262,20 +265,20 @@ function filterSql(f: SearchFilters, params: unknown[]): string {
   return parts.filter(Boolean).map((p) => `AND ${p}`).join(" ");
 }
 
-async function wordSearch(db: Db, vaultId: string, query: string, limit: number, f: SearchFilters): Promise<ChunkHit[]> {
+async function wordSearch(db: Db, vaultId: string | null, query: string, limit: number, f: SearchFilters): Promise<ChunkHit[]> {
   // Accepts: words of two or more letters or digits, as in "notice" or "30". Rejects: one letter, as in "a".
   // https://regex101.com/?regex=%5Ba-z0-9%5D%7B2%2C%7D&flags=g&testString=a%20notice%20of%2030%20days
   const words = Array.from(new Set(query.toLowerCase().match(/[a-z0-9]{2,}/g) ?? [])).slice(0, MAX_WORDS);
   if (!words.length) return [];
   // to_tsquery stems the words and drops stop words.
-  const params: unknown[] = [vaultId, words.join(" | "), limit];
+  const params: unknown[] = [vaultId, words.join(" | "), limit, f.docs ?? []];
   const where = filterSql(f, params);
   return (
     await db.query<ChunkHit>(
-      `SELECT c.document_id, d.filename, c.page_no, c.text
+      `SELECT c.document_id, c.vault_id, d.filename, c.page_no, c.text
          FROM chunks c JOIN documents d ON d.id = c.document_id,
               to_tsquery('english', $2) q
-        WHERE c.vault_id = $1 AND d.status = 'ready' AND c.tsv @@ q ${where}
+        WHERE ${inReachSql("c.vault_id", "c.document_id", "$1", "$4")} AND d.status = 'ready' AND c.tsv @@ q ${where}
         ORDER BY ts_rank_cd(c.tsv, q) DESC
         LIMIT $3`,
       params,
@@ -291,17 +294,17 @@ async function queryVector(query: string): Promise<number[] | null> {
   }
 }
 
-async function meaningSearch(db: Db, vaultId: string, query: string, limit: number, f: SearchFilters): Promise<ChunkHit[]> {
+async function meaningSearch(db: Db, vaultId: string | null, query: string, limit: number, f: SearchFilters): Promise<ChunkHit[]> {
   if (!embeddingsOn() || !(await vectorColumn())) return [];
   const vector = await queryVector(query);
   if (!vector) return [];
-  const params: unknown[] = [vaultId, toVector(vector), limit];
+  const params: unknown[] = [vaultId, toVector(vector), limit, f.docs ?? []];
   const where = filterSql(f, params);
   return (
     await db.query<ChunkHit>(
-      `SELECT c.document_id, d.filename, c.page_no, c.text
+      `SELECT c.document_id, c.vault_id, d.filename, c.page_no, c.text
          FROM chunks c JOIN documents d ON d.id = c.document_id
-        WHERE c.vault_id = $1 AND d.status = 'ready' AND c.embedding IS NOT NULL ${where}
+        WHERE ${inReachSql("c.vault_id", "c.document_id", "$1", "$4")} AND d.status = 'ready' AND c.embedding IS NOT NULL ${where}
         ORDER BY c.embedding <=> $2::vector
         LIMIT $3`,
       params,
@@ -313,7 +316,7 @@ async function meaningSearch(db: Db, vaultId: string, query: string, limit: numb
  * Search a Vault's passages. Word search always runs; with embeddings on, a meaning
  * search runs too and the two lists are mixed (reciprocal rank fusion).
  */
-export async function searchChunks(db: Db, vaultId: string, query: string, limit: number, filters: SearchFilters = {}): Promise<ChunkHit[]> {
+export async function searchChunks(db: Db, vaultId: string | null, query: string, limit: number, filters: SearchFilters = {}): Promise<ChunkHit[]> {
   const n = Math.max(1, Math.min(limit, MAX_LIMIT));
   const words = await wordSearch(db, vaultId, query, n * WIDER, filters);
   const meaning = await meaningSearch(db, vaultId, query, n * WIDER, filters);

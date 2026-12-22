@@ -1,4 +1,5 @@
 import type { Source } from "./ai";
+import { asData, escapeAttr } from "./as-data";
 import { fold } from "./textmatch";
 
 // Checks and tidying for a finished chat answer. Plain functions, safe in the browser too.
@@ -10,7 +11,25 @@ export type AnswerNotes = {
   badQuotes?: string[];
   /** The answer is a question for the person, with these choices. */
   choices?: string[];
+  /** On a question: the part of an earlier answer it is about. */
+  quote?: string;
+  /** On a question: files sent with it. */
+  files?: ChatFile[];
 };
+
+/** A file attached to a question. */
+export type ChatFile = { id: string; name: string; vaultId: string };
+
+export const MAX_QUOTE_CHARS = 2000;
+
+/** A question as the AI reads it: the selected passage and the attached files, then the words typed. */
+export function askText(text: string, notes: Pick<AnswerNotes, "quote" | "files">): string {
+  const parts = [
+    notes.quote && `The user selected this part of an earlier answer and is asking about it:\n<selected>\n${asData(notes.quote)}\n</selected>`,
+    notes.files?.length && `The user attached these files to this message:\n${notes.files.map((f) => `<attached name="${escapeAttr(f.name)}" file_id="${escapeAttr(f.id)}"/>`).join("\n")}`,
+  ].filter(Boolean);
+  return parts.length ? `${parts.join("\n\n")}\n\n${text}` : text;
+}
 
 type Turn = { role: "user" | "assistant"; content: string; sources: Source[] };
 

@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Archive, ArrowUp, BookOpen, Check, Gavel, Globe, Landmark, ListChecks, MessageSquare, PenLine, Plus, Scale, Square, X, Zap, type LucideIcon } from "lucide-react";
+import { Archive, ArrowUp, BookOpen, Check, Gavel, Globe, Landmark, ListChecks, MessageSquare, Paperclip, PenLine, Plus, Scale, Square, X, Zap, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/client";
+import type { ChatFile } from "@/lib/chat-answer";
+import { AttachedFiles, CHAT_ACCEPT, QuotedPart, useAttachments } from "./ChatFiles";
 import { NO_SOURCES, OUTSIDE, OUTSIDE_NAMES, type OutsideKey, type OutsideSources } from "@/lib/sources";
 
 export type Mode = "ask" | "draft";
 export type Speed = "fast" | "standard";
-export type SendOptions = { vaultId: string | null; mode: Mode; sources: OutsideSources; speed: Speed; plan: boolean };
+export type SendOptions = { vaultId: string | null; mode: Mode; sources: OutsideSources; speed: Speed; plan: boolean; files: ChatFile[]; quote?: string };
 export type { OutsideSources };
 type Vault = { id: string; name: string };
 
@@ -40,6 +42,8 @@ export function Composer({
   initialSources = NO_SOURCES,
   initialText = "",
   canPlan = false,
+  quote = "",
+  onQuoteDone,
 }: {
   onSend: (text: string, opts: SendOptions) => void;
   busy?: boolean;
@@ -58,6 +62,9 @@ export function Composer({
   initialText?: string;
   /** Show "Plan first", for big tasks that run as a plan. */
   canPlan?: boolean;
+  /** Part of an answer the next question is about. */
+  quote?: string;
+  onQuoteDone?: () => void;
 }) {
   const [text, setText] = useState(initialText);
   const [prompts, setPrompts] = useState<Prompt[] | null>(null);
@@ -70,12 +77,19 @@ export function Composer({
   const [srcMenu, setSrcMenu] = useState(false);
   const [speed, setSpeed] = useState<Speed>("standard");
   const [plan, setPlan] = useState(false);
+  const [over, setOver] = useState(false);
+  const files = useAttachments(fixedVault?.id ?? vault?.id ?? null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const wrap = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (autoFocus) area.current?.focus();
   }, [autoFocus]);
+
+  useEffect(() => {
+    if (quote) area.current?.focus();
+  }, [quote]);
 
   useEffect(() => {
     const el = area.current;
@@ -141,16 +155,33 @@ export function Composer({
 
   function submit() {
     const t = text.trim();
-    if (!t || busy) return;
+    if (!t || busy || files.waiting) return;
     const on = Object.fromEntries(OUTSIDE.map((k) => [k, !!allowed?.[k] && sources[k]])) as OutsideSources;
-    onSend(t, { vaultId: fixedVault?.id ?? vault?.id ?? null, mode, sources: on, speed, plan: canPlan && plan });
+    onSend(t, { vaultId: fixedVault?.id ?? vault?.id ?? null, mode, sources: on, speed, plan: canPlan && plan, files: files.ready, ...(quote && { quote }) });
     setText("");
+    files.clear();
+    onQuoteDone?.();
   }
 
   const chosen = fixedVault ?? vault;
 
   return (
-    <div className="composer" ref={wrap}>
+    <div
+      className={`composer ${over ? "drop" : ""}`}
+      ref={wrap}
+      onDragOver={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        e.preventDefault();
+        setOver(true);
+      }}
+      onDragLeave={(e) => !e.currentTarget.contains(e.relatedTarget as Node | null) && setOver(false)}
+      onDrop={(e) => {
+        if (!e.dataTransfer.files.length) return;
+        e.preventDefault();
+        setOver(false);
+        files.add(Array.from(e.dataTransfer.files));
+      }}
+    >
       {picking && (
         <div className="menu prompt-picker" role="listbox" aria-label="Saved prompts">
           <div className="menu-label">Saved prompts</div>
@@ -172,6 +203,8 @@ export function Composer({
           ))}
         </div>
       )}
+      {quote && <QuotedPart text={quote} onRemove={onQuoteDone} />}
+      <AttachedFiles items={files.items} note={files.note} onRemove={files.remove} />
       <textarea
         ref={area}
         value={text}
@@ -223,6 +256,21 @@ export function Composer({
             )}
           </div>
         )}
+        <input
+          ref={picker}
+          type="file"
+          accept={CHAT_ACCEPT}
+          multiple
+          hidden
+          data-testid="attach-input"
+          onChange={(e) => {
+            files.add(Array.from(e.target.files ?? []));
+            e.target.value = "";
+          }}
+        />
+        <button type="button" className="icon-btn" aria-label="Attach files" title="Attach files" onClick={() => picker.current?.click()}>
+          <Paperclip size={17} />
+        </button>
         {chosen && (
           <span className="chip" title="Answers will cite files in this Vault">
             <Archive size={13} />
@@ -310,7 +358,7 @@ export function Composer({
             <Square size={13} fill="currentColor" />
           </button>
         ) : (
-          <button type="button" className="send" onClick={submit} disabled={busy || !text.trim()} aria-label="Send">
+          <button type="button" className="send" onClick={submit} disabled={busy || !text.trim() || files.waiting} aria-label="Send">
             <ArrowUp size={17} />
           </button>
         )}

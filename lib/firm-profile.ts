@@ -1,5 +1,6 @@
 import "server-only";
 import { groundRules } from "./ai";
+import { getStyle, NO_STYLE, styleNote } from "./answer-style";
 import { withOrg, type Db } from "./db";
 import { BAD_REQUEST, HttpError } from "./errors";
 import { currentOrg, currentScope, currentUser, type Scope, SCOPE_MATTER_SQL, scopeIds } from "./usage";
@@ -177,17 +178,25 @@ export async function firmNote(): Promise<{ text: string; side: string }> {
   });
 }
 
-/** A system prompt with the firm block added at the end. */
-export async function withFirm(system: string): Promise<string> {
+/** The current person's answer style, as a rule for chat prompts. */
+async function myStyle(): Promise<string> {
+  const orgId = currentOrg();
+  const userId = currentUser();
+  return styleNote(orgId && userId ? await withOrg(orgId, (db) => getStyle(db, userId)) : NO_STYLE);
+}
+
+/** A system prompt with the firm block added at the end. Chat answers also follow the person's answer style. */
+export async function withFirm(system: string, opts: { style?: boolean } = {}): Promise<string> {
   const note = (await firmNote()).text;
-  const base = `${system}\n\n${groundRules()}`;
-  return note ? `${base}\n\n${note}` : base;
+  const style = opts.style ? await myStyle() : "";
+  return [system, groundRules(), note, style].filter(Boolean).join("\n\n");
 }
 
 /** In demo mode, a line that shows the profile and memory reached the AI. */
 export async function demoFirmLine(): Promise<string> {
   const note = await firmNote();
-  if (!note.text) return "";
+  const style = (await myStyle()) ? "\n\n_Answer style used._" : "";
+  if (!note.text) return style;
   const notes = note.text.split("\n").filter((l) => l.startsWith("- ")).length;
-  return `\n\n_Firm profile used${note.side ? `: acting for the ${note.side}` : ""} (${notes} ${notes === 1 ? "line" : "lines"})._`;
+  return `\n\n_Firm profile used${note.side ? `: acting for the ${note.side}` : ""} (${notes} ${notes === 1 ? "line" : "lines"})._${style}`;
 }

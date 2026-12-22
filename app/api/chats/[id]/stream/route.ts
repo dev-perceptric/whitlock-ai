@@ -1,5 +1,6 @@
 import { getChat, parseSources, streamMessage, type ChatEvent } from "@/lib/chats";
 import { AiError, parseSpeed } from "@/lib/ai";
+import { fileIds } from "@/lib/chat-files";
 import { stopRun } from "@/lib/chat-runs";
 import { HttpError, json, notFound, readJson, route, str } from "@/lib/http";
 
@@ -10,6 +11,7 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   const body = await readJson(req);
   const message = str(body.message, "Message", 20000);
   const mode = body.mode === "draft" ? "draft" : "ask";
+  const extra = { files: fileIds(body.files), quote: typeof body.quote === "string" ? body.quote : undefined };
   // Check access before opening the stream, so a bad id gets a normal 404.
   if (!(await getChat(ctx.org.id, ctx.user.id, id))) throw new HttpError(404, "Chat not found.");
 
@@ -27,7 +29,7 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
         }
       };
       try {
-        await streamMessage(ctx.org.id, ctx.user.id, id, message, mode, body.sources === undefined ? null : parseSources(body.sources), emit, parseSpeed(body.speed));
+        await streamMessage(ctx.org.id, ctx.user.id, id, message, mode, body.sources === undefined ? null : parseSources(body.sources), emit, parseSpeed(body.speed), extra);
       } catch (err) {
         if (!(err instanceof AiError) && !(err instanceof HttpError)) console.error(err);
         const error = err instanceof AiError || err instanceof HttpError ? err.message : "Something went wrong. Please try again.";
