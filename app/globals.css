@@ -932,3 +932,10 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .firm-ai { margin: 14px 0; border-top: 1px solid var(--line); padding-top: 10px; }
 .firm-ai .check { display: flex; gap: 6px; align-items: center; margin: 8px 0; font-size: 13px; }
 .firm-ai .grow { flex: 1; }
+
+/* Injury cases */
+.injury-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px 20px; margin: 12px 0; }
+.injury-details dt { font-size: 12.5px; color: var(--muted); margin-bottom: 3px; }
+.injury-details dd { margin: 0; font-size: 14px; }
+.injury-incident { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); white-space: pre-line; }
+.injury-note { margin: -4px 0 14px; }

@@ -1,0 +1,196 @@
+// Personal injury matters: case details, reading medical records into facts, specials and gaps
+// in care, and limitations dates.
+// Run: TEST_DATABASE_URL=... DATABASE_URL=<same> npm test
+import { test, before, after } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+
+const url = process.env.TEST_DATABASE_URL;
+const opts = { skip: !url && "TEST_DATABASE_URL is not set" };
+delete process.env.ANTHROPIC_API_KEY;
+
+const orgA = randomUUID();
+const orgB = randomUUID();
+const lee = randomUUID();
+const sam = randomUUID();
+const pat = randomUUID();
+const walled = randomUUID();
+const outsider = randomUUID();
+const ids: Record<string, string> = {};
+const BAD_REQUEST = 400;
+const FORBIDDEN = 403;
+const NOT_FOUND = 404;
+
+type Lib = {
+  db: typeof import("../lib/db");
+  injury: typeof import("../lib/injury");
+  matters: typeof import("../lib/matters");
+};
+let lib: Lib;
+
+const inA = <T>(fn: (db: import("../lib/db").Db) => Promise<T>) => lib.db.withOrg(orgA, fn);
+
+/** The call fails with this HTTP status. */
+async function fails(p: Promise<unknown>, status: number): Promise<void> {
+  await assert.rejects(p, (err: Error & { status?: number }) => err.status === status);
+}
+
+/** A new matter led by Lee, with Sam on the team and one person walled off. */
+async function newMatter(name: string): Promise<string> {
+  return inA(async (db) => {
+    const id = (await db.query<{ id: string }>("INSERT INTO matters (org_id, name, client, created_by) VALUES ($1, $2, 'Dana Reyes', $3) RETURNING id", [orgA, name, lee])).rows[0].id;
+    await db.query("INSERT INTO matter_members (org_id, matter_id, user_id, role) VALUES ($1, $2, $3, 'lead'), ($1, $2, $4, 'member')", [orgA, id, lee, sam]);
+    await db.query("INSERT INTO walls (org_id, matter_id, user_id, added_by) VALUES ($1, $2, $3, $4)", [orgA, id, walled, lee]);
+    return id;
+  });
+}
+
+before(async () => {
+  if (!url) return;
+  const { migrate } = await import("../scripts/migrate");
+  await migrate(url);
+  lib = {
+    db: await import("../lib/db"),
+    injury: await import("../lib/injury"),
+    matters: await import("../lib/matters"),
+  };
+  await lib.db.query("INSERT INTO organizations (id, name) VALUES ($1, 'Injury firm A'), ($2, 'Injury firm B')", [orgA, orgB]);
+  const people: [string, string, string, string][] = [
+    [lee, "Lee", orgA, "owner"],
+    [sam, "Sam", orgA, "member"],
+    [pat, "Pat", orgA, "member"],
+    [walled, "Wall", orgA, "admin"],
+    [outsider, "Out", orgB, "owner"],
+  ];
+  await people.reduce(async (prev, [id, name, org, role]) => {
+    await prev;
+    await lib.db.query("INSERT INTO users (id, email, name, password_hash) VALUES ($1::uuid, $1::text || '@example.com', $2, 'x')", [id, name]);
+    await lib.db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, $3)", [org, id, role]);
+  }, Promise.resolve());
+  ids.matter = await newMatter("Reyes v. Coastal Freight");
+  await inA((db) => lib.injury.startInjuryCase(db, orgA, lee, ids.matter));
+});
+
+after(async () => {
+  if (!url) return;
+  await lib.db.withTx(async (db) => {
+    await db.query("SELECT set_config('app.purge', 'on', true)");
+    await db.query("DELETE FROM organizations WHERE id = ANY($1::uuid[])", [[orgA, orgB]]);
+  });
+  await lib.db.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [[lee, sam, pat, walled, outsider]]);
+  await lib.db.getPool().end();
+});
+
+// ---------------------------------------------------------------------------
+// Case details
+// ---------------------------------------------------------------------------
+
+test("starting an injury case makes a records Vault for the matter team", opts, async () => {
+  const c = await inA((db) => lib.injury.getInjuryCase(db, ids.matter));
+  assert.equal(c?.stage, "intake");
+  const v = await inA((db) => db.query("SELECT name, visibility, matter_id FROM vaults WHERE id = $1", [c?.vault_id]));
+  assert.deepEqual(v.rows[0], { name: "Records: Reyes v. Coastal Freight", visibility: "matter", matter_id: ids.matter });
+  assert.equal((await inA((db) => lib.matters.getMatter(db, ids.matter)))?.client_side, "plaintiff");
+});
+
+test("an injury case is saved on a matter", opts, async () => {
+  await inA((db) => lib.injury.saveInjuryCase(db, orgA, sam, ids.matter, { incident_date: "2026-03-14", policy_limit: "$100,000", sol_date: "2028-03-14", stage: "records" }));
+  const c = await inA((db) => lib.injury.getInjuryCase(db, ids.matter));
+  assert.equal(c?.policy_limit, "100000.00");
+  assert.equal(c?.incident_date, "2026-03-14");
+  assert.equal(c?.sol_date, "2028-03-14");
+  assert.equal(c?.stage, "records");
+  await inA((db) => lib.injury.saveInjuryCase(db, orgA, sam, ids.matter, { insurer: "Harbor Mutual" }));
+  const later = await inA((db) => lib.injury.getInjuryCase(db, ids.matter));
+  assert.equal(later?.policy_limit, "100000.00", "fields that were not sent stay as they were");
+  await inA((db) => lib.injury.saveInjuryCase(db, orgA, sam, ids.matter, { policy_limit: "" }));
+  assert.equal((await inA((db) => lib.injury.getInjuryCase(db, ids.matter)))?.policy_limit, null);
+});
+
+test("bad dates and amounts are refused", opts, async () => {
+  const save = (body: Record<string, unknown>) => inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, ids.matter, body));
+  await fails(save({ incident_date: "2026-02-30" }), BAD_REQUEST);
+  await fails(save({ policy_limit: "lots" }), BAD_REQUEST);
+  await fails(save({ policy_limit: "-5" }), BAD_REQUEST);
+  await fails(save({ stage: "won" }), BAD_REQUEST);
+});
+
+test("walled people and other firms cannot see or change a case", opts, async () => {
+  const check = (org: string, user: string, need: "see" | "edit") => lib.db.withOrg(org, (db) => lib.injury.requireInjuryCase(db, user, ids.matter, need));
+  await fails(check(orgA, walled, "see"), NOT_FOUND);
+  await fails(check(orgA, walled, "edit"), NOT_FOUND);
+  await fails(check(orgB, outsider, "see"), NOT_FOUND);
+  await fails(lib.db.withOrg(orgB, (db) => lib.injury.saveInjuryCase(db, orgB, outsider, ids.matter, { insurer: "x" })), NOT_FOUND);
+  await fails(check(orgA, pat, "see"), NOT_FOUND);
+  assert.equal((await check(orgA, sam, "edit")).matter_id, ids.matter);
+});
+
+test("a case can be added to an open matter, using one of its Vaults", opts, async () => {
+  const matter = await newMatter("Reyes slip and fall");
+  const [mine, other] = await inA(async (db) => {
+    const add = async (name: string, m: string | null) =>
+      (await db.query<{ id: string }>("INSERT INTO vaults (org_id, name, created_by, visibility, matter_id) VALUES ($1, $2, $3, 'private', $4) RETURNING id", [orgA, name, lee, m])).rows[0].id;
+    return [await add("Old records", matter), await add("Someone else's", null)];
+  });
+  const doc = (
+    await inA((db) =>
+      db.query<{ id: string }>("INSERT INTO documents (org_id, vault_id, filename, mime_type, size_bytes, storage_key, status) VALUES ($1, $2, 'er.txt', 'text/plain', 1, 'k', 'ready') RETURNING id", [orgA, mine]),
+    )
+  ).rows[0].id;
+  await inA((db) => db.query("INSERT INTO fact_files (org_id, document_id, version) VALUES ($1, $2, 1)", [orgA, doc]));
+  await fails(inA((db) => lib.injury.saveInjuryCase(db, orgA, pat, matter, { vault_id: mine })), FORBIDDEN);
+  await fails(inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, matter, { vault_id: other })), BAD_REQUEST);
+  const c = await inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, matter, { vault_id: mine }));
+  assert.equal(c.vault_id, mine);
+  const read = await inA((db) => db.query("SELECT 1 FROM fact_files WHERE document_id = $1", [doc]));
+  assert.equal(read.rows.length, 0, "files are read again, this time for bills");
+});
+
+test("a closed matter's case is read-only", opts, async () => {
+  const matter = await newMatter("Closed injury");
+  await inA((db) => lib.injury.startInjuryCase(db, orgA, lee, matter));
+  await inA((db) => db.query("UPDATE matters SET status = 'closed' WHERE id = $1", [matter]));
+  assert.ok(await inA((db) => lib.injury.requireInjuryCase(db, lee, matter, "see")));
+  await fails(inA((db) => lib.injury.requireInjuryCase(db, lee, matter, "edit")), FORBIDDEN);
+});
+
+test("losing the records Vault keeps the case, for the team only", opts, async () => {
+  const matter = await newMatter("No Vault");
+  const c = await inA((db) => lib.injury.startInjuryCase(db, orgA, lee, matter));
+  await inA((db) => db.query("DELETE FROM vaults WHERE id = $1", [c.vault_id]));
+  assert.equal((await inA((db) => lib.injury.requireInjuryCase(db, sam, matter, "edit"))).vault_id, null);
+  await fails(inA((db) => lib.injury.requireInjuryCase(db, pat, matter, "see")), NOT_FOUND);
+});
+
+test("legal hold refuses deleting a case", opts, async () => {
+  const matter = await newMatter("Held injury");
+  await inA((db) => lib.injury.startInjuryCase(db, orgA, lee, matter));
+  await inA((db) => db.query("UPDATE matters SET hold = true WHERE id = $1", [matter]));
+  await assert.rejects(
+    inA((db) => db.query("DELETE FROM injury_cases WHERE matter_id = $1", [matter])),
+    (err: Error & { code?: string }) => err.code === "WL001",
+  );
+});
+
+test("the hold trigger still covers every table it did before", opts, async () => {
+  const fn = await lib.db.query<{ src: string }>("SELECT prosrc AS src FROM pg_proc WHERE proname = 'refuse_held_delete'");
+  const guarded = await lib.db.query<{ t: string }>("SELECT tgrelid::regclass::text AS t FROM pg_trigger WHERE tgfoid = 'refuse_held_delete'::regproc");
+  const missing = guarded.map((r) => r.t).filter((t) => !fn[0].src.includes(`'${t}'`));
+  assert.deepEqual(missing, []);
+});
+
+test("a case added to an open matter can get a new records Vault", opts, async () => {
+  const matter = await newMatter("Late injury");
+  await inA((db) => db.query("UPDATE matters SET client_side = 'claimant' WHERE id = $1", [matter]));
+  await fails(inA((db) => lib.injury.saveInjuryCase(db, orgA, pat, matter, { new_vault: true })), FORBIDDEN);
+  const c = await inA((db) => lib.injury.saveInjuryCase(db, orgA, sam, matter, { new_vault: true }));
+  assert.ok(c.vault_id);
+  assert.equal((await inA((db) => lib.matters.getMatter(db, matter)))?.client_side, "claimant", "a side already picked is kept");
+});
+
+test("the matter page hides the records from people outside the team", opts, async () => {
+  const view = (user: string) => inA((db) => lib.injury.injuryView(db, user, ids.matter));
+  assert.equal((await view(sam)).view?.canEdit, true);
+  assert.deepEqual(await view(pat), { exists: true, view: null });
+  assert.equal(lib.injury.daysLeft("2028-03-14", "2028-03-01"), 13);
+});

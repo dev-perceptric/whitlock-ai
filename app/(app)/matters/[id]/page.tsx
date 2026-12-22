@@ -19,6 +19,8 @@ import { caseLawConfigured } from "@/lib/courtlistener";
 import { DmsWorkspaces } from "@/components/DmsWorkspaces";
 import { dmsConnections, dmsLinksFor } from "@/lib/dms";
 import { isConfigured } from "@/lib/connectors";
+import { AddInjuryCase, InjuryCaseCard } from "@/components/InjuryCase";
+import { injuryView } from "@/lib/injury";
 
 const COMING_UP_DAYS = 120;
 
@@ -58,6 +60,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       dockets: await docketsFor(db, matter.id),
       dmsLinks: await dmsLinksFor(db, matter.id),
       dmsAccounts: await dmsConnections(db, ctx.user.id),
+      injury: await injuryView(db, ctx.user.id, matter.id),
       dates: (await upcomingDates(db, ctx.user.id, { matterId: matter.id, days: COMING_UP_DAYS })).filter((d) => !d.done),
       people: people.rows,
       everyone: everyone.rows,
@@ -76,6 +79,9 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
         <span className="spacer" />
         {admin && <HoldButton matterId={matter.id} hold={matter.hold} />}
         {lead && <MatterStatusButton matterId={matter.id} status={matter.status} />}
+        {open && !data.injury.exists && (lead || team.some((t) => t.user_id === ctx.user.id)) && (
+          <AddInjuryCase matterId={matter.id} vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))} />
+        )}
         {open && <NewVault matterId={matter.id} />}
       </div>
       <div className="title-row">
@@ -98,6 +104,8 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
         </div>
       )}
       {!open && <div className="alert warn">This matter is closed. Its Vaults are read-only.</div>}
+
+      {data.injury.view && <InjuryCaseCard {...data.injury.view} vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))} />}
 
       {data.dates.length > 0 && (
         <div className="card" data-testid="coming-up">
