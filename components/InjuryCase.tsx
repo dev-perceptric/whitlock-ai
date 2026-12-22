@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, HeartPulse, Pencil, RotateCcw } from "lucide-react";
+import { Check, HeartPulse, Pencil, PenLine, RotateCcw } from "lucide-react";
 import { api } from "@/lib/client";
 import { INJURY_STAGES, STAGE_LABEL } from "@/lib/injury-stages";
 import { dollarsAndCents } from "@/lib/money";
@@ -193,7 +193,7 @@ function EditCase({ injury, vaults, onClose }: { injury: Case; vaults: VaultOpti
 }
 
 /** The injury case on a matter page: its details, how long is left to file suit, and what the records say. */
-export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, note }: InjuryView & { vaults: VaultOption[]; note: string }) {
+export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, note, letter }: InjuryView & { vaults: VaultOption[]; note: string; letter: { approved: number; total: number } | null }) {
   const [editing, setEditing] = useState(false);
   const { busy, error, run } = useAction();
   const setFiled = (sol_done: boolean) => run(async () => void (await api(`/api/matters/${injury.matter_id}/injury`, { method: "PATCH", body: { sol_done } })));
@@ -239,13 +239,24 @@ export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, 
           </div>
         ))}
       </dl>
-      {injury.vault_id ? (
-        <Link href={`/vault/${injury.vault_id}`} className="small">
-          Open the records Vault
-        </Link>
-      ) : (
-        <div className="muted small">No records Vault yet. {canEdit && "Pick one in Edit, so Whitlock can read the records."}</div>
-      )}
+      <div className="row injury-letter">
+        {(canEdit || letter) && (
+          <Link href={`/matters/${injury.matter_id}/demand`} className="btn secondary sm" data-testid="injury-letter">
+            <PenLine size={14} /> {letter ? "Open the demand letter" : "Start the demand letter"}
+          </Link>
+        )}
+        {letter && (
+          <span className="muted small" data-testid="injury-letter-progress">
+            {letter.approved} of {letter.total} sections approved
+          </span>
+        )}
+        {injury.vault_id && (
+          <Link href={`/vault/${injury.vault_id}`} className="btn ghost sm">
+            Open the records Vault
+          </Link>
+        )}
+      </div>
+      {!injury.vault_id && <div className="muted small">No records Vault yet. {canEdit && "Pick one in Edit, so Whitlock can read the records."}</div>}
       {records && <InjuryRecords records={records} canEdit={canEdit} note={note} />}
       {editing && <EditCase injury={injury} vaults={vaults} onClose={() => setEditing(false)} />}
     </div>

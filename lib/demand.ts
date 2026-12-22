@@ -1,7 +1,7 @@
 import "server-only";
 import { visibleVaultSql } from "./access";
 import { audit } from "./audit";
-import { changedFiles, CITE_RE, demandChecks, renumber, type DemandCheck, type DemandSection, type DemandSource, type Tone } from "./demand-check";
+import { CITE_RE, renumber, type DemandSection, type DemandSource, type Tone } from "./demand-check";
 import { BILLS_MARK, SECTIONS, writeSection, type SectionKey, type WriterFact } from "./demand-writer";
 import { isUuid, withOrg, type Db } from "./db";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
@@ -34,7 +34,7 @@ export type Demand = {
   amount: string | null;
   sections: DemandSection[];
   canEdit: boolean;
-  /** The current version of each cited file this person can still open. */
+  /** The current version of each file this person can open: the cited ones and the ones in the records Vault. */
   versions: Record<string, number>;
 };
 
@@ -58,11 +58,11 @@ async function startDemand(db: Db, orgId: string, userId: string, matterId: stri
   );
 }
 
-async function currentVersions(db: Db, userId: string, sections: DemandSection[]): Promise<Record<string, number>> {
+async function currentVersions(db: Db, userId: string, vaultId: string | null, sections: DemandSection[]): Promise<Record<string, number>> {
   const ids = [...new Set(sections.flatMap((s) => s.sources.map((x) => x.documentId)))];
   const r = await db.query<{ id: string; version: number }>(
-    `SELECT d.id, d.version FROM documents d JOIN vaults v ON v.id = d.vault_id WHERE d.id = ANY($1::uuid[]) AND ${visibleVaultSql("v", "$2")}`,
-    [ids, userId],
+    `SELECT d.id, d.version FROM documents d JOIN vaults v ON v.id = d.vault_id WHERE (d.id = ANY($1::uuid[]) OR d.vault_id = $3) AND ${visibleVaultSql("v", "$2")}`,
+    [ids, userId, vaultId],
   );
   return Object.fromEntries(r.rows.map((d) => [d.id, d.version]));
 }
@@ -75,28 +75,17 @@ async function readDemand(db: Db, matterId: string): Promise<{ amount: string | 
 
 /** The matter's letter. The first person who can edit the case starts it, with empty sections. */
 export async function openDemand(db: Db, orgId: string, userId: string, matterId: string): Promise<Demand> {
-  await requireInjuryCase(db, userId, matterId, "see");
+  const injury = await requireInjuryCase(db, userId, matterId, "see");
   const canEdit = await canEditCase(db, userId, matterId);
   if (canEdit) await startDemand(db, orgId, userId, matterId);
   const letter = await readDemand(db, matterId);
-  return { ...letter, canEdit, versions: await currentVersions(db, userId, letter.sections) };
+  return { ...letter, canEdit, versions: await currentVersions(db, userId, injury.vault_id, letter.sections) };
 }
 
 /** How far along the letter is, for the case card. Null when nobody has started one. */
 export async function demandProgress(db: Db, matterId: string): Promise<{ approved: number; total: number } | null> {
   const { sections } = await readDemand(db, matterId);
   return sections.length ? { approved: sections.filter((s) => s.status === "approved").length, total: sections.length } : null;
-}
-
-/** The check before the letter goes out. */
-export function checksFor(demand: Demand, injury: InjuryCase, facts: Fact[]): DemandCheck[] {
-  return demandChecks(demand.sections, {
-    amount: demand.amount === null ? null : Number(demand.amount),
-    policyLimit: injury.policy_limit === null ? null : Number(injury.policy_limit),
-    specialsTotal: specialsTotal(facts),
-    unchecked: facts.filter((f) => f.needs_review).length,
-    changedFiles: changedFiles(demand.sections, demand.versions),
-  });
 }
 
 /** Set the amount the letter asks for, or clear it. */
