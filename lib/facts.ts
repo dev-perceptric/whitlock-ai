@@ -64,6 +64,8 @@ export type Fact = {
   amount: string | null;
   /** False when a person left this bill out of the specials total. */
   counted: boolean;
+  /** True when a person looked at a possible duplicate and kept it. */
+  duplicate_ok: boolean;
   needs_review: boolean;
   review_note: string;
 };
@@ -540,7 +542,7 @@ export async function listFacts(db: Db, vaultId: string, filter: FactFilter = {}
     `SELECT f.id, to_char(f.happened_on, 'YYYY-MM-DD') AS happened_on, f.date_text, f.description, f.entity_ids,
             COALESCE((SELECT array_agg(e.name ORDER BY e.name) FROM fact_entities e WHERE e.id = ANY(f.entity_ids)), '{}') AS people,
             f.issue, f.document_id, d.filename, f.page, f.quote, f.source, (f.edited_by IS NOT NULL) AS edited,
-            f.kind, f.provider, f.amount, f.counted, f.needs_review, f.review_note
+            f.kind, f.provider, f.amount, f.counted, f.duplicate_ok, f.needs_review, f.review_note
        FROM facts f LEFT JOIN documents d ON d.id = f.document_id
       WHERE f.vault_id = $1 AND ($2::uuid IS NULL OR $2::uuid = ANY(f.entity_ids)) AND ($3 = '' OR lower(f.issue) = lower($3))
       ORDER BY f.happened_on NULLS LAST, f.created_at`,
@@ -648,6 +650,18 @@ export async function updateFact(db: Db, orgId: string, userId: string, factId: 
             kind = $8, provider = $9, amount = $10, needs_review = false, review_note = '' WHERE id = $1`,
     [factId, f.happenedOn, f.dateText, f.description, f.issue, ids, userId, m.kind, m.provider, m.amount],
   );
+}
+
+/** Count a bill in the specials total, or leave it out. The choice stays after a new read. */
+export async function setCounted(db: Db, userId: string, factId: string, counted: boolean): Promise<void> {
+  await factVault(db, userId, factId);
+  await db.query("UPDATE facts SET counted = $2, edited_by = $3, updated_at = now() WHERE id = $1", [factId, counted, userId]);
+}
+
+/** Keep a bill that looked like a duplicate, and stop flagging it. */
+export async function keepDuplicate(db: Db, userId: string, factId: string): Promise<void> {
+  await factVault(db, userId, factId);
+  await db.query("UPDATE facts SET duplicate_ok = true, edited_by = $2, updated_at = now() WHERE id = $1", [factId, userId]);
 }
 
 export async function removeFact(db: Db, userId: string, factId: string): Promise<void> {

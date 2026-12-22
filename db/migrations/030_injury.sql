@@ -23,11 +23,13 @@ CREATE TABLE IF NOT EXISTS injury_cases (
 CREATE INDEX IF NOT EXISTS injury_cases_vault_idx ON injury_cases(vault_id);
 CREATE INDEX IF NOT EXISTS injury_cases_sol_idx ON injury_cases(org_id, sol_date);
 
--- Medical facts sit in the facts table. "counted" = false leaves a bill out of the specials total.
+-- Medical facts sit in the facts table. "counted" = false leaves a bill out of the specials total;
+-- "duplicate_ok" = true means a person looked at a possible duplicate and kept it.
 ALTER TABLE facts ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'event' CHECK (kind IN ('event', 'visit', 'injury', 'bill'));
 ALTER TABLE facts ADD COLUMN IF NOT EXISTS provider text NOT NULL DEFAULT '';
 ALTER TABLE facts ADD COLUMN IF NOT EXISTS amount numeric(14, 2);
 ALTER TABLE facts ADD COLUMN IF NOT EXISTS counted boolean NOT NULL DEFAULT true;
+ALTER TABLE facts ADD COLUMN IF NOT EXISTS duplicate_ok boolean NOT NULL DEFAULT false;
 ALTER TABLE facts ADD COLUMN IF NOT EXISTS needs_review boolean NOT NULL DEFAULT false;
 ALTER TABLE facts ADD COLUMN IF NOT EXISTS review_note text NOT NULL DEFAULT '';
 

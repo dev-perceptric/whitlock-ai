@@ -3,6 +3,8 @@ import { isUuid, type Db } from "./db";
 import { audit } from "./audit";
 import { requireMatter, requireVault } from "./access";
 import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
+import { latestRun, listFacts, unreadSize, type Fact } from "./facts";
+import { findGaps, possibleDuplicates, specialsByProvider, specialsTotal, type Gap, type ProviderTotal } from "./injury-math";
 import { requireOpenMatter } from "./matters";
 import { dateField, moneyField } from "./money-field";
 import { INJURY_STAGES, type InjuryStage } from "./injury-stages";
@@ -136,7 +138,7 @@ export function daysLeft(date: string, today = new Date().toISOString().slice(0,
   return Math.round((Date.parse(date) - Date.parse(today)) / DAY_MS);
 }
 
-export type InjuryView = { injury: InjuryCase; canEdit: boolean; solDaysLeft: number | null };
+export type InjuryView = { injury: InjuryCase; canEdit: boolean; solDaysLeft: number | null; records: InjuryRecords | null };
 
 /** What the matter page shows. "exists" is true even when this person cannot open the records. */
 export async function injuryView(db: Db, userId: string, matterId: string): Promise<{ exists: boolean; view: InjuryView | null }> {
@@ -152,5 +154,47 @@ export async function injuryView(db: Db, userId: string, matterId: string): Prom
     }
   };
   if (!(await can("see"))) return { exists: true, view: null };
-  return { exists: true, view: { injury, canEdit: await can("edit"), solDaysLeft: injury.sol_date ? daysLeft(injury.sol_date) : null } };
+  return { exists: true, view: { injury, canEdit: await can("edit"), solDaysLeft: injury.sol_date ? daysLeft(injury.sol_date) : null, records: await injuryRecords(db, injury) } };
+}
+
+/** Facts shown on the matter page. The rest are one click away, in the records Vault. */
+const CHRONOLOGY_ROWS = 100;
+
+export type InjuryRecords = {
+  vaultId: string;
+  running: boolean;
+  error: string;
+  /** Files not read yet. */
+  unread: number;
+  count: number;
+  /** Facts still marked "Check this". */
+  toCheck: number;
+  chronology: Fact[];
+  total: number;
+  specials: ProviderTotal[];
+  duplicates: Fact[][];
+  leftOut: Fact[];
+  gaps: Gap[];
+};
+
+/** What the case's records add up to, or null when it has no records Vault. */
+export async function injuryRecords(db: Db, injury: InjuryCase): Promise<InjuryRecords | null> {
+  if (!injury.vault_id) return null;
+  const facts = await listFacts(db, injury.vault_id);
+  const run = await latestRun(db, injury.vault_id);
+  const byId = new Map(facts.map((f) => [f.id, f]));
+  return {
+    vaultId: injury.vault_id,
+    running: run?.status === "running",
+    error: run?.status === "failed" ? (run.error ?? "") : "",
+    unread: (await unreadSize(db, injury.vault_id)).files,
+    count: facts.length,
+    toCheck: facts.filter((f) => f.needs_review).length,
+    chronology: facts.slice(0, CHRONOLOGY_ROWS),
+    total: specialsTotal(facts),
+    specials: specialsByProvider(facts),
+    duplicates: possibleDuplicates(facts).map((group) => group.flatMap((id) => byId.get(id) ?? [])),
+    leftOut: facts.filter((f) => f.kind === "bill" && !f.counted),
+    gaps: findGaps(facts, injury.incident_date),
+  };
 }

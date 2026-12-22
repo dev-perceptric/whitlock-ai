@@ -940,3 +940,10 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .injury-incident { margin: 6px 0 0; font-size: 14px; color: var(--ink-2); white-space: pre-line; }
 .injury-note { margin: -4px 0 14px; }
 .fact-check { margin-top: 6px; color: var(--ink-2); }
+.injury-records { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.injury-read { margin-bottom: 6px; }
+.injury-scroll { overflow-x: auto; margin-bottom: 10px; }
+.injury-dup .row { margin-top: 6px; }
+.injury-dup .btn.ghost { margin-top: 6px; padding-left: 0; }
+.injury-left-out { margin-top: 12px; }
+.injury-gaps { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7; }

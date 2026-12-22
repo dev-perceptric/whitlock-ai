@@ -20,6 +20,7 @@ import { DmsWorkspaces } from "@/components/DmsWorkspaces";
 import { dmsConnections, dmsLinksFor } from "@/lib/dms";
 import { isConfigured } from "@/lib/connectors";
 import { AddInjuryCase, InjuryCaseCard } from "@/components/InjuryCase";
+import { vaultReadingNote } from "@/lib/facts";
 import { injuryView } from "@/lib/injury";
 
 const COMING_UP_DAYS = 120;
@@ -69,6 +70,8 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
   if (!data) notFound();
   const { matter, lead, team, walls, work, spaces, people, everyone } = data;
   const open = matter.status === "open";
+  const records = data.injury.view?.canEdit ? data.injury.view.records : null;
+  const readingNote = records && records.unread > 0 && !records.running ? await vaultReadingNote(ctx.org.id, records.vaultId) : "";
 
   return (
     <div className="page">
@@ -105,7 +108,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
       )}
       {!open && <div className="alert warn">This matter is closed. Its Vaults are read-only.</div>}
 
-      {data.injury.view && <InjuryCaseCard {...data.injury.view} vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))} />}
+      {data.injury.view && <InjuryCaseCard {...JSON.parse(JSON.stringify(data.injury.view))} note={readingNote} vaults={work.vaults.map((v) => ({ id: v.id, name: v.name }))} />}
 
       {data.dates.length > 0 && (
         <div className="card" data-testid="coming-up">

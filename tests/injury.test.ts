@@ -27,6 +27,7 @@ type Lib = {
   db: typeof import("../lib/db");
   facts: typeof import("../lib/facts");
   injury: typeof import("../lib/injury");
+  math: typeof import("../lib/injury-math");
   medical: typeof import("../lib/medical-facts");
   vaults: typeof import("../lib/vaults");
   matters: typeof import("../lib/matters");
@@ -81,6 +82,7 @@ before(async () => {
     db: await import("../lib/db"),
     facts: await import("../lib/facts"),
     injury: await import("../lib/injury"),
+    math: await import("../lib/injury-math"),
     medical: await import("../lib/medical-facts"),
     vaults: await import("../lib/vaults"),
     matters: await import("../lib/matters"),
@@ -340,4 +342,95 @@ test("the reading note compares the likely use with what is left this month", op
   assert.equal(note({ files: 2, tokens: 600_000 }, 2_000_000), "Reading 2 new files will use about 600,000 of the 2,000,000 AI tokens your firm has left this month.");
   assert.equal(note({ files: 1, tokens: 540_123 }, null), "Reading 1 new file will use about 540,000 AI tokens.");
   assert.match(note({ files: 1, tokens: 540_000 }, 500_000), /more than is left, so some files may not be read/);
+});
+
+// ---------------------------------------------------------------------------
+// Specials, gaps and duplicates
+// ---------------------------------------------------------------------------
+
+type MathFact = import("../lib/injury-math").MathFact;
+const bill = (id: string, amount: number, more: Partial<MathFact> = {}): MathFact => ({ id, kind: "bill", provider: "Mercy", amount: amount.toFixed(2), happened_on: "2026-03-14", counted: true, document_id: "a", ...more });
+const visit = (id: string, date: string): MathFact => ({ ...bill(id, 0), kind: "visit", amount: null, happened_on: date });
+
+test("bills add up in cents", opts, () => {
+  assert.equal(lib.math.specialsTotal([bill("1", 0.1), bill("2", 0.2)]), 0.3);
+  assert.equal(lib.math.specialsTotal([visit("1", "2026-03-14")]), 0);
+});
+
+test("excluded bills leave the total", opts, () => {
+  const facts = [bill("1", 1250), bill("2", 1250, { counted: false })];
+  assert.equal(lib.math.specialsTotal(facts), 1250);
+  assert.deepEqual(lib.math.specialsByProvider(facts), [{ provider: "Mercy", total: 1250, count: 1, first: "2026-03-14", last: "2026-03-14" }]);
+});
+
+test("one provider under two spellings is one line, largest total first", opts, () => {
+  const rows = lib.math.specialsByProvider([bill("1", 85, { provider: "Lakeside PT" }), bill("2", 100), bill("3", 50, { provider: "Mercy, Inc.", happened_on: "2026-04-01" }), bill("4", 10, { provider: "" })]);
+  assert.deepEqual(rows.map((r) => [r.provider, r.total, r.first, r.last]), [
+    ["Mercy", 150, "2026-03-14", "2026-04-01"],
+    ["Lakeside PT", 85, "2026-03-14", "2026-03-14"],
+    ["Provider not named", 10, "2026-03-14", "2026-03-14"],
+  ]);
+});
+
+test("the same charge in two files is a possible duplicate", opts, () => {
+  const dup = lib.math.possibleDuplicates;
+  assert.deepEqual(dup([bill("1", 1250), bill("2", 1250, { provider: "Mercy, Inc.", document_id: "b" }), bill("3", 40)]), [["1", "2"]]);
+  assert.deepEqual(dup([bill("1", 1250), bill("2", 1250, { happened_on: "2026-03-15" })]), []);
+  assert.deepEqual(dup([bill("1", 1250), bill("2", 1250, { counted: false })]), [], "settled once a copy is left out");
+  assert.deepEqual(dup([bill("1", 1250), bill("2", 1250, { provider: "Lakeside" })]), []);
+});
+
+test("gaps over 30 days are listed", opts, () => {
+  const visits = [visit("3", "2026-05-20"), visit("1", "2026-03-14"), visit("2", "2026-04-13")];
+  assert.deepEqual(lib.math.findGaps(visits, null), [{ from: "2026-04-13", to: "2026-05-20", days: 37 }]);
+  assert.deepEqual(lib.math.findGaps([visit("1", "2026-03-14")], "2026-02-01"), [{ from: "2026-02-01", to: "2026-03-14", days: 41 }]);
+  assert.deepEqual(lib.math.findGaps([visit("1", "2020-01-01"), visit("2", "2026-03-20")], "2026-03-14"), [], "care from before the incident is not a gap");
+});
+
+test("leaving a bill out sticks after a new read, and needs edit rights", opts, async () => {
+  const { vault } = await newCase("Duplicates");
+  await addFile(vault, "hospital-bill.txt", fixture("hospital-bill.txt"));
+  const ledger = await addFile(vault, "collections-ledger.txt", fixture("collections-ledger.txt"));
+  const first = await readVault(vault);
+  const groups = lib.math.possibleDuplicates(first);
+  assert.equal(groups.length, 1);
+  assert.equal(lib.math.specialsTotal(first), 2585);
+  const copy = first.find((f) => f.document_id === ledger && groups[0].includes(f.id));
+  assert.ok(copy);
+  await fails(inA((db) => lib.facts.setCounted(db, pat, copy.id, false)), NOT_FOUND);
+  await inA((db) => lib.facts.setCounted(db, sam, copy.id, false));
+  await inA((db) => db.query("DELETE FROM fact_files WHERE document_id = $1", [ledger]));
+  const again = await readVault(vault);
+  assert.equal(lib.math.specialsTotal(again), 1335);
+  assert.deepEqual(lib.math.possibleDuplicates(again), []);
+});
+
+test("two bills a person said to keep are not flagged again, until a third copy turns up", opts, async () => {
+  const { vault } = await newCase("Keep both");
+  await addFile(vault, "hospital-bill.txt", fixture("hospital-bill.txt"));
+  await addFile(vault, "collections-ledger.txt", fixture("collections-ledger.txt"));
+  const [group] = lib.math.possibleDuplicates(await readVault(vault));
+  await group.reduce(async (prev, id) => {
+    await prev;
+    await inA((db) => lib.facts.keepDuplicate(db, sam, id));
+  }, Promise.resolve());
+  const kept = await inA((db) => lib.facts.listFacts(db, vault));
+  assert.deepEqual(lib.math.possibleDuplicates(kept), []);
+  assert.equal(lib.math.specialsTotal(kept), 2585);
+  await addFile(vault, "statement.txt", `Copy for the patient\n${fixture("hospital-bill.txt")}`);
+  assert.equal(lib.math.possibleDuplicates(await readVault(vault))[0].length, 3);
+});
+
+test("the case card gets its totals, gaps and flags in one read", opts, async () => {
+  const { matter, vault } = await newCase("Card");
+  await addFile(vault, "er-note.txt", fixture("er-note.txt"));
+  await addFile(vault, "therapy-record.txt", fixture("therapy-record.txt"));
+  await addFile(vault, "collections-ledger.txt", fixture("collections-ledger.txt"));
+  await readVault(vault);
+  const c = await inA((db) => lib.injury.requireInjuryCase(db, sam, matter, "see"));
+  const r = await inA((db) => lib.injury.injuryRecords(db, c));
+  assert.equal(r?.total, 1875);
+  assert.deepEqual(r?.gaps, [{ from: "2026-04-07", to: "2026-05-20", days: 43 }]);
+  assert.equal(r?.toCheck, 1);
+  assert.equal(r?.unread, 0);
 });

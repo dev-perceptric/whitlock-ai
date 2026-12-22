@@ -26,6 +26,7 @@ export type FactRow = {
   provider: string;
   amount: string | null;
   counted: boolean;
+  duplicate_ok: boolean;
   needs_review: boolean;
   review_note: string;
 };

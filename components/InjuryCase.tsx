@@ -7,6 +7,7 @@ import { api } from "@/lib/client";
 import { INJURY_STAGES, STAGE_LABEL } from "@/lib/injury-stages";
 import { dollarsAndCents } from "@/lib/money";
 import type { InjuryCase as Case, InjuryView } from "@/lib/injury";
+import { InjuryRecords } from "./InjuryRecords";
 import { Modal } from "./Modal";
 import { useAction } from "./Matters";
 
@@ -166,8 +167,8 @@ function EditCase({ injury, vaults, onClose }: { injury: Case; vaults: VaultOpti
   );
 }
 
-/** The injury case on a matter page: its details and how long is left to file suit. */
-export function InjuryCaseCard({ injury, canEdit, solDaysLeft, vaults }: InjuryView & { vaults: VaultOption[] }) {
+/** The injury case on a matter page: its details, how long is left to file suit, and what the records say. */
+export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, note }: InjuryView & { vaults: VaultOption[]; note: string }) {
   const [editing, setEditing] = useState(false);
   const details: [string, React.ReactNode][] = [
     ["Date of loss", niceDate(injury.incident_date)],
@@ -212,6 +213,7 @@ export function InjuryCaseCard({ injury, canEdit, solDaysLeft, vaults }: InjuryV
       ) : (
         <div className="muted small">No records Vault yet. {canEdit && "Pick one in Edit, so Whitlock can read the records."}</div>
       )}
+      {records && <InjuryRecords records={records} canEdit={canEdit} note={note} />}
       {editing && <EditCase injury={injury} vaults={vaults} onClose={() => setEditing(false)} />}
     </div>
   );
