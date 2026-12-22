@@ -1,6 +1,6 @@
 # Whitlock product roadmap
 
-Written December 22, 2026. This is a proposal. Nothing in it is approved to build yet.
+Written December 22, 2026. The first customer is decided (section 2). The features are still proposals until each one gets a go-ahead.
 
 ## 1. The short version
 
@@ -37,16 +37,16 @@ Every item on this roadmap has to make one of these better.
 | **Draft** | Write the next document from the facts | Demand letters, redlines, memos, drafting sets | No exhibits, request letters or settlement papers |
 | **Follow up** | Watch dates and replies, and say what's next | Key dates, limitations alerts, docket sync | Nothing tracks requests, offers or liens |
 
-### First customer (an assumption, please confirm)
+### First customer
 
-No earlier plan names a customer. This one assumes:
+Decided December 22, 2026: small mixed firms that do injury work come first. The details below are our working picture, and pilots will sharpen them.
 
 - **Firm:** 2 to 25 lawyers in the US, on the plaintiff's side for injury cases, with some contract, business or general litigation work.
 - **Daily user:** the paralegal or case manager who builds the file.
 - **Buyer:** the owner or managing partner.
 - **Tools they keep:** Clio or similar for time, invoices and trust accounts.
 
-If you want contract or in-house teams first, stage 5 moves up and stages 2 and 3 wait. Section 9 covers that choice.
+Contract and in-house teams come later, in stage 5.
 
 ## 3. Where we stand
 
@@ -360,7 +360,7 @@ What stands out:
 
 | # | Decision | My suggestion | What it holds up |
 |---|---|---|---|
-| D1 | First customer | Small mixed firms with injury work | The order of stages 2 to 5 |
+| D1 | First customer | **Decided:** small mixed firms with injury work | Nothing now. The stage order stands |
 | D2 | AI key for the live site | Add it now | P1, P2 and every pilot |
 | D3 | Lawyer for medical privacy and terms | Book one before the first pilot | P3, P7 |
 | D4 | First 3 pilot firms | Start with people you know, and ask for 5 closed cases each | P6 and the end of stage 1 |
