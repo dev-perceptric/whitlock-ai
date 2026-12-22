@@ -1,5 +1,6 @@
 import type { Mount } from "../shapes";
 import { badge } from "./badge";
+import { binder } from "./binder";
 import { calendar } from "./calendar";
 import { car } from "./car";
 import { certificate } from "./certificate";
@@ -43,6 +44,7 @@ import { workflow } from "./workflow";
 /** Whitlock's own drawings: one for each kind of thing an empty screen will hold, and one for each workflow. */
 export const FIGURES = {
   badge,
+  binder,
   calendar,
   car,
   certificate,

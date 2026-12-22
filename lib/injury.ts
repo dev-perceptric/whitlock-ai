@@ -6,7 +6,9 @@ import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
 import { latestRun, listFacts, unreadSize, type Fact } from "./facts";
 import { findGaps, possibleDuplicates, specialsByProvider, specialsTotal, type Gap, type ProviderTotal } from "./injury-math";
 import { requireOpenMatter } from "./matters";
+import type { MissingItem } from "./missing-records";
 import { dateField, moneyField } from "./money-field";
+import { recordGaps, type Settled } from "./record-gaps";
 import { INJURY_STAGES, type InjuryStage } from "./injury-stages";
 
 // Personal injury matters. A matter with a row in injury_cases is an injury matter. Its records
@@ -182,6 +184,12 @@ export type InjuryRecords = {
   duplicates: Fact[][];
   leftOut: Fact[];
   gaps: Gap[];
+  /** What the records point to and the file does not hold. */
+  missing: MissingItem[];
+  /** Missing items a person settled. */
+  settled: Settled[];
+  /** The Vault's files, to pick from when one covers a missing item. */
+  files: { id: string; filename: string }[];
 };
 
 /** What the case's records add up to, or null when it has no records Vault. */
@@ -203,5 +211,6 @@ export async function injuryRecords(db: Db, injury: InjuryCase): Promise<InjuryR
     duplicates: possibleDuplicates(facts).map((group) => group.flatMap((id) => byId.get(id) ?? [])),
     leftOut: facts.filter((f) => f.kind === "bill" && !f.counted),
     gaps: findGaps(facts, injury.incident_date),
+    ...(await recordGaps(db, { matterId: injury.matter_id, vaultId: injury.vault_id, incidentDate: injury.incident_date }, facts)),
   };
 }

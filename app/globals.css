@@ -1084,6 +1084,16 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .injury-dup .btn.ghost { margin-top: 6px; padding-left: 0; }
 .injury-left-out { margin-top: 12px; }
 .injury-gaps { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.7; }
+.missing-list { list-style: none; margin: 0; padding: 0; }
+.missing-item { display: flex; gap: 16px; align-items: flex-start; padding: 14px 0; border-top: 1px solid var(--line); }
+.missing-item:first-child { border-top: 0; }
+.missing-item .grow { min-width: 0; }
+.missing-item b { font-size: 14.5px; }
+.missing-item p { margin: 3px 0 6px; font-size: 13.5px; color: var(--ink-2); line-height: 1.55; }
+.missing-sources { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; }
+.missing-settled { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+.missing-done { padding: 8px 0; line-height: 1.55; }
+@media (max-width: 600px) { .missing-item { flex-direction: column; gap: 10px; } }
 .injury-letter { flex-wrap: wrap; gap: 6px 10px; margin: 4px 0 12px; }
 
 /* Demand letters */

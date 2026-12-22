@@ -6,7 +6,7 @@ AI workspace for law firms. Each firm gets its own private space with:
 - **Vault**: folders of PDF, Word, Excel, PowerPoint, text and email files. Click a citation to see the quote marked on the real PDF or Word page. Rename files, or download several as one zip. Accept or reject the tracked changes in a Word file, and open any older version.
 - **Review tables**: ask the same questions of every file in a Vault. Each cell shows the answer, the exact quote and the page. Run one cell again, change a column, or let Whitlock write the question. Edits made by hand are kept. Export to Excel (with a Sources sheet) or CSV.
 - **Playbooks**: your negotiation rules. Import the guide you already have, then check a contract against it. A rule Whitlock could not check is marked as not checked.
-- **Personal injury cases**: read medical records into a chronology, add up the bills, watch the limitations date, and draft a demand letter that cites the records. See [docs/INJURY.md](docs/INJURY.md).
+- **Personal injury cases**: read medical records into a chronology, add up the bills, see what's missing, watch the limitations date, and draft a demand letter that cites the records. See [docs/INJURY.md](docs/INJURY.md).
 - **Workflows**: saved step-by-step prompts (NDA review, deposition summary, lease abstract, medical timeline). Run one on a Vault file or on pasted text.
 - **Settings**: rename the firm, add or remove members, and read the audit log. See AI use and cost by matter and person, export one matter with a fingerprint for every file, and hand over a leaver's work.
 
