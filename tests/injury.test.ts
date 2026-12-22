@@ -4,6 +4,8 @@
 import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import fs from "node:fs";
+import path from "node:path";
 
 const url = process.env.TEST_DATABASE_URL;
 const opts = { skip: !url && "TEST_DATABASE_URL is not set" };
@@ -23,7 +25,10 @@ const NOT_FOUND = 404;
 
 type Lib = {
   db: typeof import("../lib/db");
+  facts: typeof import("../lib/facts");
   injury: typeof import("../lib/injury");
+  medical: typeof import("../lib/medical-facts");
+  vaults: typeof import("../lib/vaults");
   matters: typeof import("../lib/matters");
 };
 let lib: Lib;
@@ -45,13 +50,39 @@ async function newMatter(name: string): Promise<string> {
   });
 }
 
+const FIXTURES = path.join(process.cwd(), "tests", "fixtures", "injury");
+const fixture = (name: string) => fs.readFileSync(path.join(FIXTURES, name), "utf8");
+
+async function addFile(vaultId: string, filename: string, text: string): Promise<string> {
+  const r = await lib.vaults.ingestBuffer({ orgId: orgA, userId: lee, vaultId, filename, data: Buffer.from(text, "utf8") });
+  assert.ok(r.ok && r.documentId, r.error);
+  return r.documentId;
+}
+
+/** Read a Vault's new files and return its facts. */
+async function readVault(vaultId: string) {
+  const run = await inA((db) => lib.facts.startFacts(db, orgA, lee, vaultId));
+  await lib.facts.runFacts(orgA, run);
+  return inA((db) => lib.facts.listFacts(db, vaultId));
+}
+
+/** A new injury matter and its records Vault. */
+async function newCase(name: string): Promise<{ matter: string; vault: string }> {
+  const matter = await newMatter(name);
+  const c = await inA((db) => lib.injury.startInjuryCase(db, orgA, lee, matter));
+  return { matter, vault: c.vault_id as string };
+}
+
 before(async () => {
   if (!url) return;
   const { migrate } = await import("../scripts/migrate");
   await migrate(url);
   lib = {
     db: await import("../lib/db"),
+    facts: await import("../lib/facts"),
     injury: await import("../lib/injury"),
+    medical: await import("../lib/medical-facts"),
+    vaults: await import("../lib/vaults"),
     matters: await import("../lib/matters"),
   };
   await lib.db.query("INSERT INTO organizations (id, name) VALUES ($1, 'Injury firm A'), ($2, 'Injury firm B')", [orgA, orgB]);
@@ -193,4 +224,120 @@ test("the matter page hides the records from people outside the team", opts, asy
   assert.equal((await view(sam)).view?.canEdit, true);
   assert.deepEqual(await view(pat), { exists: true, view: null });
   assert.equal(lib.injury.daysLeft("2028-03-14", "2028-03-01"), 13);
+});
+
+// ---------------------------------------------------------------------------
+// Reading medical records
+// ---------------------------------------------------------------------------
+
+const PAGES = 900;
+const PAGE_CHARS = 2_000;
+const CHUNK = 150_000;
+
+test("every page of a long record is read", opts, () => {
+  const pages = Array.from({ length: PAGES }, (_, i) => `p${i + 1} `.padEnd(PAGE_CHARS, "x"));
+  const chunks = lib.medical.chunkPages(pages, CHUNK);
+  assert.deepEqual(chunks.flatMap((c) => c.pages), pages);
+  assert.ok(chunks.every((c) => c.pages.join("").length <= CHUNK));
+  assert.ok(chunks.every((c) => c.pages[0] === pages[c.first - 1]));
+});
+
+test("one page longer than the limit is split, and keeps its page number", opts, () => {
+  const long = "y".repeat(CHUNK * 2 + 1);
+  const chunks = lib.medical.chunkPages(["a", long, "b"], CHUNK);
+  assert.equal(chunks.flatMap((c) => c.pages).join(""), `a${long}b`);
+  assert.deepEqual(chunks.map((c) => c.first), [1, 2, 2, 2, 3]);
+});
+
+test("a quote is found on the page the AI named, even when it repeats", opts, () => {
+  const pages = Array.from({ length: 8 }, () => "Nothing here.");
+  pages[1] = pages[6] = "Mercy General Hospital\nPatient seen for neck\n   pain today.";
+  const find = (q: string, claimed: number) => lib.medical.quotePage(q, pages, claimed);
+  assert.equal(find("Mercy General Hospital", 7), 7);
+  assert.equal(find("Mercy General Hospital", 4), 2);
+  assert.equal(find("Patient seen for neck pain today.", 2), 2, "line breaks do not matter");
+  assert.equal(find("Patient seen for back pain today.", 2), null);
+  assert.equal(find("  ", 2), null);
+});
+
+test("demo mode reads visits, diagnoses and bills", opts, async () => {
+  const facts = await lib.medical.readMedicalRecord("er.txt", ["Facility: Mercy General Hospital\n03/14/2026 Diagnosis: cervical strain\n03/24/2026 Therapy visit", "Total due $1,250.00"]);
+  assert.deepEqual(
+    facts.map((f) => [f.kind, f.date, f.provider, f.amount, f.page, f.needsReview]),
+    [
+      ["injury", "2026-03-14", "Mercy General Hospital", null, 1, false],
+      ["visit", "2026-03-24", "Mercy General Hospital", null, 1, false],
+      ["bill", "", "Mercy General Hospital", 1250, 2, true],
+    ],
+  );
+});
+
+test("a bill whose quote is not in the file is kept and flagged", opts, () => {
+  const f = lib.medical.checkFact({ kind: "bill", date: "2026-03-14", provider: "Mercy", description: "ER bill", amount: 1250, quote: "Total: $1,250", page: 1 }, ["Total due $1,250.00"]);
+  assert.equal(f.page, null);
+  assert.equal(f.needsReview, true);
+  assert.equal(f.note, "Quote not found in the file.");
+  assert.equal(f.amount, 1250);
+});
+
+test("an injury Vault's files give visits, injuries and bills with providers", opts, async () => {
+  const { vault } = await newCase("Read records");
+  await addFile(vault, "er-note.txt", fixture("er-note.txt"));
+  await addFile(vault, "hospital-bill.txt", fixture("hospital-bill.txt"));
+  const facts = await readVault(vault);
+  assert.deepEqual(new Set(facts.map((f) => f.kind)), new Set(["visit", "injury", "bill"]));
+  const bill = facts.find((f) => f.kind === "bill");
+  assert.deepEqual([bill?.amount, bill?.provider, bill?.happened_on, bill?.page, bill?.counted], ["1250.00", "Mercy General Hospital", "2026-03-14", 1, true]);
+  const entities = await inA((db) => lib.facts.listEntities(db, vault));
+  assert.deepEqual(entities.map((e) => [e.name, e.kind]), [["Mercy General Hospital", "organization"]]);
+  assert.deepEqual(bill?.people, ["Mercy General Hospital"]);
+});
+
+test("facts a person edited survive a new read, without a second copy", opts, async () => {
+  const { vault } = await newCase("Edited bill");
+  const doc = await addFile(vault, "hospital-bill.txt", fixture("hospital-bill.txt"));
+  const bill = (await readVault(vault)).find((f) => f.kind === "bill");
+  assert.ok(bill);
+  await inA((db) => lib.facts.updateFact(db, orgA, sam, bill.id, { date: "2026-03-14", description: "ER bill", people: bill.people, issue: "", provider: "Mercy General", amount: "$1,100.00" }));
+  await inA((db) => db.query("DELETE FROM fact_files WHERE document_id = $1", [doc]));
+  const bills = (await readVault(vault)).filter((f) => f.kind === "bill");
+  assert.deepEqual(bills.map((f) => [f.amount, f.provider, f.edited]), [["1100.00", "Mercy General", true]]);
+});
+
+test("saving a flagged fact clears its flag", opts, async () => {
+  const { vault } = await newCase("Flagged");
+  await addFile(vault, "note.txt", "Facility: Mercy General Hospital\nTotal due $85.00");
+  const [flagged] = await readVault(vault);
+  assert.deepEqual([flagged.needs_review, flagged.review_note], [true, "No date found in the record."]);
+  await inA((db) => lib.facts.updateFact(db, orgA, lee, flagged.id, { date: "2026-04-01", description: flagged.description, people: flagged.people, issue: "" }));
+  const [saved] = await inA((db) => lib.facts.listFacts(db, vault));
+  assert.deepEqual([saved.needs_review, saved.review_note, saved.amount], [false, "", "85.00"]);
+});
+
+test("other Vaults read as before", opts, async () => {
+  const vault = await inA(
+    async (db) => (await db.query<{ id: string }>("INSERT INTO vaults (org_id, name, created_by, visibility) VALUES ($1, 'Contracts', $2, 'private') RETURNING id", [orgA, lee])).rows[0].id,
+  );
+  await addFile(vault, "memo.txt", "On January 10, 2024, Maria Lopez paid invoice 7 for $1,250.00.\n03/14/2026 Diagnosis: cervical strain");
+  const facts = await readVault(vault);
+  assert.deepEqual(facts.map((f) => [f.kind, f.amount, f.needs_review]), [["event", null, false]]);
+});
+
+test("the likely AI use is worked out before reading", opts, async () => {
+  const { vault } = await newCase("Estimate");
+  const text = `Facility: Mercy\n${"z".repeat(7_984)}`;
+  await addFile(vault, "long.txt", text);
+  const before = await inA((db) => lib.facts.unreadSize(db, vault));
+  assert.equal(before.files, 1);
+  assert.ok(Math.abs(before.tokens - text.length / 4) < 10, String(before.tokens));
+  await readVault(vault);
+  assert.deepEqual(await inA((db) => lib.facts.unreadSize(db, vault)), { files: 0, tokens: 0 });
+});
+
+test("the reading note compares the likely use with what is left this month", opts, () => {
+  const note = lib.facts.readingNote;
+  assert.equal(note({ files: 0, tokens: 0 }, 100), "");
+  assert.equal(note({ files: 2, tokens: 600_000 }, 2_000_000), "Reading 2 new files will use about 600,000 of the 2,000,000 AI tokens your firm has left this month.");
+  assert.equal(note({ files: 1, tokens: 540_123 }, null), "Reading 1 new file will use about 540,000 AI tokens.");
+  assert.match(note({ files: 1, tokens: 540_000 }, 500_000), /more than is left, so some files may not be read/);
 });

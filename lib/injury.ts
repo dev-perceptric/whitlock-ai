@@ -3,8 +3,8 @@ import { isUuid, type Db } from "./db";
 import { audit } from "./audit";
 import { requireMatter, requireVault } from "./access";
 import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
-import { isoDate } from "./facts";
 import { requireOpenMatter } from "./matters";
+import { dateField, moneyField } from "./money-field";
 import { INJURY_STAGES, type InjuryStage } from "./injury-stages";
 
 // Personal injury matters. A matter with a row in injury_cases is an injury matter. Its records
@@ -30,31 +30,7 @@ const INCIDENT_MAX = 2000;
 const STATE_MAX = 60;
 const INSURER_MAX = 200;
 const CLAIM_MAX = 100;
-const DATE_MAX = 20;
-const MONEY_MAX = 30;
 const VAULT_NAME_MAX = 120;
-const MAX_DOLLARS = 999_999_999_999;
-const CENTS = 100;
-const DATE_PARTS = 3;
-
-/** A date typed as 2026-03-14, or null when left empty. */
-export function dateField(value: unknown, field: string): string | null {
-  const s = str(value ?? "", field, DATE_MAX, false);
-  if (!s) return null;
-  const parts = s.split("-").map(Number);
-  const date = parts.length === DATE_PARTS && parts.every(Number.isInteger) ? isoDate(parts[0], parts[1], parts[2]) : "";
-  if (!date) throw new HttpError(BAD_REQUEST, `${field} must be a date like 2026-03-14.`);
-  return date;
-}
-
-/** Dollars typed as "$100,000" or 100000, as a plain number string, or null when left empty. */
-export function moneyField(value: unknown, field: string): string | null {
-  const s = typeof value === "number" ? String(value) : str(value ?? "", field, MONEY_MAX, false);
-  if (!s) return null;
-  const n = Number(["$", ",", " "].reduce((text, c) => text.replaceAll(c, ""), s) || NaN);
-  if (!Number.isFinite(n) || n < 0 || n > MAX_DOLLARS) throw new HttpError(BAD_REQUEST, `${field} must be a dollar amount, like 100,000.`);
-  return (Math.round(n * CENTS) / CENTS).toFixed(2);
-}
 
 function stageField(value: unknown): InjuryStage {
   const stage = INJURY_STAGES.find((s) => s === value);

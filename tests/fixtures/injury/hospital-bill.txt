@@ -1,0 +1,3 @@
+Facility: Mercy General Hospital
+Patient: Dana Reyes
+03/14/2026 Emergency department charge, total due $1,250.00

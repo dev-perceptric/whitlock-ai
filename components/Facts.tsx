@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BookOpenText, Merge, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
+import { dollarsAndCents } from "@/lib/money";
 import { Modal } from "./Modal";
 import { useAction } from "./Matters";
 
@@ -21,8 +22,18 @@ export type FactRow = {
   quote: string;
   source: "ai" | "person";
   edited: boolean;
+  kind: FactKind;
+  provider: string;
+  amount: string | null;
+  counted: boolean;
+  needs_review: boolean;
+  review_note: string;
 };
+type FactKind = "event" | "visit" | "injury" | "bill";
 export type EntityRow = { id: string; kind: "person" | "organization"; name: string; aliases: string[]; role: string; document_id: string | null; filename: string | null; page: number | null; quote: string; mentions: number };
+
+export const KIND_LABEL: Record<FactKind, string> = { event: "Event", visit: "Visit", injury: "Injury", bill: "Bill" };
+const KINDS = Object.keys(KIND_LABEL) as FactKind[];
 
 const QUOTE_IN_LINK = 200;
 const LONG_DATE: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" };
@@ -60,19 +71,31 @@ export function ReadFactsButton({ vaultId, running, label }: { vaultId: string; 
   );
 }
 
-type Draft = { id?: string; date: string; description: string; people: string; issue: string };
+type Draft = { id?: string; date: string; description: string; people: string; issue: string; kind: FactKind; provider: string; amount: string };
+const EMPTY: Draft = { date: "", description: "", people: "", issue: "", kind: "event", provider: "", amount: "" };
+const draftOf = (f: FactRow): Draft => ({ id: f.id, date: f.happened_on ?? f.date_text, description: f.description, people: f.people.join("; "), issue: f.issue, kind: f.kind, provider: f.provider, amount: f.amount ?? "" });
 
-function FactDialog({ vaultId, draft, onClose }: { vaultId: string; draft: Draft; onClose: () => void }) {
+/** Marks a fact a person should look at, and says why. */
+export function CheckThis({ f }: { f: Pick<FactRow, "needs_review" | "review_note"> }) {
+  if (!f.needs_review) return null;
+  return (
+    <div className="small fact-check" data-testid="fact-check">
+      <span className="pill amber">Check this</span> {f.review_note}
+    </div>
+  );
+}
+
+function FactDialog({ vaultId, draft, medical, onClose }: { vaultId: string; draft: Draft; medical: boolean; onClose: () => void }) {
   const router = useRouter();
   const [d, setD] = useState(draft);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setD({ ...d, [k]: e.target.value });
+  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setD({ ...d, [k]: e.target.value });
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const body = { date: d.date, description: d.description, issue: d.issue, people: d.people.split(";").map((p) => p.trim()).filter(Boolean) };
+    const body = { date: d.date, description: d.description, issue: d.issue, people: d.people.split(";").map((p) => p.trim()).filter(Boolean), ...(medical ? { kind: d.kind, provider: d.provider, amount: d.kind === "bill" ? d.amount : "" } : {}) };
     try {
       if (d.id) await api(`/api/facts/${d.id}`, { method: "PATCH", body });
       else await api(`/api/vaults/${vaultId}/facts`, { body });
@@ -96,6 +119,30 @@ function FactDialog({ vaultId, draft, onClose }: { vaultId: string; draft: Draft
           <label htmlFor="fact-desc">What happened</label>
           <textarea id="fact-desc" value={d.description} onChange={set("description")} rows={3} maxLength={400} required />
         </div>
+        {medical && (
+          <div className="row">
+            <div className="field grow">
+              <label htmlFor="fact-kind">Type</label>
+              <select id="fact-kind" value={d.kind} onChange={set("kind")}>
+                {KINDS.map((k) => (
+                  <option key={k} value={k}>
+                    {KIND_LABEL[k]}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="field grow">
+              <label htmlFor="fact-provider">Provider</label>
+              <input type="text" id="fact-provider" value={d.provider} onChange={set("provider")} maxLength={120} placeholder="Mercy General Hospital" />
+            </div>
+            {d.kind === "bill" && (
+              <div className="field grow">
+                <label htmlFor="fact-amount">Amount billed</label>
+                <input type="text" id="fact-amount" value={d.amount} onChange={set("amount")} maxLength={30} placeholder="$1,250.00" />
+              </div>
+            )}
+          </div>
+        )}
         <div className="field">
           <label htmlFor="fact-people">People and organizations (separate with ;)</label>
           <input type="text" id="fact-people" value={d.people} onChange={set("people")} placeholder="John Smith; Acme Robotics, Inc." />
@@ -119,7 +166,7 @@ function FactDialog({ vaultId, draft, onClose }: { vaultId: string; draft: Draft
 }
 
 /** The events, one row each, with the quote and a link to its page. */
-export function FactsTable({ vaultId, facts, canEdit }: { vaultId: string; facts: FactRow[]; canEdit: boolean }) {
+export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vaultId: string; facts: FactRow[]; canEdit: boolean; medical?: boolean }) {
   const [editing, setEditing] = useState<Draft | null>(null);
   const { error, run } = useAction();
   const remove = (f: FactRow) => {
@@ -132,7 +179,7 @@ export function FactsTable({ vaultId, facts, canEdit }: { vaultId: string; facts
       {canEdit && (
         <div className="row facts-bar">
           <span className="spacer" />
-          <button type="button" className="btn secondary" onClick={() => setEditing({ date: "", description: "", people: "", issue: "" })} data-testid="fact-add">
+          <button type="button" className="btn secondary" onClick={() => setEditing(EMPTY)} data-testid="fact-add">
             <Plus size={15} /> Add a fact
           </button>
         </div>
@@ -148,8 +195,9 @@ export function FactsTable({ vaultId, facts, canEdit }: { vaultId: string; facts
             <tr>
               <th>Date</th>
               <th>Event</th>
-              <th>People</th>
-              <th>Issue</th>
+              {medical && <th>Type</th>}
+              <th>{medical ? "Provider" : "People"}</th>
+              {medical ? <th className="num">Billed</th> : <th>Issue</th>}
               <th>Source</th>
               {canEdit && <th />}
             </tr>
@@ -161,9 +209,18 @@ export function FactsTable({ vaultId, facts, canEdit }: { vaultId: string; facts
                 <td>
                   {f.description}
                   {f.quote && <div className="fact-quote">&ldquo;{f.quote}&rdquo;</div>}
+                  <CheckThis f={f} />
                 </td>
-                <td className="small">{f.people.join(", ")}</td>
-                <td>{f.issue && <span className="pill">{f.issue}</span>}</td>
+                {medical && <td>{KIND_LABEL[f.kind]}</td>}
+                <td className="small">{medical ? f.provider || f.people.join(", ") : f.people.join(", ")}</td>
+                {medical ? (
+                  <td className="num">
+                    {f.amount && dollarsAndCents(Number(f.amount))}
+                    {!f.counted && <div className="muted small">Left out</div>}
+                  </td>
+                ) : (
+                  <td>{f.issue && <span className="pill">{f.issue}</span>}</td>
+                )}
                 <td className="small">
                   <SourceLink vaultId={vaultId} f={f} />
                   {(f.source === "person" || f.edited) && <div className="muted small">{f.source === "person" ? "Added" : "Edited"}</div>}
@@ -174,7 +231,7 @@ export function FactsTable({ vaultId, facts, canEdit }: { vaultId: string; facts
                       type="button"
                       className="btn ghost sm"
                       aria-label="Edit fact"
-                      onClick={() => setEditing({ id: f.id, date: f.happened_on ?? f.date_text, description: f.description, people: f.people.join("; "), issue: f.issue })}
+                      onClick={() => setEditing(draftOf(f))}
                     >
                       <Pencil size={14} />
                     </button>
@@ -188,7 +245,7 @@ export function FactsTable({ vaultId, facts, canEdit }: { vaultId: string; facts
           </tbody>
         </table>
       )}
-      {editing && <FactDialog vaultId={vaultId} draft={editing} onClose={() => setEditing(null)} />}
+      {editing && <FactDialog vaultId={vaultId} draft={editing} medical={medical} onClose={() => setEditing(null)} />}
     </div>
   );
 }

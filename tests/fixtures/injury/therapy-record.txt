@@ -1,0 +1,6 @@
+Provider: Lakeside Physical Therapy
+Patient: Dana Reyes
+03/24/2026 First therapy visit. Neck pain rated 7 out of 10.
+04/07/2026 Second therapy visit. Pain rated 5 out of 10.
+05/20/2026 Patient returned to therapy after a break in care.
+05/20/2026 Total charges for three therapy visits: $540.00

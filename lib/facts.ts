@@ -7,10 +7,15 @@ import { audit } from "./audit";
 import { isUuid, withOrg, type Db } from "./db";
 import { stems } from "./demo-match";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
+import { clean, datesIn, isoDate, MONTHS, orgKey, sentences } from "./fact-text";
 import { withFirm } from "./firm-profile";
+import { moneyField } from "./money-field";
+import { FACT_KINDS, readMedicalRecord, type FactKind, type MedicalFact } from "./medical-facts";
 import { enqueue } from "./jobs";
 import { notify } from "./notifications";
-import { guardUsage, trackUsage } from "./usage";
+import { currentFirmAi, guardUsage, inOrg, trackUsage, usageSummary } from "./usage";
+
+export { isoDate, orgKey, sentences };
 
 // Litigation facts: the people, organizations and dated events in a Vault's files, each with
 // the quote and file it comes from. The same person under different names ("J. Smith",
@@ -52,6 +57,15 @@ export type Fact = {
   quote: string;
   source: "ai" | "person";
   edited: boolean;
+  /** The rest is used by injury cases. */
+  kind: FactKind;
+  provider: string;
+  /** Dollars, as Postgres returns them: "1250.00". */
+  amount: string | null;
+  /** False when a person left this bill out of the specials total. */
+  counted: boolean;
+  needs_review: boolean;
+  review_note: string;
 };
 export type FactRun = { id: string; status: "running" | "done" | "failed"; files_total: number; files_done: number; error: string | null; created_at: Date; finished_at: Date | null };
 
@@ -74,25 +88,10 @@ const FIND_CHARS = 60;
 const ASK_FACTS = 800;
 const LATER_FACTS = 3;
 const ISO_LEN = 10;
-const MONTH_PAD = 2;
-const MIN_YEAR = 1900;
-const MAX_YEAR = 2100;
-const LAST_DAY = 31;
-const MONTHS_IN_YEAR = 12;
 
 // ---------------------------------------------------------------------------
 // Rules used when there is no API key (and in tests)
 // ---------------------------------------------------------------------------
-
-const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-
-// A date written out or in ISO form. Matches "March 4, 2024" and "2024-03-04"; rejects "March 2024".
-// https://regex101.com/?flavor=javascript&regex=%5Cb%28January%7CFebruary%7CMarch%7CApril%7CMay%7CJune%7CJuly%7CAugust%7CSeptember%7COctober%7CNovember%7CDecember%29%5Cs%2B%28%5Cd%7B1%2C2%7D%29%2C%5Cs%2B%28%5Cd%7B4%7D%29%5Cb%7C%5Cb%28%5Cd%7B4%7D%29-%28%5Cd%7B2%7D%29-%28%5Cd%7B2%7D%29%5Cb&flags=g&testString=March%204%2C%202024%20and%202024-03-04%20but%20not%20March%202024
-const DATE_RE = /\b(January|February|March|April|May|June|July|August|September|October|November|December)\s+(\d{1,2}),\s+(\d{4})\b|\b(\d{4})-(\d{2})-(\d{2})\b/g;
-
-// The end of a sentence: a stop, then space. Matches ". " in "late. The"; rejects "late.The".
-// https://regex101.com/?flavor=javascript&regex=%28%3F%3C%3D%5B.%21%3F%5D%29%5Cs%2B&flags=&testString=It%20was%20late.%20The%20plant%20closed.The%20end
-const SENTENCE_END_RE = /(?<=[.!?])\s+/;
 
 // An organization: capitalized words, then a company ending. Matches "Acme Robotics, Inc." and "Harbor Bank LLC"; rejects "the bank".
 // https://regex101.com/?flavor=javascript&regex=%5Cb%28%28%3F%3A%5BA-Z%5D%5BA-Za-z%26%27-%5D%2A%5Cs%2B%29%7B0%2C4%7D%5BA-Z%5D%5BA-Za-z%26%27-%5D%2A%29%2C%3F%5Cs%2B%28Inc%5C.%7CInc%5Cb%7CLLC%7CL%5C.L%5C.C%5C.%7CCorp%5C.%7CCorporation%7CCompany%7CCo%5C.%7CLtd%5C.%7CLLP%7CLP%7CL%5C.P%5C.%7Cplc%7CGmbH%7CS%5C.A%5C.%29&flags=g&testString=Acme%20Robotics%2C%20Inc.%20paid%20Harbor%20Bank%20LLC%20and%20the%20bank
@@ -141,8 +140,6 @@ const ISSUES: { label: string; words: string[] }[] = [
 ];
 
 const TITLES = ["mr", "ms", "mrs", "dr"];
-const ORG_ENDINGS = new Set(["inc", "llc", "l l c", "corp", "corporation", "company", "co", "ltd", "llp", "lp", "l p", "plc", "gmbh", "s a"]);
-const ABBREVIATIONS = new Set(["mr", "ms", "mrs", "dr", "inc", "corp", "co", "ltd", "no", "st", "jr", "sr", "vs", "v"]);
 
 // A run of spaces. Matches "  " in "John  Smith"; rejects "John".
 // https://regex101.com/?flavor=javascript&regex=%5Cs%2B&flags=&testString=John%20%20Smith%20and%20John
@@ -150,40 +147,6 @@ const SPACES_RE = /\s+/;
 // A letter. Matches "s" in "s Office"; rejects " Office".
 // https://regex101.com/?flavor=javascript&regex=%5E%5BA-Za-z%5D&flags=&testString=s%20Office
 const LETTER_RE = /^[A-Za-z]/;
-
-const pad = (n: number) => String(n).padStart(MONTH_PAD, "0");
-
-/** A real calendar date as YYYY-MM-DD, or "" when it is not one. */
-export function isoDate(year: number, month: number, day: number): string {
-  if (year < MIN_YEAR || year > MAX_YEAR || month < 1 || month > MONTHS_IN_YEAR || day < 1 || day > LAST_DAY) return "";
-  const d = new Date(Date.UTC(year, month - 1, day));
-  return d.getUTCMonth() === month - 1 ? `${year}-${pad(month)}-${pad(day)}` : "";
-}
-
-function datesIn(text: string): { iso: string; text: string }[] {
-  return [...text.matchAll(DATE_RE)]
-    .map((m) => ({
-      iso: m[1] ? isoDate(Number(m[3]), MONTHS.indexOf(m[1].toLowerCase()) + 1, Number(m[2])) : isoDate(Number(m[4]), Number(m[5]), Number(m[6])),
-      text: m[0],
-    }))
-    .filter((d) => d.iso);
-}
-
-/** Split text into sentences, without splitting at "J." or "Inc.". */
-export function sentences(text: string): string[] {
-  return text
-    .split("\n")
-    .flatMap((line) =>
-      line.split(SENTENCE_END_RE).reduce<string[]>((acc, piece) => {
-        const prev = acc[acc.length - 1];
-        const lastWord = (prev ?? "").split(" ").pop()?.replace(".", "").toLowerCase() ?? "";
-        const joins = prev !== undefined && prev.endsWith(".") && (ABBREVIATIONS.has(lastWord) || lastWord.length === 1);
-        return joins ? [...acc.slice(0, -1), `${prev} ${piece}`] : [...acc, piece];
-      }, []),
-    )
-    .map((s) => s.trim())
-    .filter(Boolean);
-}
 
 function orgsIn(sentence: string): string[] {
   return [...sentence.matchAll(ORG_RE)].map((m) => {
@@ -309,28 +272,12 @@ export async function findFacts(filename: string, pages: string[]): Promise<{ en
 // One person, many names
 // ---------------------------------------------------------------------------
 
-const clean = (s: string) =>
-  s
-    .toLowerCase()
-    .split("")
-    .map((ch) => (ch >= "a" && ch <= "z" ? ch : " "))
-    .join("")
-    .split(" ")
-    .filter(Boolean);
-
 /** First name (or initial) and last name, without titles and middle initials. */
 export function personKey(name: string): { first: string; last: string } {
   const words = clean(name).filter((w) => !TITLES.includes(w));
   const last = words[words.length - 1] ?? "";
   const first = words.length > 1 ? words[0] : "";
   return { first, last };
-}
-
-export function orgKey(name: string): string {
-  const words = clean(name).filter((w) => w !== "the");
-  const joined = words.join(" ");
-  const ending = [...ORG_ENDINGS].sort((a, b) => b.length - a.length).find((e) => joined === e || joined.endsWith(` ${e}`));
-  return ending ? joined.slice(0, joined.length - ending.length).trim() : joined;
 }
 
 /** Whether two names can be the same person: "J. Smith" and "John Smith" can; "Jane Smith" and "John Smith" cannot. */
@@ -395,6 +342,52 @@ async function upsertEntity(db: Db, orgId: string, vaultId: string, known: Known
   return match.id;
 }
 
+const PROVIDER_MAX = 120;
+
+/** True when the Vault holds an injury case's records, so its files are read for visits and bills. */
+export async function isRecordsVault(db: Db, vaultId: string): Promise<boolean> {
+  return (await db.query("SELECT 1 FROM injury_cases WHERE vault_id = $1", [vaultId])).rows.length > 0;
+}
+
+async function markRead(db: Db, orgId: string, doc: { id: string; version: number }): Promise<void> {
+  await db.query(
+    `INSERT INTO fact_files (org_id, document_id, version) VALUES ($1, $2, $3)
+     ON CONFLICT (document_id) DO UPDATE SET version = $3, read_at = now()`,
+    [orgId, doc.id, doc.version],
+  );
+}
+
+/** The Vault's entry for a provider, added when it is new. */
+async function providerId(db: Db, orgId: string, vaultId: string, known: Known[], f: { provider: string; quote: string; page: number | null }, documentId: string | null): Promise<string> {
+  return upsertEntity(db, orgId, vaultId, known, { kind: "organization", name: f.provider, role: "Medical provider", quote: f.quote, page: f.page }, documentId);
+}
+
+/**
+ * Save one medical record's facts, replacing what an earlier read found. A fact a person edited
+ * stays, and the new read's copy of it is left out, so no bill counts twice.
+ */
+async function saveMedicalFacts(db: Db, orgId: string, vaultId: string, doc: { id: string; version: number }, found: MedicalFact[]): Promise<number> {
+  await db.query("DELETE FROM facts WHERE document_id = $1 AND source = 'ai' AND edited_by IS NULL", [doc.id]);
+  const kept = (await db.query<{ quote: string }>("SELECT quote FROM facts WHERE document_id = $1 AND source = 'ai'", [doc.id])).rows.map((r) => r.quote);
+  const fresh = found.filter((f) => {
+    const at = kept.indexOf(f.quote);
+    if (at >= 0) kept.splice(at, 1);
+    return at < 0;
+  });
+  const known = await loadKnown(db, vaultId);
+  await fresh.reduce(async (prev, f) => {
+    await prev;
+    const ids = f.provider ? [await providerId(db, orgId, vaultId, known, f, doc.id)] : [];
+    await db.query(
+      `INSERT INTO facts (org_id, vault_id, happened_on, description, entity_ids, document_id, page, quote, source, kind, provider, amount, needs_review, review_note)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ai', $9, $10, $11, $12, $13)`,
+      [orgId, vaultId, f.date || null, f.description, ids, doc.id, f.page, f.quote, f.kind, f.provider, f.amount, f.needsReview, f.note],
+    );
+  }, Promise.resolve());
+  await markRead(db, orgId, doc);
+  return fresh.length;
+}
+
 /** Save one file's facts, replacing what an earlier read of it found. People's own edits are kept. */
 async function saveFileFacts(db: Db, orgId: string, vaultId: string, doc: { id: string; version: number }, found: Awaited<ReturnType<typeof findFacts>>): Promise<number> {
   await db.query("DELETE FROM facts WHERE document_id = $1 AND source = 'ai' AND edited_by IS NULL", [doc.id]);
@@ -421,16 +414,48 @@ async function saveFileFacts(db: Db, orgId: string, vaultId: string, doc: { id: 
       [orgId, vaultId, e.date.length === ISO_LEN ? e.date : null, e.dateText, e.description, ids, e.issue, doc.id, e.page, e.quote],
     );
   }, Promise.resolve());
-  await db.query(
-    `INSERT INTO fact_files (org_id, document_id, version) VALUES ($1, $2, $3)
-     ON CONFLICT (document_id) DO UPDATE SET version = $3, read_at = now()`,
-    [orgId, doc.id, doc.version],
-  );
+  await markRead(db, orgId, doc);
   return rows.length;
 }
 
 function requireOpen(access: { edit: boolean; closed?: boolean }): void {
   if (access.closed) throw new HttpError(BAD_REQUEST, "This matter is closed. Its Vaults are read-only.");
+}
+
+const CHARS_PER_TOKEN = 4;
+
+/** How much reading the Vault's new and changed files would take: files, and a rough AI token count. */
+export async function unreadSize(db: Db, vaultId: string): Promise<{ files: number; tokens: number }> {
+  const r = await db.query<{ files: number; chars: string }>(
+    `SELECT count(DISTINCT d.id)::int AS files, COALESCE(sum(length(p.text)), 0) AS chars
+       FROM documents d LEFT JOIN fact_files f ON f.document_id = d.id LEFT JOIN document_pages p ON p.document_id = d.id
+      WHERE d.vault_id = $1 AND d.status = 'ready' AND (f.document_id IS NULL OR f.version <> d.version)`,
+    [vaultId],
+  );
+  return { files: r.rows[0].files, tokens: Math.round(Number(r.rows[0].chars) / CHARS_PER_TOKEN) };
+}
+
+const ROUND_TO = 1_000;
+
+/** Tells people what a read will cost, before they start it. "left" is null when the firm has no limit. */
+export function readingNote(size: { files: number; tokens: number }, left: number | null): string {
+  if (!size.files) return "";
+  const show = (n: number) => (n < ROUND_TO ? n : Math.round(n / ROUND_TO) * ROUND_TO).toLocaleString("en-US");
+  const files = `${size.files} new ${size.files === 1 ? "file" : "files"}`;
+  if (left === null) return `Reading ${files} will use about ${show(size.tokens)} AI tokens.`;
+  const over = size.tokens > left ? " That's more than is left, so some files may not be read." : "";
+  return `Reading ${files} will use about ${show(size.tokens)} of the ${show(left)} AI tokens your firm has left this month.${over}`;
+}
+
+/** The reading note for a Vault, or "" in demo mode, where reading is free. */
+export async function vaultReadingNote(orgId: string, vaultId: string): Promise<string> {
+  return inOrg(orgId, async () => {
+    if (aiMode() === "demo") return "";
+    const size = await withOrg(orgId, (db) => unreadSize(db, vaultId));
+    const use = await usageSummary(orgId);
+    // A firm with its own key pays for its own use, so Whitlock's allowance does not apply.
+    return readingNote(size, use.limit > 0 && !currentFirmAi() ? Math.max(0, use.limit - use.tokens) : null);
+  });
 }
 
 /** Start reading the Vault's new and changed files for facts. One read runs at a time. */
@@ -460,15 +485,17 @@ export async function runFacts(orgId: string, runId: string): Promise<void> {
       [run.vault_id, MAX_FILES],
     );
     await db.query("UPDATE fact_runs SET files_total = $2 WHERE id = $1", [runId, docs.rows.length]);
-    return { vaultId: run.vault_id, userId: run.created_by, docs: docs.rows };
+    return { vaultId: run.vault_id, userId: run.created_by, docs: docs.rows, medical: await isRecordsVault(db, run.vault_id) };
   });
   if (!start) return;
   const events = await start.docs.reduce(async (prev, doc) => {
     const total = await prev;
     const pages = await withOrg(orgId, async (db) => (await db.query<{ text: string }>("SELECT text FROM document_pages WHERE document_id = $1 ORDER BY page_no", [doc.id])).rows.map((p) => p.text));
-    const found = await findFacts(doc.filename, pages);
+    const save = start.medical
+      ? await readMedicalRecord(doc.filename, pages).then((found) => (db: Db) => saveMedicalFacts(db, orgId, start.vaultId, doc, found))
+      : await findFacts(doc.filename, pages).then((found) => (db: Db) => saveFileFacts(db, orgId, start.vaultId, doc, found));
     const n = await withOrg(orgId, async (db) => {
-      const saved = await saveFileFacts(db, orgId, start.vaultId, doc, found);
+      const saved = await save(db);
       await db.query("UPDATE fact_runs SET files_done = files_done + 1 WHERE id = $1", [runId]);
       return saved;
     });
@@ -512,7 +539,8 @@ export async function listFacts(db: Db, vaultId: string, filter: FactFilter = {}
   const r = await db.query<Fact>(
     `SELECT f.id, to_char(f.happened_on, 'YYYY-MM-DD') AS happened_on, f.date_text, f.description, f.entity_ids,
             COALESCE((SELECT array_agg(e.name ORDER BY e.name) FROM fact_entities e WHERE e.id = ANY(f.entity_ids)), '{}') AS people,
-            f.issue, f.document_id, d.filename, f.page, f.quote, f.source, (f.edited_by IS NOT NULL) AS edited
+            f.issue, f.document_id, d.filename, f.page, f.quote, f.source, (f.edited_by IS NOT NULL) AS edited,
+            f.kind, f.provider, f.amount, f.counted, f.needs_review, f.review_note
        FROM facts f LEFT JOIN documents d ON d.id = f.document_id
       WHERE f.vault_id = $1 AND ($2::uuid IS NULL OR $2::uuid = ANY(f.entity_ids)) AND ($3 = '' OR lower(f.issue) = lower($3))
       ORDER BY f.happened_on NULLS LAST, f.created_at`,
@@ -543,15 +571,32 @@ function parseDate(text: string): string | null {
   throw new HttpError(BAD_REQUEST, 'Write the date as 2024-03-04 or "March 4, 2024".');
 }
 
-async function entityIdsFor(db: Db, orgId: string, vaultId: string, names: unknown): Promise<string[]> {
-  const list = Array.isArray(names) ? names.filter((n): n is string => typeof n === "string" && n.trim().length > 0).map((n) => n.trim().slice(0, NAME_MAX)) : [];
+/** The ids for a list of names. A provider that changed is swapped for the new one. */
+async function entityIdsFor(db: Db, orgId: string, vaultId: string, names: unknown, provider?: { from: string; to: string }): Promise<string[]> {
+  const typed = Array.isArray(names) ? names.filter((n): n is string => typeof n === "string" && n.trim().length > 0).map((n) => n.trim().slice(0, NAME_MAX)) : [];
+  const list = provider?.from ? typed.filter((n) => orgKey(n) !== orgKey(provider.from)) : typed;
   const known = await loadKnown(db, vaultId);
+  const first = provider?.to ? [await providerId(db, orgId, vaultId, known, { provider: provider.to, quote: "", page: null }, null)] : [];
   return list.reduce<Promise<string[]>>(async (prev, name) => {
     const acc = await prev;
     const match = matchEntity(known, "person", name) ?? matchEntity(known, "organization", name);
     const id = match?.id ?? (await upsertEntity(db, orgId, vaultId, known, { kind: "person", name, role: "", quote: "", page: null }, null));
     return acc.includes(id) ? acc : [...acc, id];
-  }, Promise.resolve([]));
+  }, Promise.resolve(first));
+}
+
+type MedicalFields = { kind: FactKind; provider: string; amount: string | null };
+
+/** The injury fields present in a request. Only bills keep an amount. */
+function medicalFields(body: Record<string, unknown>): Partial<MedicalFields> {
+  const kind = FACT_KINDS.find((k) => k === body.kind);
+  if ("kind" in body && !kind) throw new HttpError(BAD_REQUEST, "Pick a type from the list.");
+  return {
+    ...(kind ? { kind } : {}),
+    ...("provider" in body ? { provider: str(body.provider, "Provider", PROVIDER_MAX, false) } : {}),
+    ...("amount" in body ? { amount: moneyField(body.amount, "Amount") } : {}),
+    ...(kind && kind !== "bill" ? { amount: null } : {}),
+  };
 }
 
 function factFields(body: Record<string, unknown>) {
@@ -574,11 +619,12 @@ export async function addFact(db: Db, orgId: string, userId: string, vaultId: st
     if (!d.rows.length) throw notFound("Document");
   }
   const page = Number(body.page) > 0 ? Math.floor(Number(body.page)) : null;
-  const ids = await entityIdsFor(db, orgId, vaultId, body.people);
+  const m = { kind: "event", provider: "", amount: null, ...medicalFields(body) };
+  const ids = await entityIdsFor(db, orgId, vaultId, body.people, m.provider ? { from: "", to: m.provider } : undefined);
   const r = await db.query<{ id: string }>(
-    `INSERT INTO facts (org_id, vault_id, happened_on, date_text, description, entity_ids, issue, document_id, page, quote, source, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'person', $11) RETURNING id`,
-    [orgId, vaultId, f.happenedOn, f.dateText, f.description, ids, f.issue, documentId, documentId ? page : null, str(body.quote, "Quote", QUOTE_MAX, false), userId],
+    `INSERT INTO facts (org_id, vault_id, happened_on, date_text, description, entity_ids, issue, document_id, page, quote, source, created_by, kind, provider, amount)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'person', $11, $12, $13, $14) RETURNING id`,
+    [orgId, vaultId, f.happenedOn, f.dateText, f.description, ids, f.issue, documentId, documentId ? page : null, str(body.quote, "Quote", QUOTE_MAX, false), userId, m.kind, m.provider, m.amount],
   );
   return r.rows[0].id;
 }
@@ -594,10 +640,13 @@ async function factVault(db: Db, userId: string, factId: string): Promise<string
 export async function updateFact(db: Db, orgId: string, userId: string, factId: string, body: Record<string, unknown>): Promise<void> {
   const vaultId = await factVault(db, userId, factId);
   const f = factFields(body);
-  const ids = await entityIdsFor(db, orgId, vaultId, body.people);
+  const old = (await db.query<MedicalFields>("SELECT kind, provider, amount FROM facts WHERE id = $1", [factId])).rows[0];
+  const m = { ...old, ...medicalFields(body) };
+  const ids = await entityIdsFor(db, orgId, vaultId, body.people, old.provider !== m.provider ? { from: old.provider, to: m.provider } : undefined);
   await db.query(
-    "UPDATE facts SET happened_on = $2, date_text = $3, description = $4, issue = $5, entity_ids = $6, edited_by = $7, updated_at = now() WHERE id = $1",
-    [factId, f.happenedOn, f.dateText, f.description, f.issue, ids, userId],
+    `UPDATE facts SET happened_on = $2, date_text = $3, description = $4, issue = $5, entity_ids = $6, edited_by = $7, updated_at = now(),
+            kind = $8, provider = $9, amount = $10, needs_review = false, review_note = '' WHERE id = $1`,
+    [factId, f.happenedOn, f.dateText, f.description, f.issue, ids, userId, m.kind, m.provider, m.amount],
   );
 }
 

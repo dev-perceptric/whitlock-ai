@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronRight, Download } from "lucide-react";
 import { vaultAccess } from "@/lib/access";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
-import { issuesOf, latestRun, listEntities, listFacts, showDate } from "@/lib/facts";
+import { issuesOf, isRecordsVault, latestRun, listEntities, listFacts, showDate, vaultReadingNote } from "@/lib/facts";
 import { getVault } from "@/lib/vaults";
 import { AskFacts, EntityList, FactsTable, ReadFactsButton, SourceLink } from "@/components/Facts";
 import { Refresher } from "@/components/Refresher";
@@ -35,12 +35,14 @@ export default async function FactsPage({ params, searchParams }: { params: Prom
       facts: await listFacts(db, id, { person, issue }),
       issues: await issuesOf(db, id),
       run: await latestRun(db, id),
+      medical: await isRecordsVault(db, id),
     };
   });
   if (!data) notFound();
-  const { vault, access, entities, facts, issues, run } = data;
+  const { vault, access, entities, facts, issues, run, medical } = data;
   const canEdit = access.edit && !access.closed;
   const running = run?.status === "running";
+  const cost = medical && canEdit && !running ? await vaultReadingNote(ctx.org.id, id) : "";
   const plain = JSON.parse(JSON.stringify(facts));
   const filterQs = new URLSearchParams({ ...(person ? { person } : {}), ...(issue ? { issue } : {}) }).toString();
   const href = (v: View) => `/vault/${id}/facts?${new URLSearchParams({ view: v, ...(person ? { person } : {}), ...(issue ? { issue } : {}) })}`;
@@ -75,6 +77,11 @@ export default async function FactsPage({ params, searchParams }: { params: Prom
         </span>
       </div>
       <p className="lede">People, organizations and dated events from this Vault&apos;s files. Each one links to the quote it comes from.</p>
+      {cost && (
+        <div className="muted small" data-testid="reading-note">
+          {cost}
+        </div>
+      )}
       {run && running && (
         <div className="alert info" data-testid="facts-running">
           Reading files: {run.files_done} of {run.files_total || "?"}. This page updates on its own.
@@ -120,7 +127,7 @@ export default async function FactsPage({ params, searchParams }: { params: Prom
         </form>
       )}
 
-      {view === "table" && <FactsTable vaultId={id} facts={plain} canEdit={canEdit} />}
+      {view === "table" && <FactsTable vaultId={id} facts={plain} canEdit={canEdit} medical={medical} />}
       {view === "timeline" &&
         (facts.length === 0 ? (
           <div className="empty">
