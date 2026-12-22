@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { MessageSquare, Pencil, Plus, Table2, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
+import { EmptyState } from "./EmptyState";
 import { Modal } from "./Modal";
 import { PromptDialog, type PromptDraft } from "./PromptDialog";
 
@@ -82,7 +83,7 @@ export function PromptCards({ prompts }: { prompts: PromptItem[] }) {
           <Plus size={15} /> New prompt
         </button>
       </div>
-      {prompts.length === 0 && <div className="empty">No saved prompts yet.</div>}
+      {prompts.length === 0 && <EmptyState figure="prompt" title="No saved prompts yet" />}
       <div className="cards">
         {prompts.map((p) => (
           <PromptCard key={p.id} p={p} onEdit={() => setEditing({ id: p.id, title: p.title, prompt: p.prompt })} />
@@ -189,7 +190,7 @@ export function ColumnSetCards({ sets }: { sets: ColumnSetItem[] }) {
       <p className="small muted" style={{ marginTop: 0 }}>
         Add a set from any review table with Add column. Save a table&apos;s columns with Save columns as a set.
       </p>
-      {sets.length === 0 && <div className="empty">No column sets yet.</div>}
+      {sets.length === 0 && <EmptyState figure="columns" title="No column sets yet" />}
       <div className="cards">
         {sets.map((s) => (
           <SetCard key={s.id} s={s} onEdit={() => setEditing(s)} />

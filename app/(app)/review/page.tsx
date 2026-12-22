@@ -5,6 +5,7 @@ import { assignedTables } from "@/lib/review-team";
 import { listNotifications } from "@/lib/notifications";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
+import { EmptyState } from "@/components/EmptyState";
 
 export const metadata = { title: "Review tables · Whitlock" };
 
@@ -57,10 +58,9 @@ export default async function ReviewIndex() {
         </div>
       )}
       {tables.length === 0 ? (
-        <div className="empty">
-          <div className="em-title">No review tables yet</div>
+        <EmptyState figure="table" title="No review tables yet">
           Open a <Link href="/vault">Vault</Link> and choose New → New review table.
-        </div>
+        </EmptyState>
       ) : (
         <table className="dtable">
           <thead>

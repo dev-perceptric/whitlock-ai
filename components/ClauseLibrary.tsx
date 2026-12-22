@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BookMarked, Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
+import { EmptyState } from "./EmptyState";
 import { Modal } from "./Modal";
 
 export type ClauseItem = {
@@ -175,7 +176,11 @@ export function ClauseLibrary({ clauses, q }: { clauses: ClauseItem[]; q: string
         </button>
       </div>
       <p className="small muted">Clauses saved from the firm&apos;s documents. Ask for them in chat (&quot;use our clause library&quot;), or insert one in Word, where it takes on that document&apos;s defined terms.</p>
-      {clauses.length === 0 && <div className="empty">{q ? "No clause matched." : "No saved clauses yet. Select text in a file and choose Save as clause, or add one here."}</div>}
+      {clauses.length === 0 && (
+        <EmptyState figure="clause" title={q ? "No clause matched" : "No saved clauses yet"}>
+          {!q && "Select text in a file and choose Save as clause, or add one here."}
+        </EmptyState>
+      )}
       <div className="cards">
         {clauses.map((c) => (
           <ClauseCard key={c.id} c={c} onEdit={() => setEditing({ id: c.id, name: c.name, kind: c.kind, notes: c.notes, body: c.body })} />

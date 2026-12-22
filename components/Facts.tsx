@@ -6,6 +6,7 @@ import { useState } from "react";
 import { BookOpenText, Merge, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { dollarsAndCents } from "@/lib/money";
+import { EmptyState } from "./EmptyState";
 import { Modal } from "./Modal";
 import { useAction } from "./Matters";
 
@@ -187,10 +188,9 @@ export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vault
         </div>
       )}
       {facts.length === 0 ? (
-        <div className="empty">
-          <div className="em-title">No events yet</div>
+        <EmptyState figure="timeline" title="No events yet">
           Read the files to pull out people, organizations and dated events.
-        </div>
+        </EmptyState>
       ) : (
         <table className="dtable facts">
           <thead>
@@ -327,10 +327,9 @@ export function EntityList({ vaultId, entities, canEdit }: { vaultId: string; en
   const [editing, setEditing] = useState<EntityRow | null>(null);
   if (!entities.length)
     return (
-      <div className="empty">
-        <div className="em-title">No people or organizations yet</div>
+      <EmptyState figure="people" title="No people or organizations yet">
         Read the files to find them.
-      </div>
+      </EmptyState>
     );
   return (
     <>

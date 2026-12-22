@@ -3,6 +3,7 @@ import { Briefcase } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { listMatters } from "@/lib/matters";
+import { EmptyState } from "@/components/EmptyState";
 import { NewMatter } from "@/components/Matters";
 
 export const metadata = { title: "Matters · Whitlock" };
@@ -39,10 +40,9 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
       </form>
 
       {matters.length === 0 ? (
-        <div className="empty">
-          <div className="em-title">{q || filter ? "No matters match" : "No matters yet"}</div>
+        <EmptyState figure="matter" title={q || filter ? "No matters match" : "No matters yet"}>
           Open a matter for each client case or deal.
-        </div>
+        </EmptyState>
       ) : (
         <table className="dtable" data-testid="matters">
           <thead>

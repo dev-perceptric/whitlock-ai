@@ -6,6 +6,7 @@ import type { WorkflowStep } from "@/lib/templates";
 import { canChange, ensureLibrary, listColumnSets, listPrompts } from "@/lib/library";
 import { formatDate } from "@/lib/client";
 import { listPlaybooks } from "@/lib/playbooks";
+import { EmptyState } from "@/components/EmptyState";
 import { ColumnSetCards, PromptCards } from "@/components/LibraryItems";
 import { StandardFormList } from "@/components/StandardForms";
 import { listForms } from "@/lib/standard-forms";
@@ -98,8 +99,8 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
                 </div>
               </Link>
             ))}
-            {!playbooks.length && <p className="muted">No playbooks yet.</p>}
           </div>
+          {!playbooks.length && <EmptyState figure="playbook" title="No playbooks yet" />}
         </>
       )}
 

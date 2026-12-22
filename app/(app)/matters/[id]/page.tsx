@@ -121,7 +121,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
               All key dates
             </Link>
           </div>
-          <DatesList dates={data.dates} empty="" />
+          <DatesList dates={data.dates} />
         </div>
       )}
 

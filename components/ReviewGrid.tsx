@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { KIND_LABEL, KINDS, type ColumnKind } from "@/lib/presets";
+import { EmptyState } from "./EmptyState";
 import { FileIcon } from "./FileIcon";
 import { AskTable, AssignSelect, CellTeamPanel, TeamProgress, type Assignment, type Member, type TeamComment } from "./ReviewTeam";
 
@@ -322,10 +323,9 @@ export function ReviewGrid({
       {docs.length > 0 && <TeamProgress docIds={docs.map((d) => d.id)} marks={marks} assignments={assignments} team={team} />}
       {asking && <AskTable tableId={tableId} onClose={() => setAsking(false)} onOpenCell={(col, doc) => { setFilter("all"); setOpen({ col, doc }); setTimeout(() => document.getElementById(`row-${doc}`)?.scrollIntoView({ block: "center" })); }} />}
       {docs.length === 0 ? (
-        <div className="empty">
-          <div className="em-title">No files in this Vault</div>
+        <EmptyState figure="files" title="No files in this Vault">
           <Link href={`/vault/${vaultId}`}>Upload files</Link> first, then come back to fill the table.
-        </div>
+        </EmptyState>
       ) : (
         <div className={`rt-wrap ${open ? "with-panel" : ""}`}>
           <div className="rt-scroll">
