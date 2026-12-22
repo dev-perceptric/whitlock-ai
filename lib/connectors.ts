@@ -344,7 +344,7 @@ export type ImportResult = { id: string; filename: string; ok: boolean; error?: 
 async function fetchRemote(token: string, driver: Driver, id: string) {
   const meta = await driver.meta(token, id);
   if (meta.gone) throw new ConnectorError("This file was deleted.");
-  if (!detectType(meta.name)) throw new ConnectorError(`Unsupported file type (${meta.name}). Use PDF, DOCX, TXT, or MD (Google Docs come in as Word files).`);
+  if (!detectType(meta.name)) throw new ConnectorError(`Unsupported file type (${meta.name}). Use PDF, DOCX, XLSX, PPTX, TXT or MD (Google Docs come in as Word files).`);
   const data = await driver.download(token, id, meta);
   if (data.length > MAX_UPLOAD_BYTES) throw new ConnectorError("File is larger than 25 MB.");
   return { meta, data };
@@ -422,6 +422,11 @@ async function syncConnection(orgId: string, conn: ConnectionRow & { tokens: str
     db.query("UPDATE connections SET last_sync_at = now(), last_error = $2 WHERE id = $1", [conn.id, counts.errors[0]?.slice(0, ERROR_MAX) ?? null]),
   );
   return counts.changed;
+}
+
+/** Drop a person's file-app links when they leave the firm, so nothing keeps syncing with their sign-in. */
+export async function forgetConnections(orgId: string, userId: string): Promise<number> {
+  return withOrg(orgId, async (db) => (await db.query("DELETE FROM connections WHERE user_id = $1", [userId])).rowCount ?? 0);
 }
 
 /** Job: sync every connection in the firm. One bad connection does not stop the others. */

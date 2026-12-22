@@ -2,13 +2,16 @@ import "server-only";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { streamChat, type ChatMode, type ChatTurn, type Source, type Speed } from "./ai";
-import { mentionsClauses, runAgent, storedSources, type AgentStep } from "./agent";
+import { mentionsClauses, runAgent, storedSources, type AgentResult, type AgentStep } from "./agent";
 import { findSources, getVault, WHOLE_VAULT_CHARS } from "./vaults";
 import { canSeeVault, isWalled, logWallBlock } from "./access";
 import { outsideAllowed } from "./orgs";
 import { mentionsApp, searchAppsFor } from "./nango-search";
 import { anySource, OUTSIDE, pickSources, type OutsideSources } from "./sources";
-import { notFound } from "./errors";
+import { BAD_REQUEST, HttpError, notFound } from "./errors";
+import { carrySources, checkQuotes, tidyCitations, type AnswerNotes } from "./chat-answer";
+import { suggestTitle } from "./chat-title";
+import { endRun, startRun } from "./chat-runs";
 import { inScope } from "./usage";
 import { addMemory, rememberCommand } from "./firm-profile";
 
@@ -26,6 +29,8 @@ const CITE_RE = /\[(\d{1,3})\]/g;
 // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5Cs%2B&testString=a%20%20%0A%20b
 const SPACES_RE = /\s+/g;
 const TITLE_CHARS = 80;
+/** A question this short is already a good title. */
+const SHORT_QUESTION = 60;
 
 export type ChatSources = OutsideSources;
 
@@ -56,6 +61,7 @@ export type MessageRow = {
   content: string;
   sources: Source[];
   steps: AgentStep[];
+  notes: AnswerNotes;
   mode: ChatMode;
   created_at: Date;
 };
@@ -69,7 +75,7 @@ async function loadChat(db: Db, chatId: string): Promise<{ chat: ChatRow; messag
   );
   if (!c.rows.length) return null;
   const m = await db.query<MessageRow>(
-    "SELECT id, role, content, sources, steps, mode, created_at FROM messages WHERE chat_id = $1 ORDER BY created_at, id",
+    "SELECT id, role, content, sources, steps, notes, mode, created_at FROM messages WHERE chat_id = $1 ORDER BY created_at, id",
     [chatId],
   );
   return { chat: c.rows[0], messages: m.rows };
@@ -106,8 +112,23 @@ export async function getSharedChat(orgId: string, userId: string, chatId: strin
   });
 }
 
+const cleanTitle = (s: string) => s.replace(SPACES_RE, " ").trim().slice(0, TITLE_CHARS);
+
+/** Give a thread a new name. Only its owner can. */
+export async function renameChat(orgId: string, userId: string, chatId: string, name: string): Promise<string> {
+  const title = cleanTitle(name);
+  if (!title) throw new HttpError(BAD_REQUEST, "Please give the thread a name.");
+  if (!isUuid(chatId)) throw notFound("Chat");
+  return withOrg(orgId, async (db) => {
+    const r = await db.query("UPDATE chats SET title = $3 WHERE id = $1 AND user_id = $2 RETURNING 1", [chatId, userId, title]);
+    if (!r.rows.length) throw notFound("Chat");
+    await audit(db, orgId, userId, "chat.renamed", title, { chatId });
+    return title;
+  });
+}
+
 export async function createChat(orgId: string, userId: string, vaultId: string | null, firstMessage: string, sources: ChatSources) {
-  const title = firstMessage.replace(SPACES_RE, " ").trim().slice(0, TITLE_CHARS);
+  const title = cleanTitle(firstMessage);
   return withOrg(orgId, async (db) => {
     if (vaultId && !((await getVault(db, vaultId)) && (await canSeeVault(db, userId, vaultId)))) throw notFound("Vault");
     // A thread is filed under its Vault's matter.
@@ -127,7 +148,8 @@ export type ChatEvent =
   | { type: "step"; step: AgentStep }
   | { type: "delta"; text: string }
   | { type: "retract" }
-  | { type: "done"; content: string; sources: Source[]; steps: AgentStep[] }
+  | { type: "done"; content: string; sources: Source[]; steps: AgentStep[]; notes: AnswerNotes }
+  | { type: "title"; title: string }
   | { type: "error"; error: string };
 
 async function shouldUseAgent(orgId: string, vaultId: string | null, question: string, sources: ChatSources): Promise<boolean> {
@@ -143,20 +165,35 @@ async function shouldUseAgent(orgId: string, vaultId: string | null, question: s
   return Number(size.rows[0].docs) > QUICK_MAX_DOCS || Number(size.rows[0].chars) > WHOLE_VAULT_CHARS;
 }
 
+/** One answer at a time per thread. Stop ends it early (see chat-runs). */
+export async function streamMessage(...args: AnswerArgs): Promise<void> {
+  const [orgId, , chatId] = args;
+  const signal = startRun(chatId);
+  try {
+    await answerMessage(signal, ...args);
+  } finally {
+    endRun(chatId);
+  }
+  // A long first question gets a short name. The thread is free again while this runs.
+  await nameThread(orgId, chatId, args[3], args[6]);
+}
+
+type AnswerArgs = [orgId: string, userId: string, chatId: string, text: string, mode: ChatMode, requested: Partial<ChatSources> | null, emit: (e: ChatEvent) => void, speed?: Speed];
+
+/** Replace the first question with a short title, unless the person has already renamed the thread. */
+async function nameThread(orgId: string, chatId: string, question: string, emit: (e: ChatEvent) => void): Promise<void> {
+  if (question.trim().length <= SHORT_QUESTION) return;
+  const title = await inScope({ chatId }, () => suggestTitle(question)).catch(() => "");
+  if (!title) return;
+  const saved = await withOrg(orgId, (db) => db.query("UPDATE chats SET title = $3 WHERE id = $1 AND title = $2 RETURNING 1", [chatId, cleanTitle(question), cleanTitle(title)]));
+  if (saved.rows.length) emit({ type: "title", title: cleanTitle(title) });
+}
+
 /**
  * Save the user's message, answer it (quick path or agent), then save the
  * answer. Events go to `emit` as they happen.
  */
-export async function streamMessage(
-  orgId: string,
-  userId: string,
-  chatId: string,
-  text: string,
-  mode: ChatMode,
-  requested: Partial<ChatSources> | null,
-  emit: (e: ChatEvent) => void,
-  speed: Speed = "standard",
-) {
+async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, text, mode, requested, emit, speed = "standard"]: AnswerArgs) {
   const data = await getChat(orgId, userId, chatId);
   if (!data) throw notFound("Chat");
   const vaultId = data.chat.vault_id;
@@ -167,16 +204,21 @@ export async function streamMessage(
   const want = pickSources({ ...data.chat.sources, ...(requested ?? {}) });
   const sources = Object.fromEntries(OUTSIDE.map((k) => [k, firm[k] && want[k]])) as ChatSources;
 
-  const recent: ChatTurn[] = data.messages.slice(-HISTORY_TURNS).map((m) => ({ role: m.role, content: m.content }));
+  // Asking the same thing again after a failed answer: the question is already saved.
+  const last = data.messages.at(-1);
+  const again = last?.role === "user" && last.content === text;
+  const before = again ? data.messages.slice(0, -1) : data.messages;
+  const { history: recent, sources: earlier } = carrySources(before.slice(-HISTORY_TURNS));
   // The API needs the history to start with a user turn.
   const firstUser = recent.findIndex((t) => t.role === "user");
-  const history = firstUser < 0 ? [] : recent.slice(firstUser);
+  // An answer stopped before its first word is empty, and the API refuses empty turns.
+  const history = firstUser < 0 ? [] : recent.slice(firstUser).filter((t) => t.content.trim());
 
   // "Remember that ..." saves a note to the person's memory before the answer, so the answer can use it.
   const note = rememberCommand(text);
   await withOrg(orgId, async (db) => {
     if (note) await addMemory(db, orgId, userId, note, "user").catch(() => null);
-    await db.query("INSERT INTO messages (org_id, chat_id, role, content, mode) VALUES ($1, $2, 'user', $3, $4)", [orgId, chatId, text, mode]);
+    if (!again) await db.query("INSERT INTO messages (org_id, chat_id, role, content, mode) VALUES ($1, $2, 'user', $3, $4)", [orgId, chatId, text, mode]);
     await db.query("UPDATE chats SET sources = sources || $2::jsonb WHERE id = $1", [chatId, JSON.stringify(sources)]);
   });
 
@@ -187,16 +229,22 @@ export async function streamMessage(
   const clauses = await withOrg(orgId, async (db) => (await db.query("SELECT 1 FROM clauses LIMIT 1")).rows.length > 0);
   const result = await inScope({ chatId }, async () =>
     mentionsApp(text, apps) || (clauses && mentionsClauses(text)) || (await shouldUseAgent(orgId, vaultId, text, sources))
-      ? runAgent({ orgId, vault, sources, apps, clauses, speed, history, question: text, mode, emit })
-      : quickAnswer(orgId, vault, history, text, mode, emit, speed),
+      ? runAgent({ orgId, vault, sources, apps, clauses, speed, history, question: text, mode, emit, signal, startSources: earlier, canAsk: mode === "ask" })
+      : quickAnswer(orgId, vault, history, text, mode, emit, speed, earlier, signal),
   );
 
-  const usedSources = citedOnly(result.answer, result.sources);
+  // With no passages at all there are no numbers to tidy, only the AI's own words.
+  const { content, sources: usedSources } = tidyCitations(result.answer, result.sources);
+  const notes: AnswerNotes = {
+    ...(signal.aborted && { stopped: true }),
+    ...(result.badQuotes?.length && { badQuotes: result.badQuotes }),
+    ...(result.choices?.length && { choices: result.choices }),
+  };
 
   await withOrg(orgId, async (db) => {
     await db.query(
-      "INSERT INTO messages (org_id, chat_id, role, content, sources, steps, mode) VALUES ($1, $2, 'assistant', $3, $4, $5, $6)",
-      [orgId, chatId, result.answer, JSON.stringify(usedSources), JSON.stringify(result.steps), mode],
+      "INSERT INTO messages (org_id, chat_id, role, content, sources, steps, mode, notes) VALUES ($1, $2, 'assistant', $3, $4, $5, $6, $7)",
+      [orgId, chatId, content, JSON.stringify(usedSources), JSON.stringify(result.steps), mode, JSON.stringify(notes)],
     );
     await db.query("UPDATE chats SET updated_at = now() WHERE id = $1", [chatId]);
     await audit(db, orgId, userId, "chat.message", data.chat.title, {
@@ -209,7 +257,7 @@ export async function streamMessage(
       sources: usedSources.length,
     });
   });
-  emit({ type: "done", content: result.answer, sources: usedSources, steps: result.steps });
+  emit({ type: "done", content, sources: usedSources, steps: result.steps, notes });
 }
 
 /** One search, one answer. Used for small Vaults and plain chats. */
@@ -221,14 +269,19 @@ async function quickAnswer(
   mode: ChatMode,
   emit: (e: ChatEvent) => void,
   speed: Speed,
-): Promise<{ answer: string; sources: Source[]; steps: AgentStep[] }> {
-  const found = vault ? await withOrg(orgId, (db) => findSources(db, vault.id, text)) : null;
+  earlier: Source[],
+  signal: AbortSignal,
+): Promise<AgentResult> {
+  const fresh = vault ? await withOrg(orgId, (db) => findSources(db, vault.id, text)) : null;
+  // New passages are numbered after the ones earlier answers cited.
+  const found = fresh?.map((s) => ({ ...s, n: s.n + earlier.length })) ?? null;
   if (vault && found) {
     emit({ type: "status", text: `Searching ${vault.name}` });
     const files = new Map(found.map((s) => [s.documentId, s.filename]));
     emit({ type: "files", files: Array.from(files, ([documentId, filename]) => ({ documentId, filename })) });
   }
   emit({ type: "status", text: mode === "draft" ? "Drafting" : "Writing the answer" });
-  const answer = await streamChat(history, text, found, mode, (delta) => emit({ type: "delta", text: delta }), speed);
-  return { answer, sources: storedSources(found ?? []), steps: [] };
+  const answer = await streamChat(history, text, found, mode, (delta) => emit({ type: "delta", text: delta }), speed, { earlier, signal });
+  const checked = checkQuotes(answer, [...earlier, ...(found ?? [])], [text, ...history.map((t) => t.content)].join("\n"));
+  return { answer, sources: storedSources(checked.sources), steps: [], badQuotes: checked.bad };
 }

@@ -135,7 +135,7 @@ async function fetchFile(conn: Conn, id: string) {
   const d = driverFor(conn.app);
   const meta = await d.meta(conn, id);
   if (meta.gone) throw new NangoError("This file was deleted.");
-  if (!detectType(meta.name)) throw new NangoError("Unsupported file type. Use PDF, DOCX, TXT, MD or EML.");
+  if (!detectType(meta.name)) throw new NangoError("Unsupported file type. Use PDF, DOCX, XLSX, PPTX, TXT, MD or EML.");
   const data = await d.download(conn, id);
   if (data.length > MAX_UPLOAD_BYTES) throw new NangoError("File is larger than 25 MB.");
   return { meta, data };

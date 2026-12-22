@@ -1,4 +1,5 @@
 import "server-only";
+import { groundRules } from "./ai";
 import { withOrg, type Db } from "./db";
 import { BAD_REQUEST, HttpError } from "./errors";
 import { currentOrg, currentScope, currentUser, type Scope } from "./usage";
@@ -194,7 +195,8 @@ export async function firmNote(): Promise<{ text: string; side: string }> {
 /** A system prompt with the firm block added at the end. */
 export async function withFirm(system: string): Promise<string> {
   const note = (await firmNote()).text;
-  return note ? `${system}\n\n${note}` : system;
+  const base = `${system}\n\n${groundRules()}`;
+  return note ? `${base}\n\n${note}` : base;
 }
 
 /** In demo mode, a line that shows the profile and memory reached the AI. */

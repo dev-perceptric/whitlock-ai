@@ -1,0 +1,110 @@
+import type { Source } from "./ai";
+import { fold } from "./textmatch";
+
+// Checks and tidying for a finished chat answer. Plain functions, safe in the browser too.
+
+/** Extra facts kept with an answer. */
+export type AnswerNotes = {
+  stopped?: boolean;
+  /** Quoted wording that is in none of the sources. */
+  badQuotes?: string[];
+  /** The answer is a question for the person, with these choices. */
+  choices?: string[];
+};
+
+type Turn = { role: "user" | "assistant"; content: string; sources: Source[] };
+
+// A citation mark. In "see [2][14]" it matches "[2]" and "[14]"; rejects "[a]".
+// https://regex101.com/?regex=%5C%5B(%5Cd%7B1%2C3%7D)%5C%5D&flags=g&testString=see%20%5B2%5D%5B14%5D%20and%20%5Ba%5D
+const CITE = /\[(\d{1,3})\]/g;
+// Spaces before a citation mark, plus the mark. Matches " [9]" in "Unknown [9]."; rejects "[a]".
+// https://regex101.com/?regex=%20*%5C%5B(%5Cd%7B1%2C3%7D)%5C%5D&flags=g&testString=Unknown%20%5B9%5D.%20%5Ba%5D
+const SPACED_CITE = / *\[(\d{1,3})\]/g;
+// The words before a paragraph number in a case citation. Matches "at" in "UKSC 5 at"; rejects "that".
+// https://regex101.com/?regex=%5Cb(at%7Cparas%3F%7Cparagraphs%3F)%24&flags=i&testString=UKSC%205%20at
+const PINPOINT = /\b(at|paras?|paragraphs?)$/i;
+// Quoted wording on one line. Matches “the notice period” and "the notice period"; rejects a lone ".
+// https://regex101.com/?regex=%E2%80%9C(%5B%5E%E2%80%9C%E2%80%9D%5Cn%5D%2B)%E2%80%9D%7C%22(%5B%5E%22%5Cn%5D%2B)%22&flags=g&testString=%E2%80%9Cthe%20notice%20period%E2%80%9D%20and%20%22x%20y%22
+const QUOTED = /“([^“”\n]+)”|"([^"\n]+)"/g;
+// Where a writer changed or cut a quote. Matches "..." and "[T]"; rejects "(T)" and ".".
+// https://regex101.com/?regex=%5C.%7B3%2C%7D%7C%E2%80%A6%7C%5C%5B%5B%5E%5C%5D%5D*%5C%5D&flags=g&testString=%5BT%5Dhe%20rent%20...%20due.
+const CHANGED = /\.{3,}|…|\[[^\]]*\]/g;
+// Punctuation and spaces at either end. Matches the "." in "due."; nothing in "due".
+// https://regex101.com/?regex=%5E%5B%5Cs.%2C%3B%3A*_%5D%2B%7C%5B%5Cs.%2C%3B%3A*_%5D%2B%24&flags=g&testString=%20due.
+const EDGES = /^[\s.,;:*_]+|[\s.,;:*_]+$/g;
+
+/** Shorter quotes are defined terms and headings, such as “Effective Date”. */
+const MIN_QUOTE_WORDS = 5;
+const MAX_BAD_QUOTES = 10;
+const COPY_QUOTE_CHARS = 300;
+
+const plain = (s: string) => fold(s).text.toLowerCase();
+const pieces = (quote: string) => quote.split(CHANGED).map((p) => p.replace(EDGES, "")).filter(Boolean);
+
+/**
+ * Look for every quoted passage in the sources. A found quote is saved on its source, so
+ * opening the source highlights that exact wording. The others are returned in `bad`.
+ * `said` is text the quote may also come from: the person's own question and the thread so far.
+ */
+export function checkQuotes(answer: string, sources: Source[], said: string): { sources: Source[]; bad: string[] } {
+  if (!sources.length) return { sources, bad: [] };
+  const texts = sources.map((s) => plain(s.text));
+  const own = plain(said);
+  const has = (text: string, quote: string) => pieces(quote).every((p) => text.includes(plain(p).trim()));
+  const quotes = Array.from(answer.matchAll(QUOTED), (m) => ({ quote: m[1] ?? m[2], after: answer.slice(m.index + m[0].length) })).filter(({ quote }) => quote.trim().split(" ").length >= MIN_QUOTE_WORDS);
+  const checked = quotes.map(({ quote, after }) => {
+    const next = Number(after.match(/\[(\d{1,3})\]/)?.[1]);
+    const cited = sources.findIndex((s) => s.n === next);
+    const at = cited >= 0 && has(texts[cited], quote) ? cited : texts.findIndex((t) => has(t, quote));
+    return { quote, at, own: at < 0 && has(own, quote) };
+  });
+  const bad = checked.filter((c) => c.at < 0 && !c.own).map((c) => c.quote);
+  return {
+    sources: sources.map((s, i) => {
+      const hit = checked.find((c) => c.at === i);
+      const longest = hit && pieces(hit.quote).reduce((a, b) => (b.length > a.length ? b : a), "");
+      return longest ? { ...s, quote: longest } : s;
+    }),
+    bad: Array.from(new Set(bad)).slice(0, MAX_BAD_QUOTES),
+  };
+}
+
+/** Keep the cited sources and number them 1, 2, 3 in the order they are used. Numbers with no source are taken out. */
+export function tidyCitations(answer: string, sources: Source[]): { content: string; sources: Source[] } {
+  if (!sources.length) return { content: answer, sources };
+  const known = new Map(sources.map((s) => [s.n, s]));
+  const order = Array.from(new Set(Array.from(answer.matchAll(CITE), (m) => Number(m[1])))).filter((n) => known.has(n));
+  const content = answer.replace(SPACED_CITE, (mark, n: string, at: number) => {
+    const next = order.indexOf(Number(n)) + 1;
+    if (next) return mark.replace(n, String(next));
+    return PINPOINT.test(answer.slice(0, at)) ? mark : "";
+  });
+  return { content, sources: order.flatMap((n, i) => (known.has(n) ? [{ ...known.get(n)!, n: i + 1 }] : [])) };
+}
+
+/** Sources from earlier answers, numbered once across the thread, with the thread's marks rewritten to match. */
+export function carrySources(turns: Turn[]): { history: { role: "user" | "assistant"; content: string }[]; sources: Source[] } {
+  const sources: Source[] = [];
+  const idOf = (s: Source) => `${s.url ?? s.documentId}|${s.page}|${s.text}`;
+  const history = turns.map((t) => {
+    const map = new Map(
+      t.sources.map((s) => {
+        const found = sources.find((x) => idOf(x) === idOf(s));
+        if (found) return [s.n, found.n];
+        sources.push({ ...s, n: sources.length + 1 });
+        return [s.n, sources.length];
+      }),
+    );
+    return { role: t.role, content: map.size ? t.content.replace(CITE, (mark, n: string) => (map.has(Number(n)) ? `[${map.get(Number(n))}]` : mark)) : t.content };
+  });
+  return { history, sources };
+}
+
+const whereOf = (s: Source) => (s.url ? `${s.filename}, ${s.url}` : `${s.filename}, page ${s.page}`);
+
+/** The answer with its list of sources, ready to paste into an email or a memo. */
+export function copyText(content: string, sources: Source[]): string {
+  if (!sources.length) return content;
+  const lines = sources.map((s) => `[${s.n}] ${whereOf(s)}${s.quote ? `: “${s.quote.slice(0, COPY_QUOTE_CHARS)}”` : ""}`);
+  return `${content}\n\nSources\n${lines.join("\n")}`;
+}

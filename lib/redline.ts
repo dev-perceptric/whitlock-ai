@@ -2,7 +2,7 @@ import "server-only";
 import JSZip from "jszip";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { aiMode, AiError, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { escapeAttr, asData, aiMode, AiError, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { snapFind } from "./textmatch";
 import { withFirm } from "./firm-profile";
@@ -333,7 +333,7 @@ async function claudePlan(instructions: string, filename: string, paragraphs: st
   const numbered = paragraphs
     .map((p, i) => ({ p, i }))
     .filter(({ p }) => p.trim())
-    .map(({ p, i }) => `<p n="${i + 1}">${p}</p>`)
+    .map(({ p, i }) => `<p n="${i + 1}">${asData(p)}</p>`)
     .join("\n")
     .slice(0, MAX_PROMPT_CHARS);
   try {
@@ -348,7 +348,7 @@ async function claudePlan(instructions: string, filename: string, paragraphs: st
         "You are a careful transactional lawyer marking up a document. Propose precise edits that carry out the user's instructions. " +
         "Each edit's `find` must be copied character for character from a single paragraph and must be unique in the document. " +
         "Keep each edit as small as it can be while still clear. Do not rewrite text that does not need to change."),
-      messages: [{ role: "user", content: `<document name="${filename}">\n${numbered}\n</document>\n\nInstructions: ${instructions}` }],
+      messages: [{ role: "user", content: `<document name="${escapeAttr(filename)}">\n${numbered}\n</document>\n\nInstructions: ${instructions}` }],
     });
     await trackUsage(res.usage);
     checkStop(res.stop_reason);

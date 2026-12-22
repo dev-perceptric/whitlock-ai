@@ -63,7 +63,7 @@ export function folderOf(relPath: string): string {
 
 /** Why a file cannot be uploaded, or null if it can. */
 export function refuse(name: string, size: number): string | null {
-  if (!isZip(name) && !detectType(name)) return "Unsupported file type. Use PDF, DOCX, TXT, MD, EML, MSG or ZIP.";
+  if (!isZip(name) && !detectType(name)) return "Unsupported file type. Use PDF, DOCX, XLSX, PPTX, TXT, MD, EML, MSG or ZIP.";
   if (size <= 0) return "File is empty.";
   if (isZip(name) && size > MAX_ZIP_BYTES) return "Zip files can be up to 5 GB.";
   if (!isZip(name) && size > MAX_FILE_BYTES) return "Files can be up to 200 MB.";

@@ -3,6 +3,7 @@ import { withOrg } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { getVault } from "@/lib/vaults";
 import { getColumnSet } from "@/lib/library";
+import { addColumns } from "@/lib/review-columns";
 import { isUuid } from "@/lib/db";
 import { HttpError, json, readJson, route, str } from "@/lib/http";
 
@@ -17,15 +18,7 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
       [ctx.org.id, id, name, ctx.user.id],
     );
     const set = typeof body.preset === "string" && isUuid(body.preset) ? await getColumnSet(db, body.preset) : null;
-    if (set) {
-      let pos = 0;
-      for (const c of set.columns) {
-        await db.query(
-          "INSERT INTO review_columns (org_id, table_id, label, question, kind, position) VALUES ($1, $2, $3, $4, $5, $6)",
-          [ctx.org.id, r.rows[0].id, c.label, c.question, c.kind, ++pos],
-        );
-      }
-    }
+    if (set) await addColumns(db, ctx.org.id, r.rows[0].id, set.columns, 0);
     await audit(db, ctx.org.id, ctx.user.id, "review.created", name, { tableId: r.rows[0].id });
     return r.rows[0].id;
   });

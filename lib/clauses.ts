@@ -1,7 +1,7 @@
 import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { AiError, aiMode, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { AiError, aiMode, asData, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { requireDoc } from "./access";
 import type { Db } from "./db";
 import { isUuid } from "./db";
@@ -172,7 +172,7 @@ async function claudeAdapt(clause: string, docText: string, docTerms: string[]):
       messages: [
         {
           role: "user",
-          content: `<contract_defined_terms>${docTerms.join(", ")}</contract_defined_terms>\n<contract>\n${docText.slice(0, DOC_MAX)}\n</contract>\n<clause>\n${clause}\n</clause>`,
+          content: `<contract_defined_terms>${asData(docTerms.join(", "))}</contract_defined_terms>\n<contract>\n${asData(docText.slice(0, DOC_MAX))}\n</contract>\n<clause>\n${asData(clause)}\n</clause>`,
         },
       ],
     });

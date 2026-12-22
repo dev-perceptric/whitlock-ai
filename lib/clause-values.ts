@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { aiMode, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { groundRules, aiMode, asData, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 
 // Reads the market terms of a contract as values that can be counted and compared:
@@ -201,8 +201,8 @@ async function claudeValues(text: string): Promise<ClauseValue[]> {
       fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(ValueSchema) },
       system:
-        "You read commercial contracts and pull out market terms. Only report a clause the contract states. Quote the sentence exactly. Leave a clause out when the contract does not cover it.",
-      messages: [{ role: "user", content: `Clauses: ${CLAUSES.join(", ")}.\n\n<contract>\n${text.slice(0, MAX_CHARS)}\n</contract>` }],
+        groundRules() + " You read commercial contracts and pull out market terms. Only report a clause the contract states. Quote the sentence exactly. Leave a clause out when the contract does not cover it.",
+      messages: [{ role: "user", content: `Clauses: ${CLAUSES.join(", ")}.\n\n<contract>\n${asData(text.slice(0, MAX_CHARS))}\n</contract>` }],
     });
     await trackUsage(res.usage);
     checkStop(res.stop_reason);

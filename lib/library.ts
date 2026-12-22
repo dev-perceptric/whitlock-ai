@@ -2,7 +2,8 @@ import "server-only";
 import { query, withOrg, type Db } from "./db";
 import type { OrgContext } from "./auth";
 import { isAdmin } from "./roles";
-import { COLUMN_SETS, KINDS, STARTER_PROMPTS, type ColumnKind, type PresetColumn } from "./presets";
+import { COLUMN_SETS, STARTER_PROMPTS, type PresetColumn } from "./presets";
+import { columnInput } from "./review-columns";
 import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
 
 export type SavedPrompt = {
@@ -28,8 +29,6 @@ export const MAX_SET_COLUMNS = 20;
 const TITLE_MAX = 120;
 const PROMPT_MAX = 20000;
 const DESC_MAX = 500;
-const LABEL_MAX = 60;
-const QUESTION_MAX = 1000;
 
 /** Writes the starter prompts and column sets into a firm's Library. They have no author, so only admins can change them. */
 export async function seedLibrary(db: Db, orgId: string): Promise<void> {
@@ -103,12 +102,6 @@ export async function requireChange(db: Db, ctx: OrgContext, table: "saved_promp
 
 export function promptInput(body: Record<string, unknown>): { title: string; prompt: string } {
   return { title: str(body.title, "Title", TITLE_MAX), prompt: str(body.prompt, "Prompt", PROMPT_MAX) };
-}
-
-function columnInput(value: unknown): PresetColumn {
-  const c = (value ?? {}) as Record<string, unknown>;
-  const kind = typeof c.kind === "string" && (KINDS as readonly string[]).includes(c.kind) ? (c.kind as ColumnKind) : "text";
-  return { label: str(c.label, "Column name", LABEL_MAX), question: str(c.question, "Question", QUESTION_MAX), kind };
 }
 
 export function columnSetInput(body: Record<string, unknown>, needColumns: boolean) {

@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { requireOrgPage } from "@/lib/auth";
-import { getWorkflow, sampleFiles } from "@/lib/workflows";
+import { getWorkflow, mayEditWorkflow, sampleFiles } from "@/lib/workflows";
 import { WorkflowEditor } from "@/components/WorkflowEditor";
 
 export default async function EditWorkflowPage({ params }: { params: Promise<{ id: string }> }) {
@@ -9,6 +9,7 @@ export default async function EditWorkflowPage({ params }: { params: Promise<{ i
   const ctx = await requireOrgPage();
   const wf = await getWorkflow(ctx.org.id, id);
   if (!wf) notFound();
+  if (!mayEditWorkflow(wf, ctx.user.id, ctx.role)) redirect(`/workflows/${wf.id}`);
   const samples = await sampleFiles(ctx.org.id, ctx.user.id);
   return (
     <div className="page narrow">

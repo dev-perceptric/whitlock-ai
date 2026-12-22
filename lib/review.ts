@@ -17,8 +17,8 @@ export async function getReviewTable(orgId: string, userId: string, tableId: str
       [tableId],
     );
     if (!t.rows.length) return null;
-    const columns = await db.query<{ id: string; label: string; question: string; kind: string }>(
-      "SELECT id, label, question, kind FROM review_columns WHERE table_id = $1 ORDER BY position, created_at",
+    const columns = await db.query<{ id: string; label: string; question: string; kind: string; options: string[] }>(
+      "SELECT id, label, question, kind, options FROM review_columns WHERE table_id = $1 ORDER BY position, created_at",
       [tableId],
     );
     const documents = await db.query<{ id: string; filename: string; status: string; page_count: number; doc_type: string }>(
@@ -42,8 +42,11 @@ export async function getReviewTable(orgId: string, userId: string, tableId: str
       manual: boolean;
       ai_answer: string;
       ai_found: boolean;
+      /** When the cell was last edited by hand, exact to the microsecond, or empty. A rerun sends it back so it never replaces a newer edit. */
+      edited_mark: string;
     }>(
-      `SELECT c.column_id, c.document_id, c.status, c.answer, c.quote, c.page_no, c.found, c.note, c.stale, c.manual, c.ai_answer, c.ai_found
+      `SELECT c.column_id, c.document_id, c.status, c.answer, c.quote, c.page_no, c.found, c.note, c.stale, c.manual, c.ai_answer, c.ai_found,
+              COALESCE(c.edited_at::text, '') AS edited_mark
          FROM review_cells c JOIN review_columns col ON col.id = c.column_id
         WHERE col.table_id = $1`,
       [tableId],
@@ -55,23 +58,42 @@ export async function getReviewTable(orgId: string, userId: string, tableId: str
 const BATCH = 24; // cells per request; the browser calls again until none are left
 const PARALLEL = 4;
 
-/** Fill empty cells (ready documents x columns). Returns how many are still empty. */
-export async function runReviewBatch(orgId: string, userId: string, tableId: string) {
+type TableData = NonNullable<Awaited<ReturnType<typeof getReviewTable>>>;
+type Todo = { column: TableData["columns"][number]; doc: TableData["documents"][number] };
+const cellKey = (columnId: string, documentId: string) => `${columnId}:${documentId}`;
+
+/** Cells to fill: empty, failed, or from an older version of the file. Answers a lawyer typed are never refilled. */
+function cellsToFill(data: TableData): Todo[] {
+  const have = new Set(data.cells.filter((c) => c.manual || (!c.stale && c.status !== "error")).map((c) => cellKey(c.column_id, c.document_id)));
+  return data.documents
+    .filter((doc) => doc.status === "ready")
+    .flatMap((doc) => data.columns.filter((column) => !have.has(cellKey(column.id, doc.id))).map((column) => ({ column, doc })));
+}
+
+/** Fill the next batch of cells. `tried` holds cells this run already did, so a cell that keeps failing is not read again and again. */
+export async function runReviewBatch(orgId: string, userId: string, tableId: string, tried: Set<string> = new Set()) {
   const data = await getReviewTable(orgId, userId, tableId, "edit");
   if (!data) return null;
-  // Cells from an older version of a file are out of date, so they run again.
-  const have = new Set(data.cells.filter((c) => !c.stale).map((c) => `${c.column_id}:${c.document_id}`));
-  const todo: { column: (typeof data.columns)[number]; doc: (typeof data.documents)[number] }[] = [];
-  for (const doc of data.documents) {
-    if (doc.status !== "ready") continue;
-    for (const column of data.columns) if (!have.has(`${column.id}:${doc.id}`)) todo.push({ column, doc });
-  }
+  const todo = cellsToFill(data).filter((t) => !tried.has(cellKey(t.column.id, t.doc.id)));
   const batch = todo.slice(0, BATCH);
+  batch.forEach((t) => tried.add(cellKey(t.column.id, t.doc.id)));
 
   const pageCache = new Map<string, Promise<string[]>>();
   const pagesFor = (docId: string) => {
-    if (!pageCache.has(docId)) pageCache.set(docId, withOrg(orgId, (db) => getDocumentPages(db, docId)));
-    return pageCache.get(docId)!;
+    const cached = pageCache.get(docId) ?? withOrg(orgId, (db) => getDocumentPages(db, docId));
+    pageCache.set(docId, cached);
+    return cached;
+  };
+
+  // A file's first question is answered before its others start, so they can reuse the cached file.
+  const firstRead = new Map<string, Promise<unknown>>();
+  const ask = async ({ column, doc }: Todo) => {
+    const first = firstRead.get(doc.id);
+    await first;
+    const reuse = batch.filter((t) => t.doc.id === doc.id).length > 1;
+    const answer = pagesFor(doc.id).then((pages) => reviewCell(column.question, doc.filename, pages, column.kind, column.options, reuse));
+    if (!first) firstRead.set(doc.id, answer.catch(() => null));
+    return answer;
   };
 
   let index = 0;
@@ -80,13 +102,12 @@ export async function runReviewBatch(orgId: string, userId: string, tableId: str
     while (index < batch.length && !aiError) {
       const { column, doc } = batch[index++];
       try {
-        const pages = await pagesFor(doc.id);
-        const r = await reviewCell(column.question, doc.filename, pages, column.kind);
-        await saveCell(orgId, column.id, doc.id, "done", r.answer, r.quote, r.page, r.found, r.note);
+        const r = await ask({ column, doc });
+        await saveCell(orgId, column.id, doc.id, { status: "done", ...r });
       } catch (err) {
         // Stop the batch on AI service errors (bad key, rate limit) instead of filling every cell with errors.
         if (err instanceof AiError) aiError = err.message;
-        else await saveCell(orgId, column.id, doc.id, "error", "", "", null, false, "Could not process this cell.");
+        else await saveCell(orgId, column.id, doc.id, FAILED_CELL);
       }
     }
   }
@@ -98,17 +119,14 @@ export async function runReviewBatch(orgId: string, userId: string, tableId: str
   return { processed: batch.length, remaining, error: aiError };
 }
 
-async function saveCell(
-  orgId: string,
-  columnId: string,
-  documentId: string,
-  status: "done" | "error",
-  answer: string,
-  quote: string,
-  page: number | null,
-  found: boolean,
-  note: string,
-) {
+type CellAnswer = { status: "done" | "error"; answer: string; quote: string; page: number | null; found: boolean; note: string };
+const FAILED_CELL: CellAnswer = { status: "error", answer: "", quote: "", page: null, found: false, note: "Could not process this cell. Fill the table again to retry it." };
+
+/**
+ * Save the AI's answer. An answer a lawyer typed is kept, even one typed while the AI was reading.
+ * `replaces` is the edit a person chose to rerun over (its edited_mark); a newer edit is still kept.
+ */
+export async function saveCell(orgId: string, columnId: string, documentId: string, a: CellAnswer, replaces = "") {
   await withOrg(orgId, (db) =>
     db.query(
       `INSERT INTO review_cells (org_id, column_id, document_id, status, answer, quote, page_no, found, note)
@@ -116,18 +134,52 @@ async function saveCell(
        ON CONFLICT (column_id, document_id) DO UPDATE
          SET status = EXCLUDED.status, answer = EXCLUDED.answer, quote = EXCLUDED.quote,
              page_no = EXCLUDED.page_no, found = EXCLUDED.found, note = EXCLUDED.note, stale = false, updated_at = now(),
-             manual = false, ai_answer = '', ai_found = false, edited_by = NULL, edited_at = NULL`,
-      [orgId, columnId, documentId, status, answer, quote, page, found, note],
+             manual = false, ai_answer = '', ai_found = false, edited_by = NULL, edited_at = NULL
+       WHERE NOT review_cells.manual OR review_cells.edited_at::text = $10`,
+      [orgId, columnId, documentId, a.status, a.answer, a.quote, a.page, a.found, a.note, replaces],
     ),
   );
 }
 
-/** Job: fill every empty or out-of-date cell, one batch after another. */
-export async function runReviewJob(orgId: string, userId: string, tableId: string): Promise<void> {
-  const result = await runReviewBatch(orgId, userId, tableId);
+/** Job: fill every empty, failed or out-of-date cell, one batch after another. */
+export async function runReviewJob(orgId: string, userId: string, tableId: string, tried: Set<string> = new Set()): Promise<void> {
+  const result = await runReviewBatch(orgId, userId, tableId, tried);
   if (!result) return;
   if (result.error) throw new JobError(result.error);
-  if (result.remaining > 0 && result.processed > 0) await runReviewJob(orgId, userId, tableId);
+  if (result.remaining > 0 && result.processed > 0) await runReviewJob(orgId, userId, tableId, tried);
+}
+
+export type CellRef = { columnId: string; documentId: string; edited: string };
+
+/** The column and ready file a rerun is about, or null. */
+async function rerunTarget(orgId: string, userId: string, tableId: string, ref: CellRef) {
+  const data = await getReviewTable(orgId, userId, tableId, "edit");
+  const column = data?.columns.find((c) => c.id === ref.columnId);
+  const doc = data?.documents.find((d) => d.id === ref.documentId && d.status === "ready");
+  return data && column && doc ? { table: data.table, column, doc } : null;
+}
+
+/** Job: read one file again for one column. The old answer stays until the new one is ready. */
+export async function rerunCell(orgId: string, userId: string, tableId: string, ref: CellRef): Promise<void> {
+  const target = await rerunTarget(orgId, userId, tableId, ref);
+  if (!target) return;
+  const { column, doc, table } = target;
+  const pages = await withOrg(orgId, (db) => getDocumentPages(db, doc.id));
+  try {
+    const r = await reviewCell(column.question, doc.filename, pages, column.kind, column.options);
+    await saveCell(orgId, column.id, doc.id, { status: "done", ...r }, ref.edited);
+  } catch (err) {
+    if (err instanceof AiError) throw new JobError(err.message);
+    throw err;
+  }
+  await withOrg(orgId, (db) => audit(db, orgId, userId, "review.cell_rerun", table.name, { tableId, columnId: column.id, documentId: doc.id }));
+}
+
+/** Queue a rerun of one cell. False when the person may not edit the table or the cell is not there. */
+export async function startRerun(orgId: string, userId: string, tableId: string, ref: CellRef): Promise<boolean> {
+  if (!(await rerunTarget(orgId, userId, tableId, ref))) return false;
+  await enqueue("review", orgId, { tableId, userId, cell: ref }, { uniqueKey: `review:${tableId}:${ref.columnId}:${ref.documentId}`, maxAttempts: 1 });
+  return true;
 }
 
 /** Queue a fill. Only one runs per table at a time. */
@@ -143,9 +195,7 @@ export type ReviewProgress = { running: boolean; remaining: number; error: strin
 export async function reviewProgress(orgId: string, userId: string, tableId: string): Promise<ReviewProgress | null> {
   const data = await getReviewTable(orgId, userId, tableId, "see");
   if (!data) return null;
-  const have = new Set(data.cells.filter((c) => !c.stale).map((c) => `${c.column_id}:${c.document_id}`));
-  const ready = data.documents.filter((d) => d.status === "ready");
-  const remaining = ready.reduce((n, d) => n + data.columns.filter((c) => !have.has(`${c.id}:${d.id}`)).length, 0);
+  const remaining = cellsToFill(data).length;
   const job = await latestJob(orgId, "review", "tableId", tableId);
   const running = !!job && (job.status === "queued" || job.status === "running");
   return { running, remaining, error: job?.status === "failed" ? job.error : null };

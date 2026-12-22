@@ -2,7 +2,7 @@ import "server-only";
 import JSZip from "jszip";
 import { z } from "zod";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
-import { aiMode, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { groundRules, aiMode, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { LANGUAGES, type Language } from "./languages";
 import { decode, esc, PARA_RE, WT_RE } from "./redline";
 import { guardUsage, trackUsage } from "./usage";
@@ -43,7 +43,7 @@ async function claudeBatch(texts: string[], to: Language): Promise<string[]> {
       betas: [FALLBACK_BETA],
       fallbacks: "default",
       output_config: { effort: "low", format: betaZodOutputFormat(Out) },
-      system: `You translate legal documents into ${LANGUAGES[to]}. Translate each text on its own, keeping its meaning exact, its defined terms consistent and its numbering (such as "1.2" or "(a)") as it is. Return the text unchanged when it is already in ${LANGUAGES[to]} or has no words to translate. Return exactly one translation per input text.`,
+      system: `${groundRules()} You translate legal documents into ${LANGUAGES[to]}. Translate each text on its own, keeping its meaning exact, its defined terms consistent and its numbering (such as "1.2" or "(a)") as it is. Return the text unchanged when it is already in ${LANGUAGES[to]} or has no words to translate. Return exactly one translation per input text.`,
       messages: [{ role: "user", content: JSON.stringify({ texts }) }],
     });
     await trackUsage(res.usage);

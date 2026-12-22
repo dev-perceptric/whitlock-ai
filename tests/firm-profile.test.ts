@@ -117,7 +117,8 @@ test("AI prompts get the profile, the matter's side and the person's notes", opt
   has(noScope, "usually acts for the tenant");
   lacks(noScope, "bullet points", "one person's notes never reach another person's prompts");
   const firmB = await lib.usage.inOrg(orgB, () => lib.fp.withFirm("SYSTEM"), outsider);
-  assert.equal(firmB, "SYSTEM");
+  const { groundRules } = await import("../lib/ai");
+  assert.equal(firmB, `SYSTEM\n\n${groundRules()}`, "only the shared rules, and nothing from firm A");
 });
 
 test("notes are private, kept once, capped, and skipped when memory is off", opts, async () => {

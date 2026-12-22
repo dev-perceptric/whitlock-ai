@@ -7,12 +7,16 @@
   },
   "type": "module",
   "scripts": {
+    "predev": "node scripts/pdf-assets.mjs",
     "dev": "next dev",
+    "prebuild": "node scripts/pdf-assets.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
-    "test": "tsx --conditions=react-server --test tests/*.test.ts"
+    "test": "npm run test:queue && npm run test:rest",
+    "test:queue": "tsx --conditions=react-server --test --test-concurrency=1 tests/deal-size.test.ts tests/ops.test.ts",
+    "test:rest": "tsx --conditions=react-server --test $(ls tests/*.test.ts | grep -v -e deal-size -e tests/ops)"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",
@@ -27,6 +31,7 @@
     "lucide-react": "^1.94.0",
     "mammoth": "^1.13.1",
     "next": "^16.5.3",
+    "pdfjs-dist": "^6.5.438",
     "pg": "^8.23.1",
     "postal-mime": "^4.2.1",
     "qrcode": "^1.5.4",

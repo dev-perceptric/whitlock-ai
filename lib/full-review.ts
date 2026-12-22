@@ -4,7 +4,7 @@ import { z } from "zod";
 import { AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import type { Db } from "./db";
 import { firmNote, withFirm } from "./firm-profile";
-import { reviewDocument } from "./playbook-ai";
+import { fitParagraphs, reviewDocument } from "./playbook-ai";
 import { usuallySkipped } from "./playbook-choices";
 import { getPlaybook, listPlaybooks, type Playbook, type RuleResult } from "./playbooks";
 import { proofread, type ProofIssue } from "./proofread";
@@ -37,12 +37,12 @@ export type Issue = {
 export type FullReview = { issues: Issue[]; playbook: { id: string; name: string } | null };
 
 const MAX_TOKENS = 16000;
-const MAX_PROMPT_CHARS = 300_000;
+const MAX_PROMPT_CHARS = 500_000;
 const QUOTE_MAX = 400;
 const MAX_RISKS = 30;
 
 const rank = (s: Severity) => SEVERITIES.indexOf(s);
-const PLAYBOOK_SEVERITY: Record<string, Severity | null> = { fails: "high", missing: "medium", fallback: "low", meets: null };
+const PLAYBOOK_SEVERITY: Record<string, Severity | null> = { fails: "high", missing: "medium", unchecked: "medium", fallback: "low", meets: null };
 const PROOF_SEVERITY: Record<ProofIssue["kind"], Severity> = {
   cross_reference: "medium",
   number_mismatch: "medium",
@@ -86,7 +86,7 @@ function fromPlaybook(results: (RuleResult & { usuallySkipped?: boolean })[], pb
         id: `pb-${r.ruleId}`,
         source: "playbook" as const,
         severity,
-        title: r.status === "missing" ? `${r.clause}: missing` : r.clause,
+        title: r.status === "missing" ? `${r.clause}: missing` : r.status === "unchecked" ? `${r.clause}: needs review` : r.clause,
         quote: r.quote,
         reason: r.reason,
         position: rule?.preferred || rule?.sample || "",
@@ -133,12 +133,7 @@ const RiskSchema = z.object({
 type Risk = z.infer<typeof RiskSchema>["issues"][number];
 
 async function claudeRisks(filename: string, paragraphs: string[]): Promise<Risk[]> {
-  const numbered = paragraphs
-    .map((p, i) => ({ p, i }))
-    .filter(({ p }) => p.trim())
-    .map(({ p, i }) => `<p n="${i + 1}">${p}</p>`)
-    .join("\n")
-    .slice(0, MAX_PROMPT_CHARS);
+  const { text: numbered, leftOut } = fitParagraphs(paragraphs, MAX_PROMPT_CHARS);
   const side = (await firmNote()).side;
   try {
     await guardUsage();
@@ -159,7 +154,10 @@ async function claudeRisks(filename: string, paragraphs: string[]): Promise<Risk
     await trackUsage(res.usage);
     checkStop(res.stop_reason);
     if (!res.parsed_output) throw new AiError("The AI did not return a valid risk review.");
-    return res.parsed_output.issues.slice(0, MAX_RISKS);
+    const unread = leftOut
+      ? [{ title: "Part of this contract was not read", severity: "high" as const, quote: "", reason: `This contract is very long, and its last ${leftOut} paragraphs did not fit in this check. Please read those yourself.`, find: "", replace: "" }]
+      : [];
+    return [...unread, ...res.parsed_output.issues.slice(0, MAX_RISKS)];
   } catch (err) {
     friendly(err);
   }

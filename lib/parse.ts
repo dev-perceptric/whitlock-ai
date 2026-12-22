@@ -7,6 +7,8 @@ export const ACCEPTED = {
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document": [".docx"],
   "text/plain": [".txt"],
   "text/markdown": [".md"],
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": [".xlsx"],
+  "application/vnd.openxmlformats-officedocument.presentationml.presentation": [".pptx"],
   "message/rfc822": [".eml"],
   "application/vnd.ms-outlook": [".msg"],
 } as const;
@@ -44,6 +46,12 @@ export function splitTextPages(text: string): string[] {
   return pages;
 }
 
+/** The filled-in fields of one page, as "Name: value". Empty fields and buttons are left out. */
+function formText(fields: { name: string; type: string; value: string | null }[]): string {
+  const filled = fields.filter((f) => f.value?.trim() && f.value !== "Off" && f.type !== "button");
+  return filled.length ? `Form fields:\n${filled.map((f) => `${f.name}: ${f.value?.trim()}`).join("\n")}` : "";
+}
+
 /** Extract text, one string per page. Throws a readable error for bad files. */
 export async function extractPages(data: Buffer, mime: keyof typeof ACCEPTED): Promise<string[]> {
   if (MAIL_TYPES.includes(mime)) {
@@ -51,10 +59,21 @@ export async function extractPages(data: Buffer, mime: keyof typeof ACCEPTED): P
     return splitTextPages(mailText(await parseMail(mime === "application/vnd.ms-outlook" ? "x.msg" : "x.eml", data)));
   }
   if (mime === "application/pdf") {
-    const { extractText, getDocumentProxy } = await import("unpdf");
+    const { extractFormFields, extractText, getDocumentProxy } = await import("unpdf");
     const pdf = await getDocumentProxy(new Uint8Array(data));
     const { text } = await extractText(pdf, { mergePages: false });
-    return text.map((t) => t.trim());
+    // What people typed into a form is stored apart from the page text. A damaged form should not lose the file.
+    const fields = await extractFormFields(pdf).catch(() => []);
+    return text.map((t, i) => [t.trim(), formText(fields.filter((f) => (f.pageNumber ?? 1) === i + 1))].filter(Boolean).join("\n\n"));
+  }
+  if (mime === "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet") {
+    const { sheetTexts } = await import("./office-text");
+    // Long sheets are split, and each part keeps the sheet's name.
+    return (await sheetTexts(data)).flatMap((s) => splitTextPages(s.text).map((t) => `${s.title}\n${t.trim()}`));
+  }
+  if (mime === "application/vnd.openxmlformats-officedocument.presentationml.presentation") {
+    const { slideTexts } = await import("./office-text");
+    return slideTexts(data);
   }
   if (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
     const mammoth = await import("mammoth");

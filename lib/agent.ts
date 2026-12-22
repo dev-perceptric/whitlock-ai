@@ -6,6 +6,8 @@ import { withOrg } from "./db";
 import {
   aiMode,
   AiError,
+  asData,
+  earlierNote,
   CHAT_SYSTEM,
   checkStop,
   claude,
@@ -31,6 +33,7 @@ import { readSection, searchStatutes } from "./govinfo";
 import type { OutsideSources } from "./sources";
 import { demoFirmLine, withFirm } from "./firm-profile";
 import { listClauses } from "./clauses";
+import { checkQuotes } from "./chat-answer";
 import { searchApp, type SearchApp } from "./nango-search";
 
 // ---------------------------------------------------------------------------
@@ -70,9 +73,21 @@ export type AgentOptions = {
   question: string;
   mode: ChatMode;
   emit: (e: AgentEvent) => void;
+  /** Ends the work early. The answer is then whatever was written so far. */
+  signal?: AbortSignal;
+  /** Let the AI ask the person one question with choices, in place of an answer. */
+  canAsk?: boolean;
 };
 
-export type AgentResult = { answer: string; sources: Source[]; steps: AgentStep[] };
+export type AgentResult = {
+  answer: string;
+  sources: Source[];
+  steps: AgentStep[];
+  /** Quoted wording that is in none of the sources. */
+  badQuotes?: string[];
+  /** Set when the answer is a question for the person. */
+  choices?: string[];
+};
 
 const MAX_TOOL_CALLS = 15;
 const MAX_TURNS = 24;
@@ -177,7 +192,7 @@ function short(s: string): string {
 
 function sourceTag(n: number, s: Omit<Source, "n">, body: string): string {
   const where = s.url ? `url="${escapeAttr(s.url)}"` : `page="${s.page}"`;
-  return `<source n="${n}" document="${escapeAttr(s.filename)}" ${where}>\n${body}\n</source>`;
+  return `<source n="${n}" document="${escapeAttr(s.filename)}" ${where}>\n${asData(body)}\n</source>`;
 }
 
 const searchVault = defineTool({
@@ -495,7 +510,84 @@ const searchClauseLibrary = defineTool({
   },
 });
 
-const VAULT_TOOLS = [searchVault, listFiles, readFile, readTable];
+const FindExactInput = z.object({
+  phrase: z.string().min(2).max(300).describe("The exact words to find, without quote marks."),
+});
+
+/** Curly quotes, long dashes and hard spaces, and the plain sign each one counts as. The doubled '' is one quote mark in SQL. */
+const CURLY = "\u2018\u2019\u201C\u201D\u2013\u2014\u2011\u00A0";
+const STRAIGHT = "''".repeat(2) + '""--- ';
+
+export type ExactHits = { total: number; files: { id: string; filename: string; count: number; pages: number[] }[]; checked: number; unread: string[] };
+
+/** Count exact wording in every file of a Vault. Case, spacing and the style of quote marks and dashes are ignored. */
+export async function findExact(orgId: string, vaultId: string, phrase: string): Promise<ExactHits> {
+  const same = (sql: string) => `lower(regexp_replace(translate(${sql}, '${CURLY}', '${STRAIGHT}'), '\\s+', ' ', 'g'))`;
+  return withOrg(orgId, async (db) => {
+    const hits = await db.query<{ id: string; filename: string; page_no: number; n: number }>(
+      `WITH q AS (SELECT btrim(${same("$2::text")}) AS q),
+            pages AS (SELECT d.id, d.filename, p.page_no, ${same("p.text")} AS t
+                        FROM documents d JOIN document_pages p ON p.document_id = d.id
+                       WHERE d.vault_id = $1 AND d.status = 'ready')
+       SELECT id, filename, page_no, ((length(t) - length(replace(t, q, ''))) / length(q))::int AS n
+         FROM pages, q WHERE q <> '' AND position(q in t) > 0 ORDER BY filename, page_no`,
+      [vaultId, phrase],
+    );
+    const docs = await db.query<{ filename: string; readable: boolean }>(
+      `SELECT d.filename, d.status = 'ready' AND EXISTS (SELECT 1 FROM document_pages p WHERE p.document_id = d.id AND btrim(p.text) <> '') AS readable
+         FROM documents d WHERE d.vault_id = $1 ORDER BY d.filename`,
+      [vaultId],
+    );
+    const byFile = new Map<string, ExactHits["files"][number]>();
+    hits.rows.forEach((h) => {
+      const f = byFile.get(h.id) ?? { id: h.id, filename: h.filename, count: 0, pages: [] };
+      byFile.set(h.id, { ...f, count: f.count + h.n, pages: [...f.pages, h.page_no] });
+    });
+    return {
+      total: hits.rows.reduce((n, h) => n + h.n, 0),
+      files: [...byFile.values()],
+      checked: docs.rows.filter((d) => d.readable).length,
+      unread: docs.rows.filter((d) => !d.readable).map((d) => d.filename),
+    };
+  });
+}
+
+const findExactTool = defineTool({
+  name: "find_exact_text",
+  description:
+    "Find exact wording in every file of the Vault and count it. Use it for questions such as which files contain a phrase, or how often a term appears. " +
+    "It checks every file, so it can show that a phrase is absent. It does not see wording split across two pages. To cite a result, read that page.",
+  schema: FindExactInput,
+  run: async (input, ctx) => {
+    const r = await findExact(ctx.orgId, ctx.vaultId, input.phrase);
+    const lines = r.files.map((f) => `- ${f.filename} | file_id: ${f.id} | ${f.count} times | pages: ${f.pages.join(", ")}`);
+    const unread = r.unread.length ? `\n\nThese files could not be read, so tell the user they were not checked: ${r.unread.join("; ")}` : "";
+    return {
+      content: `Found ${r.total} times in ${r.files.length} of ${r.checked} files.\n${asData(lines.join("\n"))}${asData(unread)}`,
+      step: { kind: "search", text: `Looked for the exact words "${short(input.phrase)}"`, detail: `${r.files.length} of ${r.checked} files${r.unread.length ? `, ${r.unread.length} could not be read` : ""}` },
+    };
+  },
+});
+
+const ASK_USER = "ask_user";
+const MIN_CHOICES = 2;
+const MAX_CHOICES = 5;
+const AskUserInput = z.object({
+  question: z.string().min(1).describe("One short question."),
+  choices: z.array(z.string().min(1)).min(MIN_CHOICES).max(MAX_CHOICES).describe("Two to five short answers the user can pick from. They can also type their own."),
+});
+
+/** Ends the turn: the question becomes the answer, with buttons under it. */
+const askUserTool = defineTool({
+  name: ASK_USER,
+  description:
+    "Ask the user one question, with a few choices, when the request can mean different things and a wrong guess would waste their time. " +
+    "Look in the files first. Do not use it for small details; make a sensible choice and say what you assumed.",
+  schema: AskUserInput,
+  run: async (input) => ({ content: "", step: { kind: "plan", text: "Asked you a question", detail: short(input.question) } }),
+});
+
+const VAULT_TOOLS = [searchVault, findExactTool, listFiles, readFile, readTable];
 const EDGAR_TOOLS = [searchFilingsTool, readFilingTool];
 const CASE_TOOLS = [searchCaseLaw, readOpinionTool];
 const EU_TOOLS = [searchEuLawTool, readEuLawTool];
@@ -544,7 +636,7 @@ function toolParam(t: ToolDef): Anthropic.Beta.BetaTool {
 
 function agentSystem(opts: AgentOptions): string {
   const have = [
-    opts.vault ? `the Vault "${opts.vault.name}" (search_vault, list_files, read_file, read_review_table)` : "",
+    opts.vault ? `the Vault "${opts.vault.name}" (search_vault, find_exact_text, list_files, read_file, read_review_table)` : "",
     opts.sources.web ? "the web (web_search)" : "",
     opts.sources.edgar ? "SEC EDGAR filings (search_filings, read_filing)" : "",
     opts.sources.caselaw ? "US case law (search_case_law, read_opinion)" : "",
@@ -562,6 +654,8 @@ How to work:
 - For questions about every file or a comparison, list the files first, then check each one.
 - Cite every fact from a tool result with its source number in square brackets, like [3]. Only use numbers that appear in tool results. Web results carry their own citations.
 - When you cite a case, give its name, court and year. When you cite a statute or an EU law, give the section or article. Never cite a case, statute or article you did not read in a tool result.
+- Put wording you copy from a source in quotation marks, exactly as the source writes it. Use quotation marks for nothing else.
+- Never put client names, private facts or text from the user's files into a web, case law or other outside search. Search for the legal question in general terms.
 - Stop using tools once you have what you need, then write the answer for the user.${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`;
 }
 
@@ -595,6 +689,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     ...(on.statutes ? STATUTE_TOOLS : []),
     ...(opts.apps?.length ? [appSearchTool(opts.apps)] : []),
     ...(opts.clauses ? [searchClauseLibrary] : []),
+    ...(opts.canAsk ? [askUserTool] : []),
   ];
   const env: TurnEnv = {
     opts,
@@ -612,13 +707,15 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   // The conversation so far, how many tools ran, and the answer blocks since the last tool round.
   const messages: Anthropic.Beta.BetaMessageParam[] = [
     ...opts.history.map((t) => ({ role: t.role, content: t.content })),
-    { role: "user", content: question },
+    { role: "user", content: opts.history.length ? earlierNote(opts.startSources ?? []) + question : question },
   ];
+  let asked: { question: string; choices: string[] } | null = null;
   let toolCalls = 0;
   let answerBlocks: Anthropic.Beta.BetaContentBlock[] = [];
   let shownText = "";
 
   async function turn(n: number): Promise<void> {
+    opts.signal?.throwIfAborted();
     if (n >= MAX_TURNS) throw new AiError("The research took too many steps. Try a narrower question.");
     const msg = await streamTurn(toolCalls >= MAX_TOOL_CALLS, 0);
     checkStop(msg.stop_reason === "refusal" ? msg.stop_reason : null);
@@ -638,6 +735,12 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     if (shownText) opts.emit({ type: "retract" });
     shownText = "";
     answerBlocks = [];
+    const ask = toolUses.map((use) => (use.name === ASK_USER ? AskUserInput.safeParse(use.input).data : undefined)).find(Boolean);
+    if (ask) {
+      asked = ask;
+      step({ kind: "plan", text: "Asked you a question" });
+      return;
+    }
     const results = await Promise.all(toolUses.map((use) => runTool(use, env)));
     toolCalls += toolUses.length;
     messages.push({ role: "user", content: results });
@@ -656,7 +759,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       betas: [FALLBACK_BETA],
       fallbacks: "default",
       messages,
-    });
+    }, { signal: opts.signal });
     stream.on("text", (delta) => {
       shownText += delta;
       opts.emit({ type: "delta", text: delta });
@@ -679,11 +782,21 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     await guardUsage();
     await turn(0);
   } catch (err) {
+    if (opts.signal?.aborted) return finished(opts, shownText.trim(), sources, steps);
     friendly(err);
   }
+  // The question is set inside turn(), which TypeScript cannot see.
+  const clarify = asked as { question: string; choices: string[] } | null;
+  if (clarify) return { answer: clarify.question, choices: clarify.choices, sources: [], steps };
   const answer = answerWithWebCites(answerBlocks, addSource).trim();
   if (!answer) throw new AiError("The AI returned an empty answer. Try again.");
-  return { answer, sources: storedSources(sources), steps };
+  return finished(opts, answer, sources, steps);
+}
+
+/** Check the quotes while the sources still have their full text, then shorten them for saving. */
+function finished(opts: AgentOptions, answer: string, sources: Source[], steps: AgentStep[]): AgentResult {
+  const checked = checkQuotes(answer, sources, [opts.question, ...opts.history.map((t) => t.content)].join("\n"));
+  return { answer, sources: storedSources(checked.sources), steps, badQuotes: checked.bad };
 }
 
 type TurnEnv = {
@@ -766,16 +879,20 @@ async function demoAgent(
   if (opts.sources.statutes) step({ kind: "statute", text: "US Code and CFR search is off in demo mode" });
   const appLines = await demoApps(opts, addSource, step);
   const clauseLines = await demoClauses(opts, addSource, step);
-  const answer = demoChat(opts.question, opts.vault ? sources : null, opts.mode) + appLines + clauseLines + (await demoFirmLine());
+  const earlier = new Set((opts.startSources ?? []).map((s) => s.n));
+  const answer = demoChat(opts.question, opts.vault ? sources.filter((s) => !earlier.has(s.n)) : null, opts.mode) + appLines + clauseLines + (await demoFirmLine());
   // One word and the spaces after it. In "a  b" it matches "a  " then "b"; it never matches only spaces.
   // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5CS%2B%5Cs%2A&testString=a%20%20b
   const words = answer.match(/\S+\s*/g) ?? [answer];
+  const written = { text: "" };
   await words.reduce(async (prev, w) => {
     await prev;
+    if (opts.signal?.aborted) return;
+    written.text += w;
     opts.emit({ type: "delta", text: w });
     await new Promise((r) => setTimeout(r, DEMO_WORD_MS));
   }, Promise.resolve());
-  return { answer, sources: storedSources(sources), steps };
+  return finished(opts, written.text, sources, steps);
 }
 
 const DEMO_WORD_MS = 6;

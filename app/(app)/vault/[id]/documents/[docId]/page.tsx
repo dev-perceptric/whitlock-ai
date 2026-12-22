@@ -4,7 +4,6 @@ import { notFound } from "next/navigation";
 import { ArrowLeft, ChevronRight, Download, MessageSquare } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
-import { findQuote } from "@/lib/highlight";
 import { getDocumentPages, getVault } from "@/lib/vaults";
 import { AddToSpace } from "@/components/Spaces";
 import { docTypeColor } from "@/lib/doctype";
@@ -28,8 +27,9 @@ import { DocumentSetButton } from "@/components/DocumentSet";
 import { setsFor } from "@/lib/document-set";
 import { listForms } from "@/lib/standard-forms";
 import { isAdmin } from "@/lib/roles";
-import { latestReviews, listPlaybooks, STATUSES } from "@/lib/playbooks";
+import { latestReviews, listPlaybooks, RESULT_STATUSES } from "@/lib/playbooks";
 import { Select } from "@/components/Select";
+import { FilePages } from "@/components/FilePages";
 
 const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint", imanage: "iManage", netdocuments: "NetDocuments" };
 
@@ -146,8 +146,8 @@ export default async function DocumentPage({
             {data.doc.doc_type || "Other"}
           </span>
           <span className="muted small">
-            {data.pages.length} {data.pages.length === 1 ? "page" : "pages"} · extracted text
-            {quote && target ? ` · quote highlighted on page ${target}` : ""}
+            {data.pages.length} {data.pages.length === 1 ? "page" : "pages"}
+            {quote && target ? ` · quote on page ${target}` : ""}
           </span>
           {data.related.map((r) => (
             <Link key={`${r.rel}-${r.id}`} className="file-tag" data-testid={`doc-${r.rel}`} href={`/vault/${data.vault.id}/documents/${r.id}`}>
@@ -216,7 +216,7 @@ export default async function DocumentPage({
                     {c.author ?? "Former member"} · {formatDate(c.created_at)}
                   </div>
                 </span>
-                {STATUSES.filter((st) => c.results.some((r) => r.status === st)).map((st) => (
+                {RESULT_STATUSES.filter((st) => c.results.some((r) => r.status === st)).map((st) => (
                   <span key={st} className="small">
                     <StatusPill status={st} /> {c.results.filter((r) => r.status === st).length}
                   </span>
@@ -225,25 +225,13 @@ export default async function DocumentPage({
             ))}
           </div>
         )}
-        {data.pages.map((text, i) => {
-          const hit = quote && target === i + 1 ? findQuote(text, quote) : null;
-          return (
-            <div className="doc-page" id={`page-${i + 1}`} key={i}>
-              <div className="pno">Page {i + 1}</div>
-              {!text.trim() ? (
-                <span className="muted">(No text on this page)</span>
-              ) : hit ? (
-                <>
-                  {text.slice(0, hit[0])}
-                  <mark>{text.slice(hit[0], hit[1])}</mark>
-                  {text.slice(hit[1])}
-                </>
-              ) : (
-                text
-              )}
-            </div>
-          );
-        })}
+        <FilePages
+          src={`/api/documents/${data.doc.id}/file`}
+          isPdf={data.doc.filename.toLowerCase().endsWith(".pdf")}
+          pages={data.pages}
+          page={Number.isInteger(target) && target > 0 ? target : null}
+          quote={quote}
+        />
       </div>
     </div>
   );

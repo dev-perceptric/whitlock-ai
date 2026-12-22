@@ -2,7 +2,7 @@ import "server-only";
 import { syncSeats } from "./billing";
 import { enqueue, registerJob, startWorker } from "./jobs";
 import { runWorkflowJob } from "./workflows";
-import { runReviewJob } from "./review";
+import { rerunCell, runReviewJob, type CellRef } from "./review";
 import { runPlanJob } from "./task-plans";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
@@ -52,7 +52,12 @@ registerJob("task-plan", {
 });
 
 registerJob("review", {
-  run: (job) => inScope({ tableId: id(job.payload.tableId) }, () => runReviewJob(job.org_id ?? "", id(job.payload.userId), id(job.payload.tableId))),
+  run: (job) => {
+    const table = [job.org_id ?? "", id(job.payload.userId), id(job.payload.tableId)] as const;
+    // With `cell`, only that cell is read again. Without it, the whole table is filled.
+    const cell = job.payload.cell as CellRef | undefined;
+    return inScope({ tableId: table[2] }, () => (cell ? rerunCell(...table, cell) : runReviewJob(...table)));
+  },
 });
 
 registerJob("ocr", {

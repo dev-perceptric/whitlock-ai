@@ -272,19 +272,21 @@ function CommentItem({ c, names, me, onResolve, onReopen }: { c: TeamComment; na
 
 type CellSource = { n: number; columnId: string; documentId: string; label: string; filename: string; answer: string };
 
+type TableAnswer = { answer: string; sources: CellSource[]; leftOut: number };
+
 /** Ask a question about the whole table. Cited cells open in the grid. */
 export function AskTable({ tableId, onClose, onOpenCell }: { tableId: string; onClose: () => void; onOpenCell: (col: string, doc: string) => void }) {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [result, setResult] = useState<{ answer: string; sources: CellSource[] } | null>(null);
+  const [result, setResult] = useState<TableAnswer | null>(null);
 
   async function ask(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setError("");
     try {
-      setResult(await api<{ answer: string; sources: CellSource[] }>(`/api/review-tables/${tableId}/ask`, { body: { question } }));
+      setResult(await api<TableAnswer>(`/api/review-tables/${tableId}/ask`, { body: { question } }));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -305,6 +307,7 @@ export function AskTable({ tableId, onClose, onOpenCell }: { tableId: string; on
       {error && <div className="alert error">{error}</div>}
       {result && (
         <div className="ask-answer" data-testid="ask-answer">
+          {result.leftOut > 0 && <div className="alert warn">This table is very large, so {result.leftOut} cells were not read for this answer.</div>}
           {result.answer.split("\n").map((line, i) =>
             isNote(line) ? (
               <p key={i} className="small muted">

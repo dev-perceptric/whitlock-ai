@@ -1,5 +1,5 @@
 import "server-only";
-import { AiError, aiMode, checkStop, claude, EFFORT, FALLBACK_BETA, friendly, MODEL, textOf } from "./ai";
+import { asData, AiError, aiMode, checkStop, claude, EFFORT, FALLBACK_BETA, friendly, MODEL, textOf } from "./ai";
 import type { Tone } from "./demand-check";
 import { withFirm } from "./firm-profile";
 import { guardUsage, trackUsage } from "./usage";
@@ -87,8 +87,8 @@ const factLine = (f: WriterFact) => `${f.n === null ? "(no file to cite)" : `[${
 function promptFor(input: WriterInput): string {
   const section = SECTIONS.find((s) => s.key === input.key);
   return [
-    `<case>\n${caseLines(input.case)}\n</case>`,
-    `<facts>\n${input.facts.map(factLine).join("\n") || "(No facts have been found yet.)"}\n</facts>`,
+    `<case>\n${asData(caseLines(input.case))}\n</case>`,
+    `<facts>\n${asData(input.facts.map(factLine).join("\n")) || "(No facts have been found yet.)"}\n</facts>`,
     input.current && `<current_draft>\n${input.current}\n</current_draft>`,
     `${input.current ? "Rewrite" : "Write"} the "${section?.title}" section. ${section?.guidance}`,
     TONE_NOTE[input.tone],

@@ -5,7 +5,7 @@ import { ArrowLeft, ChevronRight, Pencil } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { formatDate } from "@/lib/client";
-import { getWorkflow, inputsOf, isStalled } from "@/lib/workflows";
+import { getWorkflow, inputsOf, isStalled, mayEditWorkflow } from "@/lib/workflows";
 import { RunStatus } from "@/components/RunActions";
 import { RunWorkflow } from "@/components/RunWorkflow";
 import { WorkflowCanvas } from "@/components/WorkflowCanvas";
@@ -50,10 +50,14 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
           <span className="here">{wf.name}</span>
         </div>
         <span className="spacer" />
-        <Link href={`/workflows/${wf.id}/edit`} className="btn secondary">
-          <Pencil size={14} /> Edit
-        </Link>
-        <DeleteButton url={`/api/workflows/${wf.id}`} confirmText={`Delete the "${wf.name}" workflow?`} redirectTo="/workflows" />
+        {mayEditWorkflow(wf, ctx.user.id, ctx.role) && (
+          <>
+            <Link href={`/workflows/${wf.id}/edit`} className="btn secondary">
+              <Pencil size={14} /> Edit
+            </Link>
+            <DeleteButton url={`/api/workflows/${wf.id}`} confirmText={`Delete the "${wf.name}" workflow?`} redirectTo="/workflows" />
+          </>
+        )}
       </div>
       <div className="title-row">
         <h1 className="title">{wf.name}</h1>

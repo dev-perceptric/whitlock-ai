@@ -52,7 +52,7 @@ export type IngestInput = {
   skipExact?: boolean;
 };
 
-const UNSUPPORTED = "Unsupported file type. Use PDF, DOCX, TXT, MD, EML or MSG.";
+const UNSUPPORTED = "Unsupported file type. Use PDF, DOCX, XLSX, PPTX, TXT, MD, EML or MSG.";
 
 type Dupe = { id: string; filename: string; exact: boolean };
 

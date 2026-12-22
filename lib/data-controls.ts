@@ -1,4 +1,5 @@
 import "server-only";
+import { safeName, uniquePath } from "./zip-names";
 import { forgetNango } from "./nango";
 import { getProfile } from "./firm-profile";
 import { listForms } from "./standard-forms";
@@ -20,7 +21,6 @@ const EXPORT_HOURS = 24;
 const CLOSE_DAYS = 30;
 const UPCOMING_DAYS = 30;
 const MAX_RETENTION_DAYS = 36_500;
-const NAME_MAX = 120;
 const ERROR_MAX = 300;
 const CSV_BOM = "\uFEFF";
 
@@ -204,28 +204,6 @@ export async function requestExport(orgId: string, userId: string): Promise<stri
   return id;
 }
 
-/** A name that is safe inside a zip: no folder separators or control characters. */
-function safeName(name: string): string {
-  const bad = new Set(Array.from('/\\:*?"<>|'));
-  const clean = Array.from(name)
-    .map((ch) => (bad.has(ch) || ch.charCodeAt(0) < " ".charCodeAt(0) ? "_" : ch))
-    .join("")
-    .trim()
-    .slice(0, NAME_MAX);
-  return clean === "" || clean === "." || clean === ".." ? "untitled" : clean;
-}
-
-/** Give each path in the zip a unique name by adding (2), (3)... before the extension. */
-function uniquePath(used: Map<string, number>, path: string): string {
-  const seen = used.get(path) ?? 0;
-  used.set(path, seen + 1);
-  if (seen === 0) return path;
-  const dot = path.lastIndexOf(".");
-  const slash = path.lastIndexOf("/");
-  const next = dot > slash ? `${path.slice(0, dot)} (${seen + 1})${path.slice(dot)}` : `${path} (${seen + 1})`;
-  return uniquePath(used, next);
-}
-
 type ZipFile = { path: string; key: string };
 
 async function exportFiles(db: Db): Promise<ZipFile[]> {
@@ -310,7 +288,7 @@ async function tableFiles(db: Db): Promise<{ path: string; text: string }[]> {
   }).flat();
 }
 
-const STATUS_WORD: Record<string, string> = { meets: "Meets", fallback: "Fallback", fails: "Fails", missing: "Missing" };
+const STATUS_WORD: Record<string, string> = { meets: "Meets", fallback: "Fallback", fails: "Fails", missing: "Missing", unchecked: "Needs review" };
 
 /** Each playbook as Markdown, and each playbook check of a file. */
 async function playbookFiles(db: Db): Promise<{ path: string; text: string }[]> {

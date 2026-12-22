@@ -1,5 +1,6 @@
 import "server-only";
 import { forgetInbox } from "./inbox-triage";
+import { forgetConnections } from "./connectors";
 import { forgetNango } from "./nango";
 import { queueSeatSync } from "./billing";
 import crypto from "node:crypto";
@@ -149,6 +150,7 @@ export async function removeUser(orgId: string, userId: string): Promise<void> {
   await query("DELETE FROM memberships WHERE org_id = $1 AND user_id = $2", [orgId, userId]);
   await endAllSessions(userId, orgId);
   await forgetNango(orgId, userId);
+  await forgetConnections(orgId, userId);
   await forgetInbox(orgId, userId);
   await withOrg(orgId, (db) => audit(db, orgId, null, "member.scim_removed", m.email));
   await queueSeatSync(orgId);

@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowDown, ArrowUp, BookCheck, Check, Download, Archive, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { ArrowDown, ArrowUp, BookCheck, Check, Download, Archive, FileUp, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { diffWords } from "diff";
 import { api, downloadPost } from "@/lib/client";
 import { Select } from "./Select";
-import { Panel } from "./Wizard";
+import { Panel, Wizard } from "./Wizard";
+import { Choices } from "./Choices";
 import { confirmBox } from "./Confirm";
 
 export type RuleDraft = { clause: string; preferred: string; fallback: string; never: string; sample: string };
@@ -19,8 +20,8 @@ type Person = { id: string; name: string };
 const EMPTY_RULE: RuleDraft = { clause: "", preferred: "", fallback: "", never: "", sample: "" };
 const MAX_EXAMPLES = 10;
 const QUOTE_PREVIEW = 240;
-const STATUS_PILL: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "" };
-const STATUS_LABEL: Record<string, string> = { meets: "Meets", fallback: "Fallback", fails: "Fails", missing: "Missing" };
+const STATUS_PILL: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "", unchecked: "purple" };
+const STATUS_LABEL: Record<string, string> = { meets: "Meets", fallback: "Fallback", fails: "Fails", missing: "Missing", unchecked: "Needs review" };
 
 function move<T>(list: T[], from: number, to: number): T[] {
   if (to < 0 || to >= list.length) return list;
@@ -56,9 +57,14 @@ export function PlaybookEditor({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [drafting, setDrafting] = useState(false);
+  const [adding, setAdding] = useState<"examples" | "file" | null>(null);
 
   const setRule = (i: number, patch: Partial<RuleDraft>) => setRules((list) => list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
+
+  function addRules(list: RuleDraft[]) {
+    setRules((current) => [...current.filter((r) => r.clause.trim()), ...list]);
+    setAdding(null);
+  }
 
   async function save() {
     setBusy(true);
@@ -113,7 +119,10 @@ export function PlaybookEditor({
         <h2 className="flush">Rules</h2>
         <span className="muted small">{rules.length}</span>
         <span className="spacer" />
-        <button className="btn secondary sm" type="button" onClick={() => setDrafting(true)} data-testid="pb-draft-open">
+        <button className="btn secondary sm" type="button" onClick={() => setAdding("file")} data-testid="pb-import-open">
+          <FileUp size={14} /> Import our playbook
+        </button>
+        <button className="btn secondary sm" type="button" onClick={() => setAdding("examples")} data-testid="pb-draft-open">
           <Sparkles size={14} /> Draft from signed contracts
         </button>
       </div>
@@ -195,18 +204,109 @@ export function PlaybookEditor({
         </button>
       </div>
 
-      {drafting && (
-        <DraftFromExamples
-          files={files}
-          contractType={contractType}
-          onClose={() => setDrafting(false)}
-          onUse={(list) => {
-            setRules((current) => [...current.filter((r) => r.clause.trim()), ...list]);
-            setDrafting(false);
-          }}
-        />
-      )}
+      {adding === "examples" && <DraftFromExamples files={files} contractType={contractType} onClose={() => setAdding(null)} onUse={addRules} />}
+      {adding === "file" && <ImportPlaybook onClose={() => setAdding(null)} onUse={addRules} />}
     </div>
+  );
+}
+
+/** Rules the AI wrote, each with the wording behind it. A person keeps or drops each one. */
+function CheckRules({ rules, empty, onBack, onUse }: { rules: (RuleDraft & { notes: string[] })[]; empty: string; onBack: () => void; onUse: (rules: RuleDraft[]) => void }) {
+  const [keep, setKeep] = useState(() => rules.map(() => true));
+  const choose = (i: number, value: boolean) => setKeep((k) => k.map((x, j) => (j === i ? value : x)));
+  const kept = rules.filter((_, i) => keep[i]);
+  return (
+    <>
+      {!rules.length && <div className="alert info">{empty}</div>}
+      <div className="edit-list">
+        {rules.map((r, i) => (
+          <div key={i} className={`edit-item ${keep[i] ? "on" : ""}`} data-testid="pb-drafted">
+            <div className="edit-head">
+              <strong>{r.clause}</strong>
+              <span className="spacer" />
+              <div className="seg">
+                <button className={keep[i] ? "on" : ""} onClick={() => choose(i, true)}>
+                  <Check size={13} /> Keep
+                </button>
+                <button className={keep[i] ? "" : "on"} onClick={() => choose(i, false)}>
+                  <X size={13} /> Drop
+                </button>
+              </div>
+            </div>
+            {r.preferred && <div className="small"><b>Preferred:</b> {r.preferred}</div>}
+            {r.fallback && <div className="small"><b>Fallback:</b> {r.fallback}</div>}
+            {r.never && <div className="small"><b>Never OK:</b> {r.never}</div>}
+            {r.notes.map((n) => (
+              <div key={n} className="pb-quote">
+                {n}
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="form-actions">
+        <button className="btn secondary" onClick={onBack}>
+          Back
+        </button>
+        <span className="spacer" />
+        <button className="btn" disabled={!kept.length} data-testid="pb-draft-use" onClick={() => onUse(kept.map(({ clause, preferred, fallback, never, sample }) => ({ clause, preferred, fallback, never, sample })))}>
+          Add {kept.length} {kept.length === 1 ? "rule" : "rules"}
+        </button>
+      </div>
+    </>
+  );
+}
+
+type Imported = { rules: (RuleDraft & { source: string })[]; notes: string[] };
+
+/** Turn the firm's own playbook file into rules. */
+function ImportPlaybook({ onClose, onUse }: { onClose: () => void; onUse: (rules: RuleDraft[]) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [result, setResult] = useState<Imported | null>(null);
+
+  async function read(file: File | undefined) {
+    if (!file) return;
+    const form = new FormData();
+    form.append("file", file);
+    setBusy(true);
+    setError("");
+    try {
+      setResult(await api<Imported>("/api/playbooks/import", { form }));
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+      if (input.current) input.current.value = "";
+    }
+  }
+
+  return (
+    <Panel
+      title="Import our playbook"
+      hint="Already have a negotiation guide in Word or PDF? Whitlock turns it into rules, and each rule shows the words it came from. You check them before anything is added."
+      onClose={onClose}
+      wide
+    >
+      {error && <div className="alert error">{error}</div>}
+      <input ref={input} type="file" accept=".docx,.pdf,.txt,.md" hidden onChange={(e) => void read(e.target.files?.[0])} data-testid="pb-import-file" />
+      {!result && (
+        <button className="btn" onClick={() => input.current?.click()} disabled={busy}>
+          <FileUp size={15} /> {busy ? "Reading your playbook..." : "Choose a file"}
+        </button>
+      )}
+      {result && (
+        <>
+          {result.notes.map((n) => (
+            <div key={n} className="alert warn">
+              {n}
+            </div>
+          ))}
+          <CheckRules rules={result.rules.map((r) => ({ ...r, notes: [`From your file: “${r.source.slice(0, QUOTE_PREVIEW)}”`] }))} empty="No rules were found in this file." onBack={() => setResult(null)} onUse={onUse} />
+        </>
+      )}
+    </Panel>
   );
 }
 
@@ -226,7 +326,6 @@ function DraftFromExamples({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [drafted, setDrafted] = useState<DraftedRule[] | null>(null);
-  const [keep, setKeep] = useState<boolean[]>([]);
   const shown = files.filter((f) => !filter || `${f.filename} ${f.vault_name}`.toLowerCase().includes(filter.toLowerCase()));
 
   async function draft() {
@@ -235,7 +334,6 @@ function DraftFromExamples({
     try {
       const r = await api<{ rules: DraftedRule[] }>("/api/playbooks/draft", { body: { documentIds: picked, contractType } });
       setDrafted(r.rules);
-      setKeep(r.rules.map(() => true));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -278,49 +376,12 @@ function DraftFromExamples({
         </>
       )}
       {drafted && (
-        <>
-          {!drafted.length && <div className="alert info">No rules could be drafted from these files.</div>}
-          <div className="edit-list">
-            {drafted.map((r, i) => (
-              <div key={i} className={`edit-item ${keep[i] ? "on" : ""}`} data-testid="pb-drafted">
-                <div className="edit-head">
-                  <strong>{r.clause}</strong>
-                  <span className="spacer" />
-                  <div className="seg">
-                    <button className={keep[i] ? "on" : ""} onClick={() => setKeep((k) => k.map((x, j) => (j === i ? true : x)))}>
-                      <Check size={13} /> Keep
-                    </button>
-                    <button className={keep[i] ? "" : "on"} onClick={() => setKeep((k) => k.map((x, j) => (j === i ? false : x)))}>
-                      <X size={13} /> Drop
-                    </button>
-                  </div>
-                </div>
-                {r.preferred && <div className="small"><b>Preferred:</b> {r.preferred}</div>}
-                {r.fallback && <div className="small"><b>Fallback:</b> {r.fallback}</div>}
-                {r.never && <div className="small"><b>Never OK:</b> {r.never}</div>}
-                {r.sources.map((s, j) => (
-                  <div key={j} className="pb-quote">
-                    “{s.quote.slice(0, QUOTE_PREVIEW)}” — {s.filename}
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-          <div className="form-actions">
-            <button className="btn secondary" onClick={() => setDrafted(null)}>
-              Back
-            </button>
-            <span className="spacer" />
-            <button
-              className="btn"
-              disabled={!keep.some(Boolean)}
-              data-testid="pb-draft-use"
-              onClick={() => onUse(drafted.filter((_, i) => keep[i]).map(({ clause, preferred, fallback, never, sample }) => ({ clause, preferred, fallback, never, sample })))}
-            >
-              Add {keep.filter(Boolean).length} rules
-            </button>
-          </div>
-        </>
+        <CheckRules
+          rules={drafted.map((r) => ({ ...r, notes: r.sources.map((q) => `“${q.quote.slice(0, QUOTE_PREVIEW)}” — ${q.filename}`) }))}
+          empty="No rules could be drafted from these files."
+          onBack={() => setDrafted(null)}
+          onUse={onUse}
+        />
       )}
     </Panel>
   );
@@ -404,13 +465,15 @@ export function PlaybookCheck({
   const [error, setError] = useState("");
   const [saved, setSaved] = useState<{ documentId: string; filename: string } | null>(null);
   const [checked, setChecked] = useState("");
+  const [strict, setStrict] = useState<"flexible" | "strict">("flexible");
+  const [notes, setNotes] = useState("");
 
   async function run() {
     setBusy("run");
     setError("");
     setSaved(null);
     try {
-      const r = await api<{ results: RuleResult[] }>(`/api/playbooks/${playbookId}/review`, { body: { documentId } });
+      const r = await api<{ results: RuleResult[] }>(`/api/playbooks/${playbookId}/review`, { body: { documentId, strict: strict === "strict", notes } });
       setResults(r.results);
       setChecked(playbookId);
       setAccepted(r.results.map((x) => !!x.edit?.found && !x.usuallySkipped));
@@ -482,6 +545,59 @@ export function PlaybookCheck({
 
   const counts = (results ?? []).reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.status]: (acc[r.status] ?? 0) + 1 }), {});
 
+  if (playbooks.length > 0 && !results) {
+    return (
+      <Wizard
+        title="Check against playbook"
+        finish="Check the contract"
+        finishing="Checking each rule..."
+        busy={busy === "run"}
+        error={error}
+        onFinish={() => void run()}
+        onClose={close}
+        data-testid="pb-check"
+        steps={[
+          {
+            name: "Playbook",
+            title: "Which playbook should Whitlock use?",
+            hint: "Whitlock checks this contract against each rule and suggests a fix where one is needed.",
+            check: () => (playbookId ? "" : "Please pick a playbook."),
+            body: (
+              <div className="field">
+                <label htmlFor="pb-pick">Playbook</label>
+                <Select id="pb-pick" value={playbookId} onChange={setPlaybookId} options={playbooks.map((p) => ({ value: p.id, label: p.name }))} />
+              </div>
+            ),
+          },
+          {
+            name: "This deal",
+            title: "Anything special about this deal?",
+            hint: "You can leave this as it is. It helps when the deal is unusual, or when you have less room to negotiate.",
+            body: (
+              <>
+                <Choices
+                  label="How firm to be"
+                  value={strict}
+                  onChange={setStrict}
+                  options={[
+                    { value: "flexible", label: "Accept fallbacks", hint: "Leave a clause alone when it matches your fallback position." },
+                    { value: "strict", label: "Ask for your preferred position", hint: "Suggest a change even when a clause matches your fallback." },
+                  ]}
+                />
+                <div className="field pb-notes">
+                  <label htmlFor="pb-notes">
+                    Notes for this check <span className="muted">(optional)</span>
+                  </label>
+                  <textarea id="pb-notes" value={notes} onChange={(e) => setNotes(e.target.value)} rows={3} maxLength={2000} placeholder="We act for the supplier. The client will accept a two-year term." />
+                </div>
+              </>
+            ),
+          },
+        ]}
+      />
+    );
+  }
+
   return (
     <Panel title="Check against playbook" onClose={close} wide>
       {error && <div className="alert error">{error}</div>}
@@ -489,22 +605,6 @@ export function PlaybookCheck({
         <div className="alert info">
           Your firm has no playbooks yet. <Link href="/library/playbooks/new">Make one</Link>.
         </div>
-      )}
-      {playbooks.length > 0 && !results && (
-        <>
-          <div className="field">
-            <label htmlFor="pb-pick">Playbook</label>
-            <Select id="pb-pick" value={playbookId} onChange={setPlaybookId} options={playbooks.map((p) => ({ value: p.id, label: p.name }))} />
-          </div>
-          <div className="form-actions">
-            <button className="btn secondary" onClick={close}>
-              Cancel
-            </button>
-            <button className="btn" onClick={run} disabled={!playbookId || !!busy} data-testid="pb-check-run">
-              {busy === "run" ? "Checking each rule..." : "Check"}
-            </button>
-          </div>
-        </>
       )}
       {results && (
         <>
