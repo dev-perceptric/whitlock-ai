@@ -2,7 +2,7 @@ import "server-only";
 import { isUuid, type Db } from "./db";
 import { audit } from "./audit";
 import { isAdmin, type Role } from "./roles";
-import { notWalledSql, requireMatter, visibleVaultSql } from "./access";
+import { notWalledSql, requireMatter, requireVault, visibleVaultSql } from "./access";
 import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
 
 // Matters: one client case or deal. Vaults, threads and workflow runs can be filed
@@ -90,6 +90,20 @@ export async function requireOpenMatter(db: Db, userId: string, matterId: string
   const m = (await getMatter(db, matterId))!;
   if (m.status === "closed") throw new HttpError(BAD_REQUEST, "This matter is closed. Reopen it first.");
   return m;
+}
+
+/** File a Vault (and its threads) under a matter, or take it out (null). */
+export async function fileVault(db: Db, orgId: string, userId: string, vaultId: string, matterId: string | null): Promise<void> {
+  await requireVault(db, userId, vaultId, "manage");
+  const m = matterId ? await requireOpenMatter(db, userId, matterId) : null;
+  // Moving it would hide the case and its deadline from the matter's team.
+  const records = await db.query("SELECT 1 FROM injury_cases WHERE vault_id = $1 AND matter_id IS DISTINCT FROM $2", [vaultId, matterId]);
+  if (records.rows.length) throw new HttpError(BAD_REQUEST, "This Vault holds the medical records of an injury case, so it stays with that matter.");
+  // A Vault shared with "the matter team" goes back to private when it leaves its matter.
+  await db.query("UPDATE vaults SET matter_id = $2, visibility = CASE WHEN $2::uuid IS NULL AND visibility = 'matter' THEN 'private' ELSE visibility END WHERE id = $1", [vaultId, matterId]);
+  await db.query("UPDATE chats SET matter_id = $2 WHERE vault_id = $1", [vaultId, matterId]);
+  const name = (await db.query<{ name: string }>("SELECT name FROM vaults WHERE id = $1", [vaultId])).rows[0]?.name ?? "";
+  await audit(db, orgId, userId, "vault.matter", name, { vaultId, matterId, matter: m?.name ?? null });
 }
 
 export type TeamMember = { user_id: string; name: string; email: string; role: "lead" | "member" };

@@ -1,7 +1,7 @@
 import "server-only";
 import { visibleVaultSql } from "./access";
 import { audit } from "./audit";
-import { CITE_RE, renumber, type DemandSection, type DemandSource, type Tone } from "./demand-check";
+import { CITE_RE, renumber, splitCites, type DemandSection, type DemandSource, type Tone } from "./demand-check";
 import { BILLS_MARK, SECTIONS, writeSection, type SectionKey, type WriterFact } from "./demand-writer";
 import { isUuid, withOrg, type Db } from "./db";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
@@ -202,14 +202,10 @@ function currentFor(s: SectionRow, numberOfSource: (x: DemandSource) => number |
 
 async function sourcesFor(db: Db, facts: Fact[]): Promise<Map<string, DemandSource>> {
   const docs = [...new Set(facts.flatMap((f) => f.document_id ?? []))];
-  const r = await db.query<{ id: string; version: number }>(
-    // The version the facts were read from, which may be older than the file is now.
-    "SELECT d.id, COALESCE(f.version, d.version) AS version FROM documents d LEFT JOIN fact_files f ON f.document_id = d.id WHERE d.id = ANY($1::uuid[])",
-    [docs],
-  );
+  const r = await db.query<{ id: string; version: number }>("SELECT id, version FROM documents WHERE id = ANY($1::uuid[])", [docs]);
   const versions = new Map(r.rows.map((d) => [d.id, d.version]));
   return new Map(
-    facts.flatMap((f): [string, DemandSource][] => (f.document_id ? [[f.id, { documentId: f.document_id, filename: f.filename ?? "", version: versions.get(f.document_id) ?? 1, page: f.page, quote: f.quote }]] : [])),
+    facts.flatMap((f): [string, DemandSource][] => (f.document_id ? [[f.id, { documentId: f.document_id, filename: f.filename ?? "", version: f.version ?? versions.get(f.document_id) ?? 1, page: f.page, quote: f.quote }]] : [])),
   );
 }
 
@@ -268,7 +264,7 @@ export async function draftDemandSection(orgId: string, userId: string, sectionI
         : "",
     }),
   );
-  const honest = written.replace(CITE_RE, (mark, n: string) => (Number(n) >= 1 && Number(n) <= citable ? mark : ""));
+  const honest = splitCites(written).replace(CITE_RE, (mark, n: string) => (Number(n) >= 1 && Number(n) <= citable ? mark : ""));
   const table = key === "specials" ? billsTable(facts, numberOf) : "";
   const whole = honest.includes(BILLS_MARK) || !table ? honest.replaceAll(BILLS_MARK, () => table) : `${honest}\n\n${table}`;
   const note = leftOut ? `\n\n[CONFIRM: this case has more facts than one draft can use, so ${leftOut} were left out. Please check the chronology for anything missing, then delete this note.]` : "";

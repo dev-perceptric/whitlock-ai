@@ -32,6 +32,10 @@ ALTER TABLE facts ADD COLUMN IF NOT EXISTS counted boolean NOT NULL DEFAULT true
 ALTER TABLE facts ADD COLUMN IF NOT EXISTS duplicate_ok boolean NOT NULL DEFAULT false;
 ALTER TABLE facts ADD COLUMN IF NOT EXISTS needs_review boolean NOT NULL DEFAULT false;
 ALTER TABLE facts ADD COLUMN IF NOT EXISTS review_note text NOT NULL DEFAULT '';
+-- "read_as" is what the reader first found, so a later read can match a fact that a person has edited.
+-- "read_version" is the version of the file that holds the quote.
+ALTER TABLE facts ADD COLUMN IF NOT EXISTS read_as text;
+ALTER TABLE facts ADD COLUMN IF NOT EXISTS read_version int;
 
 CREATE TABLE IF NOT EXISTS demands (
   id         uuid PRIMARY KEY DEFAULT gen_random_uuid(),

@@ -133,6 +133,13 @@ test("citations are renumbered and unknown ones removed", opts, () => {
   assert.deepEqual(r.sources, [source(5), source(2)]);
 });
 
+test("grouped citations are split, then checked like the others", opts, () => {
+  const all = [1, 2, 3, 4, 5].map(source);
+  assert.equal(lib.check.renumber("A [2, 1]. B [3-5]. C [57, 58]. D [1; 9]. E [2019-2020].", all).text, "A [1][2]. B [3][4][5]. C . D [2]. E [2019-2020].");
+  assert.equal(lib.check.renumber("A [1–2] and [4 and 5].", all).text, "A [1][2] and [3][4].");
+  assert.equal(lib.check.renumber("A [1-900]. B [5-3].", all).text, "A . B .");
+});
+
 test("a drafted section cites the page and quote it came from", opts, async () => {
   const s = await draft(ids.matter, "treatment");
   assert.equal(s.status, "draft");
@@ -256,7 +263,7 @@ test("the check lists what is missing", opts, () => {
 test("with Claude, the bills table is ours, made-up citations go, and the current draft keeps its citations", opts, async () => {
   const sent: { system: string; messages: { content: string }[] }[] = [];
   const realFetch = globalThis.fetch;
-  const reply = "The bills are attached [1][999].\n\n{{BILLS}}\n\nThey total $1,790.00.";
+  const reply = "The bills are attached [1, 999][900-901].\n\n{{BILLS}}\n\nThey total $1,790.00.";
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     if (!String(input instanceof Request ? input.url : input).includes("/v1/messages")) return realFetch(input, init);
     sent.push(JSON.parse(String(init?.body)));

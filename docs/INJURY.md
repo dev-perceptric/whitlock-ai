@@ -10,6 +10,7 @@ Tools for plaintiff injury work: case details, a medical chronology, bill totals
   claim number, policy limit and limitations date.
 - Each case has one records Vault. A new case gets its own, open to the matter's team. Everyone
   who can open that Vault can see the case. A person behind the matter's ethical wall can't.
+- The records Vault can't be moved to another matter, because that would hide the case from the team.
 
 ## Reading the records
 
@@ -18,7 +19,11 @@ Tools for plaintiff injury work: case details, a medical chronology, bill totals
 - Whitlock pulls out visits, injuries and bills. Each one has its date, provider, quote and page.
 - A fact is marked "Check this" when its quote, date or amount could not be matched to the page. Open
   the source, fix the fact if needed, and save it to clear the mark.
-- Facts you add or change are kept when a file is read again.
+- Facts you add or change are kept when a file is read again. If a new version no longer has the words
+  of one, or the new read finds something close to it, that fact is marked "Check this".
+- If the AI can't read some pages, the chronology gets a note with the page numbers. If it can't read a
+  whole file, the card names the file and the others are still read.
+- A file that needs more AI tokens than the firm has left this month isn't started.
 - Scanned pages need text on them. A page with no text can't be read, so run text recognition (OCR) first.
 
 ## Specials and gaps
@@ -26,6 +31,8 @@ Tools for plaintiff injury work: case details, a medical chronology, bill totals
 - "Specials" adds up the amounts billed, by provider. It does not know what was paid or written off.
 - Bills with the same provider, date and amount are marked as possible duplicates. They all count
   until someone chooses "Leave out". "Keep both" removes the mark.
+- A bill that equals the charges next to it is marked "Check this", because it may be their total. It
+  counts until someone chooses "Leave out" next to it in the records Vault's facts.
 - "Gaps in care" lists breaks of more than 30 days between visits after the date of loss.
 
 ## Limitations dates

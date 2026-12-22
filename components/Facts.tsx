@@ -174,6 +174,7 @@ export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vault
     if (!window.confirm("Delete this fact?")) return;
     void run(async () => void (await api(`/api/facts/${f.id}`, { method: "DELETE" })));
   };
+  const count = (f: FactRow) => api(`/api/facts/${f.id}`, { method: "PATCH", body: { counted: !f.counted } });
   return (
     <div data-testid="facts-table">
       {error && <div className="alert error">{error}</div>}
@@ -217,7 +218,12 @@ export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vault
                 {medical ? (
                   <td className="num">
                     {f.amount && dollarsAndCents(Number(f.amount))}
-                    {!f.counted && <div className="muted small">Left out</div>}
+                    {!f.counted && f.kind === "bill" && <div className="muted small">Left out</div>}
+                    {canEdit && f.kind === "bill" && (
+                      <button type="button" className="btn ghost sm" onClick={() => void run(async () => void (await count(f)))} data-testid="fact-count">
+                        {f.counted ? "Leave out" : "Count it"}
+                      </button>
+                    )}
                   </td>
                 ) : (
                   <td>{f.issue && <span className="pill">{f.issue}</span>}</td>

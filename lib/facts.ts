@@ -10,7 +10,7 @@ import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { clean, datesIn, isoDate, MONTHS, orgKey, sentences } from "./fact-text";
 import { withFirm } from "./firm-profile";
 import { moneyField } from "./money-field";
-import { FACT_KINDS, readMedicalRecord, type FactKind, type MedicalFact } from "./medical-facts";
+import { FACT_KINDS, quotePage, readMedicalRecord, type FactKind, type MedicalFact } from "./medical-facts";
 import { enqueue } from "./jobs";
 import { notify } from "./notifications";
 import { currentFirmAi, guardUsage, inOrg, trackUsage, usageSummary } from "./usage";
@@ -68,6 +68,8 @@ export type Fact = {
   duplicate_ok: boolean;
   needs_review: boolean;
   review_note: string;
+  /** The version of the file that holds the quote. Null means the current one. */
+  version: number | null;
 };
 export type FactRun = { id: string; status: "running" | "done" | "failed"; files_total: number; files_done: number; error: string | null; created_at: Date; finished_at: Date | null };
 
@@ -364,26 +366,65 @@ async function providerId(db: Db, orgId: string, vaultId: string, known: Known[]
   return upsertEntity(db, orgId, vaultId, known, { kind: "organization", name: f.provider, role: "Medical provider", quote: f.quote, page: f.page }, documentId);
 }
 
+const GONE_NOTE = "This file was read again, and these words are no longer in it.";
+const NEAR_NOTE = "This is close to an entry someone changed or left out. Count only one of them.";
+
+type Kept = { id: string; source: "ai" | "person"; kind: FactKind; amount: string | null; quote: string; page: number | null; read_as: string | null; review_note: string };
+
+/** What the reader found, as one text. The page is left out, because a new version can move it. */
+const readAs = (f: MedicalFact): string => JSON.stringify([f.kind, f.date, f.amount, f.quote]);
+
+/** Whether a new fact may be another reading of one a person changed, as it is now or as it was first read. */
+function near(k: Kept, f: MedicalFact): boolean {
+  const [kind, , amount] = k.read_as ? (JSON.parse(k.read_as) as [FactKind, string, number | null, string]) : [k.kind, "", null];
+  if (f.kind !== k.kind && f.kind !== kind) return false;
+  return (!!f.quote && k.quote === f.quote) || (f.amount !== null && (Number(k.amount) === f.amount || amount === f.amount));
+}
+
 /**
- * Save one medical record's facts, replacing what an earlier read found. A fact a person edited
- * stays, and the new read's copy of it is left out, so no bill counts twice.
+ * Match a new read with the facts people changed. An exact match is left out of the new facts, so
+ * nothing counts twice. A close one is kept and flagged, so nothing is dropped without a word.
  */
-async function saveMedicalFacts(db: Db, orgId: string, vaultId: string, doc: { id: string; version: number }, found: MedicalFact[]): Promise<number> {
-  await db.query("DELETE FROM facts WHERE document_id = $1 AND source = 'ai' AND edited_by IS NULL", [doc.id]);
-  const kept = (await db.query<{ quote: string }>("SELECT quote FROM facts WHERE document_id = $1 AND source = 'ai'", [doc.id])).rows.map((r) => r.quote);
+function withoutKept(found: MedicalFact[], kept: Kept[]): MedicalFact[] {
+  const left = kept.filter((k) => k.source === "ai");
   const fresh = found.filter((f) => {
-    const at = kept.indexOf(f.quote);
-    if (at >= 0) kept.splice(at, 1);
-    return at < 0;
+    const same = left.filter((k) => k.read_as === readAs(f));
+    const match = same.find((k) => k.page === f.page) ?? same[0];
+    if (match) left.splice(left.indexOf(match), 1);
+    return !match;
   });
+  return fresh.map((f) => (left.some((k) => near(k, f)) ? { ...f, needsReview: true, note: [f.note, NEAR_NOTE].filter(Boolean).join(" ") } : f));
+}
+
+/** Point the facts people changed at the new version, or flag the ones whose words are gone from it. */
+async function recheckKept(db: Db, version: number, kept: Kept[], pages: string[]): Promise<void> {
+  await kept.reduce(async (prev, k) => {
+    await prev;
+    if (!k.quote) return;
+    const page = quotePage(k.quote, pages, k.page ?? 0);
+    if (page) {
+      const note = k.review_note.replace(GONE_NOTE, "").trim();
+      await db.query("UPDATE facts SET read_version = $2, page = $3, review_note = $4, needs_review = needs_review AND $4 <> '' WHERE id = $1", [k.id, version, page, note]);
+    } else if (k.page && !k.review_note.includes(GONE_NOTE)) {
+      await db.query("UPDATE facts SET review_note = $2, needs_review = counted WHERE id = $1", [k.id, `${k.review_note} ${GONE_NOTE}`.trim()]);
+    }
+  }, Promise.resolve());
+}
+
+/** Save one medical record's facts, replacing what an earlier read found. What people changed or added stays. */
+async function saveMedicalFacts(db: Db, orgId: string, vaultId: string, doc: { id: string; version: number }, found: MedicalFact[], pages: string[]): Promise<number> {
+  await db.query("DELETE FROM facts WHERE document_id = $1 AND source = 'ai' AND edited_by IS NULL", [doc.id]);
+  const kept = (await db.query<Kept>("SELECT id, source, kind, amount, quote, page, read_as, review_note FROM facts WHERE document_id = $1 ORDER BY created_at", [doc.id])).rows;
+  const fresh = withoutKept(found, kept);
+  await recheckKept(db, doc.version, kept, pages);
   const known = await loadKnown(db, vaultId);
   await fresh.reduce(async (prev, f) => {
     await prev;
     const ids = f.provider ? [await providerId(db, orgId, vaultId, known, f, doc.id)] : [];
     await db.query(
-      `INSERT INTO facts (org_id, vault_id, happened_on, description, entity_ids, document_id, page, quote, source, kind, provider, amount, needs_review, review_note)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ai', $9, $10, $11, $12, $13)`,
-      [orgId, vaultId, f.date || null, f.description, ids, doc.id, f.page, f.quote, f.kind, f.provider, f.amount, f.needsReview, f.note],
+      `INSERT INTO facts (org_id, vault_id, happened_on, description, entity_ids, document_id, page, quote, source, kind, provider, amount, needs_review, review_note, counted, read_as, read_version)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, 'ai', $9, $10, $11, $12, $13, $14, $15, $16)`,
+      [orgId, vaultId, f.date || null, f.description, ids, doc.id, f.page, f.quote, f.kind, f.provider, f.amount, f.needsReview, f.note, f.counted, readAs(f), doc.version],
     );
   }, Promise.resolve());
   await markRead(db, orgId, doc);
@@ -471,6 +512,25 @@ export async function startFacts(db: Db, orgId: string, userId: string, vaultId:
   return r.rows[0].id;
 }
 
+/** Refuse a file that needs more AI tokens than the firm has left, before any are spent on it. */
+async function checkRoom(orgId: string, pages: string[]): Promise<void> {
+  if (aiMode() === "demo" || currentFirmAi()) return;
+  const use = await usageSummary(orgId);
+  const left = Math.max(0, use.limit - use.tokens);
+  const needs = Math.round(pages.reduce((n, p) => n + p.length, 0) / CHARS_PER_TOKEN);
+  if (use.limit <= 0 || needs <= left) return;
+  const about = (n: number) => (n < ROUND_TO ? n : Math.round(n / ROUND_TO) * ROUND_TO).toLocaleString("en-US");
+  throw new AiError(`This file needs about ${about(needs)} AI tokens to read, and your firm has about ${about(left)} left this month.`);
+}
+
+const FAILED_SHOWN = 5;
+
+/** Which files could not be read, and why. */
+function failedNote(failed: string[]): string {
+  const more = failed.length - FAILED_SHOWN;
+  return [...failed.slice(0, FAILED_SHOWN), ...(more > 0 ? [`And ${more} more.`] : [])].join(" ").slice(0, ERROR_MAX);
+}
+
 /** The background job: read each new or changed file, one at a time, and save its facts. */
 export async function runFacts(orgId: string, runId: string): Promise<void> {
   const start = await withOrg(orgId, async (db) => {
@@ -490,26 +550,43 @@ export async function runFacts(orgId: string, runId: string): Promise<void> {
     return { vaultId: run.vault_id, userId: run.created_by, docs: docs.rows, medical: await isRecordsVault(db, run.vault_id) };
   });
   if (!start) return;
-  const events = await start.docs.reduce(async (prev, doc) => {
-    const total = await prev;
+  const failed: string[] = [];
+  const readOne = async (doc: (typeof start.docs)[number]): Promise<number> => {
     const pages = await withOrg(orgId, async (db) => (await db.query<{ text: string }>("SELECT text FROM document_pages WHERE document_id = $1 ORDER BY page_no", [doc.id])).rows.map((p) => p.text));
+    if (start.medical) await checkRoom(orgId, pages);
     const save = start.medical
-      ? await readMedicalRecord(doc.filename, pages).then((found) => (db: Db) => saveMedicalFacts(db, orgId, start.vaultId, doc, found))
+      ? await readMedicalRecord(doc.filename, pages).then((found) => (db: Db) => saveMedicalFacts(db, orgId, start.vaultId, doc, found, pages))
       : await findFacts(doc.filename, pages).then((found) => (db: Db) => saveFileFacts(db, orgId, start.vaultId, doc, found));
-    const n = await withOrg(orgId, async (db) => {
+    return withOrg(orgId, async (db) => {
       const saved = await save(db);
       await db.query("UPDATE fact_runs SET files_done = files_done + 1 WHERE id = $1", [runId]);
       return saved;
     });
-    return total + n;
+  };
+  const events = await start.docs.reduce(async (prev, doc) => {
+    const total = await prev;
+    try {
+      return total + (await readOne(doc));
+    } catch (err) {
+      // One file the AI cannot read should not hold back the others.
+      if (!(err instanceof AiError)) throw err;
+      failed.push(`${doc.filename}: ${err.message}`);
+      return total;
+    }
   }, Promise.resolve(0));
+  const read = start.docs.length - failed.length;
   await withOrg(orgId, async (db) => {
-    await db.query("UPDATE fact_runs SET status = 'done', finished_at = now() WHERE id = $1", [runId]);
+    await db.query("UPDATE fact_runs SET status = $2, error = $3, finished_at = now() WHERE id = $1", [runId, failed.length ? "failed" : "done", failed.length ? failedNote(failed) : null]);
     await notify(
       db,
       orgId,
       [start.userId],
-      { kind: "facts", title: "Facts are ready", body: `${start.docs.length} files read, ${events} events found.`, link: `/vault/${start.vaultId}/facts` },
+      {
+        kind: "facts",
+        title: failed.length ? "Some files could not be read" : "Facts are ready",
+        body: `${read} files read, ${events} events found.${failed.length ? ` ${failed.length} could not be read.` : ""}`,
+        link: `/vault/${start.vaultId}/facts`,
+      },
       process.env.APP_URL ?? "",
     );
   });
@@ -542,7 +619,7 @@ export async function listFacts(db: Db, vaultId: string, filter: FactFilter = {}
     `SELECT f.id, to_char(f.happened_on, 'YYYY-MM-DD') AS happened_on, f.date_text, f.description, f.entity_ids,
             COALESCE((SELECT array_agg(e.name ORDER BY e.name) FROM fact_entities e WHERE e.id = ANY(f.entity_ids)), '{}') AS people,
             f.issue, f.document_id, d.filename, f.page, f.quote, f.source, (f.edited_by IS NOT NULL) AS edited,
-            f.kind, f.provider, f.amount, f.counted, f.duplicate_ok, f.needs_review, f.review_note
+            f.kind, f.provider, f.amount, f.counted, f.duplicate_ok, f.needs_review, f.review_note, f.read_version AS version
        FROM facts f LEFT JOIN documents d ON d.id = f.document_id
       WHERE f.vault_id = $1 AND ($2::uuid IS NULL OR $2::uuid = ANY(f.entity_ids)) AND ($3 = '' OR lower(f.issue) = lower($3))
       ORDER BY f.happened_on NULLS LAST, f.created_at`,
@@ -624,8 +701,8 @@ export async function addFact(db: Db, orgId: string, userId: string, vaultId: st
   const m = { kind: "event", provider: "", amount: null, ...medicalFields(body) };
   const ids = await entityIdsFor(db, orgId, vaultId, body.people, m.provider ? { from: "", to: m.provider } : undefined);
   const r = await db.query<{ id: string }>(
-    `INSERT INTO facts (org_id, vault_id, happened_on, date_text, description, entity_ids, issue, document_id, page, quote, source, created_by, kind, provider, amount)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'person', $11, $12, $13, $14) RETURNING id`,
+    `INSERT INTO facts (org_id, vault_id, happened_on, date_text, description, entity_ids, issue, document_id, page, quote, source, created_by, kind, provider, amount, read_version)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, 'person', $11, $12, $13, $14, (SELECT version FROM documents WHERE id = $8)) RETURNING id`,
     [orgId, vaultId, f.happenedOn, f.dateText, f.description, ids, f.issue, documentId, documentId ? page : null, str(body.quote, "Quote", QUOTE_MAX, false), userId, m.kind, m.provider, m.amount],
   );
   return r.rows[0].id;
@@ -652,10 +729,10 @@ export async function updateFact(db: Db, orgId: string, userId: string, factId: 
   );
 }
 
-/** Count a bill in the specials total, or leave it out. The choice stays after a new read. */
+/** Count a bill in the specials total, or leave it out. The choice stays after a new read. A bill left out needs no check. */
 export async function setCounted(db: Db, userId: string, factId: string, counted: boolean): Promise<void> {
   await factVault(db, userId, factId);
-  await db.query("UPDATE facts SET counted = $2, edited_by = $3, updated_at = now() WHERE id = $1", [factId, counted, userId]);
+  await db.query("UPDATE facts SET counted = $2, needs_review = $2 AND review_note <> '', edited_by = $3, updated_at = now() WHERE id = $1", [factId, counted, userId]);
 }
 
 /** Keep a bill that looked like a duplicate, and stop flagging it. */

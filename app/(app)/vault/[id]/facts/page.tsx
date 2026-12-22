@@ -87,7 +87,7 @@ export default async function FactsPage({ params, searchParams }: { params: Prom
           Reading files: {run.files_done} of {run.files_total || "?"}. This page updates on its own.
         </div>
       )}
-      {run?.status === "failed" && <div className="alert error">The last read stopped: {run.error}</div>}
+      {run?.status === "failed" && <div className="alert error">The last read had a problem. {run.error}</div>}
 
       <div className="tabs">
         {VIEWS.map((v) => (

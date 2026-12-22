@@ -33,6 +33,9 @@ type Lib = {
   medical: typeof import("../lib/medical-facts");
   vaults: typeof import("../lib/vaults");
   matters: typeof import("../lib/matters");
+  demand: typeof import("../lib/demand");
+  versions: typeof import("../lib/versions");
+  usage: typeof import("../lib/usage");
 };
 let lib: Lib;
 
@@ -90,6 +93,9 @@ before(async () => {
     medical: await import("../lib/medical-facts"),
     vaults: await import("../lib/vaults"),
     matters: await import("../lib/matters"),
+    demand: await import("../lib/demand"),
+    versions: await import("../lib/versions"),
+    usage: await import("../lib/usage"),
   };
   await lib.db.query("INSERT INTO organizations (id, name) VALUES ($1, 'Injury firm A'), ($2, 'Injury firm B')", [orgA, orgB]);
   const people: [string, string, string, string][] = [
@@ -518,4 +524,172 @@ test("the calendar link includes limitations dates the person can see", opts, as
   assert.match(mine ?? "", /SUMMARY:Limitations date: Calendar case/);
   const theirs = await lib.alerts.calendarFor(await lib.alerts.newCalendarLink(orgA, pat), "https://app.example.com");
   assert.doesNotMatch(theirs ?? "", /Calendar case/);
+});
+
+// ---------------------------------------------------------------------------
+// Reading again with Claude (a stub of the API)
+// ---------------------------------------------------------------------------
+
+type Read = { kind: string; date?: string; provider?: string; description?: string; amount?: number; quote: string; page?: number };
+const aiFact = (f: Read) => ({ date: "2026-03-24", provider: "Lakeside Physical Therapy", description: f.quote, amount: 0, page: 1, ...f });
+/** What the stub reads in a file: facts, or "refuse". It gets the text that was sent. */
+type Reader = (content: string) => Read[] | "refuse";
+
+const stub: { reader: Reader; calls: number } = { reader: () => [], calls: 0 };
+const realFetch = globalThis.fetch;
+
+/** Stands in for the API. The client keeps the first fetch it sees, so there is one stub, and tests change its reader. */
+async function fakeFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
+  if (!String(input instanceof Request ? input.url : input).includes("/v1/messages")) return realFetch(input, init);
+  stub.calls += 1;
+  const facts = stub.reader(JSON.parse(String(init?.body)).messages[0].content);
+  const refused = facts === "refuse";
+  const text = refused ? "" : JSON.stringify({ facts: facts.map(aiFact) });
+  const body = { id: "msg_1", type: "message", role: "assistant", model: "stub", content: [{ type: "text", text }], stop_reason: refused ? "refusal" : "end_turn", stop_sequence: null, usage: { input_tokens: 1, output_tokens: 1 } };
+  return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } });
+}
+
+/** Run something with a stub in place of Claude. Returns how many calls were made. */
+async function withAi(reader: Reader, fn: () => Promise<unknown>): Promise<number> {
+  Object.assign(stub, { reader, calls: 0 });
+  globalThis.fetch = fakeFetch as typeof fetch;
+  process.env.ANTHROPIC_API_KEY = "sk-ant-test";
+  try {
+    await fn();
+  } finally {
+    delete process.env.ANTHROPIC_API_KEY;
+    globalThis.fetch = realFetch;
+  }
+  return stub.calls;
+}
+
+const newVersion = (doc: string, filename: string, text: string) => lib.versions.uploadVersion(orgA, lee, doc, new File([text], filename, { type: "text/plain" }));
+const factsIn = (vault: string) => inA((db) => lib.facts.listFacts(db, vault));
+const THERAPY = "03/24/2026 Therapy evaluation $180.00";
+const VISIT: Read = { kind: "visit", quote: THERAPY };
+const BILL: Read = { kind: "bill", quote: THERAPY, amount: 180 };
+
+test("a visit and a bill with the same quote are not mixed up in a new read", opts, async () => {
+  const check = async (name: string, order: Read[], touch: (vault: string) => Promise<void>, total: number) => {
+    const { vault } = await newCase(name);
+    const doc = await addFile(vault, "therapy.txt", THERAPY);
+    await withAi(() => order, () => readVault(vault));
+    await touch(vault);
+    await newVersion(doc, "therapy.txt", `${THERAPY}\nPage 1 of 1`);
+    await withAi(() => order, () => readVault(vault));
+    const facts = await factsIn(vault);
+    assert.deepEqual(facts.map((f) => f.kind).sort(), ["bill", "visit"], name);
+    assert.equal(lib.math.specialsTotal(facts), total, name);
+    assert.ok(facts.every((f) => !f.needs_review && f.version === 2), name);
+  };
+  const one = async (vault: string, kind: string) => (await factsIn(vault)).find((f) => f.kind === kind)?.id as string;
+  await check("Left out, visit first", [VISIT, BILL], async (v) => inA(async (db) => lib.facts.setCounted(db, sam, await one(v, "bill"), false)), 0);
+  await check("Visit edited, bill first", [BILL, VISIT], async (v) => inA(async (db) => lib.facts.updateFact(db, orgA, sam, await one(v, "visit"), { date: "2026-03-24", description: "Therapy evaluation", people: [], issue: "" })), 180);
+});
+
+test("a fact a person kept is flagged when the new version no longer has it, and cites the version it came from", opts, async () => {
+  const { matter, vault } = await newCase("Corrected bill");
+  const doc = await addFile(vault, "therapy.txt", THERAPY);
+  await withAi(() => [BILL], () => readVault(vault));
+  await inA(async (db) => lib.facts.keepDuplicate(db, sam, (await factsIn(vault))[0].id));
+  const corrected = "03/24/2026 Therapy evaluation, corrected charge $95.00";
+  await newVersion(doc, "therapy.txt", corrected);
+  await withAi(() => [{ kind: "bill", quote: corrected, amount: 95 }], () => readVault(vault));
+  const facts = await factsIn(vault);
+  const old = facts.find((f) => f.amount === "180.00");
+  assert.deepEqual([old?.needs_review, old?.version], [true, 1]);
+  assert.match(old?.review_note ?? "", /read again/);
+  assert.equal(facts.find((f) => f.amount === "95.00")?.version, 2);
+  const demand = await inA((db) => lib.demand.openDemand(db, orgA, lee, matter));
+  const s = demand.sections.find((x) => x.key === "specials");
+  assert.ok(s);
+  const drafted = await lib.demand.draftDemandSection(orgA, lee, s.id, { tone: "standard", instruction: "", revision: s.revision });
+  assert.deepEqual(drafted.sources.map((x) => [x.quote, x.version]).sort(), [[corrected, 2], [THERAPY, 1]].sort());
+  await inA((db) => lib.facts.setCounted(db, sam, old?.id as string, false));
+  const after = await factsIn(vault);
+  assert.equal(lib.math.specialsTotal(after), 95);
+  assert.ok(after.every((f) => !f.needs_review), "leaving the old bill out settles it");
+});
+
+test("a changed reading of a bill someone left out is flagged, so it cannot slip back into the total", opts, async () => {
+  const { vault } = await newCase("Reworded");
+  const doc = await addFile(vault, "therapy.txt", THERAPY);
+  await withAi(() => [BILL], () => readVault(vault));
+  await inA(async (db) => lib.facts.setCounted(db, sam, (await factsIn(vault))[0].id, false));
+  await newVersion(doc, "therapy.txt", `${THERAPY} `);
+  await withAi(() => [{ ...BILL, date: "" }], () => readVault(vault));
+  const fresh = (await factsIn(vault)).find((f) => f.counted);
+  assert.equal(fresh?.needs_review, true);
+  assert.match(fresh?.review_note ?? "", /changed or left out/);
+});
+
+test("a reworded reading of a bill someone corrected is flagged", opts, async () => {
+  const { vault } = await newCase("Corrected amount");
+  const doc = await addFile(vault, "therapy.txt", THERAPY);
+  await withAi(() => [BILL], () => readVault(vault));
+  await inA(async (db) => lib.facts.updateFact(db, orgA, sam, (await factsIn(vault))[0].id, { date: "2026-03-24", description: "Evaluation", people: [], issue: "", kind: "bill", amount: "$150.00" }));
+  await newVersion(doc, "therapy.txt", `${THERAPY} `);
+  await withAi(() => [{ ...BILL, quote: "Therapy evaluation $180.00" }], () => readVault(vault));
+  const fresh = (await factsIn(vault)).find((f) => f.amount === "180.00");
+  assert.equal(fresh?.needs_review, true);
+});
+
+test("a fact added by hand cites the version it was added from, and is flagged when its words are gone", opts, async () => {
+  const { vault } = await newCase("By hand");
+  const doc = await addFile(vault, "therapy.txt", THERAPY);
+  await inA((db) => lib.facts.addFact(db, orgA, sam, vault, { date: "2026-03-24", description: "Evaluation", people: [], issue: "", documentId: doc, page: 1, quote: THERAPY, kind: "bill", amount: "180" }));
+  assert.equal((await factsIn(vault))[0].version, 1);
+  await newVersion(doc, "therapy.txt", "03/24/2026 Nothing was charged.");
+  await withAi(() => [], () => readVault(vault));
+  const [mine] = await factsIn(vault);
+  assert.deepEqual([mine.version, mine.needs_review], [1, true]);
+});
+
+test("a file that cannot be read is named, and the others are still read", opts, async () => {
+  const { vault } = await newCase("One refused");
+  await addFile(vault, "refused.txt", "Do not read this page.");
+  await addFile(vault, "therapy.txt", THERAPY);
+  await withAi((c) => (c.includes("Do not read") ? "refuse" : [BILL]), () => readVault(vault));
+  assert.deepEqual((await factsIn(vault)).map((f) => f.filename), ["therapy.txt"]);
+  const run = await inA((db) => lib.facts.latestRun(db, vault));
+  assert.equal(run?.status, "failed");
+  assert.equal(run?.files_done, 1);
+  assert.match(run?.error ?? "", /refused\.txt/);
+  assert.equal((await inA((db) => lib.facts.unreadSize(db, vault))).files, 1, "it can be tried again");
+});
+
+test("a file larger than the firm's remaining AI allowance is not started", opts, async () => {
+  const { vault } = await newCase("Too large");
+  await addFile(vault, "large.txt", `${THERAPY}\n`.repeat(200));
+  const before = process.env.AI_MONTHLY_TOKEN_LIMIT;
+  process.env.AI_MONTHLY_TOKEN_LIMIT = "1500";
+  try {
+    const calls = await withAi(() => [BILL], () => lib.usage.inOrg(orgA, () => readVault(vault), lee));
+    assert.equal(calls, 0);
+  } finally {
+    if (before === undefined) delete process.env.AI_MONTHLY_TOKEN_LIMIT;
+    else process.env.AI_MONTHLY_TOKEN_LIMIT = before;
+  }
+  assert.match((await inA((db) => lib.facts.latestRun(db, vault)))?.error ?? "", /large\.txt.*needs about 2,000 AI tokens/);
+});
+
+test("a records Vault cannot be moved away from its case", opts, async () => {
+  const { matter, vault } = await newCase("Stay put");
+  const other = await newMatter("Another matter");
+  const move = (to: string | null) => inA((db) => lib.matters.fileVault(db, orgA, lee, vault, to));
+  await fails(move(null), BAD_REQUEST);
+  await fails(move(other), BAD_REQUEST);
+  await move(matter);
+  assert.ok((await inA((db) => lib.injury.injuryView(db, sam, matter))).view, "the team still sees the case");
+  const plain = await inA(async (db) => (await db.query<{ id: string }>("INSERT INTO vaults (org_id, name, created_by, matter_id, visibility) VALUES ($1, 'Plain', $2, $3, 'matter') RETURNING id", [orgA, lee, matter])).rows[0].id);
+  await inA((db) => lib.matters.fileVault(db, orgA, lee, plain, null));
+  const row = await inA(async (db) => (await db.query("SELECT matter_id, visibility FROM vaults WHERE id = $1", [plain])).rows[0]);
+  assert.deepEqual(row, { matter_id: null, visibility: "private" });
+});
+
+test("a closed matter's case cannot be edited, wherever its Vault is filed", opts, async () => {
+  const { matter, vault } = await newCase("Closed case");
+  await inA((db) => db.query("UPDATE vaults SET matter_id = NULL, visibility = 'firm' WHERE id = $1", [vault]));
+  await inA((db) => db.query("UPDATE matters SET status = 'closed' WHERE id = $1", [matter]));
+  await fails(inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, matter, { state: "Ohio" })), BAD_REQUEST);
 });

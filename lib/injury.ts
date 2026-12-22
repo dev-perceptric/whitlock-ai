@@ -84,7 +84,7 @@ export async function requireInjuryCase(db: Db, userId: string, matterId: string
   if (!c) throw notFound("Injury case");
   if (c.vault_id) await requireVault(db, userId, c.vault_id, need);
   else if (!(await onTeam(db, userId, matterId))) throw notFound("Injury case");
-  if (need === "edit" && !c.vault_id) await requireOpenMatter(db, userId, matterId);
+  if (need === "edit") await requireOpenMatter(db, userId, matterId);
   return c;
 }
 

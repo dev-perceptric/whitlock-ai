@@ -195,7 +195,7 @@ export function InjuryRecords({ records, canEdit, note }: { records: Records; ca
           <ReadFactsButton vaultId={records.vaultId} running={records.running} label={`Read ${records.unread} new ${records.unread === 1 ? "file" : "files"}`} />
         )}
       </div>
-      {records.error && <div className="alert error">The last read stopped: {records.error}</div>}
+      {records.error && <div className="alert error">The last read had a problem. {records.error}</div>}
       <div className="tabs">
         {TABS.map((t) => (
           <button type="button" key={t} className={tab === t ? "on" : ""} aria-pressed={tab === t} onClick={() => setTab(t)} data-testid={`injury-tab-${t}`}>
