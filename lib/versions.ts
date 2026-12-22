@@ -5,7 +5,7 @@ import { audit } from "./audit";
 import { requireDoc } from "./access";
 import { enqueue } from "./jobs";
 import { canOcr, needsOcr } from "./ocr";
-import { chunkPages, detectType, extractPages, MAX_UPLOAD_BYTES } from "./parse";
+import { chunkPages, detectType, extractPages, MAX_FILE_BYTES } from "./parse";
 import { getFile, putFile, storageKey } from "./storage";
 import { guessDocType } from "./doctype";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
@@ -20,7 +20,6 @@ export type VersionInfo = {
   current: boolean;
 };
 
-const MAX_MB = 25;
 const MAX_FILENAME = 255;
 // Postgres text cannot hold NUL characters.
 // Accepts: the NUL character, as in "a\u0000b". Rejects: any other character, as in "ab".
@@ -70,12 +69,17 @@ async function readPages(data: Buffer, mime: NonNullable<ReturnType<typeof detec
  * this file are marked out of date.
  */
 export async function uploadVersion(orgId: string, userId: string, documentId: string, file: File): Promise<{ version: number }> {
-  const filename = file.name.slice(0, MAX_FILENAME) || "untitled";
+  return saveVersion(orgId, userId, documentId, file.name, Buffer.from(await file.arrayBuffer()));
+}
+
+/** The same, for bytes that are already in memory. */
+export async function saveVersion(orgId: string, userId: string, documentId: string, name: string, data: Buffer): Promise<{ version: number }> {
+  const filename = name.slice(0, MAX_FILENAME) || "untitled";
   const mime = detectType(filename);
   if (!mime) throw new HttpError(BAD_REQUEST, "Unsupported file type. Use PDF, DOCX, XLSX, PPTX, TXT or MD.");
-  if (file.size > MAX_UPLOAD_BYTES) throw new HttpError(BAD_REQUEST, `File is larger than ${MAX_MB} MB.`);
-  if (file.size === 0) throw new HttpError(BAD_REQUEST, "File is empty.");
-  await checkStorage(orgId, file.size);
+  if (data.length > MAX_FILE_BYTES) throw new HttpError(BAD_REQUEST, "Files can be up to 200 MB.");
+  if (data.length === 0) throw new HttpError(BAD_REQUEST, "File is empty.");
+  await checkStorage(orgId, data.length);
 
   const current = await withOrg(orgId, async (db) => {
     await requireDoc(db, userId, documentId, "edit");
@@ -83,7 +87,6 @@ export async function uploadVersion(orgId: string, userId: string, documentId: s
   });
   if (current.status !== "ready") throw new HttpError(BAD_REQUEST, "Wait for this file to finish processing first.");
 
-  const data = Buffer.from(await file.arrayBuffer());
   const pages = await readPages(data, mime);
   const chunks = chunkPages(pages);
   const charCount = pages.reduce((n, p) => n + p.length, 0);

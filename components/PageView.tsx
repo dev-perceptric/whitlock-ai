@@ -2,11 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown, ChevronUp, Search, X, ZoomIn, ZoomOut } from "lucide-react";
-import { MAX_ZOOM, MIN_ZOOM, PdfPages, problemOf, ZOOM_STEP, type PdfProblem } from "@/lib/pdf-pages";
+import { MAX_ZOOM, MIN_ZOOM, problemOf, ZOOM_STEP, type PageFile, type PageKind, type PageProblem } from "@/lib/page-file";
 
-const PROBLEM: Record<PdfProblem, string> = {
-  locked: "This PDF is locked with a password, so its pages cannot be shown here.",
-  broken: "This PDF looks damaged, so its pages cannot be shown here.",
+const PROBLEM: Record<PageProblem, string> = {
+  locked: "This file is locked with a password, so its pages cannot be shown here.",
+  broken: "This file looks damaged, so its pages cannot be shown here.",
   gone: "This file is no longer available, or you do not have access to it.",
   network: "The file could not be loaded. Please check your connection and try again.",
 };
@@ -19,19 +19,26 @@ const PERCENT = 100;
 const RESIZE_WAIT_MS = 150;
 const WHEEL_STEP = 0.1;
 
+/** The code for each kind of file loads only when one is opened. */
+const OPEN: Record<PageKind, (src: string, box: HTMLElement, signal: AbortSignal) => Promise<PageFile>> = {
+  pdf: async (...args) => (await import("@/lib/pdf-pages")).PdfPages.open(...args),
+  word: async (...args) => (await import("@/lib/word-pages")).WordPages.open(...args),
+};
+
 type Props = {
+  kind: PageKind;
   /** Where the file's bytes come from. */
   src: string;
   page: number | null;
   quote: string;
 };
 
-/** A PDF's real pages, with the quote marked, zoom, find and page jump. */
-export function PdfView({ src, page, quote }: Props) {
+/** A PDF's or Word file's pages, with the quote marked, zoom, find and page jump. */
+export function PageView({ kind, src, page, quote }: Props) {
   const box = useRef<HTMLDivElement>(null);
-  const view = useRef<PdfPages | null>(null);
+  const view = useRef<PageFile | null>(null);
   const [ready, setReady] = useState(0);
-  const [problem, setProblem] = useState<PdfProblem | null>(null);
+  const [problem, setProblem] = useState<PageProblem | null>(null);
   const [tries, setTries] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [here, setHere] = useState("1");
@@ -44,7 +51,7 @@ export function PdfView({ src, page, quote }: Props) {
     const ctrl = new AbortController();
     setReady(0);
     setProblem(null);
-    PdfPages.open(src, el, ctrl.signal).then(
+    OPEN[kind](src, el, ctrl.signal).then(
       (v) => {
         if (ctrl.signal.aborted) return v.close();
         view.current = v;
@@ -52,7 +59,7 @@ export function PdfView({ src, page, quote }: Props) {
       },
       (err) => {
         if (ctrl.signal.aborted) return;
-        console.warn("PDF", err);
+        console.warn("Page view", err);
         setProblem(problemOf(err));
       },
     );
@@ -69,7 +76,7 @@ export function PdfView({ src, page, quote }: Props) {
       view.current?.close();
       view.current = null;
     };
-  }, [src, tries]);
+  }, [kind, src, tries]);
 
   useEffect(() => {
     const v = view.current;
@@ -140,7 +147,7 @@ export function PdfView({ src, page, quote }: Props) {
   );
 }
 
-function FindBar({ view, onClose }: { view: PdfPages | null; onClose: () => void }) {
+function FindBar({ view, onClose }: { view: PageFile | null; onClose: () => void }) {
   const [words, setWords] = useState("");
   const [asked, setAsked] = useState("");
   const [hits, setHits] = useState<number | null>(null);

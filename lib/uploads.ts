@@ -1,15 +1,16 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import path from "node:path";
-import { canEditVault } from "./access";
+import { canEditVault, requireDoc } from "./access";
 import { audit } from "./audit";
 import { storageProblem } from "./billing";
 import { isUuid, withOrg, type Db } from "./db";
 import { HttpError } from "./errors";
 import { enqueue, JobError } from "./jobs";
-import { detectType } from "./parse";
+import { detectType, MAX_FILE_BYTES } from "./parse";
 import { deleteFile, getFile, getFileRange, fileSize, presignUpload, putFile, putStream, TooLargeError } from "./storage";
 import { ingestBuffer } from "./vaults";
+import { saveVersion } from "./versions";
 import { readZipEntry, readZipIndex, ZipError, type ZipEntry } from "./zip-index";
 
 // Uploads at deal size. The browser asks for one row per file, sends each file
@@ -17,7 +18,7 @@ import { readZipEntry, readZipIndex, ZipError, type ZipEntry } from "./zip-index
 // app with local disk), then says it is done. A background job reads each file.
 // A zip is unpacked by a job into one row per file inside it, keeping its folders.
 
-export const MAX_FILE_BYTES = 209_715_200; // 200 MB
+export { MAX_FILE_BYTES };
 export const MAX_ZIP_BYTES = 5_368_709_120; // 5 GB
 export const MAX_BATCH_FILES = 5000;
 const MAX_ZIP_FILES = 20_000;
@@ -47,9 +48,11 @@ export type UploadItem = {
   document_id: string | null;
   duplicate_of: string | null;
   error: string | null;
+  /** Set when the file is a new version of this document. */
+  version_of: string | null;
 };
 
-const ITEM_COLUMNS = "id, batch_id, vault_id, folder_path, filename, size_bytes, kind, status, storage_key, parent_id, parent_document_id, document_id, duplicate_of, error";
+const ITEM_COLUMNS = "id, batch_id, vault_id, folder_path, filename, size_bytes, kind, status, storage_key, parent_id, parent_document_id, document_id, duplicate_of, error, version_of";
 
 export const isZip = (name: string) => name.toLowerCase().endsWith(".zip");
 export const uploadKey = (orgId: string, itemId: string) => `org/${orgId}/up/${itemId}`;
@@ -118,6 +121,26 @@ export async function createBatch(orgId: string, userId: string, vaultId: string
     }),
   );
   return { batchId: rows.batchId, items: targets, refused };
+}
+
+/** Start sending a new version of a file. It goes straight to storage and a background job reads it, like any large file. */
+export async function startVersion(orgId: string, userId: string, documentId: string, file: NewFile): Promise<Target> {
+  const doc = await withOrg(orgId, async (db) => {
+    await requireDoc(db, userId, documentId, "edit");
+    return (await db.query<{ vault_id: string; status: string }>("SELECT vault_id, status FROM documents WHERE id = $1", [documentId])).rows[0];
+  });
+  if (doc.status !== "ready") throw new HttpError(BAD_REQUEST, "Wait for this file to finish processing first.");
+  if (isZip(file.name)) throw new HttpError(BAD_REQUEST, "A zip can't be a new version. Please choose the file itself.");
+  const b = await createBatch(orgId, userId, doc.vault_id, null, [file]);
+  if (!b.items[0]) throw new HttpError(BAD_REQUEST, b.refused[0]?.error ?? "This file cannot be uploaded.");
+  await withOrg(orgId, (db) => db.query("UPDATE upload_items SET version_of = $2 WHERE id = $1", [b.items[0].id, documentId]));
+  return b.items[0];
+}
+
+/** How one upload is going, for the person who started it. */
+export async function uploadState(orgId: string, userId: string, itemId: string): Promise<{ status: ItemStatus; error: string | null }> {
+  const { status, error } = await ownItem(orgId, userId, itemId);
+  return { status, error };
 }
 
 async function loadItem(db: Db, itemId: string): Promise<(UploadItem & { created_by: string | null }) | null> {
@@ -212,10 +235,10 @@ export async function recentBatches(orgId: string, userId: string, vaultId: stri
     const items = await db.query<BatchView["items"][number] & { batch_id: string }>(
       `SELECT i.batch_id, i.id, i.filename, i.folder_path AS folder, i.status, i.error, i.kind, i.document_id, d.filename AS duplicate
          FROM upload_items i LEFT JOIN documents d ON d.id = i.duplicate_of
-        WHERE i.batch_id = ANY($1::uuid[]) ORDER BY i.created_at, i.filename`,
+        WHERE i.batch_id = ANY($1::uuid[]) AND i.version_of IS NULL ORDER BY i.created_at, i.filename`,
       [batches.rows.map((b) => b.id)],
     );
-    return batches.rows.map((b) => {
+    return batches.rows.filter((b) => items.rows.some((i) => i.batch_id === b.id)).map((b) => {
       const mine = items.rows.filter((i) => i.batch_id === b.id).map(({ batch_id: _b, ...rest }) => rest);
       const counts = mine.reduce((acc, i) => ({ ...acc, [i.status]: acc[i.status] + 1 }), { ...NO_COUNTS });
       return { id: b.id, created_at: b.created_at, counts, total: mine.length, items: mine };
@@ -344,6 +367,18 @@ async function copyEntry(orgId: string, userId: string, row: { id: string; stora
   }
 }
 
+/** Job: put a sent file in place as the new version of a document. */
+async function readVersion(orgId: string, userId: string, item: UploadItem, documentId: string): Promise<void> {
+  try {
+    await saveVersion(orgId, userId, documentId, item.filename, await getFile(item.storage_key));
+  } catch (err) {
+    if (!(err instanceof HttpError)) throw err;
+    return setItem(orgId, item.id, "failed", { error: err.message });
+  }
+  await setItem(orgId, item.id, "ready", { document_id: documentId });
+  await deleteFile(item.storage_key);
+}
+
 /** Job: read one uploaded file into the Vault. */
 export async function runUploadItem(orgId: string, itemId: string, userId: string): Promise<void> {
   const item = await withOrg(orgId, (db) => loadItem(db, itemId));
@@ -359,6 +394,7 @@ export async function runUploadItem(orgId: string, itemId: string, userId: strin
   const size = await fileSize(item.storage_key);
   if (size === null) return setItem(orgId, itemId, "failed", { error: "The file did not arrive. Send it again." });
   if (size > MAX_FILE_BYTES) return setItem(orgId, itemId, "failed", { error: "Files can be up to 200 MB." });
+  if (item.version_of) return readVersion(orgId, userId, item, item.version_of);
   const batch = await withOrg(orgId, async (db) => (await db.query<{ folder_id: string | null }>("SELECT folder_id FROM upload_batches WHERE id = $1", [item.batch_id])).rows[0]);
   const folderId = await folderFor(orgId, item.vault_id, userId, batch?.folder_id ?? null, item.folder_path);
   const r = await ingestBuffer({

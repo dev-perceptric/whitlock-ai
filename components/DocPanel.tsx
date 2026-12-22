@@ -4,12 +4,13 @@ import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight, Download, ExternalLink, X } from "lucide-react";
 import { api } from "@/lib/client";
+import { pageKind } from "@/lib/page-file";
 import { FileIcon } from "./FileIcon";
 import { TextPages } from "./TextPages";
 import { TranslateText } from "./Translate";
 import { ViewSwitch } from "./FilePages";
 
-const PdfView = dynamic(() => import("./PdfView").then((m) => m.PdfView), { ssr: false });
+const PageView = dynamic(() => import("./PageView").then((m) => m.PageView), { ssr: false });
 
 export type DocTarget = { documentId: string; vaultId: string; filename: string; page: number | null; quote: string };
 
@@ -18,13 +19,13 @@ const LINK_QUOTE_CHARS = 500;
 /** Move between the sources of one answer without closing the panel. */
 export type SourceSteps = { at: number; total: number; go: (by: 1 | -1) => void };
 
-/** Side panel that shows a file with the cited quote marked: a PDF's real pages, or the text of other files. */
+/** Side panel that shows a file with the cited quote marked: the real pages of a PDF or Word file, or the text of other files. */
 export function DocPanel({ target, onClose, steps }: { target: DocTarget; onClose: () => void; steps?: SourceSteps }) {
-  const isPdf = target.filename.toLowerCase().endsWith(".pdf");
+  const kind = pageKind(target.filename);
   const [view, setView] = useState<"pages" | "text">("pages");
   const [pages, setPages] = useState<string[] | null>(null);
   const [error, setError] = useState("");
-  const asText = !isPdf || view === "text";
+  const asText = !kind || view === "text";
 
   useEffect(() => {
     setPages(null);
@@ -75,15 +76,15 @@ export function DocPanel({ target, onClose, steps }: { target: DocTarget; onClos
           <X size={17} />
         </button>
       </div>
-      {(isPdf || target.quote) && (
+      {(kind || target.quote) && (
         <div className="docview-tools">
-          {isPdf && <ViewSwitch view={view} onChange={setView} />}
+          {kind && <ViewSwitch view={view} onChange={setView} />}
           <span className="spacer" />
           {target.quote && <TranslateText key={target.quote} text={target.quote} small />}
         </div>
       )}
-      {!asText ? (
-        <PdfView src={`/api/documents/${target.documentId}/file`} page={target.page} quote={target.quote} />
+      {kind && !asText ? (
+        <PageView kind={kind} src={`/api/documents/${target.documentId}/file`} page={target.page} quote={target.quote} />
       ) : (
         <div className="docview-body">
           {error && <div className="alert error">{error}</div>}

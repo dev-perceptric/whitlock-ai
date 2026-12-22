@@ -19,11 +19,15 @@ const BUILT_IN_DATES = new Set([14, 15, 16, 17, 18, 19, 20, 21, 22, 45, 46, 47])
 
 type Parts = { read: (path: string) => Promise<Document | null>; has: (path: string) => boolean };
 
-async function open(data: Buffer): Promise<Parts> {
-  const zip = await JSZip.loadAsync(data);
-  // A small file can hold a huge one. JSZip knows the real size but does not list it in its types.
+/** Refuse a small file that unpacks into a huge one. JSZip knows the real size but does not list it in its types. */
+export function checkUnpacked(zip: JSZip): void {
   const size = Object.values(zip.files).filter((f) => f.name.endsWith(".xml")).reduce((n, f) => n + ((f as unknown as { _data?: { uncompressedSize?: number } })._data?.uncompressedSize ?? 0), 0);
   if (size > MAX_XML_BYTES) throw new Error("This file is too large to read.");
+}
+
+async function open(data: Buffer): Promise<Parts> {
+  const zip = await JSZip.loadAsync(data);
+  checkUnpacked(zip);
   return {
     has: (path) => Boolean(zip.file(path)),
     read: async (path) => {

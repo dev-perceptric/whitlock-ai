@@ -1,21 +1,11 @@
 import { isUuid } from "@/lib/db";
-import { BAD_REQUEST, HttpError, json, notFound, route } from "@/lib/http";
-import { uploadVersion } from "@/lib/versions";
+import { BAD_REQUEST, HttpError, json, notFound, readJson, route } from "@/lib/http";
+import { startVersion } from "@/lib/uploads";
 
-/** Upload a new version of a file (multipart form with one "file"). */
+/** Start sending a new version of a file: { name, size }. Returns where to send its bytes. */
 export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   if (!isUuid(id)) throw notFound("Document");
-  const form = await readForm(req);
-  const file = form.get("file");
-  if (!(file instanceof File)) throw new HttpError(BAD_REQUEST, "Choose a file to upload.");
-  const result = await uploadVersion(ctx.org.id, ctx.user.id, id, file);
-  return json(result);
+  const body = await readJson(req);
+  if (typeof body.name !== "string" || !body.name || typeof body.size !== "number") throw new HttpError(BAD_REQUEST, "Choose a file to upload.");
+  return json({ target: await startVersion(ctx.org.id, ctx.user.id, id, { name: body.name, size: body.size }) });
 });
-
-async function readForm(req: Request): Promise<FormData> {
-  try {
-    return await req.formData();
-  } catch {
-    throw new HttpError(BAD_REQUEST, "Upload must be multipart form data.");
-  }
-}

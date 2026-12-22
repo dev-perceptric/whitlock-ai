@@ -90,6 +90,7 @@ lib/parse.ts    file checks, text extraction per page, chunking
 lib/office-text.ts text from Excel and PowerPoint
 lib/file-tools.ts rename files, download several as a zip
 lib/pdf-pages.ts the PDF page viewer (pdf.js)
+lib/word-pages.ts the Word page viewer (docx-preview)
 lib/vaults.ts   uploads and passage search
 lib/review.ts   review table runs
 lib/review-export.ts Excel and CSV

@@ -1,6 +1,8 @@
 import "server-only";
 
 export const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+/** Files sent straight to storage and read by a background job. 200 MB. */
+export const MAX_FILE_BYTES = 209_715_200;
 
 export const ACCEPTED = {
   "application/pdf": [".pdf"],
