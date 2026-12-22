@@ -9,10 +9,12 @@ import { outsideAllowed } from "./orgs";
 import { mentionsApp, searchAppsFor } from "./nango-search";
 import { anySource, OUTSIDE, pickSources, type OutsideSources } from "./sources";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
-import { askText, carrySources, checkQuotes, MAX_QUOTE_CHARS, tidyCitations, type AnswerNotes, type ChatFile } from "./chat-answer";
+import { askText, cardNote, carrySources, checkQuotes, MAX_QUOTE_CHARS, tidyCitations, type AnswerNotes, type ChatFile } from "./chat-answer";
 import { readyFiles, threadFiles } from "./chat-files";
 import { suggestTitle } from "./chat-title";
 import { endRun, startRun } from "./chat-runs";
+import { asksForWork } from "./chat-work-words";
+import { listPlaybooks } from "./playbooks";
 import { inScope } from "./usage";
 import { addMemory, rememberCommand } from "./firm-profile";
 
@@ -30,6 +32,8 @@ const CITE_RE = /\[(\d{1,3})\]/g;
 // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5Cs%2B&testString=a%20%20%0A%20b
 const SPACES_RE = /\s+/g;
 const TITLE_CHARS = 80;
+/** Playbooks named to the AI in one chat. */
+const MAX_PLAYBOOKS = 40;
 /** A question this short is already a good title. */
 const SHORT_QUESTION = 60;
 
@@ -156,7 +160,7 @@ export type ChatEvent =
 async function shouldUseAgent(orgId: string, vaultId: string | null, docs: string[], question: string, sources: ChatSources): Promise<boolean> {
   if (anySource(sources)) return true;
   if (!vaultId && !docs.length) return false;
-  if (MANY_FILES_RE.test(question)) return true;
+  if (MANY_FILES_RE.test(question) || asksForWork(question)) return true;
   const size = await withOrg(orgId, (db) =>
     db.query<{ docs: string; chars: string }>(
       `SELECT count(*) AS docs, COALESCE(SUM(char_count), 0) AS chars FROM documents WHERE ${inReachSql("vault_id", "id")} AND status = 'ready'`,
@@ -221,7 +225,7 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
   const last = data.messages.at(-1);
   const again = last?.role === "user" && last.content === text;
   const before = again ? data.messages.slice(0, -1) : data.messages;
-  const { history: recent, sources: earlier } = carrySources(before.slice(-HISTORY_TURNS).map((m) => ({ ...m, content: askText(m.content, m.role === "user" ? m.notes : {}) })));
+  const { history: recent, sources: earlier } = carrySources(before.slice(-HISTORY_TURNS).map((m) => ({ ...m, content: m.role === "user" ? askText(m.content, m.notes) : m.content + cardNote(m.notes.cards) })));
   // The API needs the history to start with a user turn.
   const firstUser = recent.findIndex((t) => t.role === "user");
   // An answer stopped before its first word is empty, and the API refuses empty turns.
@@ -244,9 +248,10 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
   const apps = await searchAppsFor(orgId, userId);
   // The clause library is searched when the firm has saved clauses.
   const clauses = await withOrg(orgId, async (db) => (await db.query("SELECT 1 FROM clauses LIMIT 1")).rows.length > 0);
+  const playbooks = (await withOrg(orgId, listPlaybooks)).slice(0, MAX_PLAYBOOKS);
   const result = await inScope({ chatId }, async () =>
     mentionsApp(text, apps) || (clauses && mentionsClauses(text)) || (await shouldUseAgent(orgId, vaultId, files.map((f) => f.id), text, sources))
-      ? runAgent({ orgId, vault, files, sources, apps, clauses, speed, history, question, mode, emit, signal, startSources: earlier, canAsk: mode === "ask" })
+      ? runAgent({ orgId, vault, files, worker: { userId, playbooks }, request: text, sources, apps, clauses, speed, history, question, mode, emit, signal, startSources: earlier, canAsk: mode === "ask" })
       : quickAnswer(orgId, vault, files, history, question, mode, emit, speed, earlier, signal),
   );
 
@@ -255,6 +260,7 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
   const notes: AnswerNotes = {
     ...(signal.aborted && { stopped: true }),
     ...(result.badQuotes?.length && { badQuotes: result.badQuotes }),
+    ...(result.cards?.length && { cards: result.cards }),
     ...(result.choices?.length && { choices: result.choices }),
   };
 

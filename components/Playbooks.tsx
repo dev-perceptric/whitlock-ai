@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowUp, BookCheck, Check, Download, Archive, FileUp, Plus, Sparkles, Trash2, X } from "lucide-react";
-import { diffWords } from "diff";
-import { api, downloadPost } from "@/lib/client";
+import { api } from "@/lib/client";
+import { EditDiff, RedlineOut, TakeOrLeave } from "./RedlineOut";
 import { Select } from "./Select";
 import { Panel, Wizard } from "./Wizard";
 import { Choices } from "./Choices";
@@ -463,7 +463,6 @@ export function PlaybookCheck({
   const [accepted, setAccepted] = useState<boolean[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState<{ documentId: string; filename: string } | null>(null);
   const [checked, setChecked] = useState("");
   const [strict, setStrict] = useState<"flexible" | "strict">("flexible");
   const [notes, setNotes] = useState("");
@@ -471,7 +470,6 @@ export function PlaybookCheck({
   async function run() {
     setBusy("run");
     setError("");
-    setSaved(null);
     try {
       const r = await api<{ results: RuleResult[] }>(`/api/playbooks/${playbookId}/review`, { body: { documentId, strict: strict === "strict", notes } });
       setResults(r.results);
@@ -501,38 +499,10 @@ export function PlaybookCheck({
     }
   }
 
-  async function download() {
-    setBusy("download");
-    setError("");
-    try {
-      await downloadPost(`/api/documents/${documentId}/redline`, { edits: chosen }, `${filename} (Whitlock redline).docx`);
-      await sendChoices();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy("");
-    }
-  }
-
-  async function save() {
-    setBusy("save");
-    setError("");
-    try {
-      setSaved(await api<{ documentId: string; filename: string }>(`/api/documents/${documentId}/redline`, { body: { edits: chosen, save: true } }));
-      await sendChoices();
-      router.refresh();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy("");
-    }
-  }
-
   function close() {
     setOpen(false);
     setResults(null);
     setError("");
-    setSaved(null);
   }
 
   if (!open) {
@@ -630,50 +600,16 @@ export function PlaybookCheck({
                   )}
                   <span className="spacer" />
                   {r.edit?.found && (
-                    <div className="seg">
-                      <button className={accepted[i] ? "on" : ""} onClick={() => setAccepted((a) => a.map((x, j) => (j === i ? true : x)))}>
-                        <Check size={13} /> Fix
-                      </button>
-                      <button className={accepted[i] ? "" : "on"} onClick={() => setAccepted((a) => a.map((x, j) => (j === i ? false : x)))}>
-                        <X size={13} /> Leave
-                      </button>
-                    </div>
+                    <TakeOrLeave on={accepted[i]} set={(v) => setAccepted((a) => a.map((x, j) => (j === i ? v : x)))} words={["Fix", "Leave"]} />
                   )}
                 </div>
                 {r.quote && <div className="pb-quote">“{r.quote}”</div>}
                 <div className="small">{r.reason}</div>
-                {r.edit?.found && (
-                  <div className="edit-diff">
-                    {diffWords(r.edit.find, r.edit.replace).map((part, j) => {
-                      if (part.removed) return <del key={j}>{part.value}</del>;
-                      if (part.added) return <ins key={j}>{part.value}</ins>;
-                      return <span key={j}>{part.value}</span>;
-                    })}
-                  </div>
-                )}
+                {r.edit?.found && <EditDiff find={r.edit.find} replace={r.edit.replace} />}
               </div>
             ))}
           </div>
-          {saved && (
-            <div className="alert success">
-              Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
-            </div>
-          )}
-          <div className="form-actions">
-            <button className="btn secondary" onClick={() => setResults(null)} disabled={!!busy}>
-              Back
-            </button>
-            <span className="spacer" />
-            <span className="muted small">{chosen.length} {chosen.length === 1 ? "fix" : "fixes"} picked</span>
-            {canEdit && (
-              <button className="btn secondary" onClick={save} disabled={!chosen.length || !!busy || !!saved} data-testid="pb-fix-save">
-                <Archive size={14} /> {saved ? "Saved" : "Save fixes to Vault"}
-              </button>
-            )}
-            <button className="btn" onClick={download} disabled={!chosen.length || !!busy}>
-              <Download size={14} /> Download Word
-            </button>
-          </div>
+          <RedlineOut documentId={documentId} vaultId={vaultId} filename={filename} canEdit={canEdit} chosen={chosen} count={`${chosen.length} ${chosen.length === 1 ? "fix" : "fixes"} picked`} saveLabel="Save fixes to Vault" onOut={sendChoices} onBack={() => setResults(null)} />
         </>
       )}
     </Panel>

@@ -3,6 +3,7 @@ import { withOrg, type Db } from "./db";
 import { canEditVault, documentAccess, requireDoc, requireVault } from "./access";
 import type { ChatFile } from "./chat-answer";
 import { BAD_REQUEST, HttpError } from "./errors";
+import { deleteFile } from "./storage";
 import { ingestBuffer, UNSUPPORTED } from "./vaults";
 import { detectType, MAX_UPLOAD_BYTES } from "./parse";
 
@@ -39,8 +40,17 @@ export async function addChatFile(orgId: string, userId: string, vaultId: string
   });
   const r = await ingestBuffer({ orgId, userId, vaultId: target, folderId: null, filename: file.name, data: Buffer.from(await file.arrayBuffer()), skipExact: true });
   const id = r.duplicateOf?.exact ? r.duplicateOf.id : r.documentId;
-  if (!id || (!r.ok && !r.duplicateOf)) throw new HttpError(BAD_REQUEST, r.error ?? "This file could not be read.");
+  if (!id || (!r.ok && !r.duplicateOf)) {
+    // A file nobody can use is not worth keeping.
+    if (r.documentId) await dropFile(orgId, r.documentId);
+    throw new HttpError(BAD_REQUEST, r.error ?? "This file could not be read.");
+  }
   return (await fileStates(orgId, userId, [id]))[0];
+}
+
+async function dropFile(orgId: string, id: string): Promise<void> {
+  const gone = await withOrg(orgId, (db) => db.query<{ storage_key: string }>("DELETE FROM documents WHERE id = $1 AND status = 'failed' RETURNING storage_key", [id]));
+  await Promise.all(gone.rows.map((d) => deleteFile(d.storage_key).catch(() => undefined)));
 }
 
 const idsOf = (v: unknown): string[] => (Array.isArray(v) ? Array.from(new Set(v.filter((x): x is string => typeof x === "string" && x.length === ID_CHARS))) : []);

@@ -33,7 +33,12 @@ import { readSection, searchStatutes } from "./govinfo";
 import type { OutsideSources } from "./sources";
 import { demoFirmLine, withFirm } from "./firm-profile";
 import { listClauses } from "./clauses";
-import { checkQuotes, type ChatFile } from "./chat-answer";
+import { addEditCard, checkQuotes, type Card, type ChatFile } from "./chat-answer";
+import { checkPlaybook, suggestEdits } from "./chat-work";
+import { asksForWork } from "./chat-work-words";
+import { HttpError } from "./errors";
+import { planRedline } from "./redline";
+import { fold } from "./textmatch";
 import { searchApp, type SearchApp } from "./nango-search";
 
 // ---------------------------------------------------------------------------
@@ -49,7 +54,7 @@ export type AgentStep = {
   detail?: string;
 };
 
-export type StepKind = "search" | "list" | "read" | "table" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "clause" | "plan";
+export type StepKind = "search" | "list" | "read" | "table" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "clause" | "plan" | "playbook" | "edits";
 
 export type AgentEvent =
   | { type: "step"; step: AgentStep }
@@ -62,6 +67,8 @@ export type AgentOptions = {
   /** Files attached to the thread. The tools can read these as well as the Vault. */
   files?: ChatFile[];
   sources: OutsideSources;
+  /** Lets the agent check files against playbooks and suggest edits, as this person. */
+  worker?: { userId: string; playbooks: { id: string; name: string; contract_type: string }[] };
   /** Apps the person connected that the agent may search (Notion, Confluence, Slack). */
   apps?: SearchApp[];
   /** The firm has saved clauses the agent may search. */
@@ -73,6 +80,8 @@ export type AgentOptions = {
   extraSystem?: string;
   history: ChatTurn[];
   question: string;
+  /** The words the person typed, without the files and selected text added to `question`. */
+  request?: string;
   mode: ChatMode;
   emit: (e: AgentEvent) => void;
   /** Ends the work early. The answer is then whatever was written so far. */
@@ -87,6 +96,8 @@ export type AgentResult = {
   steps: AgentStep[];
   /** Quoted wording that is in none of the sources. */
   badQuotes?: string[];
+  /** Playbook checks and suggested edits made along the way. */
+  cards?: Card[];
   /** Set when the answer is a question for the person. */
   choices?: string[];
 };
@@ -171,6 +182,8 @@ type ToolCtx = {
   vaultId: string | null;
   /** Ids of attached files, which may live in another Vault. */
   docs: string[];
+  userId: string;
+  cards: Card[];
   addSource: (s: Omit<Source, "n">) => number;
 };
 type ToolOutput = { content: string; step: AgentStep };
@@ -594,6 +607,75 @@ const askUserTool = defineTool({
   run: async (input) => ({ content: "", step: { kind: "plan", text: "Asked you a question", detail: short(input.question) } }),
 });
 
+const MAX_CHAT_EDITS = 40;
+const CheckPlaybookInput = z.object({
+  playbook_id: z.string().describe("The playbook's id from the list in your instructions."),
+  file_id: z.string().describe("The file's id from list_files, a search result or the attached files."),
+  notes: z.string().max(2000).optional().describe("What the user said about this deal that changes how firm to be."),
+});
+const SuggestEditsInput = z.object({
+  file_id: z.string().describe("The file's id from list_files, a search result or the attached files."),
+  edits: z
+    .array(
+      z.object({
+        find: z.string().min(1).max(4000).describe("Exact text copied from ONE paragraph of the file, long enough to be unique."),
+        replace: z.string().max(4000).describe("The new text for that span. Empty to delete it."),
+        reason: z.string().max(500).describe("One short sentence a lawyer would put in a margin comment."),
+      }),
+    )
+    .min(1)
+    .max(MAX_CHAT_EDITS),
+});
+
+/** Files the tools may touch are the ones in the thread's reach, even if the person can open others. */
+async function requireReach(ctx: ToolCtx, fileId: string): Promise<void> {
+  const ok = isId(fileId) && (await withOrg(ctx.orgId, (db) => db.query(`SELECT 1 FROM documents WHERE id = $1 AND ${inReachSql("vault_id", "id", "$2", "$3")} AND status = 'ready'`, [fileId, ctx.vaultId, ctx.docs]))).rows.length;
+  if (!ok) throw new ToolInputError("No ready file with that id here. Use an id from list_files.");
+}
+
+/** Number each quote as a source, on the page it appears on, so the answer can cite it. */
+async function citeQuotes(ctx: ToolCtx, file: { documentId: string; vaultId: string; filename: string }, quotes: string[]): Promise<(number | null)[]> {
+  const pages = await withOrg(ctx.orgId, async (db) => (await db.query<{ page_no: number; text: string }>("SELECT page_no, text FROM document_pages WHERE document_id = $1 ORDER BY page_no", [file.documentId])).rows.map((p) => ({ n: p.page_no, text: fold(p.text).text })));
+  return quotes.map((q) => {
+    const page = q.trim() ? pages.find((p) => p.text.includes(fold(q).text.trim())) : undefined;
+    return page ? ctx.addSource({ ...file, page: page.n, text: q, kind: "vault" }) : null;
+  });
+}
+
+const checkPlaybookTool = defineTool({
+  name: "check_playbook",
+  description: "Check one file against one of the firm's playbooks. Returns a result for every rule. The user also sees the full check as a card, with a suggested fix for each clause that needs one.",
+  schema: CheckPlaybookInput,
+  run: async (input, ctx) => {
+    await requireReach(ctx, input.file_id);
+    const { card, results } = await checkPlaybook(ctx.orgId, ctx.userId, input.playbook_id, input.file_id, { notes: input.notes });
+    ctx.cards.push(card);
+    const marks = await citeQuotes(ctx, card, results.map((r) => r.quote));
+    const lines = results.map((r, i) => `- ${r.clause}: ${r.status}. ${r.reason}${r.quote ? ` Quote${marks[i] ? ` [source ${marks[i]}]` : ""}: "${r.quote}"` : ""}${r.edit?.found ? " (a fix is suggested on the card)" : ""}`);
+    const fine = results.filter((r) => r.status === "meets" || r.status === "fallback").length;
+    return {
+      content: `Checked. The user sees every rule on a card, so sum up what matters most.\n${asData(lines.join("\n"))}`,
+      step: { kind: "playbook", text: `Checked ${card.filename} against ${card.kind === "playbook" ? card.playbook : ""}`, detail: `${fine} of ${results.length} rules are fine` },
+    };
+  },
+});
+
+const suggestEditsTool = defineTool({
+  name: "suggest_edits",
+  description: "Suggest changes to one file. The user sees each edit on a card and accepts or rejects it, then gets a Word file with tracked changes. This does not change the file. Read the file first so the wording is exact.",
+  schema: SuggestEditsInput,
+  run: async (input, ctx) => {
+    await requireReach(ctx, input.file_id);
+    const r = await suggestEdits(ctx.orgId, ctx.userId, input.file_id, input.edits);
+    if (r.edits.length) addEditCard(ctx.cards, r.file, r.edits);
+    const missed = r.missed.map((e) => `- "${e.find}"`).join("\n");
+    return {
+      content: `${r.edits.length} edits are on the card.${missed ? ` These were left out, because the text is not in one paragraph of the file. Copy the wording exactly and send only these again:\n${asData(missed)}` : ""}`,
+      step: { kind: "edits", text: `Suggested edits to ${r.file.filename}`, detail: `${r.edits.length} ${r.edits.length === 1 ? "edit" : "edits"}` },
+    };
+  },
+});
+
 const FILE_TOOLS = [searchVault, findExactTool, listFiles, readFile];
 const VAULT_TOOLS = [...FILE_TOOLS, readTable];
 const EDGAR_TOOLS = [searchFilingsTool, readFilingTool];
@@ -642,6 +724,20 @@ function toolParam(t: ToolDef): Anthropic.Beta.BetaTool {
 // System prompt
 // ---------------------------------------------------------------------------
 
+const canWork = (opts: AgentOptions) => !!opts.worker && (!!opts.vault || !!opts.files?.length);
+const workTools = (opts: AgentOptions) => (canWork(opts) ? [suggestEditsTool, ...(opts.worker?.playbooks.length ? [checkPlaybookTool] : [])] : []);
+
+/** What the agent may do to files, and which playbooks the firm has. */
+function workRules(opts: AgentOptions): string {
+  if (!canWork(opts)) return "";
+  const books = (opts.worker?.playbooks ?? []).map((p) => `- ${asData(p.name)}${p.contract_type ? ` (${asData(p.contract_type)})` : ""}: playbook_id ${p.id}`);
+  return `
+
+Working on files:
+- When the user asks you to change, redline or mark up a file, read it, then use suggest_edits. The user decides on each edit, so never say that a file was changed. Keep each edit as small as it can be. Do not repeat the edits in your answer; say in a sentence or two what they do.
+${books.length ? `- When the user asks to check a file against a playbook, use check_playbook with the one that fits. The firm's playbooks:\n${books.join("\n")}` : "- The firm has no playbooks yet. They can be made in the Library."}`;
+}
+
 function agentSystem(opts: AgentOptions): string {
   const have = [
     opts.vault ? `the Vault "${opts.vault.name}" (search_vault, find_exact_text, list_files, read_file, read_review_table)` : "",
@@ -665,7 +761,7 @@ How to work:
 - When you cite a case, give its name, court and year. When you cite a statute or an EU law, give the section or article. Never cite a case, statute or article you did not read in a tool result.
 - Put wording you copy from a source in quotation marks, exactly as the source writes it. Use quotation marks for nothing else.
 - Never put client names, private facts or text from the user's files into a web, case law or other outside search. Search for the legal question in general terms.
-- Stop using tools once you have what you need, then write the answer for the user.${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`;
+- Stop using tools once you have what you need, then write the answer for the user.${workRules(opts)}${opts.extraSystem ? `\n\n${opts.extraSystem}` : ""}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -675,6 +771,7 @@ How to work:
 export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   const sources: Source[] = [...(opts.startSources ?? [])];
   const steps: AgentStep[] = [];
+  const cards: Card[] = [];
   const addSource = (s: Omit<Source, "n">): number => {
     const found = sources.find((x) => x.documentId && x.documentId === s.documentId && x.page === s.page && x.text === s.text);
     if (found) return found.n;
@@ -687,7 +784,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     opts.emit({ type: "step", step: st });
   };
 
-  if (aiMode() === "demo") return demoAgent(opts, addSource, step, sources, steps);
+  if (aiMode() === "demo") return demoAgent(opts, addSource, step, sources, steps, cards);
 
   const on = opts.sources;
   const tools = [
@@ -698,6 +795,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     ...(on.statutes ? STATUTE_TOOLS : []),
     ...(opts.apps?.length ? [appSearchTool(opts.apps)] : []),
     ...(opts.clauses ? [searchClauseLibrary] : []),
+    ...workTools(opts),
     ...(opts.canAsk ? [askUserTool] : []),
   ];
   const env: TurnEnv = {
@@ -707,7 +805,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       ...(on.web ? [{ type: "web_search_20260318" as const, name: "web_search" as const, max_uses: WEB_MAX_USES }] : []),
     ],
     byName: new Map(tools.map((t) => [t.name, t])),
-    ctx: { orgId: opts.orgId, vaultId: opts.vault?.id ?? null, docs: docIds(opts.files), addSource },
+    ctx: { orgId: opts.orgId, vaultId: opts.vault?.id ?? null, docs: docIds(opts.files), userId: opts.worker?.userId ?? "", cards, addSource },
     step,
   };
   const question = opts.mode === "draft" ? opts.question + DRAFT_NOTE : opts.question;
@@ -791,7 +889,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
     await guardUsage();
     await turn(0);
   } catch (err) {
-    if (opts.signal?.aborted) return finished(opts, shownText.trim(), sources, steps);
+    if (opts.signal?.aborted) return { ...finished(opts, shownText.trim(), sources, steps), cards };
     friendly(err);
   }
   // The question is set inside turn(), which TypeScript cannot see.
@@ -799,7 +897,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   if (clarify) return { answer: clarify.question, choices: clarify.choices, sources: [], steps };
   const answer = answerWithWebCites(answerBlocks, addSource).trim();
   if (!answer) throw new AiError("The AI returned an empty answer. Try again.");
-  return finished(opts, answer, sources, steps);
+  return { ...finished(opts, answer, sources, steps), cards };
 }
 
 /** Check the quotes while the sources still have their full text, then shorten them for saving. */
@@ -829,8 +927,9 @@ async function runTool(use: Anthropic.Beta.BetaToolUseBlock, env: TurnEnv): Prom
     env.step(out.step);
     return { type: "tool_result", tool_use_id: use.id, content: out.content };
   } catch (err) {
-    const message = err instanceof ToolInputError ? err.message : `The tool failed: ${(err as Error).message}`;
-    if (!(err instanceof ToolInputError)) console.error(`agent tool ${use.name}`, err);
+    const known = err instanceof ToolInputError || err instanceof HttpError || err instanceof AiError;
+    const message = known ? err.message : `The tool failed: ${(err as Error).message}`;
+    if (!known) console.error(`agent tool ${use.name}`, err);
     return { type: "tool_result", tool_use_id: use.id, is_error: true, content: message };
   }
 }
@@ -874,12 +973,18 @@ async function demoAgent(
   step: (s: AgentStep) => void,
   sources: Source[],
   steps: AgentStep[],
+  cards: Card[],
 ): Promise<AgentResult> {
   step({ kind: "plan", text: "Planning the research" });
   const docs = docIds(opts.files);
   const reads = !!opts.vault || docs.length > 0;
   if (reads) {
-    const ctx: ToolCtx = { orgId: opts.orgId, vaultId: opts.vault?.id ?? null, docs, addSource };
+    const ctx: ToolCtx = { orgId: opts.orgId, vaultId: opts.vault?.id ?? null, docs, userId: opts.worker?.userId ?? "", cards, addSource };
+    const work = await demoWork(opts, ctx, step);
+    if (work) {
+      opts.emit({ type: "delta", text: work });
+      return { answer: work, sources: storedSources(sources), steps, cards };
+    }
     step((await listFiles.run({} as never, ctx)).step);
     step((await searchVault.run({ query: opts.question } as never, ctx)).step);
   }
@@ -916,7 +1021,7 @@ async function demoApps(opts: AgentOptions, addSource: (s: Omit<Source, "n">) =>
   const lines = await named.reduce<Promise<string[]>>(async (prev, a) => {
     const acc = await prev;
     const cited: string[] = [];
-    const ctx: ToolCtx = { orgId: opts.orgId, vaultId: null, docs: [], addSource: (src) => {
+    const ctx: ToolCtx = { orgId: opts.orgId, vaultId: null, docs: [], userId: "", cards: [], addSource: (src) => {
       const n = addSource(src);
       cited.push(`${src.filename.slice(a.label.length + ": ".length)} [${n}]`);
       return n;
@@ -928,11 +1033,35 @@ async function demoApps(opts: AgentOptions, addSource: (s: Omit<Source, "n">) =>
   return lines.join("");
 }
 
+/** Demo mode runs a real playbook check or plans a sample edit when the message asks for one. */
+async function demoWork(opts: AgentOptions, ctx: ToolCtx, step: (s: AgentStep) => void): Promise<string> {
+  const asked = canWork(opts) ? asksForWork(opts.request ?? opts.question) : null;
+  if (!asked) return "";
+  const said = (opts.request ?? opts.question).toLowerCase();
+  const files = await withOrg(ctx.orgId, async (db) =>
+    (await db.query<{ id: string; filename: string }>(`SELECT id, filename FROM documents WHERE ${inReachSql("vault_id", "id")} AND status = 'ready' ORDER BY (id = ANY($2::uuid[])) DESC, filename`, [ctx.vaultId, ctx.docs])).rows,
+  );
+  const file = files.find((f) => said.includes(f.filename.toLowerCase().split(".")[0])) ?? files[0];
+  if (!file) return "";
+  if (asked === "playbook") {
+    const books = opts.worker?.playbooks ?? [];
+    const book = books.find((p) => said.includes(p.name.toLowerCase())) ?? books[0];
+    if (!book) return "_Demo mode._ Your firm has no playbooks yet. You can make one in the Library.";
+    step((await checkPlaybookTool.run({ playbook_id: book.id, file_id: file.id } as never, ctx)).step);
+    return `_Demo mode: no ANTHROPIC_API_KEY is set, so clauses were matched by name only._\n\nI checked ${file.filename} against ${book.name}. The card below shows every rule.`;
+  }
+  const { paragraphs } = await suggestEdits(ctx.orgId, ctx.userId, file.id, []);
+  const edits = await planRedline(opts.question, file.filename, paragraphs);
+  if (!edits.length) return `_Demo mode._ There was nothing to change in ${file.filename}.`;
+  step((await suggestEditsTool.run({ file_id: file.id, edits } as never, ctx)).step);
+  return `_Demo mode: no ANTHROPIC_API_KEY is set, so this is a sample edit._\n\nI suggested ${edits.length === 1 ? "one edit" : `${edits.length} edits`} to ${file.filename}. You can accept or reject each one below.`;
+}
+
 /** Demo mode searches the clause library when the question asks for it. */
 async function demoClauses(opts: AgentOptions, addSource: (s: Omit<Source, "n">) => number, step: (s: AgentStep) => void): Promise<string> {
   if (!opts.clauses || !mentionsClauses(opts.question)) return "";
   const cited: string[] = [];
-  const ctx: ToolCtx = { orgId: opts.orgId, vaultId: null, docs: [], addSource: (src) => {
+  const ctx: ToolCtx = { orgId: opts.orgId, vaultId: null, docs: [], userId: "", cards: [], addSource: (src) => {
     const n = addSource(src);
     cited.push(`${src.filename.slice("Clause library: ".length)} [${n}]`);
     return n;

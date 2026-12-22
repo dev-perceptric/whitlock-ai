@@ -1207,3 +1207,12 @@ button.file-chip:hover { border-color: var(--ink-2); }
 .q-about .quoted { flex-basis: 100%; margin: 0; }
 .ask-about { position: fixed; z-index: 60; box-shadow: var(--shadow); }
 @media (min-width: 760px) { .answer-style .share-options { flex-direction: row; } .answer-style .share-option { flex: 1; } }
+
+/* Cards for work done in chat */
+.work-card { border: 1px solid var(--line-2); border-radius: 12px; padding: 14px; margin: 14px 0; font-size: 14px; line-height: 1.55; }
+.work-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.work-head > svg { flex: none; color: var(--muted); }
+.work-head > b { white-space: nowrap; }
+.work-card .form-actions { flex-wrap: wrap; }
+.answer-style form .row { flex-wrap: nowrap; }
+@media (max-width: 760px) { .work-head { flex-wrap: wrap; } .work-card .edit-head { flex-wrap: wrap; } }

@@ -22,10 +22,11 @@ import {
   TriangleAlert,
   Share2,
   Trash2,
-  Users, Plug, BookMarked } from "lucide-react";
+  Users, Plug, BookMarked, BookCheck } from "lucide-react";
 import { api, plainError } from "@/lib/client";
 import { Markdown } from "./Markdown";
 import { AskAbout } from "./AskAbout";
+import { WorkCards } from "./WorkCards";
 import { QuotedPart } from "./ChatFiles";
 import { FileIcon } from "./FileIcon";
 import { Composer, SOURCE_ICONS, type Mode, type OutsideSources } from "./Composer";
@@ -98,7 +99,7 @@ const QUOTE_CHARS = 400;
 const COPIED_MS = 1500;
 const DRAFT_TITLE_CHARS = 60;
 
-const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes, app: Plug, clause: BookMarked };
+const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes, app: Plug, clause: BookMarked, playbook: BookCheck, edits: PenLine };
 
 export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, running = false, canSave = false, saveVaults = [], plans: initialPlans = [] }: Props) {
   const router = useRouter();
@@ -307,10 +308,10 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     setDoc({ documentId: s.documentId, vaultId: s.vaultId, filename: s.filename, page: s.page, quote: s.quote ?? (s.whole ? "" : s.text.slice(0, QUOTE_CHARS)) });
   }
 
-  function openFile(f: ChatFile) {
+  function openFile(f: ChatFile, find = "") {
     setDraft(null);
     setSteps(null);
-    setDoc({ documentId: f.id, vaultId: f.vaultId, filename: f.name, page: null, quote: "" });
+    setDoc({ documentId: f.id, vaultId: f.vaultId, filename: f.name, page: null, quote: find });
   }
 
   function cite(m: Message) {
@@ -457,7 +458,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
               m.role === "user" ? (
                 <Fragment key={m.id}>
                   <div className="msg-user">
-                    <QuestionAbout about={m.notes ?? {}} onOpen={openFile} />
+                    <QuestionAbout about={m.notes ?? {}} onOpen={(f) => openFile(f)} />
                     <div className="bubble">{m.content}</div>
                     <div className="msg-tools">
                       <SavePromptButton text={m.content} />
@@ -475,6 +476,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                   <div id={`answer-${m.id}`}>
                     <Markdown text={m.content} cite={cite(m)} />
                   </div>
+                  {!!m.notes?.cards?.length && <WorkCards cards={m.notes.cards} readOnly={readOnly} onOpen={openFile} />}
                   {m.notes?.stopped && <div className="muted small">{m.content ? "You stopped this answer, so it may be incomplete." : "You stopped this answer before it began."}</div>}
                   {!!m.notes?.badQuotes?.length && <BadQuotes quotes={m.notes.badQuotes} />}
                   {!!m.notes?.choices?.length && !readOnly && m.id === messages.at(-1)?.id && !pending && (
@@ -512,7 +514,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
               <>
                 {!(messages.at(-1)?.role === "user" && messages.at(-1)?.content === pending.question) && (
                   <div className="msg-user">
-                    <QuestionAbout about={pending.about} onOpen={openFile} />
+                    <QuestionAbout about={pending.about} onOpen={(f) => openFile(f)} />
                     <div className="bubble">{pending.question}</div>
                   </div>
                 )}
