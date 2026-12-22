@@ -231,6 +231,36 @@ test("a health plan's list of claims is not the provider's own bill", () => {
   assert.deepEqual(find([...facts, fact("bill", P, "2026-03-24", { document_id: "own" })], clues), []);
 });
 
+test("care on the same day, at the same kind of place, is the same visit under another name", () => {
+  const facts = [fact("visit", "Alder County Ambulance District", LOSS, { document_id: "run" }), fact("visit", "Tidewater Hospital", LOSS)];
+  const own = [clue("chart", "Alder County Ambulance District", { document_id: "run" }), clue("chart", "Tidewater Hospital"), bill("Alder County Ambulance District", LOSS), bill("Tidewater Hospital", LOSS)];
+  const care = (provider: string, specialty: string, date: string, end_date: string | null = null) => clue("care", provider, { specialty, date, end_date, document_id: "plan" });
+  assert.deepEqual(find(facts, [...own, care("Medic 12", "ambulance", LOSS), care("Bayfront Health Billing", "hospital", LOSS, "2026-03-16")]), []);
+  assert.deepEqual(kinds(find(facts, [...own, care("Bayfront Health Billing", "hospital", "2026-04-20")])), ["provider"], "another day is another visit");
+});
+
+test("a procedure in a clinic's own chart covers the clinic's bill, wherever it was done", () => {
+  const P = "Osprey Pain Center";
+  const facts = [fact("visit", "Bayside Surgery Center", "2026-04-20", { document_id: "pain" }), fact("visit", P, "2026-04-02", { document_id: "pain" })];
+  const clues = [clue("chart", P, { document_id: "pain", specialty: "pain management" }), bill(P, "2026-04-02"), bill(P, "2026-04-20"), bill("Bayside Surgery Center LLC", "2026-04-20")];
+  assert.deepEqual(find(facts, clues), []);
+  const PT = "Lakeside Physical Therapy";
+  const therapy = [clue("chart", PT, { document_id: "pt" }), bill(PT, "2026-05-01"), bill("Bayside Surgery Center LLC", "2026-04-20")];
+  const told = [fact("visit", PT, "2026-05-01", { document_id: "pt" }), fact("visit", "Bayside Surgery Center", "2026-04-20", { document_id: "pt" })];
+  assert.deepEqual(kinds(find(told, therapy)), ["records"], "a therapist who only mentions the surgery does not have its records");
+  assert.ok(sameProvider("Osprey Surgery Center LLC", "Osprey Spine & Pain Center"), "a clinic's own surgery center");
+});
+
+test("mentions too vague to ask anyone for are left out", () => {
+  const own = [fact("visit", "Lakeside Physical Therapy", LOSS), fact("bill", "Lakeside Physical Therapy", LOSS)];
+  const chart = clue("chart", "Lakeside Physical Therapy", { document_id: "chart" });
+  const vague = [clue("care", "", { specialty: "equipment" }), clue("care", "Dr. V"), clue("care", "Lakeside", { specialty: "occupational therapy" })];
+  assert.deepEqual(find([...own, fact("visit", "Dr. Selden", null, { document_id: "er" })], [chart, ...vague]), [], "an old visit with no date is history");
+  const drugs = [clue("chart", "Corner Pharmacy", { document_id: "rx" }), bill("Corner Pharmacy", "2026-03-15"), clue("care", "Corner Pharmacy", { date: "2026-05-01", end_date: "2026-05-09" })];
+  assert.deepEqual(find(own, [chart, ...drugs]), [], "a pharmacy has no visits to match");
+  assert.deepEqual(find([], [clue("prescription", "", { what: "narcotic pain medicine" })]), []);
+});
+
 test("a hospital's bill for another visit does not stand in for a scan report", () => {
   const H = "Tidewater Hospital";
   const clues = [clue("chart", H, { specialty: "radiology" }), clue("test", "Dr. Rao", { what: "MRI of the left knee", date: "2026-04-01" })];

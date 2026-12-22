@@ -84,10 +84,15 @@ export const named = (name: string, specialty = ""): Named => ({ name, specialty
 /** These bill and keep records on their own, even when they share a hospital's name. */
 const STANDS_ALONE = ["urgent care", "pharmacy", "ambulance", "primary care", "equipment", "chiropractic", "dentistry"];
 
-/** Whether two specialties can be one provider. A hospital has many departments. */
+/** One clinic often gives both. */
+const THERAPIES = ["physical therapy", "occupational therapy"];
+/** These hold many kinds of care under one name. */
+const HOLDS_MANY = ["hospital", "surgery center"];
+
+/** Whether two specialties can be one provider. */
 function fits(a: string, b: string): boolean {
-  if (!a || !b || a === b) return true;
-  const other = a === "hospital" ? b : b === "hospital" ? a : null;
+  if (!a || !b || a === b || (THERAPIES.includes(a) && THERAPIES.includes(b))) return true;
+  const other = HOLDS_MANY.includes(a) ? b : HOLDS_MANY.includes(b) ? a : null;
   return other !== null && !STANDS_ALONE.includes(other);
 }
 
@@ -191,7 +196,7 @@ const GENERIC: Record<string, string> = {
   apap: "acetaminophen", cholecalciferol: "ergocalciferol", drisdol: "ergocalciferol",
   elavil: "amitriptyline", ambien: "zolpidem", zoloft: "sertraline", lexapro: "escitalopram", xanax: "alprazolam", ativan: "lorazepam",
 };
-const NOT_DRUGS = new Set(["prescribed", "prescription", "tablet", "tablets", "capsule", "capsules", "oral", "patch", "patches", "cream", "generic", "dispensed", "filled", "refill", "refills", "take", "with", "dose", "pack"]);
+const NOT_DRUGS = new Set(["prescribed", "prescription", "tablet", "tablets", "capsule", "capsules", "oral", "patch", "patches", "cream", "generic", "dispensed", "filled", "refill", "refills", "take", "with", "dose", "pack", "narcotic", "narcotics", "opioid", "opioids", "pain", "medicine", "medicines", "medication", "medications", "muscle", "relaxer", "relaxant", "antibiotic", "antibiotics", "anti", "inflammatory", "steroid", "steroids", "pill", "pills", "killer", "killers", "painkiller", "painkillers"]);
 
 // A vitamin D the pharmacy prints by its plain name. Matches "Vitamin D2" and "vit D"; rejects "vitamin B12".
 // https://regex101.com/?flavor=javascript&regex=%5Cbvit%28%3F%3Aamin%7C%5C.%29%3F%5Cs%2AD%5Cd%3F%5Cb&flags=gi&testString=Vitamin%20D2%2050%2C000%20unit
