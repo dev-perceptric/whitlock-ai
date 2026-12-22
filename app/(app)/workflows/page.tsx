@@ -5,6 +5,7 @@ import { withOrg } from "@/lib/db";
 import { PRACTICE_AREAS, type WorkflowStep } from "@/lib/templates";
 import { figureFor } from "@/lib/workflow-figures";
 import { ensureGallery } from "@/lib/workflows";
+import { ImportWorkflow } from "@/components/ImportWorkflow";
 import { Drawing } from "@/components/Drawing";
 
 export const metadata = { title: "Workflows · Whitlock" };
@@ -31,6 +32,7 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
     <div className="page">
       <div className="topbar">
         <span className="spacer" />
+        <ImportWorkflow />
         <Link href="/workflows/new" className="btn">
           <Plus size={16} /> New workflow
         </Link>

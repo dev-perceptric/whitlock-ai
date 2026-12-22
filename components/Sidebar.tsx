@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { initials } from "@/lib/initials";
+import { Bell } from "./Bell";
 import { CommandPalette } from "./CommandPalette";
 
 type Org = { org_id: string; name: string };
@@ -47,9 +48,12 @@ export function Sidebar({
   demo,
   recents,
   badges = {},
+  unread = 0,
 }: {
   /** Counts shown next to nav items, by href. */
   badges?: Record<string, number>;
+  /** Unread notifications, for the bell. */
+  unread?: number;
   orgs: Org[];
   activeOrg: string;
   userName: string;
@@ -114,6 +118,7 @@ export function Sidebar({
         <Link href="/chat" className="side-brand">
           Whitlock
         </Link>
+        <Bell unread={unread} />
         <button className="side-icon hide-collapsed" onClick={() => setPalette(true)} aria-label="Search" title="Search (⌘K)">
           <Search size={16} />
         </button>

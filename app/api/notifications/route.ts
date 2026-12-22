@@ -1,6 +1,6 @@
-import { withOrg } from "@/lib/db";
+import { isUuid, withOrg } from "@/lib/db";
 import { json, readJson, route } from "@/lib/http";
-import { listNotifications, markRead, unreadCount } from "@/lib/notifications";
+import { listNotifications, markOneRead, markRead, unreadCount } from "@/lib/notifications";
 
 export const GET = route(async (_req, ctx) => {
   const data = await withOrg(ctx.org.id, async (db) => ({
@@ -10,10 +10,10 @@ export const GET = route(async (_req, ctx) => {
   return json(data);
 });
 
-/** Mark notifications read: all, or those for one page ({ link }). */
+/** Mark notifications read: one ({ id }), those for one page ({ link }), or all. */
 export const POST = route(async (req, ctx) => {
   const body = await readJson(req);
   const link = typeof body.link === "string" && body.link.startsWith("/") ? body.link : null;
-  await withOrg(ctx.org.id, (db) => markRead(db, ctx.user.id, link));
+  await withOrg(ctx.org.id, (db) => (isUuid(body.id) ? markOneRead(db, ctx.user.id, body.id) : markRead(db, ctx.user.id, link)));
   return json({ ok: true });
 });

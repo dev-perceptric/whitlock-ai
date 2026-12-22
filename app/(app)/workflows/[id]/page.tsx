@@ -1,7 +1,7 @@
 import { visibleVaultSql, notWalledSql } from "@/lib/access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight, Pencil } from "lucide-react";
+import { ArrowLeft, ChevronRight, Download, Pencil } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { formatDate } from "@/lib/client";
@@ -50,6 +50,9 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
           <span className="here">{wf.name}</span>
         </div>
         <span className="spacer" />
+        <a className="btn secondary" href={`/api/workflows/${wf.id}/export`} download title="Save this workflow as a file you can share">
+          <Download size={14} /> Export
+        </a>
         {mayEditWorkflow(wf, ctx.user.id, ctx.role) && (
           <>
             <Link href={`/workflows/${wf.id}/edit`} className="btn secondary">

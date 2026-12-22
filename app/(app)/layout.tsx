@@ -3,6 +3,7 @@ import { firmAiMode } from "@/lib/firm-ai";
 import { notWalledSql } from "@/lib/access";
 import { withOrg } from "@/lib/db";
 import { Sidebar } from "@/components/Sidebar";
+import { unreadCount } from "@/lib/notifications";
 import { reviewWaiting } from "@/lib/review-team";
 import { getBilling } from "@/lib/billing";
 import { closingInfo } from "@/lib/data-controls";
@@ -23,7 +24,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   );
   const billing = await getBilling(ctx.org.id);
   const closing = await closingInfo(ctx.org.id);
-  const forYou = await withOrg(ctx.org.id, (db) => reviewWaiting(db, ctx.user.id));
+  const [forYou, unread] = await withOrg(ctx.org.id, async (db) => [await reviewWaiting(db, ctx.user.id), await unreadCount(db, ctx.user.id)]);
   return (
     <div className="shell">
       <Sidebar
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         demo={(await firmAiMode(ctx.org.id)) === "demo"}
         recents={recents}
         badges={{ "/review": forYou }}
+        unread={unread}
       />
       <div className="main">
         {closing && (
