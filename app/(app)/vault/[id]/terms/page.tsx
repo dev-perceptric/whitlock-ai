@@ -33,7 +33,6 @@ export default async function VaultTermsPage({ params }: { params: Promise<{ id:
         <Link className="btn secondary" href="/dates">
           <CalendarClock size={15} /> Dates from every Vault
         </Link>
-        {access.manage && !on && <TrackContracts vaultId={vault.id} on={on} />}
       </div>
       <div className="title-row">
         <h1 className="title">{vault.name}</h1>
@@ -51,7 +50,12 @@ export default async function VaultTermsPage({ params }: { params: Promise<{ id:
         )}
       </Meta>
       <VaultTabs vaultId={vault.id} on="dates" counts={counts} />
-      {!on && <div className="alert warn">Tracking is off for this Vault. Turn it on to read new files and send alerts.</div>}
+      {!on && (
+        <div className="alert warn row track-off">
+          <span>Tracking is off, so new files aren&apos;t read and no alerts go out.</span>
+          {access.manage && <TrackContracts vaultId={vault.id} on={on} />}
+        </div>
+      )}
       <TermsTable terms={terms} canEdit={access.edit} />
     </div>
   );

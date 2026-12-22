@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { activityArea, byDay, plainAction, plainTarget } from "../lib/activity";
-import { shortText, sameWords } from "../lib/short-text";
+import { saysDate, shortText, sameWords } from "../lib/short-text";
 
 // Screens show a detail once. These rules decide what counts as a repeat, so nothing else is ever dropped.
 
@@ -75,4 +75,14 @@ test("how far off a date is, in words and in color", () => {
   assert.equal(deadlineTone({ kind: "contract", days_left: 30, done: false }), "amber");
   assert.equal(deadlineTone({ kind: "email", days_left: 31, done: false }), "");
   assert.equal(deadlineTone({ kind: "court", days_left: 2, done: true }), "green");
+});
+
+test("a contract term's own date isn't written twice", () => {
+  assert.equal(saysDate("May 31, 2028", "2028-05-31"), true);
+  assert.equal(saysDate("2028-05-31", "2028-05-31"), true);
+  assert.equal(saysDate("31 May 2028", "2028-05-31"), true);
+  assert.equal(saysDate("June 1, 2028", "2028-05-31"), false);
+  assert.equal(saysDate("180 days before the end", "2027-02-10"), false);
+  assert.equal(saysDate("May 31, 2028, or earlier if sold", "2028-05-31"), false);
+  assert.equal(saysDate("", "2028-05-31"), false);
 });

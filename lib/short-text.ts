@@ -37,3 +37,10 @@ const words = (s: string) => s.toLowerCase().replace(NOT_WORDS, " ").trim();
 
 /** Two texts with the same words, so showing both would repeat one. */
 export const sameWords = (a: string, b: string): boolean => words(a) === words(b);
+
+/** The text is only that date, however it's written, so showing the date as well would repeat it. */
+export function saysDate(text: string, iso: string): boolean {
+  const day = new Date(`${iso}T00:00:00Z`);
+  const write = (locale: string, month: "long" | "short" | "numeric") => day.toLocaleDateString(locale, { year: "numeric", month, day: "numeric", timeZone: "UTC" });
+  return [iso, write("en-US", "long"), write("en-US", "short"), write("en-US", "numeric"), write("en-GB", "long"), write("en-GB", "short")].some((d) => sameWords(d, text));
+}

@@ -4,21 +4,32 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   AlarmClock,
+  Banknote,
+  BellRing,
   CalendarCheck,
   CalendarX2,
   CalendarClock,
   Check,
+  ClipboardCheck,
   Copy,
   Eye,
+  Flag,
   Pencil,
+  Play,
+  RefreshCw,
   RotateCcw,
+  Sparkles,
   Trash2,
+  UserCheck,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { deadlineTone, whenText } from "@/lib/deadline-groups";
+import { saysDate } from "@/lib/short-text";
 import { Drawing } from "./Drawing";
 import { EmptyState } from "./EmptyState";
+import { FileIcon } from "./FileIcon";
 import { useAction } from "./Matters";
 import { Select } from "./Select";
 import { DateField } from "./DateField";
@@ -73,6 +84,14 @@ const KIND_LABEL: Record<Kind, string> = {
   payment: "Payment",
   obligation: "Obligation",
 };
+const KIND_ICON: Record<Kind, LucideIcon> = {
+  start: Play,
+  end: Flag,
+  renewal: RefreshCw,
+  notice: BellRing,
+  payment: Banknote,
+  obligation: ClipboardCheck,
+};
 const SOURCE_LABEL: Record<Watch["source"], string> = {
   federal_register: "Federal Register",
   eurlex: "EUR-Lex",
@@ -123,11 +142,21 @@ function TermRow({ term, canEdit }: { term: Term; canEdit: boolean }) {
       setEditing(false);
     });
   };
+  const Icon = KIND_ICON[term.kind];
+  const source = term.edited_by ? "Fixed by a person" : "Read by AI";
   return (
     <tr id={term.id} data-testid="term-row">
-      <td className="dim">{term.filename}</td>
       <td>
-        <span className="pill">{KIND_LABEL[term.kind]}</span> {term.label}
+        <div className="term-name">
+          <span title={KIND_LABEL[term.kind]}>
+            <Icon size={15} aria-hidden />
+            <span className="sr-only">{KIND_LABEL[term.kind]}: </span>
+          </span>
+          <div>
+            {term.label}
+            {term.quote && <div className="small muted">&ldquo;{term.quote}&rdquo;</div>}
+          </div>
+        </div>
       </td>
       <td>
         {editing ? (
@@ -154,34 +183,19 @@ function TermRow({ term, canEdit }: { term: Term; canEdit: boolean }) {
           </form>
         ) : (
           <>
-            {term.value !== term.due_on && (
-              <div>{term.value || <span className="muted">—</span>}</div>
-            )}
-            {term.due_on && (
-              <div className="small" data-testid="term-date">
-                {niceDate(term.due_on)}
-              </div>
-            )}
-            {term.quote && (
-              <div className="small muted term-quote">
-                &ldquo;{term.quote}&rdquo;
-              </div>
-            )}
+            {term.due_on && <div data-testid="term-date">{niceDate(term.due_on)}</div>}
+            {term.value && !(term.due_on && saysDate(term.value, term.due_on)) && <div className={term.due_on ? "small muted" : ""}>{term.value}</div>}
           </>
         )}
       </td>
-      <td className="dim small">
-        {term.edited_by ? "Fixed by a person" : "Read by AI"}
-      </td>
-      <td>
+      <td className="row-icons">
+        <span className="term-source" title={source}>
+          {term.edited_by ? <UserCheck size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
+          <span className="sr-only">{source}</span>
+        </span>
         {canEdit && !editing && (
-          <button
-            className="btn ghost"
-            onClick={() => setEditing(true)}
-            aria-label={`Fix ${term.label}`}
-            data-testid="term-fix"
-          >
-            <Pencil size={14} />
+          <button className="icon-btn" onClick={() => setEditing(true)} aria-label={`Fix ${term.label}`} title="Fix" data-testid="term-fix">
+            <Pencil size={15} />
           </button>
         )}
       </td>
@@ -203,26 +217,25 @@ export function TermsTable({
         Files are read in the background after tracking is turned on.
       </EmptyState>
     );
+  const files = Array.from(new Map(terms.map((t) => [t.document_id, t])).values());
   return (
-    <table className="dtable" data-testid="terms-table">
-      <thead>
-        <tr>
-          <th>File</th>
-          <th>Term</th>
-          <th>Value</th>
-          <th>Source</th>
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        {terms.map((t) => (
-          <TermRow
-            key={`${t.id}:${t.value}:${t.due_on}`}
-            term={t}
-            canEdit={canEdit}
-          />
-        ))}
-      </tbody>
+    <table className="dtable terms-table" data-testid="terms-table">
+      {files.map((f) => (
+        <tbody key={f.document_id}>
+          <tr>
+            <th colSpan={3} scope="rowgroup">
+              <Link href={`/vault/${f.vault_id}/documents/${f.document_id}`} className="icon-link">
+                <FileIcon name={f.filename} /> {f.filename}
+              </Link>
+            </th>
+          </tr>
+          {terms
+            .filter((t) => t.document_id === f.document_id)
+            .map((t) => (
+              <TermRow key={`${t.id}:${t.value}:${t.due_on}`} term={t} canEdit={canEdit} />
+            ))}
+        </tbody>
+      ))}
     </table>
   );
 }
