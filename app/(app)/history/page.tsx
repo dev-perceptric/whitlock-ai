@@ -4,6 +4,7 @@ import { Archive, MessageSquare, Search, Users } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { query, withOrg } from "@/lib/db";
 import { anyFilter, FILE_BUCKETS, historyChoices, listHistory, readFilters } from "@/lib/history";
+import { EmptyState } from "@/components/EmptyState";
 
 export const metadata = { title: "History · Whitlock" };
 
@@ -82,10 +83,9 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
         )}
       </form>
       {chats.length === 0 ? (
-        <div className="empty">
-          <div className="em-title">{anyFilter(f) ? "No matching threads" : "No threads yet"}</div>
+        <EmptyState figure="thread" title={anyFilter(f) ? "No matching threads" : "No threads yet"}>
           <Link href="/chat">Start a new thread</Link>
-        </div>
+        </EmptyState>
       ) : (
         <table className="dtable">
           <thead>

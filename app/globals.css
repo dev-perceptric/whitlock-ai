@@ -157,8 +157,21 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: #b9b5ab
 .card { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 20px; }
 .card + .card { margin-top: 16px; }
 .card h2 { font-family: var(--serif); font-size: 22px; margin-bottom: 12px; }
-.empty { color: var(--muted); padding: 44px 24px; text-align: center; border: 1px dashed var(--line-2); border-radius: var(--r-lg); background: var(--bg-2); }
+.empty { color: var(--muted); padding: 20px 24px 36px; text-align: center; }
 .empty .em-title { font-family: var(--serif); font-size: 20px; color: var(--ink); margin-bottom: 4px; }
+/* The line drawings on empty screens. Parts are filled with the page color, so a near one hides a far one. */
+.hairline { --stroke: 1.25; --line: #8e8a80; --line-mid: #b5b1a7; --line-soft: #d3cfc5; position: relative; width: min(280px, 100%); aspect-ratio: 5 / 4; margin: 0 auto 6px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.hairline svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: hairline-in 500ms ease-out; }
+.hairline :is(path, ellipse, circle) { fill: var(--bg); stroke: var(--line-mid); stroke-width: var(--stroke); vector-effect: non-scaling-stroke; stroke-linejoin: round; stroke-linecap: round; transition: stroke 260ms cubic-bezier(0.5, 0, 0.1, 1); }
+.hairline .sil { stroke: var(--line); }
+.hairline .lo { stroke: var(--line-soft); }
+.hairline .nf { fill: none; }
+.hairline .fo { stroke: none; }
+.hairline .dash { stroke-dasharray: 1 4; }
+.hairline .hi { stroke: var(--ink); }
+.hairline .dot { stroke: none; fill: var(--ink); }
+@keyframes hairline-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hairline svg { animation: none; } .hairline :is(path, ellipse, circle) { transition: none; } }
 
 .pill { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 6px; background: var(--bg-2); border: 1px solid var(--line); font-size: 12.5px; color: var(--ink-2); white-space: nowrap; }
 .pill .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--faint); }

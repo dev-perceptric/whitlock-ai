@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/client";
+import { EmptyState } from "./EmptyState";
 import { useAction } from "./Matters";
 
 type Kind = "start" | "end" | "renewal" | "notice" | "payment" | "obligation";
@@ -230,10 +231,9 @@ export function TermsTable({
 }) {
   if (!terms.length)
     return (
-      <div className="empty">
-        No dates or obligations found yet. Files are read in the background
-        after tracking is turned on.
-      </div>
+      <EmptyState figure="calendar" title="No dates or obligations yet">
+        Files are read in the background after tracking is turned on.
+      </EmptyState>
     );
   return (
     <table className="dtable" data-testid="terms-table">
@@ -333,14 +333,7 @@ function DateItem({ d }: { d: DateRow }) {
 }
 
 /** Dates coming up, soonest first. */
-export function DatesList({
-  dates,
-  empty,
-}: {
-  dates: DateRow[];
-  empty: string;
-}) {
-  if (!dates.length) return <div className="muted small">{empty}</div>;
+export function DatesList({ dates }: { dates: DateRow[] }) {
   return (
     <table className="dtable dates-table" data-testid="dates-list">
       <tbody>

@@ -6,6 +6,7 @@ import { ArrowLeft, Check, ChevronRight, Circle, CircleCheck, ClipboardCheck, Do
 import { api } from "@/lib/client";
 import { changedFiles, demandChecks, type DemandSection, type DemandSource, type SectionStatus, type Tone } from "@/lib/demand-check";
 import { dollarsAndCents } from "@/lib/money";
+import { EmptyState } from "./EmptyState";
 import { DocPanel } from "./DocPanel";
 import { Markdown } from "./Markdown";
 import { useAction } from "./Matters";
@@ -393,7 +394,7 @@ export function DemandStudio(props: StudioProps) {
               )}
             </nav>
             <div className="studio-letter">
-              {!sections.length && <div className="empty">Nobody has started this letter yet.</div>}
+              {!sections.length && <EmptyState figure="letter" title="Nobody has started this letter yet" />}
               {sections.map((s, i) => (
                 <LetterSection
                   key={s.id}

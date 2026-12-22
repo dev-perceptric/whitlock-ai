@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowUp, Download, FolderInput, Trash2, X } from "lucide-react";
+import { EmptyState } from "./EmptyState";
 import { NewVersion } from "./NewVersion";
 import { api } from "@/lib/client";
 import { fromDrop } from "@/lib/pick-files";
@@ -146,10 +147,7 @@ export function FileTable({
         </div>
       )}
       {empty ? (
-        <div className="empty">
-          <div className="em-title">{inFolder ? "This folder is empty" : "No files yet"}</div>
-          Drop files or folders here, or use Upload. PDF, DOCX, TXT, MD, EML and MSG up to 200 MB each, or a ZIP up to 5 GB.
-        </div>
+        <Nothing inFolder={inFolder} />
       ) : (
         <table className="dtable">
           <thead>
@@ -253,5 +251,21 @@ export function FileTable({
         </table>
       )}
     </div>
+  );
+}
+
+const UPLOAD_HINT = "Drop files or folders here, or use Upload. PDF, DOCX, TXT, MD, EML and MSG up to 200 MB each, or a ZIP up to 5 GB.";
+
+function Nothing({ inFolder }: { inFolder: boolean }) {
+  if (inFolder)
+    return (
+      <EmptyState figure="folder" title="This folder is empty">
+        {UPLOAD_HINT}
+      </EmptyState>
+    );
+  return (
+    <EmptyState figure="files" title="No files yet">
+      {UPLOAD_HINT}
+    </EmptyState>
   );
 }

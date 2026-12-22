@@ -1,4 +1,5 @@
 import { vaultAccess } from "@/lib/access";
+import { EmptyState } from "@/components/EmptyState";
 import { DdMemoButton } from "@/components/DdMemoButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -162,10 +163,9 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
           <div className="section-title">Review tables</div>
           <div className="section-sub">Ask the same questions of every file. Each answer shows its quote and page.</div>
           {tables.length === 0 ? (
-            <div className="empty">
-              <div className="em-title">No review tables yet</div>
+            <EmptyState figure="table" title="No review tables yet">
               Use <b>New → New review table</b> to extract terms from every file at once.
-            </div>
+            </EmptyState>
           ) : (
             <table className="dtable">
               <thead>

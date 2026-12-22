@@ -6,6 +6,7 @@ import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { issuesOf, isRecordsVault, latestRun, listEntities, listFacts, showDate, vaultReadingNote } from "@/lib/facts";
 import { getVault } from "@/lib/vaults";
+import { EmptyState } from "@/components/EmptyState";
 import { AskFacts, EntityList, FactsTable, ReadFactsButton, SourceLink } from "@/components/Facts";
 import { Refresher } from "@/components/Refresher";
 
@@ -130,9 +131,7 @@ export default async function FactsPage({ params, searchParams }: { params: Prom
       {view === "table" && <FactsTable vaultId={id} facts={plain} canEdit={canEdit} medical={medical} />}
       {view === "timeline" &&
         (facts.length === 0 ? (
-          <div className="empty">
-            <div className="em-title">No events</div>
-          </div>
+          <EmptyState figure="timeline" title="No events" />
         ) : (
           <ol className="timeline" data-testid="timeline">
             {years.flatMap((y) => [

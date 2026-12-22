@@ -5,6 +5,7 @@ import { withOrg } from "@/lib/db";
 import { matterDeadlines } from "@/lib/matter-deadlines";
 import { inboxDeadlines } from "@/lib/inbox-triage";
 import { listWatches } from "@/lib/reg-watch";
+import { EmptyState } from "@/components/EmptyState";
 import { CalendarLink, DatesList, RegWatchCard } from "@/components/ContractTracking";
 import { EmailDeadlines } from "@/components/InboxTriage";
 import { CaseDeadlines } from "@/components/InjuryCase";
@@ -34,7 +35,13 @@ export default async function DatesPage() {
       <CaseDeadlines items={deadlines} />
       <div className="card">
         <h2>Coming up</h2>
-        <DatesList dates={dates} empty="No dates yet. Open a Vault of signed contracts and choose Track signed contracts." />
+        {dates.length ? (
+          <DatesList dates={dates} />
+        ) : (
+          <EmptyState figure="calendar" title="No dates yet">
+            Open a Vault of signed contracts and choose Track signed contracts.
+          </EmptyState>
+        )}
       </div>
       <EmailDeadlines items={JSON.parse(JSON.stringify(fromEmail))} />
       <CalendarLink on={calendar} />

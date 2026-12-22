@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Check, ExternalLink, RefreshCw, RotateCcw } from "lucide-react";
 import { api } from "@/lib/client";
+import { EmptyState } from "./EmptyState";
 import { useAction } from "./Matters";
 
 export type InboxRow = {
@@ -109,7 +110,11 @@ export function InboxTriage({ initial, connected, problem }: { initial: InboxRow
         </button>
       </div>
       {note && <p className="small muted">{note}</p>}
-      {!items.length && <div className="card muted small">Nothing needs action. Whitlock reads your new email once a day.</div>}
+      {!items.length && (
+        <EmptyState figure="inbox" title="Nothing needs action">
+          Whitlock reads your new email once a day.
+        </EmptyState>
+      )}
       {groups(items).map((g) => (
         <div key={g.key} className="card" data-testid="inbox-group">
           <h2>{g.matterId ? <Link href={`/matters/${g.matterId}`}>{g.matter}</Link> : "No matter"}</h2>
