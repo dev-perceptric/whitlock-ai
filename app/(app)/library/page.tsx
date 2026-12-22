@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { BookCheck, Plus, Workflow } from "lucide-react";
+import { Plus } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import type { WorkflowStep } from "@/lib/templates";
 import { canChange, ensureLibrary, listColumnSets, listPrompts } from "@/lib/library";
 import { formatDate } from "@/lib/client";
 import { listPlaybooks } from "@/lib/playbooks";
+import { figureFor } from "@/lib/workflow-figures";
+import { Drawing } from "@/components/Drawing";
 import { EmptyState } from "@/components/EmptyState";
 import { ColumnSetCards, PromptCards } from "@/components/LibraryItems";
 import { StandardFormList } from "@/components/StandardForms";
@@ -40,6 +42,12 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     updated: formatDate(x.updated_at),
     canChange: canChange(ctx, x.created_by),
   });
+
+  const newPlaybook = (
+    <Link className="btn" href="/library/playbooks/new" data-testid="pb-new">
+      <Plus size={15} /> New playbook
+    </Link>
+  );
 
   return (
     <div className="page">
@@ -80,15 +88,13 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
           <div className="row">
             <span className="muted small">Your firm&apos;s standard position on each clause. Check a contract against one from any file.</span>
             <span className="spacer" />
-            <Link className="btn" href="/library/playbooks/new" data-testid="pb-new">
-              <Plus size={15} /> New playbook
-            </Link>
+            {playbooks.length > 0 && newPlaybook}
           </div>
-          <div className="cards" data-testid="playbook-cards">
+          <div className="cards drawn" data-testid="playbook-cards">
             {playbooks.map((p) => (
               <Link key={p.id} href={`/library/playbooks/${p.id}`} className="tile">
                 <div className="tile-thumb">
-                  <BookCheck size={28} strokeWidth={1.3} />
+                  <Drawing figure="playbook" />
                 </div>
                 <div className="tile-body">
                   <div className="tile-title">{p.name}</div>
@@ -100,16 +106,16 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
               </Link>
             ))}
           </div>
-          {!playbooks.length && <EmptyState figure="playbook" title="No playbooks yet" />}
+          {!playbooks.length && <EmptyState figure="playbook" title="No playbooks yet" action={newPlaybook} />}
         </>
       )}
 
       {tab === "workflows" && (
-        <div className="cards">
+        <div className="cards drawn">
           {workflows.map((w) => (
             <Link key={w.id} href={`/workflows/${w.id}`} className="tile">
               <div className="tile-thumb">
-                <Workflow size={28} strokeWidth={1.3} />
+                <Drawing figure={figureFor(w.name)} />
               </div>
               <div className="tile-body">
                 <div className="tile-title">{w.name}</div>

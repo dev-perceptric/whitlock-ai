@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireOrgPage } from "@/lib/auth";
 import { upcomingDates } from "@/lib/contract-terms";
 import { hasCalendarLink } from "@/lib/date-alerts";
@@ -33,19 +34,31 @@ export default async function DatesPage() {
       </div>
       <p className="lede">Renewals, notice deadlines, payments and end dates from signed contracts in tracked Vaults. Turn on tracking from a Vault&apos;s top bar.</p>
       <CaseDeadlines items={deadlines} />
-      <div className="card">
-        <h2>Coming up</h2>
-        {dates.length ? (
-          <DatesList dates={dates} />
-        ) : (
-          <EmptyState figure="calendar" title="No dates yet">
-            Open a Vault of signed contracts and choose Track signed contracts.
-          </EmptyState>
-        )}
+      <div className="date-cards">
+        <div className="card">
+          {dates.length ? (
+            <>
+              <h2>Coming up</h2>
+              <DatesList dates={dates} />
+            </>
+          ) : (
+            <EmptyState
+              figure="calendar"
+              title="Coming up"
+              action={
+                <Link className="btn secondary" href="/vault">
+                  Go to Vaults
+                </Link>
+              }
+            >
+              No dates yet. Open a Vault of signed contracts and choose Track signed contracts.
+            </EmptyState>
+          )}
+        </div>
+        <EmailDeadlines items={JSON.parse(JSON.stringify(fromEmail))} />
+        <CalendarLink on={calendar} />
+        <RegWatchCard watches={watches} />
       </div>
-      <EmailDeadlines items={JSON.parse(JSON.stringify(fromEmail))} />
-      <CalendarLink on={calendar} />
-      <RegWatchCard watches={watches} />
     </div>
   );
 }

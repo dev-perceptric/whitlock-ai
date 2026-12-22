@@ -84,11 +84,16 @@ export function InboxTriage({ initial, connected, problem }: { initial: InboxRow
 
   if (!connected) {
     return (
-      <div className="card" data-testid="inbox-connect">
-        <p>Connect Microsoft 365 to have Whitlock sort your new email each day.</p>
-        <Link className="btn" href="/settings#connections">
-          Connect Microsoft 365
-        </Link>
+      <div data-testid="inbox-connect">
+        <EmptyState
+          figure="mailbox"
+          title="Your email isn't connected yet"
+          action={
+            <Link className="btn" href="/settings#connections">
+              Connect Microsoft 365
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -131,7 +136,22 @@ export function InboxTriage({ initial, connected, problem }: { initial: InboxRow
 
 /** Deadlines from email, for the Key dates page. */
 export function EmailDeadlines({ items }: { items: InboxRow[] }) {
-  if (!items.length) return null;
+  if (!items.length)
+    return (
+      <div className="card" data-testid="email-deadlines">
+        <EmptyState
+          figure="mail"
+          title="From your email"
+          action={
+            <Link className="btn secondary" href="/inbox">
+              Open inbox
+            </Link>
+          }
+        >
+          Deadlines Whitlock finds in your Microsoft 365 email show up here.
+        </EmptyState>
+      </div>
+    );
   return (
     <div className="card" data-testid="email-deadlines">
       <h2>From your email</h2>

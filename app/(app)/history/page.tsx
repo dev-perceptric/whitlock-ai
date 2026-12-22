@@ -32,6 +32,8 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
     : [];
   const owners = new Map(ownerRows.map((u) => [u.id, u.name]));
 
+  const bare = !chats.length && !anyFilter(f);
+
   return (
     <div className="page">
       <div className="topbar" />
@@ -39,53 +41,61 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
         <h1 className="title">History</h1>
       </div>
       <p className="lede">Your past threads. Only you can see them unless you share one with the firm.</p>
-      <form className="hist-filters" data-testid="history-filters">
-        <div className="rel" style={{ flex: 1, minWidth: 220 }}>
-          <Search size={15} style={{ position: "absolute", left: 11, top: 11, color: "var(--muted)" }} />
-          <input type="search" name="q" defaultValue={q} placeholder="Search threads" style={{ paddingLeft: 32 }} aria-label="Search threads" />
-        </div>
-        <select name="vault" defaultValue={vault} aria-label="Vault">
-          <option value="">All Vaults</option>
-          {vaults.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.name}
-            </option>
-          ))}
-        </select>
-        <select name="matter" defaultValue={f.matter} aria-label="Matter">
-          <option value="">All matters</option>
-          {matters.map((m) => (
-            <option key={m.id} value={m.id}>
-              {m.name}
-            </option>
-          ))}
-        </select>
-        <select name="files" defaultValue={f.files} aria-label="Number of files">
-          {Object.entries(FILE_BUCKETS).map(([k, b]) => (
-            <option key={k} value={k}>
-              {b.label}
-            </option>
-          ))}
-        </select>
-        <label className="small muted hist-date">
-          From <input type="date" name="from" defaultValue={f.from} aria-label="From date" />
-        </label>
-        <label className="small muted hist-date">
-          To <input type="date" name="to" defaultValue={f.to} aria-label="To date" />
-        </label>
-        <button className="btn secondary" type="submit">
-          Filter
-        </button>
-        {anyFilter(f) && (
-          <Link className="btn ghost" href="/history">
-            Clear
-          </Link>
-        )}
-      </form>
+      {!bare && (
+        <form className="hist-filters" data-testid="history-filters">
+          <div className="rel" style={{ flex: 1, minWidth: 220 }}>
+            <Search size={15} style={{ position: "absolute", left: 11, top: 11, color: "var(--muted)" }} />
+            <input type="search" name="q" defaultValue={q} placeholder="Search threads" style={{ paddingLeft: 32 }} aria-label="Search threads" />
+          </div>
+          <select name="vault" defaultValue={vault} aria-label="Vault">
+            <option value="">All Vaults</option>
+            {vaults.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.name}
+              </option>
+            ))}
+          </select>
+          <select name="matter" defaultValue={f.matter} aria-label="Matter">
+            <option value="">All matters</option>
+            {matters.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
+          <select name="files" defaultValue={f.files} aria-label="Number of files">
+            {Object.entries(FILE_BUCKETS).map(([k, b]) => (
+              <option key={k} value={k}>
+                {b.label}
+              </option>
+            ))}
+          </select>
+          <label className="small muted hist-date">
+            From <input type="date" name="from" defaultValue={f.from} aria-label="From date" />
+          </label>
+          <label className="small muted hist-date">
+            To <input type="date" name="to" defaultValue={f.to} aria-label="To date" />
+          </label>
+          <button className="btn secondary" type="submit">
+            Filter
+          </button>
+          {anyFilter(f) && (
+            <Link className="btn ghost" href="/history">
+              Clear
+            </Link>
+          )}
+        </form>
+      )}
       {chats.length === 0 ? (
-        <EmptyState figure="thread" title={anyFilter(f) ? "No matching threads" : "No threads yet"}>
-          <Link href="/chat">Start a new thread</Link>
-        </EmptyState>
+        <EmptyState
+          figure="thread"
+          title={bare ? "No threads yet" : "No matching threads"}
+          action={
+            <Link className="btn" href="/chat">
+              Start a new thread
+            </Link>
+          }
+        />
       ) : (
         <table className="dtable">
           <thead>

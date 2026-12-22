@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MessageSquare, Pencil, Plus, Table2, Trash2 } from "lucide-react";
+import { MessageSquare, Pencil, Plus, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
+import { Drawing } from "./Drawing";
 import { EmptyState } from "./EmptyState";
 import { Modal } from "./Modal";
 import { PromptDialog, type PromptDraft } from "./PromptDialog";
@@ -74,16 +75,19 @@ function PromptCard({ p, onEdit }: { p: PromptItem; onEdit: () => void }) {
 export function PromptCards({ prompts }: { prompts: PromptItem[] }) {
   const router = useRouter();
   const [editing, setEditing] = useState<PromptDraft | null>(null);
+  const create = (
+    <button type="button" className="btn" onClick={() => setEditing({ title: "", prompt: "" })}>
+      <Plus size={15} /> New prompt
+    </button>
+  );
   return (
     <>
       <div className="row lib-bar">
         <span className="small muted">Type / in any message box to use a saved prompt.</span>
         <span className="spacer" />
-        <button type="button" className="btn" onClick={() => setEditing({ title: "", prompt: "" })}>
-          <Plus size={15} /> New prompt
-        </button>
+        {prompts.length > 0 && create}
       </div>
-      {prompts.length === 0 && <EmptyState figure="prompt" title="No saved prompts yet" />}
+      {prompts.length === 0 && <EmptyState figure="prompt" title="No saved prompts yet" action={create} />}
       <div className="cards">
         {prompts.map((p) => (
           <PromptCard key={p.id} p={p} onEdit={() => setEditing({ id: p.id, title: p.title, prompt: p.prompt })} />
@@ -154,7 +158,7 @@ function SetCard({ s, onEdit }: { s: ColumnSetItem; onEdit: () => void }) {
   return (
     <div className="tile lib-card" style={{ cursor: "default" }}>
       <div className="tile-thumb">
-        <Table2 size={28} strokeWidth={1.3} />
+        <Drawing figure="columns" />
       </div>
       <div className="tile-body">
         <div className="tile-title">{s.name}</div>
@@ -191,7 +195,7 @@ export function ColumnSetCards({ sets }: { sets: ColumnSetItem[] }) {
         Add a set from any review table with Add column. Save a table&apos;s columns with Save columns as a set.
       </p>
       {sets.length === 0 && <EmptyState figure="columns" title="No column sets yet" />}
-      <div className="cards">
+      <div className="cards drawn">
         {sets.map((s) => (
           <SetCard key={s.id} s={s} onEdit={() => setEditing(s)} />
         ))}

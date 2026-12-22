@@ -157,27 +157,33 @@ export function ClauseLibrary({ clauses, q }: { clauses: ClauseItem[]; q: string
   const [editing, setEditing] = useState<Draft | null>(null);
   const [query, setQuery] = useState(q);
   const kinds = Array.from(new Set(clauses.map((c) => c.kind).filter(Boolean))).sort();
+  const bare = !clauses.length && !q;
+  const create = (
+    <button type="button" className="btn" onClick={() => setEditing({ name: "", kind: "", notes: "", body: "" })} data-testid="clause-new">
+      <Plus size={15} /> New clause
+    </button>
+  );
   return (
     <>
-      <div className="row lib-bar">
-        <form
-          className="row clause-search"
-          onSubmit={(e) => {
-            e.preventDefault();
-            router.push(`/library?tab=clauses${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ""}`);
-          }}
-        >
-          <Search size={15} className="muted" />
-          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search clauses" aria-label="Search clauses" data-testid="clause-search" />
-        </form>
-        <span className="spacer" />
-        <button type="button" className="btn" onClick={() => setEditing({ name: "", kind: "", notes: "", body: "" })} data-testid="clause-new">
-          <Plus size={15} /> New clause
-        </button>
-      </div>
+      {!bare && (
+        <div className="row lib-bar">
+          <form
+            className="row clause-search"
+            onSubmit={(e) => {
+              e.preventDefault();
+              router.push(`/library?tab=clauses${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ""}`);
+            }}
+          >
+            <Search size={15} className="muted" />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search clauses" aria-label="Search clauses" data-testid="clause-search" />
+          </form>
+          <span className="spacer" />
+          {create}
+        </div>
+      )}
       <p className="small muted">Clauses saved from the firm&apos;s documents. Ask for them in chat (&quot;use our clause library&quot;), or insert one in Word, where it takes on that document&apos;s defined terms.</p>
       {clauses.length === 0 && (
-        <EmptyState figure="clause" title={q ? "No clause matched" : "No saved clauses yet"}>
+        <EmptyState figure="clause" title={q ? "No clause matched" : "No saved clauses yet"} action={bare && create}>
           {!q && "Select text in a file and choose Save as clause, or add one here."}
         </EmptyState>
       )}

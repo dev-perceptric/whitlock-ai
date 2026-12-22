@@ -4,10 +4,14 @@ import path from "node:path";
 import { test } from "node:test";
 import { fakeDom } from "./helpers/fake-svg";
 import { FIGURES, type FigureName } from "../lib/hairline/figures/index";
+import { TEMPLATES } from "../lib/templates";
+import { figureFor, OWN_WORKFLOW, WORKFLOW_FIGURES } from "../lib/workflow-figures";
 
 const FRAME = { width: 400, height: 320 };
 /** Room for half a stroke at the edge of the frame. */
 const EDGE = 2;
+/** Fewer points than this and the drawing is blank or broken; the plainest one has about 80. */
+const MIN_POINTS = 50;
 const names = Object.keys(FIGURES) as FigureName[];
 
 for (const name of names) {
@@ -26,7 +30,7 @@ for (const name of names) {
       poses.push(dom.drawing(svg));
     }
     for (const pose of poses) {
-      assert.ok(pose.points.length > 100, "there is a drawing");
+      assert.ok(pose.points.length > MIN_POINTS, "there is a drawing");
       for (const [x, y] of pose.points) {
         assert.ok(Number.isFinite(x) && Number.isFinite(y), "every point is a number");
         assert.ok(x >= EDGE && x <= FRAME.width - EDGE && y >= EDGE && y <= FRAME.height - EDGE, `${x},${y} is inside the frame`);
@@ -45,14 +49,23 @@ for (const name of names) {
   });
 }
 
-test("every empty screen uses a figure, and the old box is gone", () => {
-  const used = new Set<string>();
+test("every figure is used, and the old box is gone", () => {
+  const used = new Set<string>([...Object.values(WORKFLOW_FIGURES), OWN_WORKFLOW]);
   for (const root of ["app", "components"])
     for (const file of readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"))) {
       const text = readFileSync(path.join(root, file), "utf8");
       if (file !== "EmptyState.tsx") assert.doesNotMatch(text, /className="empty"/, file);
-      // <EmptyState figure="matter"  matches; <EmptyState title="x"  does not. https://regex101.com/?regex=%3CEmptyState%5Cs%2Bfigure%3D%22%28%5Cw%2B%29%22&flags=g&testString=%3CEmptyState%20figure%3D%22matter%22
-      for (const m of text.matchAll(/<EmptyState\s+figure="(\w+)"/g)) used.add(m[1]);
+      // figure="matter" matches; figure={name} does not. https://regex101.com/?regex=figure%3D%22%28%5Cw%2B%29%22&flags=g&testString=%3CEmptyState%20figure%3D%22matter%22
+      for (const m of text.matchAll(/figure="(\w+)"/g)) used.add(m[1]);
     }
   assert.deepEqual([...used].sort(), [...names].sort());
+});
+
+test("each built-in workflow has a drawing of its own", () => {
+  const drawn = TEMPLATES.map((t) => figureFor(t.name));
+  assert.ok(!drawn.includes(OWN_WORKFLOW), "none falls back to the shared one");
+  assert.equal(new Set(drawn).size, TEMPLATES.length);
+  assert.deepEqual(Object.keys(WORKFLOW_FIGURES).sort(), TEMPLATES.map((t) => t.name).sort());
+  assert.equal(figureFor("Our own intake steps"), OWN_WORKFLOW);
+  assert.equal(figureFor("constructor"), OWN_WORKFLOW);
 });

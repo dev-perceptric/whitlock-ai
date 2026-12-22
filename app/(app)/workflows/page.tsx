@@ -1,13 +1,13 @@
 import Link from "next/link";
-import { Plus, Workflow } from "lucide-react";
+import { Plus } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { PRACTICE_AREAS, type WorkflowStep } from "@/lib/templates";
+import { figureFor } from "@/lib/workflow-figures";
 import { ensureGallery } from "@/lib/workflows";
+import { Drawing } from "@/components/Drawing";
 
 export const metadata = { title: "Workflows · Whitlock" };
-
-const STEP_DOTS = ["#2b5fd9", "#7c4dda", "#d4761c"];
 
 export default async function WorkflowsPage({ searchParams }: { searchParams: Promise<{ area?: string }> }) {
   const sp = await searchParams;
@@ -50,25 +50,16 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </nav>
-      <div className="cards">
-        <Link href="/workflows/new" className="tile new">
-          <Plus size={20} />
-          New workflow
-        </Link>
+      <div className="cards drawn">
         {workflows.map((w) => (
           <Link key={w.id} href={`/workflows/${w.id}`} className="tile">
-            <div className="tile-thumb" style={{ flexDirection: "column", gap: 6 }}>
-              {w.steps.slice(0, 3).map((s, i) => (
-                <span key={i} className="pill" style={{ background: "#fff", maxWidth: "80%", overflow: "hidden" }}>
-                  <span className="dot" style={{ background: STEP_DOTS[i] }} />
-                  <span className="ellipsis">{s.title}</span>
-                </span>
-              ))}
+            <div className="tile-thumb">
+              <Drawing figure={figureFor(w.name)} />
             </div>
             <div className="tile-body">
               <div className="tile-title">{w.name}</div>
               <div className="tile-meta">
-                <Workflow size={12} style={{ verticalAlign: -2 }} /> {w.practice_area} · {w.steps.length} {w.steps.length === 1 ? "step" : "steps"} · {w.runs}{" "}
+                {w.practice_area} · {w.steps.length} {w.steps.length === 1 ? "step" : "steps"} · {w.runs}{" "}
                 {w.runs === 1 ? "run" : "runs"}
               </div>
               <div className="tile-desc">{w.description}</div>

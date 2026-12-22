@@ -159,6 +159,7 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: #b9b5ab
 .card h2 { font-family: var(--serif); font-size: 22px; margin-bottom: 12px; }
 .empty { color: var(--muted); padding: 20px 24px 36px; text-align: center; }
 .empty .em-title { font-family: var(--serif); font-size: 20px; color: var(--ink); margin-bottom: 4px; }
+.empty .em-action { margin-top: 18px; }
 /* The line drawings on empty screens. Parts are filled with the page color, so a near one hides a far one. */
 .hairline { --stroke: 1.25; --line: #8e8a80; --line-mid: #b5b1a7; --line-soft: #d3cfc5; position: relative; width: min(280px, 100%); aspect-ratio: 5 / 4; margin: 0 auto 6px; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .hairline svg { position: absolute; inset: 0; width: 100%; height: 100%; animation: hairline-in 500ms ease-out; }
@@ -210,16 +211,34 @@ input:focus, textarea:focus, select:focus { outline: none; border-color: #b9b5ab
 .ficon-folder { color: #a9b7c2; }
 
 /* Card grids (Vaults, Library) */
-.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+/* Two to a row, all one size; one to a row on a phone. */
+.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.cards.drawn { grid-auto-rows: 1fr; }
+.date-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.date-cards > .card { margin: 0; min-height: 490px; display: flex; flex-direction: column; min-width: 0; }
+.date-cards > .card:has(> .empty) { justify-content: center; }
+.date-cards .em-title, .drawn-card h2 { font-family: var(--serif); font-size: 22px; font-weight: 400; color: var(--ink); margin: 0 0 6px; }
+.drawn-card { text-align: center; justify-content: center; }
+.drawn-card .hairline { flex: none; }
+.drawn-card .card-head, .drawn-card .row-actions, .drawn-card .watch-form { justify-content: center; }
+.drawn-card .watch { text-align: left; }
+.card + .date-cards { margin-top: 16px; }
+/* Half a page is too narrow for three columns, so each date's buttons sit under it. */
+.date-cards .dates-table tbody, .date-cards .dates-table tr { display: block; }
+.date-cards .dates-table tr { display: grid; grid-template-columns: 118px minmax(0, 1fr); padding: 10px 0; border-bottom: 1px solid var(--line); }
+.date-cards .dates-table tr:last-child { border-bottom: 0; }
+.date-cards .dates-table td { border: 0; padding: 0; max-width: none; white-space: normal; overflow-wrap: anywhere; }
+.date-cards .dates-table td:nth-child(3) { grid-column: 2; margin-top: 8px; }
+.date-cards .date-actions { justify-content: flex-start; }
+@media (max-width: 760px) { .cards, .date-cards { grid-template-columns: minmax(0, 1fr); } .date-cards > .card { min-height: 0; } }
 .tile { background: #fff; border: 1px solid var(--line); border-radius: var(--r-lg); padding: 8px; display: flex; flex-direction: column; transition: box-shadow 0.15s, border-color 0.15s; text-align: left; cursor: pointer; }
 .tile:hover { border-color: var(--line-2); box-shadow: var(--shadow-sm); }
-.tile-thumb { height: 112px; border-radius: 8px; background: var(--bg-2); display: flex; align-items: center; justify-content: center; color: var(--faint); }
+.tile-thumb { padding: 14px 0 6px; }
+.tile-thumb .hairline { width: min(230px, 80%); margin-bottom: 0; }
 .tile-body { padding: 12px 6px 6px; min-width: 0; }
 .tile-title { font-size: 14.5px; font-weight: 500; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-meta { font-size: 12.5px; color: var(--muted); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tile-desc { font-size: 13px; color: var(--muted); margin-top: 6px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.tile.new { border-style: dashed; align-items: center; justify-content: center; min-height: 176px; color: var(--muted); gap: 8px; background: var(--bg-2); font: inherit; }
-.tile.new:hover { color: var(--ink); }
 
 /* Modal */
 .overlay { position: fixed; inset: 0; background: rgba(26, 25, 23, 0.35); z-index: 100; display: flex; align-items: flex-start; justify-content: center; padding: 12vh 16px 0; }
@@ -394,6 +413,7 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .output-card .oh { display: flex; align-items: center; gap: 10px; padding: 12px 16px; border-bottom: 1px solid var(--line); font-weight: 500; }
 .output-card .ob { padding: 16px 18px; font-size: 14.5px; line-height: 1.7; }
 .tabs { display: flex; gap: 18px; border-bottom: 1px solid var(--line); margin-bottom: 20px; }
+@media (max-width: 760px) { .tabs { flex-wrap: wrap; row-gap: 0; } }
 .tabs a, .tabs button { padding: 10px 0; font-size: 14px; color: var(--muted); border: 0; background: none; cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -1px; }
 .tabs a.on, .tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
 
