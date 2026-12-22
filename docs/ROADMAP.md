@@ -144,13 +144,15 @@ These carry over from the earlier plans.
 - **How it works:** fixed rules compare the facts already read. AI is used only to find mentions such as referrals, and each mention needs a matching quote.
 - **Builds on:** `medical-facts.ts`, `injury-math.ts` and the facts table.
 - **Done when:** on a test case with 10 planted gaps, it finds at least 9 and raises no more than 2 false alarms. Reading a new file closes the gaps it fills.
+- **Status:** built. See [What's missing](INJURY.md#whats-missing).
 
 **1.2 Records requests**
 - **Why:** finding a gap only helps if someone chases it.
 - **What you see:** choose one or more gaps and a short wizard prepares one letter per provider: patient, date range, what's needed and where to send it. Each request shows as draft, sent, part received, received or refused.
 - **Follow-up:** a due date the firm can change, reminders in the bell and calendar feed, and a drafted second letter when it's late.
-- **Good to know:** patients asking for their own records have [a 30-day response rule and a limit on fees](https://www.hipaajournal.com/hhs-office-for-civil-rights-makes-changes-to-individuals-right-of-access-to-health-records/). Those fee limits don't cover requests to send records to someone else. The wizard offers both kinds of letter, and a lawyer reviews the wording first.
+- **Good to know:** patients asking for their own records have [a 30-day response rule and a limit on fees](https://www.law.cornell.edu/cfr/text/45/164.524). [A new rule](https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23429.htm) cuts that to 15 days, and providers must follow it from July 19, 2027. Those fee limits don't cover requests to send records to someone else. The wizard offers both kinds of letter, and a lawyer reviews the wording first.
 - **Done when:** three gaps from two providers make two letters, and uploading the reply marks the right request as received.
+- **Status:** built. See [Records requests](INJURY.md#records-requests).
 
 **1.3 Records read on arrival**
 - **Why:** today a person presses "Read new files", and scans need text recognition first. Both are easy to forget.

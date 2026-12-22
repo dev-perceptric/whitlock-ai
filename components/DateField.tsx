@@ -2,18 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
-import { monthGrid, moveDay, readDay, showDay } from "@/lib/typed-day";
+import { monthGrid, moveDay, readDay, showDay, today } from "@/lib/typed-day";
 import { Floating } from "./Floating";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const WEEK = 7;
 const YEAR = 12;
-
-/** Today where the person is, as YYYY-MM-DD. */
-function today(): string {
-  const d = new Date();
-  return readDay(`${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`) ?? "";
-}
 
 type Props = { id?: string; name?: string; value?: string; defaultValue?: string; onChange?: (value: string) => void; disabled?: boolean; "aria-label"?: string };
 
@@ -82,7 +76,7 @@ export function DateField({ id, name, value, defaultValue = "", onChange, disabl
 }
 
 function Calendar({ day, onPick, onClose }: { day: string | null; onPick: (day: string) => void; onClose: () => void }) {
-  const [now] = useState(today);
+  const [now] = useState(() => today());
   const [at, setAt] = useState(day ?? now);
   const grid = useRef<HTMLDivElement>(null);
   const [year, month] = at.split("-").map(Number);

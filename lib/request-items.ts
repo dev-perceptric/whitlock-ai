@@ -38,6 +38,17 @@ export function groupLines<T extends Pick<MissingItem, "provider">>(lines: T[]):
   }, []);
 }
 
+export type LetterTo<T> = { provider: string; address: string; lines: T[] };
+const sameName = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
+/** Joins letters that ended up with the same name typed on them, so nobody gets two. */
+export function joinLetters<T>(letters: LetterTo<T>[]): LetterTo<T>[] {
+  return letters.reduce<LetterTo<T>[]>((all, l) => {
+    const mine = all.find((x) => x.provider.trim() && sameName(x.provider, l.provider));
+    if (!mine) return [...all, l];
+    return all.map((x) => (x === mine ? { ...x, address: x.address || l.address, lines: [...x.lines, ...l.lines] } : x));
+  }, []);
+}
+
 /** These lines ask for everything a provider has, so a reply can open a narrower line in their place. */
 const WHOLE_CARE: MissingKind[] = ["provider", "gap", "referral"];
 const ANY_CARE: MissingKind[] = [...WHOLE_CARE, "records", "bill"];
@@ -56,8 +67,17 @@ function remainsOf(item: RequestItem, provider: string, m: MissingItem): boolean
 
 /** True when an item already asks for what a missing line needs. */
 export const asksFor = (item: RequestItem, provider: string, m: MissingItem): boolean => m.keys.some((k) => item.keys.includes(k)) || remainsOf(item, provider, m);
+type Asking = { provider: string; status: RequestStatus; items: RequestItem[] };
+/** The request that already covers a missing line, if one is written or waiting for an answer. */
+export const requestFor = <R extends Asking>(requests: R[], m: MissingItem): R | undefined =>
+  requests.find((r) => ["draft", "sent", "part"].includes(r.status) && r.items.some((i) => waiting(i) && asksFor(i, r.provider, m)));
 /** True while something is still to come. */
 export const waiting = (item: Pick<RequestItem, "state">): boolean => item.state === "open" || item.state === "part";
+
+type Due = { status: RequestStatus; items: RequestItem[]; days_left: number | null };
+/** True while a sent letter still has an answer to come. */
+export const isWaiting = (r: Due): boolean => (r.status === "sent" || r.status === "part") && r.items.some(waiting);
+export const isLate = (r: Due): boolean => isWaiting(r) && (r.days_left ?? 0) < 0;
 
 export type FileNow = {
   /** Lines still on the "What's missing" list. */

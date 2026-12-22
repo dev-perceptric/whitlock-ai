@@ -4,7 +4,7 @@ import { isUuid, type Db } from "./db";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { requireInjuryCase } from "./injury";
 import { dateField } from "./money-field";
-import { asksFor, newItem, statusNow, waiting, type RequestItem } from "./request-items";
+import { newItem, requestFor, statusNow, waiting, type RequestItem } from "./request-items";
 import { dueFor, LETTER_KINDS, letterBody, secondBody, SECOND_DAYS, type LetterFields } from "./request-letters";
 import { findRequest, gapsOf, listRequests, saveItems, type RecordRequest } from "./request-store";
 import { moveDay } from "./typed-day";
@@ -65,11 +65,11 @@ export async function createRequests(db: Db, orgId: string, userId: string, matt
   await db.query("SELECT 1 FROM injury_cases WHERE matter_id = $1 FOR UPDATE", [matterId]);
   const gaps = await gapsOf(db, matterId);
   if (!gaps) throw refuse("Pick a Vault for this case's records first.");
-  const open = (await listRequests(db, matterId, gaps)).filter((r) => r.status === "draft" || r.status === "sent" || r.status === "part");
+  const requests = await listRequests(db, matterId, gaps);
   const lineFor = (key: string) => {
     const line = gaps.missing.find((m) => m.keys.includes(key));
     if (!line) throw refuse("One of these lines has changed since you opened the list. Please refresh the page and try again.");
-    const mine = open.find((r) => r.items.some((i) => waiting(i) && asksFor(i, r.provider, line)));
+    const mine = requestFor(requests, line);
     if (mine) throw refuse(`You've already asked ${mine.provider} for this: ${line.title}.`);
     return line;
   };
@@ -90,6 +90,19 @@ export async function createRequests(db: Db, orgId: string, userId: string, matt
 
 type Change = { set: Record<string, unknown>; audit: string; detail?: Record<string, unknown> };
 type Action = (r: RecordRequest, body: Body) => Change;
+
+/** The details someone typed for the blanks. Anything already filled in was sent that way, so it stays. */
+function filledBlanks(r: RecordRequest, body: Body): Record<string, unknown> {
+  const typed = {
+    born_on: dateField(body.born_on, "Date of birth"),
+    reply_to: str(body.reply_to ?? "", "The reply address", ADDRESS_MAX, false),
+    address: str(body.address ?? "", "The provider's address", ADDRESS_MAX, false),
+  };
+  if (typed.born_on && typed.born_on > latestToday()) throw refuse("The date of birth can't be in the future.");
+  const filled = Object.entries(typed).filter(([k, v]) => v && !r[k as keyof typeof typed]);
+  if (!filled.length) throw refuse("Add at least one of the missing details.");
+  return Object.fromEntries(filled);
+}
 
 const isDraft = (r: RecordRequest) => {
   if (r.status !== "draft") throw refuse("This letter was already sent, so it stays as it was.");
@@ -137,6 +150,11 @@ const ACTIONS: Record<string, Action> = {
     isOut(r);
     if (r.second_sent_on) throw refuse("The second letter was already sent, so it stays as it was.");
     return { set: { second_letter: text }, audit: "request.edited" };
+  },
+  // A second letter needs the address even when the first went out without one here.
+  fill: (r, body) => {
+    isOut(r);
+    return { set: filledBlanks(r, body), audit: "request.edited" };
   },
   sent: (r, body) => {
     if (r.status !== "draft") throw refuse("This letter was already sent.");

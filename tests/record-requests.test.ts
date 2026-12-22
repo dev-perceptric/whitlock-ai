@@ -330,6 +330,25 @@ test("a late request gets a second letter with its own due date", opts, async ()
   await fails(change(orthoId, { action: "draft" }), BAD_REQUEST);
 });
 
+test("a blank left in a sent letter can be filled in, and what was sent stays the same", opts, async () => {
+  const { matter, orthoId } = await sent("Late address");
+  await fails(change(orthoId, { action: "fill" }), BAD_REQUEST, /Add at least one/);
+  await change(orthoId, { action: "fill", address: "9 Summit Road", reply_to: "Another firm" });
+  const r = await about(matter, /Summit/);
+  assert.deepEqual([r.address, r.reply_to, r.status], ["9 Summit Road", DETAILS.reply_to, "sent"]);
+  await fails(change(orthoId, { action: "fill", address: "Somewhere else" }), BAD_REQUEST, /Add at least one/);
+});
+
+test("late requests come first in the list", opts, async () => {
+  const { matter, painId } = await sent("Late first", "2026-06-20", "2099-01-01");
+  assert.equal((await requests(matter)).some((r) => (r.days_left ?? 0) < 0), false);
+  await change(painId, { action: "due", due: "2026-07-20" });
+  const { missing } = await records(matter);
+  assert.ok(missing.length);
+  await change((await about(matter, /Summit/)).id, { action: "draft" });
+  assert.deepEqual((await requests(matter)).map((r) => [r.id === painId, r.status]), [[true, "sent"], [false, "draft"]]);
+});
+
 test("Key dates and the calendar link show when a reply is due, without naming the provider", opts, async () => {
   const { matter } = await sent("Dated", "2026-06-20", "2027-01-05");
   const mine = await inA((db) => lib.alerts.requestDeadlines(db, sam, 3650));
@@ -395,7 +414,7 @@ test("the wizard starts with what the case and earlier letters already say", opt
     patient: "Dana Reyes",
     born_on: "",
     care_from: "2026-03-14",
-    from: { firm: { reply_to: "", signer: "Sam" }, patient: { reply_to: "", signer: "Dana Reyes" } },
+    from: { firm: { reply_to: "", signer: "Sam" }, patient: { reply_to: "", signer: "" } },
     addresses: [],
   });
   await ask(first.matter, [{ provider: "Harbor Pain Center", address: "5 Harbor Way", lines: [first.pain] }]);

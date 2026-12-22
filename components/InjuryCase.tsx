@@ -8,6 +8,7 @@ import { INJURY_STAGES, STAGE_LABEL } from "@/lib/injury-stages";
 import { dollarsAndCents } from "@/lib/money";
 import type { InjuryCase as Case, InjuryView } from "@/lib/injury";
 import type { MatterDeadline } from "@/lib/matter-deadlines";
+import type { RequestDeadline } from "@/lib/request-alerts";
 import { InjuryRecords } from "./InjuryRecords";
 import { Choices } from "./Choices";
 import { badDate, DEADLINE_HINT, DeadlineField, IncidentFields, InsuranceFields, type InjuryText } from "./InjuryFields";
@@ -18,6 +19,8 @@ type VaultOption = { id: string; name: string };
 
 const SOL_RED_DAYS = 90;
 const SOL_AMBER_DAYS = 180;
+const REPLY_SOON_DAYS = 7;
+const daysText = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 const LONG_DATE: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" };
 
 const niceDate = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", LONG_DATE) : "");
@@ -29,7 +32,7 @@ function solTone(days: number): string {
 
 /** How long is left before the limitations date. */
 export function SolBadge({ days }: { days: number }) {
-  const text = days < 0 ? "Passed" : `${days} ${days === 1 ? "day" : "days"} left`;
+  const text = days < 0 ? "Passed" : `${daysText(days)} left`;
   return (
     <span className={`pill ${solTone(days)}`} data-testid="sol-badge">
       {text}
@@ -53,6 +56,30 @@ export function CaseDeadlines({ items }: { items: MatterDeadline[] }) {
                 <div className="muted small">Last day to file suit</div>
               </td>
               <td className="num">{d.done ? <span className="pill green">Suit filed</span> : <SolBadge days={d.days_left} />}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+/** Answers to records requests on the Key dates page. */
+export function RequestsDue({ items }: { items: RequestDeadline[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="card" data-testid="requests-due">
+      <h2>Records requests</h2>
+      <table className="dtable">
+        <tbody>
+          {items.map((d) => (
+            <tr key={`${d.matter_id}-${d.due_on}`}>
+              <td className="nowrap">{niceDate(d.due_on)}</td>
+              <td>
+                <Link href={`/matters/${d.matter_id}?tab=requests`}>{d.matter}</Link>
+                <div className="muted small">{d.requests === 1 ? "One provider still owes records" : `${d.requests} providers still owe records`}</div>
+              </td>
+              <td className="num">{d.days_left < 0 ? <span className="pill red">{daysText(-d.days_left)} late</span> : <span className={`pill ${d.days_left <= REPLY_SOON_DAYS ? "amber" : ""}`}>{d.days_left === 0 ? "Due today" : `${daysText(d.days_left)} left`}</span>}</td>
             </tr>
           ))}
         </tbody>
@@ -142,7 +169,7 @@ function EditCase({ injury, vaults, onClose }: { injury: Case; vaults: VaultOpti
 }
 
 /** The injury case on a matter page: its details, how long is left to file suit, and what the records say. */
-export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, note, letter }: InjuryView & { vaults: VaultOption[]; note: string; letter: { approved: number; total: number } | null }) {
+export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, requestStart, vaults, note, letter }: InjuryView & { vaults: VaultOption[]; note: string; letter: { approved: number; total: number } | null }) {
   const [editing, setEditing] = useState(false);
   const { busy, error, run } = useAction();
   const setFiled = (sol_done: boolean) => run(async () => void (await api(`/api/matters/${injury.matter_id}/injury`, { method: "PATCH", body: { sol_done } })));
@@ -206,7 +233,7 @@ export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, 
         )}
       </div>
       {!injury.vault_id && <div className="muted small">No records Vault yet. {canEdit && "Pick one in Edit, so Whitlock can read the records."}</div>}
-      {records && <InjuryRecords matterId={injury.matter_id} records={records} canEdit={canEdit} note={note} />}
+      {records && <InjuryRecords matterId={injury.matter_id} records={records} requestStart={requestStart} canEdit={canEdit} note={note} />}
       {editing && <EditCase injury={injury} vaults={vaults} onClose={() => setEditing(false)} />}
     </div>
   );

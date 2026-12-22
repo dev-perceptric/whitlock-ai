@@ -1,6 +1,6 @@
 # Personal injury cases
 
-Tools for plaintiff injury work: case details, a medical chronology, bill totals, limitations dates and demand letters.
+Tools for plaintiff injury work: case details, a medical chronology, bill totals, limitations dates, records requests and demand letters.
 
 ## Starting a case
 
@@ -55,7 +55,7 @@ Whitlock thinks so and links to the page. It looks for:
 - page numbers that skip, such as page 3 of 9 followed by page 6 of 9
 - care somewhere else during a gap in treatment
 
-To close a line, press "Settle". You can pick the file that covers it, or say why it isn't needed.
+To close a line, press "Settle". You can pick the file that covers it, ask the provider for it, or say why it isn't needed.
 Your answer is saved with your name and the date, and "Put back" undoes it. When you read a new file,
 the lines it fills close on their own.
 
@@ -69,6 +69,33 @@ It's easy to read an empty list as "complete". It only means nothing in the file
 something else, so please still ask your client who they saw.
 
 Files read before this list existed show as files to read. Read them again to include them.
+
+## Records requests
+
+Press "Request records" to ask for what's missing. A setup wizard asks which records you want, who is
+asking, the patient's details, and where each letter goes. Whitlock then writes one letter per
+provider. Anything you left blank shows as a highlighted note like `[ADD: date of birth]`.
+
+There are two kinds of letter, because different HIPAA rules apply:
+
+- **Your firm asks, with a signed authorization.** HIPAA sets no time limit for these, so the letter
+  asks for a reply in 30 days. Remember to enclose the authorization.
+- **Your client asks for their own records.** The provider has 30 days to act, and can only charge for
+  copying, supplies and postage. The limit drops to 15 days on July 19, 2027, and letters sent from
+  that day use it. The copy goes to your client, so the reply address is theirs.
+
+Whitlock never sends a letter. Please have a lawyer read it, download it for Word, and mail or fax it.
+Then press "Mark as sent", so Whitlock can keep track:
+
+- Each request shows as draft, sent, part received, received or refused. Late ones come first.
+- The team gets a reminder a week before the reply is due, and one more when it's late. The due date is
+  yours to change. It also shows on Key dates and in the calendar link, which name only the matter.
+- When the reply arrives, add it to the records Vault and read it. Whitlock marks what came in, and you
+  can tick anything it missed.
+- When a request is late, a second letter is ready. It asks only for what's still to come.
+- A sent letter is kept as it was. If it had a blank, "Add missing details" fills it in for the second one.
+
+It's easy to press "Mark as sent" too soon. "It wasn't sent" puts the letter back to a draft.
 
 ## Demand letters
 
@@ -94,6 +121,7 @@ missing records only when they're worded plainly, such as "referred to neurology
 
 ## Holds, retention and export
 
-- A legal hold stops injury cases and letters from being deleted, along with the rest of the matter.
+- A legal hold stops injury cases, records requests and letters from being deleted, along with the rest of the matter.
 - The retention rule deletes them when it clears a closed matter.
-- The firm export holds `injury cases.csv`, `missing records.csv`, `facts.csv` and one file per letter in `demand letters/`.
+- The firm export holds `injury cases.csv`, `missing records.csv`, `records requests.csv`,
+  `facts.csv`, and one file per letter in `demand letters/` and `request letters/`.

@@ -30,7 +30,7 @@ export type LetterHead = { from: string[]; date: string; to: string[]; about: [s
  * writes with the reason and a date before the first limit ends. 45 CFR 164.524(b)(2), as changed by
  * 91 FR 74848: https://www.govinfo.gov/content/pkg/FR-2026-11-19/html/2026-23429.htm
  */
-const NEW_LIMIT_FROM = "2027-07-19";
+export const NEW_LIMIT_FROM = "2027-07-19";
 const OLD_LIMIT = 30;
 const NEW_LIMIT = 15;
 /** HIPAA sets no time limit for a request made with a signed authorization, so this one is only a polite default. */

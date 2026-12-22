@@ -1,18 +1,23 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
 import type { InjuryRecords as Records } from "@/lib/injury";
 import { dollarsAndCents } from "@/lib/money";
+import type { RequestStart } from "@/lib/request-store";
 import { CheckThis, factDate, KIND_LABEL, ReadFactsButton, SourceLink, type FactRow } from "./Facts";
 import { useAction } from "./Matters";
 import { MissingRecords } from "./MissingRecords";
+import { RecordRequests } from "./RecordRequests";
 import { Refresher } from "./Refresher";
+import { RequestWizard } from "./RequestWizard";
 
-const TABS = ["chronology", "specials", "gaps", "missing"] as const;
+const TABS = ["chronology", "specials", "gaps", "missing", "requests"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_LABEL: Record<Tab, string> = { chronology: "Chronology", specials: "Specials", gaps: "Gaps in care", missing: "What's missing" };
+const TAB_LABEL: Record<Tab, string> = { chronology: "Chronology", specials: "Specials", gaps: "Gaps in care", missing: "What's missing", requests: "Requests" };
+const tabNamed = (name: string | null) => TABS.find((t) => t === name);
 
 const day = (iso: string | null) => (iso ? factDate({ happened_on: iso, date_text: "" }) : "Undated");
 const money = (f: FactRow) => dollarsAndCents(Number(f.amount ?? 0));
@@ -175,10 +180,25 @@ function Gaps({ records }: { records: Records }) {
   );
 }
 
-/** What the medical records say: the chronology, the bills, the gaps in care and what is missing. */
-export function InjuryRecords({ matterId, records, canEdit, note }: { matterId: string; records: Records; canEdit: boolean; note: string }) {
-  const [tab, setTab] = useState<Tab>("chronology");
-  const counts: Record<Tab, number> = { chronology: records.count, specials: records.specials.length, gaps: records.gaps.length, missing: records.missing.length };
+type Props = { matterId: string; records: Records; requestStart: RequestStart; canEdit: boolean; note: string };
+
+/** What the medical records say: the chronology, the bills, the gaps in care, what is missing and who was asked for it. */
+export function InjuryRecords({ matterId, records, requestStart, canEdit, note }: Props) {
+  // A link such as a reminder can open one tab, even when this page is already open.
+  const linked = useSearchParams().get("tab");
+  const [followed, setFollowed] = useState(linked);
+  const [tab, setTab] = useState<Tab>(tabNamed(linked) ?? "chronology");
+  const [asking, setAsking] = useState(false);
+  if (linked !== followed) {
+    setFollowed(linked);
+    setTab(tabNamed(linked) ?? tab);
+  }
+  const setup = { matterId, records, start: requestStart };
+  const asked = () => {
+    setAsking(false);
+    setTab("requests");
+  };
+  const counts: Record<Tab, number> = { chronology: records.count, specials: records.specials.length, gaps: records.gaps.length, missing: records.missing.length, requests: records.requests.length };
   return (
     <div className="injury-records">
       {records.running && <Refresher />}
@@ -207,7 +227,9 @@ export function InjuryRecords({ matterId, records, canEdit, note }: { matterId: 
       {tab === "chronology" && <Chronology records={records} />}
       {tab === "specials" && <Specials records={records} canEdit={canEdit} />}
       {tab === "gaps" && <Gaps records={records} />}
-      {tab === "missing" && <MissingRecords matterId={matterId} records={records} canEdit={canEdit} />}
+      {tab === "missing" && <MissingRecords setup={setup} canEdit={canEdit} onAsk={() => setAsking(true)} onAsked={asked} />}
+      {tab === "requests" && <RecordRequests records={records} canEdit={canEdit} onAsk={() => setAsking(true)} />}
+      {asking && <RequestWizard setup={setup} onClose={() => setAsking(false)} onDone={asked} />}
     </div>
   );
 }

@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { findMissing, pageLabels, type Clue, type FinderFact, type MissingItem } from "../lib/missing-records";
-import { groupLines, itemNow, newItem, statusNow, type RequestItem } from "../lib/request-items";
+import { groupLines, itemNow, joinLetters, newItem, statusNow, type RequestItem } from "../lib/request-items";
 
 const LOSS = "2026-03-14";
 let n = 0;
@@ -65,6 +65,16 @@ test("three gaps from two providers make two letters", () => {
 test("lines that name nobody each get their own letter", () => {
   const groups = groupLines([line("referral", "", ["a"]), line("prescription", "", ["b"])]);
   assert.deepEqual(groups.map((g) => g.provider), ["", ""]);
+});
+
+test("two letters typed with the same name become one", () => {
+  const to = (provider: string, address: string, ...lines: string[]) => ({ provider, address, lines });
+  assert.deepEqual(joinLetters([to("Bay Neurology", "", "a"), to("Harbor", "x", "b"), to(" bay neurology ", "9 Bay St", "c"), to("", "", "d"), to("", "", "e")]), [
+    to("Bay Neurology", "9 Bay St", "a", "c"),
+    to("Harbor", "x", "b"),
+    to("", "", "d"),
+    to("", "", "e"),
+  ]);
 });
 
 const none = { missing: [] as MissingItem[], notNeeded: new Set<string>(), covered: new Set<string>(), fresh: true };

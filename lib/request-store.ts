@@ -7,7 +7,7 @@ import { listFacts } from "./facts";
 import { recipients } from "./matter-deadlines";
 import { notify } from "./notifications";
 import { recordGaps, type RecordGaps } from "./record-gaps";
-import { itemNow, statusNow, waiting, type RequestItem, type RequestStatus } from "./request-items";
+import { isLate, itemNow, statusNow, waiting, type RequestItem, type RequestStatus } from "./request-items";
 import type { LetterFields } from "./request-letters";
 
 // Records requests as they are saved, and how each one stands against what the file holds now.
@@ -21,6 +21,8 @@ export type RecordRequest = LetterFields & {
   status: RequestStatus;
   sent_on: string | null;
   due_on: string | null;
+  /** Days until the answer is due. Negative when it is late. */
+  days_left: number | null;
   second_sent_on: string | null;
   /** Why it was refused. */
   note: string;
@@ -29,7 +31,7 @@ export type RecordRequest = LetterFields & {
 type Row = RecordRequest & { fresh: boolean };
 
 const COLUMNS = `r.id, r.matter_id, r.kind, r.provider, r.address, r.patient, r.born_on::text AS born_on, r.care_from::text AS care_from, r.care_to::text AS care_to, r.reply_to, r.signer, r.items,
-  r.letter, r.second_letter AS second, r.status, r.sent_on::text AS sent_on, r.due_on::text AS due_on, r.second_sent_on::text AS second_sent_on, r.note, r.revision`;
+  r.letter, r.second_letter AS second, r.status, r.sent_on::text AS sent_on, r.due_on::text AS due_on, (r.due_on - current_date) AS days_left, r.second_sent_on::text AS second_sent_on, r.note, r.revision`;
 /** True when the records Vault got a file, or a new version of one, after the request was written. */
 const FRESH = `EXISTS (SELECT 1 FROM documents d JOIN injury_cases c ON c.vault_id = d.vault_id WHERE c.matter_id = r.matter_id AND GREATEST(d.created_at, d.version_at) > r.created_at) AS fresh`;
 
@@ -46,14 +48,15 @@ export function standing({ fresh, ...r }: Row, gaps: Gaps): RecordRequest {
   return { ...r, items, status: statusNow(r.status, items) };
 }
 
-/** A case's requests as they stand now. What needs a person comes first. */
+/** A case's requests as they stand now. Late ones come first, then drafts. */
 export async function listRequests(db: Db, matterId: string, gaps: Gaps): Promise<RecordRequest[]> {
   const r = await db.query<Row>(
     `SELECT ${COLUMNS}, ${FRESH} FROM record_requests r WHERE r.matter_id = $1
-      ORDER BY array_position(ARRAY['draft', 'sent', 'part', 'refused', 'received'], r.status), r.due_on, r.created_at, r.id`,
+      ORDER BY array_position(ARRAY['draft', 'sent', 'part', 'refused', 'received'], r.status), r.due_on, r.created_at, r.provider`,
     [matterId],
   );
-  return r.rows.map((row) => standing(row, gaps));
+  const all = r.rows.map((row) => standing(row, gaps));
+  return [...all.filter(isLate), ...all.filter((x) => !isLate(x))];
 }
 
 /** One request as it was saved. "lock" holds it for the rest of the transaction. */
@@ -158,7 +161,7 @@ export async function requestStart(db: Db, userId: string, matterId: string): Pr
     patient,
     born_on: here[0]?.born_on ?? "",
     care_from: here[0]?.care_from ?? care_from ?? "",
-    from: { firm: { reply_to: firm?.reply_to ?? "", signer: firm?.signer || me || "" }, patient: { reply_to: own?.reply_to ?? "", signer: own?.signer || patient } },
+    from: { firm: { reply_to: firm?.reply_to ?? "", signer: firm?.signer || me || "" }, patient: { reply_to: own?.reply_to ?? "", signer: own?.signer ?? "" } },
     addresses: past.rows.filter((r) => r.address).map(({ provider, address }) => ({ provider, address })),
   };
 }
