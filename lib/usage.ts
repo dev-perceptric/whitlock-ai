@@ -1,7 +1,7 @@
 import "server-only";
 import { planTokenLimit } from "./billing";
 import { AsyncLocalStorage } from "node:async_hooks";
-import { query, withOrg } from "./db";
+import { isUuid, query, withOrg } from "./db";
 import { firmAi, type FirmAi } from "./firm-ai";
 
 // AI tokens used per firm per month, and the monthly limit.
@@ -18,6 +18,8 @@ export type Scope = {
   tableId?: string | null;
   planId?: string | null;
   runId?: string | null;
+  /** What kind of work this is, for the AI use page. Worked out from the ids above when it is left out. */
+  task?: string;
 };
 type Ctx = { orgId: string; userId: string | null; tally?: Tally; scope?: Scope; ai?: FirmAi | null };
 const store = new AsyncLocalStorage<Ctx>();
@@ -73,6 +75,49 @@ export function currentUser(): string | null {
 
 export function currentOrg(): string | null {
   return store.getStore()?.orgId ?? null;
+}
+
+/** SQL for the matter a scope's work belongs to. Takes the seven ids from scopeIds() as $1 to $7. */
+export const SCOPE_MATTER_SQL = `COALESCE(
+        $1::uuid,
+        (SELECT COALESCE(c.matter_id, cv.matter_id) FROM chats c LEFT JOIN vaults cv ON cv.id = c.vault_id WHERE c.id = $2::uuid),
+        (SELECT v.matter_id FROM vaults v WHERE v.id = $3::uuid),
+        (SELECT dv.matter_id FROM documents d JOIN vaults dv ON dv.id = d.vault_id WHERE d.id = $4::uuid),
+        (SELECT tv.matter_id FROM review_tables t JOIN vaults tv ON tv.id = t.vault_id WHERE t.id = $5::uuid),
+        (SELECT COALESCE(pc.matter_id, pv.matter_id) FROM task_plans tp JOIN chats pc ON pc.id = tp.chat_id LEFT JOIN vaults pv ON pv.id = pc.vault_id WHERE tp.id = $6::uuid),
+        (SELECT r.matter_id FROM workflow_runs r WHERE r.id = $7::uuid))`;
+
+/** The ids SCOPE_MATTER_SQL needs, in order. */
+export function scopeIds(scope: Scope): (string | null)[] {
+  return [scope.matterId, scope.chatId, scope.vaultId, scope.documentId, scope.tableId, scope.planId, scope.runId].map((x) => x ?? null);
+}
+
+/** The kind of work a scope is, in the words the AI use page shows. */
+export function taskName(scope: Scope): string {
+  if (scope.task) return scope.task;
+  if (scope.planId) return "Plans";
+  if (scope.runId) return "Workflows";
+  if (scope.tableId) return "Review tables";
+  if (scope.chatId) return "Threads";
+  if (scope.documentId) return "File reviews";
+  if (scope.vaultId) return "Vault work";
+  return scope.matterId ? "Matter work" : "Other";
+}
+
+/** The first part of an API path, and which id in the scope the next part is. */
+const PATH_IDS: Record<string, keyof Omit<Scope, "task">> = {
+  documents: "documentId",
+  vaults: "vaultId",
+  matters: "matterId",
+  chats: "chatId",
+  "review-tables": "tableId",
+};
+
+/** What a request is about, from its address: /api/documents/<id>/terms is about that file. */
+export function scopeOfPath(pathname: string): Scope {
+  const [, api, kind, id] = pathname.split("/");
+  const key = api === "api" ? PATH_IDS[kind] : undefined;
+  return key && isUuid(id) ? { [key]: id } : {};
 }
 
 export class LimitError extends Error {}
@@ -143,6 +188,12 @@ export async function trackUsage(usage: Usage | null | undefined): Promise<void>
                output_tokens = ai_usage.output_tokens + EXCLUDED.output_tokens,
                calls = ai_usage.calls + 1`,
         [orgId, month, input, output],
+      );
+      const scope = currentScope();
+      await db.query(
+        `INSERT INTO ai_calls (matter_id, org_id, user_id, task, input_tokens, output_tokens, cache_read_tokens, cache_write_tokens)
+         SELECT (SELECT m.id FROM matters m WHERE m.id = ${SCOPE_MATTER_SQL}), $8, $9, $10, $11, $12, $13, $14`,
+        [...scopeIds(scope), orgId, userId, taskName(scope), usage.input_tokens ?? 0, output, usage.cache_read_input_tokens ?? 0, usage.cache_creation_input_tokens ?? 0],
       );
       if (!userId) return;
       await db.query(

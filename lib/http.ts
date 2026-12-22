@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { getOrgContext, isAdmin, type OrgContext } from "./auth";
-import { inOrg } from "./usage";
+import { inOrg, inScope, scopeOfPath } from "./usage";
 import { HttpError, isHoldError, LOCKED } from "./errors";
 import { assertWritable } from "./billing";
 import { assertSwitchOn } from "./orgs";
@@ -56,7 +56,7 @@ export function route<P = Record<string, string>>(
       await assertSwitchOn(ctx.org.id, req);
       assertCostlyLimit(req, ctx.org.id, ctx.user.id);
       const params = await routeCtx.params;
-      return await inOrg(ctx.org.id, () => handler(req, ctx, params), ctx.user.id);
+      return await inOrg(ctx.org.id, () => inScope(scopeOfPath(new URL(req.url).pathname), () => handler(req, ctx, params)), ctx.user.id);
     } catch (err) {
       return errorResponse(err, req);
     }

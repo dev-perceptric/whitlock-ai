@@ -61,13 +61,13 @@ registerJob("review", {
 });
 
 registerJob("ocr", {
-  run: (job) => ocrDocument(job.org_id ?? "", id(job.payload.userId) || null, id(job.payload.documentId)),
+  run: (job) => inScope({ documentId: id(job.payload.documentId), task: "Scanned files" }, () => ocrDocument(job.org_id ?? "", id(job.payload.userId) || null, id(job.payload.documentId))),
   failed: (job, message) => ocrFailed(job.org_id ?? "", id(job.payload.documentId), message),
 });
 
 registerJob("contract-terms", {
   run: async (job) => {
-    await inScope({ documentId: id(job.payload.documentId) }, () => readContract(job.org_id ?? "", id(job.payload.documentId)));
+    await inScope({ documentId: id(job.payload.documentId), task: "Contract terms" }, () => readContract(job.org_id ?? "", id(job.payload.documentId)));
   },
 });
 

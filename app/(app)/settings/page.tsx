@@ -58,9 +58,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       <div className="topbar">
         <span className="spacer" />
         {admin && (
-          <Link href="/settings/audit" className="btn secondary">
-            Audit log
-          </Link>
+          <>
+            <Link href="/settings/usage" className="btn secondary">
+              AI use
+            </Link>
+            <Link href="/settings/audit" className="btn secondary">
+              Audit log
+            </Link>
+          </>
         )}
       </div>
       <div className="title-row">

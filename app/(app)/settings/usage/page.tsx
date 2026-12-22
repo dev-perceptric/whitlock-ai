@@ -1,0 +1,110 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { isAdmin, requireOrgPage } from "@/lib/auth";
+import { money } from "@/lib/ai-price";
+import { usageReport, type UseLine } from "@/lib/usage-report";
+import { MonthPicker } from "@/components/MonthPicker";
+
+export const metadata = { title: "AI use · Whitlock" };
+
+const num = (n: number) => n.toLocaleString("en-US");
+const FULL = 100;
+
+export default async function UsagePage({ searchParams }: { searchParams: Promise<{ month?: string }> }) {
+  const ctx = await requireOrgPage();
+  if (!isAdmin(ctx.role)) notFound();
+  const r = await usageReport(ctx.org.id, ctx.user.id, (await searchParams).month);
+  return (
+    <div className="page">
+      <div className="topbar">
+        <div className="crumb">
+          <Link href="/settings">Settings</Link> <span>/</span> <span className="here">AI use</span>
+        </div>
+        <span className="spacer" />
+        {r.kinds.length > 0 && (
+          <a className="btn secondary" href={`/api/org/usage/export?month=${r.month}`} download data-testid="usage-csv">
+            Export CSV
+          </a>
+        )}
+      </div>
+      <div className="title-row">
+        <h1 className="title">AI use</h1>
+        <span className="spacer" />
+        <MonthPicker month={r.month} months={r.months} />
+      </div>
+      <p className="lede">See which matters use the AI most, so you can plan costs or pass them on.</p>
+
+      <div className="stat-row three">
+        <Stat value={r.total.cost === null ? "Not set" : money(r.total.cost)} label="Estimated cost" />
+        <Stat value={num(r.total.tokens)} label="AI tokens" />
+        <Stat value={num(r.total.calls)} label="Requests" />
+      </div>
+      <p className="muted small" data-testid="usage-note">
+        {r.total.cost === null
+          ? "This server uses a different AI model, and its price isn't set yet. Whoever runs the server can add it with AI_PRICE_INPUT and AI_PRICE_OUTPUT."
+          : "The cost is an estimate at the AI provider's list price. Your bill may differ. A token is a short piece of text, about three quarters of a word."}
+      </p>
+      {r.earlier > 0 && (
+        <div className="alert info" data-testid="usage-earlier">
+          {num(r.earlier)} of these tokens can&apos;t be split up, because they were used before Whitlock kept these details.
+        </div>
+      )}
+
+      <UseTable title="By matter" first="Matter" rows={r.matters} total={r.total.tokens} testid="use-matters" href={(m) => (m.id ? `/matters/${m.id}` : "")} />
+      <div className="grid-2">
+        <UseTable title="By person" first="Person" rows={r.people} total={r.total.tokens} testid="use-people" />
+        <UseTable title="By kind of work" first="Work" rows={r.kinds} total={r.total.tokens} testid="use-kinds" />
+      </div>
+    </div>
+  );
+}
+
+function Stat({ value, label }: { value: string; label: string }) {
+  return (
+    <div className="stat">
+      <div className="stat-value">{value}</div>
+      <div className="stat-label">{label}</div>
+    </div>
+  );
+}
+
+function UseTable({ title, first, rows, total, testid, href }: { title: string; first: string; rows: UseLine[]; total: number; testid: string; href?: (r: UseLine) => string }) {
+  return (
+    <div className="card" data-testid={testid}>
+      <h2>{title}</h2>
+      {rows.length === 0 ? (
+        <p className="muted">No AI use to show for this month.</p>
+      ) : (
+        <table className="dtable use-table">
+          <thead>
+            <tr>
+              <th>{first}</th>
+              <th className="num">Requests</th>
+              <th className="num">Tokens</th>
+              <th className="num">Est. cost</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((r, i) => {
+              const link = href?.(r);
+              return (
+                <tr key={r.id || `none-${i}`}>
+                  <td>
+                    {link ? <Link href={link}>{r.name}</Link> : r.name}
+                    {r.note && <span className="muted small"> {r.note}</span>}
+                    <div className="meter use-bar" aria-hidden="true">
+                      <span style={{ width: `${total ? (r.tokens / total) * FULL : 0}%` }} />
+                    </div>
+                  </td>
+                  <td className="num">{num(r.calls)}</td>
+                  <td className="num">{num(r.tokens)}</td>
+                  <td className="num">{r.cost === null ? "—" : money(r.cost)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      )}
+    </div>
+  );
+}

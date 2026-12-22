@@ -1169,3 +1169,9 @@ table.rt tr.pinged td { background: var(--amber-soft); }
   .files-table .name :is(a, span):not(.ficon) { white-space: normal; overflow-wrap: anywhere; }
   .topbar.wrap .row { flex-wrap: wrap !important; }
 }
+
+/* AI use page */
+.stat-row.three { grid-template-columns: repeat(3, 1fr); margin-bottom: 10px; }
+.use-table .use-bar { height: 4px; margin-top: 6px; max-width: 320px; }
+.use-table td a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+@media (max-width: 760px) { .stat-row.three { grid-template-columns: 1fr; } }

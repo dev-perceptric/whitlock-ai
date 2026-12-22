@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { requireOrgPage } from "@/lib/auth";
 import { PasswordCard, SessionsCard, TwoStepCard } from "@/components/Account";
 import { MemoryCard } from "@/components/FirmProfile";
@@ -12,6 +13,12 @@ export default async function AccountPage() {
   const notes = memory.notes.map((n) => ({ ...n, created_at: n.created_at.toISOString() }));
   return (
     <div className="page narrow">
+      <div className="topbar">
+        <span className="spacer" />
+        <Link href="/account/activity" className="btn secondary">
+          My activity
+        </Link>
+      </div>
       <div className="title-row">
         <h1 className="title">Account</h1>
       </div>

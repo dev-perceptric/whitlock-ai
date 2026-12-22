@@ -13,7 +13,10 @@ import { demoFirmLine, withFirm } from "./firm-profile";
 // Demo mode: no key. Returns simple, clearly labeled answers built from the
 // documents, so the whole app can be clicked through and tested without a key.
 
-export const MODEL = process.env.ANTHROPIC_MODEL || "claude-opus-5-5";
+const DEFAULT_MODEL = "claude-opus-5-5";
+export const MODEL = process.env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+/** The built-in prices in ai-price.ts are for the default model only. */
+export const ON_DEFAULT_MODEL = MODEL === DEFAULT_MODEL;
 export const EFFORT = (process.env.ANTHROPIC_EFFORT || "medium") as "low" | "medium" | "high" | "xhigh" | "max";
 
 // Server-side refusal fallback: if the model declines a request, the API retries it

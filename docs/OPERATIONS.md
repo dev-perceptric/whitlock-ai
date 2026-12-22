@@ -10,6 +10,8 @@ All settings go in `deploy/app.env` on the server (it is never in git). `deploy.
 | `ANTHROPIC_API_KEY` | Turns on real AI. Without it the app runs in demo mode, except for firms that added their own key. |
 | `ANTHROPIC_ZDR` | `on` only if Whitlock's Anthropic organization has a zero data retention agreement. Shown in Settings. |
 | `AI_MONTHLY_TOKEN_LIMIT` | Tokens each firm may use per month. Empty or 0 means no limit. One firm can have its own limit: `UPDATE organizations SET settings = settings \|\| '{"ai_token_limit": 5000000}' WHERE id = '...'`. |
+| `AI_PRICE_INPUT`, `AI_PRICE_OUTPUT` | US dollars per million tokens, for the cost estimate on Settings, AI use. Only needed when `ANTHROPIC_MODEL` is set to another model. Without them, that page shows tokens and no cost. |
+| `AI_PRICE_CACHE_READ`, `AI_PRICE_CACHE_WRITE` | Optional. Prices for reused and saved input. They default to 0.1 and 1.25 times the input price. |
 | `S3_BUCKET`, `S3_ENDPOINT`, `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Cloud file storage. Empty means files stay on the server's disk. |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Sends Space invite emails. Empty means the invite link is shown so it can be copied and sent by hand. |
 | `CONNECTOR_KEY` | Encrypts connector tokens. `deploy.sh` creates it once. Never change it, or saved connections stop working. |
