@@ -51,7 +51,7 @@ You need Node 20.9+ and Postgres 14+.
 | `npm run build` / `npm start` | Production build and server |
 | `npm run typecheck` | TypeScript check |
 | `npm run db:migrate` | Apply new files in `db/migrations` |
-| `npm test` | Firm isolation tests. Needs `TEST_DATABASE_URL` pointing at a throwaway database |
+| `npm test` | All tests. Needs `TEST_DATABASE_URL` pointing at a throwaway database. The two files that empty the job queue run first, on their own, so they never pick up another test's jobs |
 
 ```bash
 TEST_DATABASE_URL=postgres://whitlock:whitlock@localhost:5432/whitlock_test npm test

@@ -14,7 +14,9 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
-    "test": "tsx --conditions=react-server --test tests/*.test.ts"
+    "test": "npm run test:queue && npm run test:rest",
+    "test:queue": "tsx --conditions=react-server --test --test-concurrency=1 tests/deal-size.test.ts tests/ops.test.ts",
+    "test:rest": "tsx --conditions=react-server --test $(ls tests/*.test.ts | grep -v -e deal-size -e tests/ops)"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.22.0",

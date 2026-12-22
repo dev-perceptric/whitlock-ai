@@ -81,7 +81,7 @@ test("each scanned version is read in its own job, from the new file", opts, asy
       const state = await dbx.withOrg(org, async (db) => (await db.query<{ status: string; storage_key: string }>("SELECT status, storage_key FROM documents WHERE id = $1", [docs.b])).rows[0]);
       assert.equal(state.status, "processing");
       assert.match((await storage.getFile(state.storage_key)).toString(), new RegExp(`300 ${n}`));
-      const jobs = await dbx.query("UPDATE jobs SET status = 'done' WHERE org_id = $1 AND kind = 'ocr' AND status = 'queued' RETURNING id", [org]);
+      const jobs = await dbx.query("UPDATE jobs SET status = 'done', unique_key = NULL WHERE org_id = $1 AND kind = 'ocr' AND status = 'queued' RETURNING id", [org]);
       assert.equal(jobs.length, 1, `version with height ${n} has its own job`);
       await dbx.withOrg(org, (db) => db.query("UPDATE documents SET status = 'ready' WHERE id = $1", [docs.b]));
     }
