@@ -3,6 +3,8 @@ import { checkStorage } from "./billing";
 import { withOrg, withTx, setOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { requireDoc } from "./access";
+import { enqueue } from "./jobs";
+import { canOcr, needsOcr } from "./ocr";
 import { chunkPages, detectType, extractPages, MAX_UPLOAD_BYTES } from "./parse";
 import { getFile, putFile, storageKey } from "./storage";
 import { guessDocType } from "./doctype";
@@ -70,7 +72,7 @@ async function readPages(data: Buffer, mime: NonNullable<ReturnType<typeof detec
 export async function uploadVersion(orgId: string, userId: string, documentId: string, file: File): Promise<{ version: number }> {
   const filename = file.name.slice(0, MAX_FILENAME) || "untitled";
   const mime = detectType(filename);
-  if (!mime) throw new HttpError(BAD_REQUEST, "Unsupported file type. Use PDF, DOCX, TXT, or MD.");
+  if (!mime) throw new HttpError(BAD_REQUEST, "Unsupported file type. Use PDF, DOCX, XLSX, PPTX, TXT or MD.");
   if (file.size > MAX_UPLOAD_BYTES) throw new HttpError(BAD_REQUEST, `File is larger than ${MAX_MB} MB.`);
   if (file.size === 0) throw new HttpError(BAD_REQUEST, "File is empty.");
   await checkStorage(orgId, file.size);
@@ -127,21 +129,29 @@ export async function uploadVersion(orgId: string, userId: string, documentId: s
       );
     }
     const version = current.version + 1;
-    const note = charCount === 0 ? "No text found. Scanned pages need OCR, which is not in this version." : null;
+    const scanned = needsOcr(mime, pages);
+    const ocr = scanned && canOcr();
+    const note = ocr
+      ? "Scanned file: reading the page images (OCR). This can take a few minutes."
+      : scanned
+        ? "No text found. Scanned pages need OCR, which needs an Anthropic API key."
+        : null;
     await db.query(
       `UPDATE documents SET filename = $2, mime_type = $3, size_bytes = $4, page_count = $5, char_count = $6, error = $7,
-              doc_type = $8, version = $9, version_by = $10, version_at = now()
+              doc_type = $8, version = $9, version_by = $10, version_at = now(), status = $11
         WHERE id = $1`,
-      [documentId, filename, mime, data.length, pages.length, charCount, note, guessDocType(filename, pages[0] ?? ""), version, userId],
+      [documentId, filename, mime, data.length, pages.length, charCount, note, guessDocType(filename, pages[0] ?? ""), version, userId, ocr ? "processing" : "ready"],
     );
     await db.query("UPDATE review_cells SET stale = true WHERE document_id = $1", [documentId]);
     await audit(db, orgId, userId, "document.version", filename, { documentId, version });
-    return version;
+    return { version, ocr };
   });
 
   // Replace the current file last, once the database has the new version.
   await putFile(current.storage_key, data);
-  return { version: next };
+  // The scan is read from storage, so its job starts after the new file is there. Each version needs its own key.
+  if (next.ocr) await enqueue("ocr", orgId, { documentId, userId }, { uniqueKey: `ocr:${documentId}:v${next.version}` });
+  return { version: next.version };
 }
 
 /** Every version of a file, newest first. */

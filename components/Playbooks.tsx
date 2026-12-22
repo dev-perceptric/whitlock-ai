@@ -584,7 +584,7 @@ export function PlaybookCheck({
                     { value: "strict", label: "Ask for your preferred position", hint: "Suggest a change even when a clause matches your fallback." },
                   ]}
                 />
-                <div className="field gap-top">
+                <div className="field pb-notes">
                   <label htmlFor="pb-notes">
                     Notes for this check <span className="muted">(optional)</span>
                   </label>

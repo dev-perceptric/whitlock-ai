@@ -344,7 +344,7 @@ export type ImportResult = { id: string; filename: string; ok: boolean; error?: 
 async function fetchRemote(token: string, driver: Driver, id: string) {
   const meta = await driver.meta(token, id);
   if (meta.gone) throw new ConnectorError("This file was deleted.");
-  if (!detectType(meta.name)) throw new ConnectorError(`Unsupported file type (${meta.name}). Use PDF, DOCX, TXT, or MD (Google Docs come in as Word files).`);
+  if (!detectType(meta.name)) throw new ConnectorError(`Unsupported file type (${meta.name}). Use PDF, DOCX, XLSX, PPTX, TXT or MD (Google Docs come in as Word files).`);
   const data = await driver.download(token, id, meta);
   if (data.length > MAX_UPLOAD_BYTES) throw new ConnectorError("File is larger than 25 MB.");
   return { meta, data };

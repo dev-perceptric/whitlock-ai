@@ -206,6 +206,8 @@ input:focus, textarea:focus, .select:focus-visible, .select[aria-expanded="true"
 .ficon { width: 18px; height: 22px; display: inline-flex; align-items: flex-end; justify-content: center; border-radius: 3px; font-size: 7px; font-weight: 800; flex-shrink: 0; letter-spacing: 0.02em; background: #fff; padding-bottom: 2px; position: relative; }
 .ficon.pdf { border: 1px solid #f2d6d2; color: #d93025; }
 .ficon.docx { border: 1px solid #d3dff6; color: #2b5fd9; }
+.ficon.xlsx { border: 1px solid #cfe5d7; color: var(--green); }
+.ficon.pptx { border: 1px solid #f3d9cb; color: var(--red); }
 .ficon.txt, .ficon.md { border: 1px solid var(--line-2); color: var(--muted); }
 .ficon-folder { color: #a9b7c2; }
 
@@ -1130,12 +1132,14 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .error-screen .btn { margin: 14px 0; }
 
 /* PDF pages: the real page as a picture, with its text on top so it can be selected and marked */
-.pdf { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.pdf-view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .pdf-frame { height: 85vh; display: flex; flex-direction: column; margin-top: 12px; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg-2); }
 .pdf-bar, .docview-tools { display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: #fff; border-bottom: 1px solid var(--line); }
 .pdf-bar input { padding: 5px 8px; }
 .pdf-bar .grow { flex: 1; min-width: 0; }
-.pdf-num { width: 52px; text-align: center; }
+.pdf-bar form { flex-wrap: nowrap; }
+.pdf-bar label { margin: 0; }
+.pdf-bar input.pdf-num { width: 52px; text-align: center; }
 .pdf-zoom { min-width: 40px; text-align: center; }
 .pdf-note { margin: 10px 14px 0; }
 .pdf-problem { padding: 22px; }
@@ -1152,4 +1156,16 @@ table.rt tr.pinged td { background: var(--amber-soft); }
 .nowrap { white-space: nowrap; }
 @media (max-width: 900px) {
   .thread .docview { position: fixed; inset: auto 0 0; height: 70vh; z-index: 40; border: 0; border-top: 1px solid var(--line-2); box-shadow: var(--shadow); }
+}
+.th-sort { background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; }
+.th-sort:focus-visible { outline: 2px solid var(--line-2); outline-offset: 3px; border-radius: 4px; }
+.file-filter { max-width: 320px; margin-bottom: 10px; }
+.pb-notes { margin-top: 20px; }
+@media (max-width: 760px) {
+  /* The file list keeps the name and the buttons. The other details are on the file's own page. */
+  .files-table :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(5), :nth-child(6)) { display: none; }
+  .files-table .name:has(.rename), .files-table .rename { flex-wrap: wrap; }
+  .dtable:not(.files-table) { display: block; overflow-x: auto; }
+  .files-table .name :is(a, span):not(.ficon) { white-space: normal; overflow-wrap: anywhere; }
+  .topbar.wrap .row { flex-wrap: wrap !important; }
 }

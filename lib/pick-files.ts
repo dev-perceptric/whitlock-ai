@@ -3,7 +3,7 @@
 
 export type PickedFile = { file: File; path: string };
 
-export const ACCEPT = ".pdf,.docx,.txt,.md,.eml,.msg,.zip";
+export const ACCEPT = ".pdf,.docx,.xlsx,.pptx,.txt,.md,.eml,.msg,.zip";
 
 /** From an <input type="file">. Folder pickers fill webkitRelativePath. */
 export const fromInput = (list: FileList | null): PickedFile[] => Array.from(list ?? []).map((file) => ({ file, path: file.webkitRelativePath || file.name }));

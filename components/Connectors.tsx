@@ -420,7 +420,7 @@ function Browser({ base, label, busy, onImport, onCancel }: { base: string; labe
               <ChevronRight size={14} />
             </button>
           ) : (
-            <label key={it.id} className={`browse-row${it.importable ? "" : " off"}`} title={it.importable ? "" : "Only PDF, DOCX, TXT and MD files can be imported."}>
+            <label key={it.id} className={`browse-row${it.importable ? "" : " off"}`} title={it.importable ? "" : "Only PDF, DOCX, XLSX, PPTX, TXT and MD files can be imported."}>
               <input type="checkbox" checked={picked.has(it.id)} disabled={!it.importable} onChange={() => toggle(it.id)} />
               <FileText size={15} /> <span className="grow">{it.name}</span>
               <span className="muted small">{size(it.size)}</span>

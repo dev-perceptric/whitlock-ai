@@ -101,7 +101,7 @@ export function PdfView({ src, page, quote }: Props) {
   }
 
   return (
-    <div className="pdf" data-testid="pdf-view">
+    <div className="pdf-view" data-testid="pdf-view">
       <div className="pdf-bar">
         <form
           className="row tight"

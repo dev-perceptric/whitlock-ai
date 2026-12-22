@@ -89,7 +89,7 @@ export function GuestUpload() {
   };
   return (
     <div>
-      <input ref={input} type="file" multiple hidden accept=".pdf,.docx,.txt,.md" data-testid="guest-file-input" onChange={(e) => upload(e.target.files)} />
+      <input ref={input} type="file" multiple hidden accept=".pdf,.docx,.xlsx,.pptx,.txt,.md" data-testid="guest-file-input" onChange={(e) => upload(e.target.files)} />
       <button className="btn secondary sm" onClick={() => input.current?.click()} disabled={busy}>
         <Upload size={14} /> {busy ? "Uploading..." : "Upload files"}
       </button>

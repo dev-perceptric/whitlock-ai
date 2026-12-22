@@ -1,7 +1,8 @@
 import { requireDoc, requireFolder, requireTable, requireVault } from "@/lib/access";
 import { isUuid, withOrg } from "@/lib/db";
 import { audit } from "@/lib/audit";
-import { HttpError, json, route } from "@/lib/http";
+import { renameFolder } from "@/lib/file-tools";
+import { HttpError, json, readJson, route, str } from "@/lib/http";
 
 /** Delete a folder. Its files move back to the top of the Vault. */
 export const DELETE = route<{ id: string }>(async (_req, ctx, { id }) => {
@@ -14,3 +15,10 @@ export const DELETE = route<{ id: string }>(async (_req, ctx, { id }) => {
   });
   return json({ ok: true });
 });
+
+export const PATCH = route<{ id: string }>(async (req, ctx, { id }) => {
+  const body = await readJson(req);
+  return json({ name: await renameFolder(ctx.org.id, ctx.user.id, id, str(body.name, "Name", NAME_MAX)) });
+});
+
+const NAME_MAX = 200;

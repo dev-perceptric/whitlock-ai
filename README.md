@@ -2,9 +2,10 @@
 
 AI workspace for law firms. Each firm gets its own private space with:
 
-- **Chat**: ask legal questions, or ask about the files in a Vault. Answers cite the file and page.
-- **Vault**: folders of PDF, DOCX, TXT and MD files. Click a citation to see the quote on its page.
-- **Review tables**: ask the same questions of every file in a Vault. Each cell shows the answer, the exact quote and the page. Export to CSV.
+- **Chat**: ask legal questions, or ask about the files in a Vault. Answers cite the file and page. A quote that cannot be found in the file is flagged. You can stop an answer, try again, and copy it with its sources.
+- **Vault**: folders of PDF, Word, Excel, PowerPoint, text and email files. Click a citation to see the quote marked on the real PDF page. Rename files, or download several as one zip.
+- **Review tables**: ask the same questions of every file in a Vault. Each cell shows the answer, the exact quote and the page. Run one cell again, change a column, or let Whitlock write the question. Edits made by hand are kept. Export to Excel (with a Sources sheet) or CSV.
+- **Playbooks**: your negotiation rules. Import the guide you already have, then check a contract against it. A rule Whitlock could not check is marked as not checked.
 - **Personal injury cases**: read medical records into a chronology, add up the bills, watch the limitations date, and draft a demand letter that cites the records. See [docs/INJURY.md](docs/INJURY.md).
 - **Workflows**: saved step-by-step prompts (NDA review, deposition summary, lease abstract, medical timeline). Run one on a Vault file or on pasted text.
 - **Settings**: rename the firm, add or remove members, and read the audit log.
@@ -72,10 +73,10 @@ Users, firms, memberships and sessions are global tables. Their queries always f
 | Role | Can do |
 | --- | --- |
 | Owner | Everything. Cannot be removed. |
-| Admin | Rename the firm, add and remove members, delete Vaults, read the audit log |
-| Member | Use Chat, Vault, review tables and workflows |
+| Admin | Rename the firm, add and remove members, delete Vaults, change any workflow, read the audit log |
+| Member | Use Chat, Vault, review tables and workflows. Change or delete the workflows they made |
 
-Chats are private to the person who started them. Vaults, review tables and workflows are shared across the firm.
+Chats are private to the person who started them. Workflows are shared across the firm. Who sees a Vault, and the review tables in it, depends on how the Vault is shared.
 
 ## Code map
 
@@ -86,8 +87,12 @@ lib/db.ts       Postgres pool, withOrg(), withTx()
 lib/auth.ts     sessions, passwords, current firm
 lib/ai.ts       all Claude calls, plus demo mode
 lib/parse.ts    file checks, text extraction per page, chunking
+lib/office-text.ts text from Excel and PowerPoint
+lib/file-tools.ts rename files, download several as a zip
+lib/pdf-pages.ts the PDF page viewer (pdf.js)
 lib/vaults.ts   uploads and passage search
-lib/review.ts   review table runs and CSV
+lib/review.ts   review table runs
+lib/review-export.ts Excel and CSV
 lib/chats.ts    chat messages
 lib/workflows.ts workflow runs
 db/migrations/  SQL schema with RLS
@@ -117,10 +122,10 @@ One-time setup:
 
 ## Limits in this version
 
-- Scanned PDFs with no text layer are marked "no text found". OCR is not built yet.
+- Scanned PDFs are read with AI (OCR), which needs `ANTHROPIC_API_KEY`. Without it they are marked "no text found".
+- The page viewer is for PDFs. Word, Excel and PowerPoint files show their text.
+- Stopping an answer works when one copy of the app runs, because running answers are kept in memory.
 - Search uses Postgres full-text search. Small Vaults send every passage to the AI.
-- Long jobs (review tables, workflows) run inside the web request. Review tables run in batches of 24 cells.
-- Files are stored on local disk. Use a persistent disk in production, or swap `lib/storage.ts` for S3/R2.
-- No email, no password reset, no login rate limit yet.
+- Files are stored on local disk unless `S3_BUCKET` is set (S3, R2 or OVH Object Storage).
 
 See `docs/PLAN.md` for what comes next.

@@ -5,7 +5,7 @@ import { useRef, useState } from "react";
 import { FileUp } from "lucide-react";
 import { api } from "@/lib/client";
 
-const ACCEPT = ".pdf,.docx,.txt,.md";
+const ACCEPT = ".pdf,.docx,.xlsx,.pptx,.txt,.md";
 
 /** "Upload new version" for one file. Small shows an icon button for table rows. */
 export function NewVersion({ documentId, filename, small = false }: { documentId: string; filename: string; small?: boolean }) {

@@ -17,6 +17,7 @@ import { getDocumentPages } from "./vaults";
 import { canSeeVault, isWalled, logWallBlock, requireMatter, visibleVaultSql } from "./access";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { enqueue } from "./jobs";
+import { isAdmin, type Role } from "./roles";
 
 export type WorkflowRow = {
   id: string;
@@ -26,6 +27,7 @@ export type WorkflowRow = {
   practice_area: PracticeArea;
   inputs: WorkflowInput[];
   updated_at: Date;
+  created_by: string | null;
 };
 export type StepOutput = { title: string; output: string };
 
@@ -102,11 +104,22 @@ export async function getWorkflow(orgId: string, id: string): Promise<WorkflowRo
   if (!isUuid(id)) return null;
   return withOrg(orgId, async (db) => {
     const r = await db.query<WorkflowRow>(
-      "SELECT id, name, description, steps, practice_area, inputs, updated_at FROM workflows WHERE id = $1",
+      "SELECT id, name, description, steps, practice_area, inputs, updated_at, created_by FROM workflows WHERE id = $1",
       [id],
     );
     return r.rows[0] ?? null;
   });
+}
+
+const FORBIDDEN = 403;
+
+/** The whole firm shares workflows, so only the author and firm admins may change or delete one. */
+export const mayEditWorkflow = (wf: { created_by: string | null }, userId: string, role: Role): boolean => isAdmin(role) || wf.created_by === userId;
+
+export async function requireWorkflowEditor(db: Db, userId: string, role: Role, id: string): Promise<void> {
+  const r = isUuid(id) ? await db.query<{ created_by: string | null }>("SELECT created_by FROM workflows WHERE id = $1", [id]) : null;
+  if (!r?.rows[0]) throw notFound("Workflow");
+  if (!mayEditWorkflow(r.rows[0], userId, role)) throw new HttpError(FORBIDDEN, "Only the person who made this workflow or a firm admin can change it.");
 }
 
 async function insertTemplates(db: Db, orgId: string, userId: string | null, names: Set<string> | null): Promise<void> {
