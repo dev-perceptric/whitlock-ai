@@ -28,7 +28,7 @@ import { DocumentSetButton } from "@/components/DocumentSet";
 import { setsFor } from "@/lib/document-set";
 import { listForms } from "@/lib/standard-forms";
 import { isAdmin } from "@/lib/roles";
-import { latestReviews, listPlaybooks, STATUSES } from "@/lib/playbooks";
+import { latestReviews, listPlaybooks, RESULT_STATUSES } from "@/lib/playbooks";
 import { Select } from "@/components/Select";
 
 const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint", imanage: "iManage", netdocuments: "NetDocuments" };
@@ -216,7 +216,7 @@ export default async function DocumentPage({
                     {c.author ?? "Former member"} · {formatDate(c.created_at)}
                   </div>
                 </span>
-                {STATUSES.filter((st) => c.results.some((r) => r.status === st)).map((st) => (
+                {RESULT_STATUSES.filter((st) => c.results.some((r) => r.status === st)).map((st) => (
                   <span key={st} className="small">
                     <StatusPill status={st} /> {c.results.filter((r) => r.status === st).length}
                   </span>

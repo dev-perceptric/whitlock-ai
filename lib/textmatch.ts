@@ -4,6 +4,7 @@
 // so a tracked change can replace exactly what is there.
 
 const FOLD: Record<string, string> = {
+  "\u2039": "<",
   "\u2018": "'",
   "\u2019": "'",
   "\u201A": "'",

@@ -310,7 +310,7 @@ async function tableFiles(db: Db): Promise<{ path: string; text: string }[]> {
   }).flat();
 }
 
-const STATUS_WORD: Record<string, string> = { meets: "Meets", fallback: "Fallback", fails: "Fails", missing: "Missing" };
+const STATUS_WORD: Record<string, string> = { meets: "Meets", fallback: "Fallback", fails: "Fails", missing: "Missing", unchecked: "Needs review" };
 
 /** Each playbook as Markdown, and each playbook check of a file. */
 async function playbookFiles(db: Db): Promise<{ path: string; text: string }[]> {

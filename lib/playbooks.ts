@@ -149,7 +149,9 @@ export async function updatePlaybook(db: Db, orgId: string, id: string, input: P
 // ---------------------------------------------------------------------------
 
 export const STATUSES = ["meets", "fallback", "fails", "missing"] as const;
-export type RuleStatus = (typeof STATUSES)[number];
+/** What a result can say. "unchecked" means Whitlock could not check the rule, so a person must. The AI never picks it. */
+export const RESULT_STATUSES = [...STATUSES, "unchecked"] as const;
+export type RuleStatus = (typeof RESULT_STATUSES)[number];
 
 export type RuleResult = {
   ruleId: string;

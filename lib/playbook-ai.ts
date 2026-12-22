@@ -1,16 +1,17 @@
 import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { AiError, aiMode, checkStop, claude, escapeAttr, asData, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { snapFind } from "./textmatch";
 import { bestParagraph, demoRule } from "./demo-match";
-import { STATUSES, type Rule, type RuleResult, type RuleStatus } from "./playbooks";
+import { STATUSES, type Rule, type RuleResult } from "./playbooks";
 import { withFirm } from "./firm-profile";
 
 const MAX_TOKENS = 16000;
 const MAX_DOC_CHARS = 120_000;
 const MAX_PROMPT_CHARS = 300_000;
+const MAX_CONTRACT_CHARS = 500_000;
 const QUOTE_MAX = 400;
 const DEMO_NOTE = "Demo mode: matched by keywords. With an API key, Whitlock reads the clause.";
 
@@ -118,20 +119,43 @@ function rulesBlock(rules: Rule[]): string {
     .join("\n");
 }
 
+/** How to judge: strict asks for the preferred position even where a fallback would do. Notes are about this deal only. */
+export type ReviewOptions = { strict?: boolean; notes?: string; /** Paragraphs already dropped before this check. */ leftOut?: number };
+
 /** Check each rule against the document's paragraphs. Suggested edits are snapped to the document's own text. */
-export async function reviewDocument(rules: (Rule & { id: string })[], filename: string, paragraphs: string[]): Promise<RuleResult[]> {
-  const raw = aiMode() === "demo" ? demoReview(rules, paragraphs) : await claudeReview(rules, filename, paragraphs);
+export async function reviewDocument(rules: (Rule & { id: string })[], filename: string, paragraphs: string[], options: ReviewOptions = {}): Promise<RuleResult[]> {
+  const fit = fitParagraphs(paragraphs, MAX_CONTRACT_CHARS);
+  const raw = aiMode() === "demo" ? demoReview(rules, paragraphs) : await claudeReview(rules, filename, fit.text, options);
+  return resultsFrom(rules, raw, paragraphs, fit.leftOut + (options.leftOut ?? 0));
+}
+
+/** The contract as numbered paragraphs, whole paragraphs only, up to `max` characters. `leftOut` counts the ones that did not fit. */
+export function fitParagraphs(paragraphs: string[], max: number): { text: string; leftOut: number } {
+  const lines = paragraphs.map((p, i) => ({ p, n: i + 1 })).filter(({ p }) => p.trim()).map(({ p, n }) => `<p n="${n}">${asData(p)}</p>`);
+  let used = 0;
+  const cut = lines.findIndex((line) => (used += line.length + 1) > max);
+  const kept = cut < 0 ? lines : lines.slice(0, cut);
+  return { text: kept.join("\n"), leftOut: lines.length - kept.length };
+}
+
+/** One result per rule. A rule the AI skipped, or a clause it could not find in a contract that was cut short, needs a person. */
+export function resultsFrom(rules: (Rule & { id: string })[], raw: RawResult[], paragraphs: string[], leftOut: number): RuleResult[] {
   return rules.map((rule, i) => {
     const r = raw.find((x) => x.rule === i + 1);
-    if (!r) return { ruleId: rule.id, clause: rule.clause, status: "missing" as RuleStatus, quote: "", reason: "Not checked.", edit: null };
-    const needsEdit = (r.status === "fails" || r.status === "missing") && r.find.trim() && r.replace !== r.find;
+    const unchecked = (reason: string): RuleResult => ({ ruleId: rule.id, clause: rule.clause, status: "unchecked", quote: "", reason, edit: null });
+    if (!r) return unchecked("Whitlock did not get an answer for this rule. Please check this one yourself.");
+    if (r.status === "missing" && leftOut > 0) {
+      return unchecked(`Not found in the part Whitlock read. This contract is very long, and its last ${leftOut} paragraphs were not read. Please check those yourself.`);
+    }
+    const needsEdit = r.status !== "meets" && r.find.trim() && r.replace !== r.find;
     const find = needsEdit ? snapFind(paragraphs, r.find) : null;
+    const quoted = !r.quote || !!snapFind(paragraphs, r.quote);
     return {
       ruleId: rule.id,
       clause: rule.clause,
       status: r.status,
       quote: r.quote,
-      reason: r.reason,
+      reason: quoted ? r.reason : `${r.reason} (This quote was not found word for word in the contract, so please check it.)`,
       edit: needsEdit ? { find: find ?? r.find, replace: r.replace, reason: `${rule.clause}: ${r.reason}`, found: !!find } : null,
     };
   });
@@ -139,13 +163,8 @@ export async function reviewDocument(rules: (Rule & { id: string })[], filename:
 
 type RawResult = z.infer<typeof ReviewSchema>["results"][number];
 
-async function claudeReview(rules: Rule[], filename: string, paragraphs: string[]): Promise<RawResult[]> {
-  const numbered = paragraphs
-    .map((p, i) => ({ p, i }))
-    .filter(({ p }) => p.trim())
-    .map(({ p, i }) => `<p n="${i + 1}">${p}</p>`)
-    .join("\n")
-    .slice(0, MAX_PROMPT_CHARS);
+async function claudeReview(rules: Rule[], filename: string, contract: string, options: ReviewOptions): Promise<RawResult[]> {
+  const notes = options.notes?.trim();
   try {
     await guardUsage();
     const res = await claude().beta.messages.parse({
@@ -157,8 +176,12 @@ async function claudeReview(rules: Rule[], filename: string, paragraphs: string[
       system: await withFirm(
         "You are a careful lawyer checking a contract against the firm's playbook. Give one result for every rule. " +
         "Quotes and `find` text must be copied character for character from a single paragraph. " +
-        "For a failing or missing clause, propose the smallest edit that brings it to the preferred position, using the sample wording when it fits."),
-      messages: [{ role: "user", content: `<playbook>\n${rulesBlock(rules)}\n</playbook>\n\n<document name="${escapeAttr(filename)}">\n${numbered}\n</document>` }],
+        "Check what is never acceptable first, then the preferred position, then the fallback. " +
+        "For a failing or missing clause, propose the smallest edit that brings it to the preferred position, using the sample wording when it fits. " +
+        (options.strict
+          ? "Be strict: when a clause only matches the fallback, say so and still propose an edit to the preferred position."
+          : "When a clause matches the fallback, say so and leave it as it is.")),
+      messages: [{ role: "user", content: `<playbook>\n${rulesBlock(rules)}\n</playbook>\n\n<document name="${escapeAttr(filename)}">\n${contract}\n</document>${notes ? `\n\nWhat the lawyer says about this deal, which you should take into account:\n${notes}` : ""}` }],
     });
     await trackUsage(res.usage);
     checkStop(res.stop_reason);

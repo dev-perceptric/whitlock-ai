@@ -152,7 +152,7 @@ export function WordPane() {
 }
 
 const TAB_LABEL: Record<Tab, string> = { review: "Review", ask: "Ask", edit: "Edit", playbook: "Playbook", draft: "Draft", clauses: "Clauses", save: "Save" };
-const STATUS_PILL: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "" };
+const STATUS_PILL: Record<string, string> = { meets: "green", fallback: "amber", fails: "red", missing: "", unchecked: "purple" };
 
 type Runner = <T>(fn: () => Promise<T>) => Promise<T | null>;
 
@@ -351,7 +351,7 @@ function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Run
           {results.map((r, i) => (
             <div key={r.ruleId || i} className="wp-edit" data-testid="word-pb-result">
               <div className="small">
-                <span className={`pill ${STATUS_PILL[r.status] ?? ""}`}>{r.status}</span> <b>{r.clause}</b>
+                <span className={`pill ${STATUS_PILL[r.status] ?? ""}`}>{r.status === "unchecked" ? "needs review" : r.status}</span> <b>{r.clause}</b>
                 {r.usuallySkipped && <span className="muted"> · usually skipped</span>}
               </div>
               <div className="muted small">{r.reason}</div>
