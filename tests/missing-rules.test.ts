@@ -27,6 +27,7 @@ test("names of the same provider match, and different ones do not", () => {
     ["SMRMC ED", "St. Mary's Regional Medical Center"],
     ["Birchwood Diag Ptnrs", "Birchwood Open Imaging"],
     ["Osprey Neurodiag", "Osprey Neurodiagnostic Laboratory"],
+    ["OSPREY COVE SPINE", "Osprey Cove Spine & Pain"],
   ]) assert.ok(sameProvider(a, b), `${a} = ${b}`);
   for (const [a, b] of [
     ["Lakeside Physical Therapy", "Lakeside Imaging"],
@@ -35,6 +36,7 @@ test("names of the same provider match, and different ones do not", () => {
     ["Alder County EMS", "Alder County Medical Center"],
     ["Smith & Co. Imaging", "Jones & Co. Imaging"],
     ["PGOSM, LLC", "Harbor Orthopedics & Sports Medicine"],
+    ["Harbor Orthopedics", "Harbor Pain Center"],
     ["Rao", "River Avenue Orthopedics"],
     ["", ""],
   ]) assert.ok(!sameProvider(a, b), `${a} is not ${b}`);
@@ -239,6 +241,31 @@ test("care on the same day, at the same kind of place, is the same visit under a
   assert.deepEqual(kinds(find(facts, [...own, care("Bayfront Health Billing", "hospital", "2026-04-20")])), ["provider"], "another day is another visit");
 });
 
+test("a clinic that bills under its billing company's name is one provider", () => {
+  const [P, B] = ["Tern Island Orthopaedics", "NHSP LLC (Northern Hand and Spine Partners)"];
+  const days = ["2026-03-20", "2026-04-10", "2026-05-08"];
+  const visit = (d: string, provider = P, document_id = "ortho") => fact("visit", provider, d, { document_id });
+  const chart = clue("chart", P, { document_id: "ortho", specialty: "orthopedics" });
+  const bills = [...days, "2026-04-24"].map((d) => bill(B, d, { specialty: "orthopedics" }));
+  const [item, ...rest] = find(days.map((d) => visit(d)), [chart, ...bills, clue("care", "NHSP LLC", { date: days[0], document_id: "plan" })]);
+  assert.deepEqual(rest, []);
+  assert.equal(item.title, `No records from ${P}`);
+  assert.match(item.why, /on Apr 24, 2026, and/);
+  const pt = clue("chart", "Lakeside Physical Therapy", { document_id: "pt" });
+  assert.deepEqual(kinds(find(days.map((d) => visit(d, "Lakeside Physical Therapy", "pt")), [pt, ...bills])), ["bill", "records"], "another kind of care on the same days");
+  assert.deepEqual(kinds(find([visit(days[0])], [chart, bills[0]])), ["bill", "records"], "one shared day is not enough");
+});
+
+test("a charge line read as a visit is not a record of the visit", () => {
+  const P = "Osprey Pain Center";
+  const line = "04/20/2026 62323 Epidural injection 1385.00";
+  const clues = [clue("chart", P), bill(P, "2026-04-02", { document_id: "chart", page: 4 }), bill(P, "2026-04-20", { document_id: "chart", page: 4, quote: line })];
+  const note = fact("visit", P, "2026-04-02");
+  const [item, ...rest] = find([note, fact("visit", P, "2026-04-20", { page: 4, quote: "04/20/2026  62323 Epidural injection" })], clues);
+  assert.deepEqual([item.kind, rest], ["records", []]);
+  assert.deepEqual(find([note, fact("visit", P, "2026-04-20", { page: 2, quote: "Procedure note" })], clues), []);
+});
+
 test("a procedure in a clinic's own chart covers the clinic's bill, wherever it was done", () => {
   const P = "Osprey Pain Center";
   const facts = [fact("visit", "Bayside Surgery Center", "2026-04-20", { document_id: "pain" }), fact("visit", P, "2026-04-02", { document_id: "pain" })];
@@ -249,6 +276,11 @@ test("a procedure in a clinic's own chart covers the clinic's bill, wherever it 
   const told = [fact("visit", PT, "2026-05-01", { document_id: "pt" }), fact("visit", "Bayside Surgery Center", "2026-04-20", { document_id: "pt" })];
   assert.deepEqual(kinds(find(told, therapy)), ["records"], "a therapist who only mentions the surgery does not have its records");
   assert.ok(sameProvider("Osprey Surgery Center LLC", "Osprey Spine & Pain Center"), "a clinic's own surgery center");
+});
+
+test("a brand name matches the plain name the pharmacy prints", () => {
+  for (const [brand, plain] of [["Pamelor 25 mg", "NORTRIPTYLINE HCL 25MG CAP"], ["Keflex 500 mg", "cephalexin 500mg"], ["Dilaudid", "hydromorphone 2 mg"], ["Vistaril", "hydroxyzine pamoate"], ["Lioresal", "baclofen"]])
+    assert.deepEqual(find([], [clue("prescription", "", { what: brand }), clue("fill", "", { what: plain })]), [], brand);
 });
 
 test("mentions too vague to ask anyone for are left out", () => {

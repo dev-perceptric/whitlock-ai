@@ -1,4 +1,5 @@
 import { drugIn, drugKey, isPerson, named, nameWords, providerKey, resultCovers, sameNamed, sameSpecialty, testKey, type Named } from "./care-names";
+import { orgKey } from "./fact-text";
 import { findGaps, type Gap, type MathFact } from "./injury-math";
 
 export { sameProvider, specialtyOf } from "./care-names";
@@ -146,6 +147,32 @@ function ledgers(visits: FinderFact[], services: { names: Named[]; document_id: 
   });
   services.forEach((s) => entry(s.names, s.document_id).services.push(s.dated));
   return list;
+}
+
+const MIN_SHARED_DAYS = 2;
+/**
+ * A clinic can bill under its billing company's name, so its visits seem unbilled and its bills seem to have
+ * no visits. When the two do the same kind of work and share most of their days, they are one provider.
+ */
+function joinBillingNames(books: Ledger[], charts: Clue[]): Ledger[] {
+  const hasChart = (l: Ledger) => charts.some((c) => sameParty(l, { names: namesIn(c), places: placeOf(c) }));
+  const kindsOf = (l: Ledger) => l.names.map((n) => n.specialty).filter(Boolean);
+  const unbilled = books.filter((l) => l.visits.size && !l.services.length);
+  const joined = new Set<Ledger>();
+  books.filter((l) => l.services.length && !l.visits.size && !hasChart(l)).forEach((biller) => {
+    const partners = unbilled.filter((l) => {
+      const shared = [...l.visits.keys()].filter((d) => biller.services.some((s) => within(d, s))).length;
+      const alike = !kindsOf(biller).length || kindsOf(biller).some((a) => kindsOf(l).some((b) => sameSpecialty(a, b)));
+      return alike && shared >= MIN_SHARED_DAYS && shared * 2 > l.visits.size && shared * 2 > biller.services.length;
+    });
+    if (partners.length !== 1) return;
+    const [clinic] = partners;
+    clinic.names.push(...biller.names);
+    clinic.places.push(...biller.places);
+    clinic.services.push(...biller.services);
+    joined.add(biller);
+  });
+  return books.filter((l) => !joined.has(l));
 }
 
 const within = (date: string, s: Pick<Dated, "from" | "to">, slack = 0) => !!s.from && Date.parse(date) >= Date.parse(s.from) - slack * DAY_MS && Date.parse(date) <= Date.parse(s.to ?? s.from) + slack * DAY_MS;
@@ -302,7 +329,12 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
   // Whose own records are here. Someone seen only before the accident does not count.
   const allCharts = of("chart");
   const byWriter = (v: FinderFact, charts: Clue[]) => charts.some((c) => c.document_id === v.document_id && meets([named(v.provider)], namesIn(c)));
-  const visits = facts.filter((f) => f.kind === "visit");
+  /** A charge line on a bill shows that a visit was charged for. It is not a record of the visit. */
+  const chargeLine = (v: FinderFact) => {
+    const line = orgKey(v.quote);
+    return !!line && of("service").some((c) => c.document_id === v.document_id && c.page === v.page && c.date === v.happened_on && [[orgKey(c.quote), line], [line, orgKey(c.quote)]].some(([a, b]) => !!b && a.includes(b)));
+  };
+  const visits = facts.filter((f) => f.kind === "visit" && (f.source === "person" || !chargeLine(f)));
   const charted = visits.filter((v) => v.source === "person" || byWriter(v, allCharts));
   const seen = charted.filter((v) => v.happened_on && !early(v.happened_on));
   const charts = allCharts.filter((c) => {
@@ -320,7 +352,7 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
       .filter((f) => f.kind === "bill" && f.provider && !(f.document_id && itemized.has(f.document_id)) && !listed(f))
       .map((f) => ({ names: [named(f.provider)], document_id: f.document_id, dated: { from: f.happened_on, to: null, source: source(f), raise: f.counted, scan: isScan([named(f.provider)]) } })),
   ].filter((s) => s.names.length && !early(s.dated.to ?? s.dated.from));
-  const books = ledgers(seen, services, charts);
+  const books = joinBillingNames(ledgers(seen, services, charts), charts);
   const seenOn = [...new Set(seen.map((v) => v.happened_on as string))];
   const results = of("result");
 

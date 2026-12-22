@@ -96,6 +96,10 @@ function fits(a: string, b: string): boolean {
   return other !== null && !STANDS_ALONE.includes(other);
 }
 
+/** A "spine" practice can be any of these. */
+const SPINE_CARE = ["orthopedics", "neurosurgery", "pain management"];
+const spinePractices = (a: Named, b: Named) => [a, b].every((n) => SPINE_CARE.includes(n.specialty)) && [a, b].some((n) => holds(spelled(n.name), "spine"));
+
 /** Whether two specialties are the same kind of care. An emergency room is part of a hospital. */
 export const sameSpecialty = (a: string, b: string) => !!a && (a === b || (["emergency", "hospital"].includes(a) && ["emergency", "hospital"].includes(b)));
 
@@ -114,7 +118,7 @@ export function sameNamed(a: Named, b: Named): boolean {
   const [x, y] = [orgKey(a.name), orgKey(b.name)];
   if (!x || !y) return false;
   if (x === y) return true;
-  if (!fits(a.specialty, b.specialty)) return false;
+  if (!fits(a.specialty, b.specialty) && !spinePractices(a, b)) return false;
   if (isInitials(a.name, b.name) || isInitials(b.name, a.name)) return true;
   const [p, q] = [nameWords(a.name), nameWords(b.name)];
   if (!p.length || !q.length) return !p.length && !q.length && sameSpecialty(a.specialty, b.specialty);
@@ -194,6 +198,11 @@ const GENERIC: Record<string, string> = {
   lyrica: "pregabalin", medrol: "methylprednisolone", voltaren: "diclofenac", celebrex: "celecoxib", tylenol: "acetaminophen", skelaxin: "metaxalone",
   soma: "carisoprodol", topamax: "topiramate", imitrex: "sumatriptan", cymbalta: "duloxetine", lidoderm: "lidocaine", zofran: "ondansetron",
   apap: "acetaminophen", cholecalciferol: "ergocalciferol", drisdol: "ergocalciferol",
+  pamelor: "nortriptyline", desyrel: "trazodone", prozac: "fluoxetine", paxil: "paroxetine", celexa: "citalopram", effexor: "venlafaxine", wellbutrin: "bupropion", remeron: "mirtazapine", buspar: "buspirone", klonopin: "clonazepam", minipress: "prazosin", vistaril: "hydroxyzine", atarax: "hydroxyzine", restoril: "temazepam", lunesta: "eszopiclone",
+  keflex: "cephalexin", augmentin: "amoxicillin", bactrim: "sulfamethoxazole", zithromax: "azithromycin", cipro: "ciprofloxacin",
+  roxicodone: "oxycodone", dilaudid: "hydromorphone", nucynta: "tapentadol", ultracet: "tramadol", lioresal: "baclofen", norflex: "orphenadrine", lodine: "etodolac", relafen: "nabumetone", daypro: "oxaprozin", indocin: "indomethacin", pennsaid: "diclofenac", decadron: "dexamethasone", deltasone: "prednisone",
+  maxalt: "rizatriptan", inderal: "propranolol", nurtec: "rimegepant", ubrelvy: "ubrogepant", keppra: "levetiracetam", depakote: "divalproex", antivert: "meclizine", phenergan: "promethazine", compazine: "prochlorperazine", reglan: "metoclopramide",
+  lovenox: "enoxaparin", eliquis: "apixaban", xarelto: "rivaroxaban", colace: "docusate", prilosec: "omeprazole", pepcid: "famotidine", protonix: "pantoprazole",
   elavil: "amitriptyline", ambien: "zolpidem", zoloft: "sertraline", lexapro: "escitalopram", xanax: "alprazolam", ativan: "lorazepam",
 };
 const NOT_DRUGS = new Set(["prescribed", "prescription", "tablet", "tablets", "capsule", "capsules", "oral", "patch", "patches", "cream", "generic", "dispensed", "filled", "refill", "refills", "take", "with", "dose", "pack", "narcotic", "narcotics", "opioid", "opioids", "pain", "medicine", "medicines", "medication", "medications", "muscle", "relaxer", "relaxant", "antibiotic", "antibiotics", "anti", "inflammatory", "steroid", "steroids", "pill", "pills", "killer", "killers", "painkiller", "painkillers"]);
