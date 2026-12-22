@@ -1,10 +1,11 @@
 import "server-only";
+import { HttpError } from "./errors";
 import { storageProblem } from "./billing";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
-import { chunkPages, detectType, extractPages, MAIL_TYPES, MAX_UPLOAD_BYTES, splitTextPages } from "./parse";
+import { chunkPages, detectType, extractPages, MAIL_TYPES, MAX_UPLOAD_BYTES, splitTextPages, readMail } from "./parse";
 import { contentHash, NEAR_BITS, nearlySame, simhash } from "./dedupe";
-import { parseMail, mailText, type MailAttachment } from "./mail";
+import { mailText, type MailAttachment } from "./mail";
 import { embed, embeddingsOn, toVector, vectorColumn } from "./embed";
 import { putFile, storageKey } from "./storage";
 import type { Source } from "./ai";
@@ -117,9 +118,10 @@ export async function ingestBuffer(input: IngestInput): Promise<UploadResult> {
 
   try {
     if (!input.storedAt) await putFile(storageKey(orgId, documentId), data);
-    const mail = MAIL_TYPES.includes(mime) ? await parseMail(filename, data) : null;
+    const mail = MAIL_TYPES.includes(mime) ? await readMail(filename, data) : null;
     const read = async () => (mail ? splitTextPages(mailText(mail)) : extractPages(data, mime));
     const raw = await read().catch((err: unknown) => {
+      if (err instanceof HttpError) throw err;
       throw new Error(err instanceof Error && mail ? err.message : "Could not read this file. It may be damaged or password-protected.");
     });
     // Postgres text cannot hold NUL characters.

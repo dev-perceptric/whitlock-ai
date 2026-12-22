@@ -1,4 +1,5 @@
 import "server-only";
+import { outbound } from "./outbound";
 import { query, withOrg } from "./db";
 
 // Vector search for Vaults. Each chunk gets an embedding from Voyage AI (the
@@ -35,7 +36,7 @@ export class EmbedError extends Error {}
 
 /** Embeddings for some texts, in order. */
 export async function embed(texts: string[], kind: "document" | "query"): Promise<number[][]> {
-  const res = await fetch(`${base()}/embeddings`, {
+  const res = await outbound(`${base()}/embeddings`, {
     method: "POST",
     headers: { "content-type": "application/json", authorization: `Bearer ${process.env.VOYAGE_API_KEY ?? ""}` },
     body: JSON.stringify({ input: texts.map((t) => t.slice(0, MAX_CHARS)), model: process.env.VOYAGE_MODEL || DEFAULT_MODEL, input_type: kind }),

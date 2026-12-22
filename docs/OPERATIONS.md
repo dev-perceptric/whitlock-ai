@@ -181,11 +181,21 @@ Described in [MARKET.md](MARKET.md).
 - Translation runs in the request (up to 5 minutes). Long files are sent in batches of about
   12,000 characters.
 
+## Reading files safely
+
+- Each uploaded file is read in its own thread, for up to 3 minutes and 1 GB of memory, two files at a time. A broken or
+  hostile file fails with a clear message, and the rest of the app keeps running. The limits are in `lib/parse-away.ts`.
+- `npm run build` and `npm run dev` make that reader (`scripts/parse-worker.out.mjs`). If the file is missing, files are
+  read in the main process, without the limits. Tests run that way.
+- Calls to outside services give up after 30 seconds, or 5 minutes for whole files. The limits are in `lib/outbound.ts`.
+- New versions of a file go through the same upload path as new files, so they can be up to 200 MB.
+
 ## Security monitoring
 
 - **Uptime:** point an uptime monitor (Better Stack, UptimeRobot or similar) at `https://app.askwhitlock.com/api/health` every minute, and have it page the on-call phone. It returns 200 with `{"ok": true, ...}`, or 503 when the database, the bucket or the job queue fails.
 - **Error tracker:** create a Sentry (or GlitchTip) project and set `SENTRY_DSN`. Only the error type, our code location and the route are sent, never the error message, so no client text leaves the server.
 - **Content Security Policy:** it starts as report-only. Watch the server log for lines that start with `csp` for a week (`docker compose logs app | grep "^csp"`). When there are none from normal use, set `CSP_ENFORCE=on` and restart.
+- **One line to expect:** opening a Word file logs `csp blocked: script-src blocked eval`. A library checks for a browser feature that way and carries on without it, so nothing breaks.
 - **Rate limits:** AI and import routes allow 20 requests a minute per person and 120 per firm. Change them with `RATE_PER_PERSON_MINUTE` and `RATE_PER_FIRM_MINUTE`.
 - **CI checks:** `.github/workflows/security.yml` runs a dependency audit, a secret scan, CodeQL and the tests on every pull request. To block merges when they fail, mark them as required checks in the branch protection rule for `main`.
 - **Nightly cleanup:** a background job runs once a day to apply retention rules, delete firms past their 30 days, and remove export files after 24 hours.

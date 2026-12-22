@@ -1,4 +1,5 @@
 import "server-only";
+import { FILE_MS, outbound } from "./outbound";
 import fs from "node:fs/promises";
 import { createWriteStream } from "node:fs";
 import { Readable, Transform } from "node:stream";
@@ -110,13 +111,15 @@ function s3Driver(cfg: S3Config): Driver {
   const aws = new AwsClient({ accessKeyId: cfg.accessKeyId, secretAccessKey: cfg.secretAccessKey, region: cfg.region, service: "s3" });
   // Path-style URLs (endpoint/bucket/key) work on S3, R2, OVH and MinIO alike.
   const url = (key: string) => `${cfg.endpoint}/${cfg.bucket}/${key.split("/").map(encodeURIComponent).join("/")}`;
+  /** Files can be large, so storage gets longer than other services. */
+  const send = (to: string, init: RequestInit = {}) => aws.fetch(to, { ...init, signal: AbortSignal.timeout(FILE_MS) });
   const fail = async (what: string, res: Response): Promise<never> => {
     throw new Error(`Storage ${what} failed (${res.status}): ${(await res.text()).slice(0, ERROR_TEXT_MAX)}`);
   };
   const listPage = async (prefix: string, token: string): Promise<string[]> => {
     const q = new URLSearchParams({ "list-type": "2", prefix });
     if (token) q.set("continuation-token", token);
-    const res = await aws.fetch(`${cfg.endpoint}/${cfg.bucket}?${q}`);
+    const res = await send(`${cfg.endpoint}/${cfg.bucket}?${q}`);
     if (!res.ok) await fail("list", res);
     const xml = await res.text();
     // Accepts: one key in a list result, as in "<Key>org/a/b</Key>". Rejects: other tags, as in "<Size>3</Size>".
@@ -130,27 +133,27 @@ function s3Driver(cfg: S3Config): Driver {
   return {
     name: "s3",
     put: async (key, data) => {
-      const res = await aws.fetch(url(key), { method: "PUT", body: new Uint8Array(data) });
+      const res = await send(url(key), { method: "PUT", body: new Uint8Array(data) });
       if (!res.ok) await fail("upload", res);
     },
     get: async (key) => {
-      const res = await aws.fetch(url(key));
+      const res = await send(url(key));
       if (!res.ok) await fail("download", res);
       return Buffer.from(await res.arrayBuffer());
     },
     remove: async (key) => {
-      const res = await aws.fetch(url(key), { method: "DELETE" });
+      const res = await send(url(key), { method: "DELETE" });
       if (!res.ok && res.status !== HTTP_NOT_FOUND) await fail("delete", res);
     },
     list: (prefix) => listPage(prefix, ""),
     size: async (key) => {
-      const res = await aws.fetch(url(key), { method: "HEAD" });
+      const res = await send(url(key), { method: "HEAD" });
       if (res.status === HTTP_NOT_FOUND) return null;
       if (!res.ok) await fail("check", res);
       return Number(res.headers.get("content-length") ?? 0);
     },
     range: async (key, start, length) => {
-      const res = await aws.fetch(url(key), { headers: { range: `bytes=${start}-${start + length - 1}` } });
+      const res = await send(url(key), { headers: { range: `bytes=${start}-${start + length - 1}` } });
       if (!res.ok) await fail("download", res);
       return Buffer.from(await res.arrayBuffer());
     },
@@ -234,7 +237,7 @@ const CORS_CHECK_SECONDS = 60;
 export async function browserUploadsReady(origin: string): Promise<boolean | null> {
   const cfg = s3Config();
   if (!cfg) return null;
-  const res = await fetch(await presignS3(cfg, CORS_CHECK_KEY, CORS_CHECK_SECONDS), {
+  const res = await outbound(await presignS3(cfg, CORS_CHECK_KEY, CORS_CHECK_SECONDS), {
     method: "OPTIONS",
     headers: { Origin: origin, "Access-Control-Request-Method": "PUT", "Access-Control-Request-Headers": "content-type" },
   });

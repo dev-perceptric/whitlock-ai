@@ -7,9 +7,9 @@
   },
   "type": "module",
   "scripts": {
-    "predev": "node scripts/pdf-assets.mjs",
+    "predev": "node scripts/pdf-assets.mjs && node scripts/parse-worker.mjs",
     "dev": "next dev",
-    "prebuild": "node scripts/pdf-assets.mjs",
+    "prebuild": "node scripts/pdf-assets.mjs && node scripts/parse-worker.mjs",
     "build": "next build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
@@ -47,6 +47,7 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "esbuild": "0.28.2",
     "tsx": "^4.23.16",
     "typescript": "5.9"
   }

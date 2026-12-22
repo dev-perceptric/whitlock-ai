@@ -1,4 +1,5 @@
 import "server-only";
+import { outbound } from "./outbound";
 import crypto from "node:crypto";
 import { query, withOrg } from "./db";
 import { audit } from "./audit";
@@ -197,7 +198,7 @@ export class StripeError extends HttpError {
 }
 
 async function stripe<T>(path: string, form: Record<string, string> = {}, method = "POST"): Promise<T> {
-  const res = await fetch(`${stripeApi()}${path}`, {
+  const res = await outbound(`${stripeApi()}${path}`, {
     method,
     headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY ?? ""}`, "Content-Type": "application/x-www-form-urlencoded" },
     body: method === "GET" ? undefined : new URLSearchParams(form),

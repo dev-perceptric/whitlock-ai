@@ -58,7 +58,8 @@ async function loadCurrent(db: Db, documentId: string): Promise<CurrentDoc> {
 async function readPages(data: Buffer, mime: NonNullable<ReturnType<typeof detectType>>): Promise<string[]> {
   try {
     return (await extractPages(data, mime)).map((p) => p.replace(NUL_RE, ""));
-  } catch {
+  } catch (err) {
+    if (err instanceof HttpError) throw err;
     throw new HttpError(BAD_REQUEST, "Could not read this file. It may be damaged or password-protected.");
   }
 }

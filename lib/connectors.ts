@@ -1,4 +1,5 @@
 import "server-only";
+import { outbound } from "./outbound";
 import { getFirmSettings } from "./orgs";
 import crypto from "node:crypto";
 import { isUuid, withOrg, type Db } from "./db";
@@ -319,7 +320,7 @@ export async function disconnect(orgId: string, userId: string, connectionId: st
   if (conn.provider === "google") {
     // Best effort: also tell Google to drop the grant.
     const token = open<Tokens>(conn.tokens);
-    await fetch(`${env("GOOGLE_REVOKE_URL", "https://oauth2.googleapis.com/revoke")}?token=${encodeURIComponent(token.refresh_token ?? token.access_token)}`, { method: "POST" }).catch(() => null);
+    await outbound(`${env("GOOGLE_REVOKE_URL", "https://oauth2.googleapis.com/revoke")}?token=${encodeURIComponent(token.refresh_token ?? token.access_token)}`, { method: "POST" }).catch(() => null);
   }
 }
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { FILE_MS, outbound } from "./outbound";
 import { BAD_GATEWAY, HttpError } from "./errors";
 
 /** A file service failed or refused. Shown to the user as a 502 with the message. */
@@ -54,7 +55,7 @@ async function failed(res: Response): Promise<never> {
 }
 
 export async function call(url: string, token: string, init: RequestInit = {}): Promise<Response> {
-  const res = await fetch(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` } });
+  const res = await outbound(url, { ...init, headers: { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` } }, FILE_MS);
   if (!res.ok) await failed(res);
   return res;
 }
@@ -74,7 +75,7 @@ export async function postForm<T>(url: string, token: string, fields: Record<str
 export async function postToken(url: string, form: Record<string, string>, basic?: { client_id: string; client_secret: string }): Promise<TokenReply> {
   const headers: Record<string, string> = { "Content-Type": "application/x-www-form-urlencoded" };
   if (basic) headers.Authorization = `Basic ${Buffer.from(`${basic.client_id}:${basic.client_secret}`).toString("base64")}`;
-  const res = await fetch(url, { method: "POST", headers, body: new URLSearchParams(form) });
+  const res = await outbound(url, { method: "POST", headers, body: new URLSearchParams(form) });
   const data = (await res.json().catch(() => ({}))) as TokenReply & { error?: string; error_description?: string };
   if (!res.ok || !data.access_token) throw new ConnectorError(data.error_description || data.error || "Sign-in failed. Try connecting again.");
   return data;
