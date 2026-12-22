@@ -16,6 +16,8 @@ type Props<T extends string> = {
   onChange?: (value: T) => void;
   /** Sends the picked value with the form around it. */
   name?: string;
+  /** Send the form as soon as something is picked, so a filter needs no button. */
+  submits?: boolean;
   id?: string;
   placeholder?: string;
   disabled?: boolean;
@@ -27,7 +29,7 @@ type Props<T extends string> = {
 };
 
 /** Whitlock's dropdown. Use it in place of a browser select, on every screen. */
-export function Select<T extends string = string>({ options, value, defaultValue, onChange, name, placeholder = "Pick one", className = "", onClick, ...rest }: Props<T>) {
+export function Select<T extends string = string>({ options, value, defaultValue, onChange, name, submits = false, placeholder = "Pick one", className = "", onClick, ...rest }: Props<T>) {
   const [own, setOwn] = useState<T | null>(defaultValue ?? options[0]?.value ?? null);
   const [open, setOpen] = useState(false);
   const [typed, setTyped] = useState("");
@@ -66,7 +68,11 @@ export function Select<T extends string = string>({ options, value, defaultValue
     if (!o || o.disabled) return;
     setOwn(o.value);
     close();
-    if (o.value !== current) onChange?.(o.value);
+    if (o.value === current) return;
+    onChange?.(o.value);
+    if (!submits || !hidden.current) return;
+    hidden.current.value = o.value;
+    hidden.current.form?.requestSubmit();
   };
 
   const keys = (e: React.KeyboardEvent) => {

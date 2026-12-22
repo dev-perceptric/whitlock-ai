@@ -52,8 +52,12 @@ export async function listNotifications(db: Db, userId: string): Promise<Notific
   return r.rows;
 }
 
-export async function unreadCount(db: Db, userId: string): Promise<number> {
-  const r = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM notifications n WHERE n.user_id = $1 AND n.read_at IS NULL AND ${NOT_WALLED}`, [userId]);
+/** Notices about a row in a review table. */
+export const REVIEW_KINDS = ["mention", "assigned"];
+
+/** Notices not read yet, of every kind or only the kinds given. */
+export async function unreadCount(db: Db, userId: string, kinds: string[] | null = null): Promise<number> {
+  const r = await db.query<{ n: number }>(`SELECT count(*)::int AS n FROM notifications n WHERE n.user_id = $1 AND n.read_at IS NULL AND ($2::text[] IS NULL OR n.kind = ANY($2)) AND ${NOT_WALLED}`, [userId, kinds]);
   return r.rows[0].n;
 }
 

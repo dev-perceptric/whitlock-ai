@@ -78,6 +78,27 @@ test("AI use is shown by person and by kind of work, and adds up to the same tot
   for (const list of [r.matters, r.people, r.kinds]) assert.equal(list.reduce((n, x) => n + x.tokens, 0), r.total.tokens);
 });
 
+test("uploads are counted per person for the month, also for someone who never used the AI", opts, async () => {
+  const una = randomUUID();
+  const add = (by: string, when: string) =>
+    dbx.withOrg(org, (db) =>
+      db.query("INSERT INTO documents (org_id, vault_id, filename, mime_type, size_bytes, storage_key, status, created_by, created_at) VALUES ($1, $2, 'u.txt', 'text/plain', 5, 'x', 'ready', $3, $4)", [org, vaultA, by, when]),
+    );
+  await dbx.query("INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, 'Una', 'x')", [una, `${una}@example.com`]);
+  await dbx.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member')", [org, una]);
+  const now = new Date().toISOString();
+  await add(member, now);
+  await add(una, now);
+  await add(una, now);
+  await add(owner, "2020-01-05T00:00:00Z");
+  const r = await report.usageReport(org, owner);
+  assert.deepEqual(r.people.map((p) => [p.name, p.uploads]), [["Max", 1], ["Olive", 0], ["Background work", 0], ["Una", 2]]);
+  assert.equal(r.people.at(-1)?.tokens, 0);
+  assert.deepEqual((await report.usageReport(org, owner, "2020-01-01")).people.map((p) => [p.name, p.uploads]), [["Olive", 1]]);
+  assert.deepEqual((await report.usageReport(other, owner)).people, [], "another firm's uploads stay out");
+  await dbx.withOrg(org, (db) => db.query("DELETE FROM documents WHERE filename = 'u.txt'"));
+});
+
 test("the name of a matter the reader is walled off from stays hidden, and its use still counts", opts, async () => {
   await dbx.withOrg(org, (db) => db.query("INSERT INTO walls (org_id, matter_id, user_id, reason) VALUES ($1, $2, $3, 'conflict')", [org, matterB, owner]));
   const r = await report.usageReport(org, owner);

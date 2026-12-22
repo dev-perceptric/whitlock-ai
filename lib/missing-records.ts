@@ -45,6 +45,12 @@ export type MissingItem = {
   /** What an answer is saved under. A line for three visits has three keys, so a fourth visit still shows. */
   keys: string[];
   sources: MissingSource[];
+  /** Who would have it, or "" when the records name nobody. */
+  provider: string;
+  /** The days of care it is about, in order. A referral or a test has the day it was ordered. */
+  dates: string[];
+  /** What a letter asks for, with no full stop. */
+  ask: string;
 };
 type Input = {
   facts: FinderFact[];
@@ -68,6 +74,9 @@ const WRITTEN_ELSEWHERE = ["radiology", "lab", "anesthesia", "emergency", "surge
 
 const DATE: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" };
 const day = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", DATE);
+const LONG_DATE: Intl.DateTimeFormatOptions = { ...DATE, month: "long" };
+/** A date as a letter writes it. */
+const written = (iso: string) => new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", LONG_DATE);
 const and = (list: string[]) => (list.length > 1 ? `${list.slice(0, -1).join(", ")} and ${list[list.length - 1]}` : (list[0] ?? ""));
 const source = (c: MissingSource): MissingSource => ({ document_id: c.document_id, filename: c.filename, page: c.page, quote: c.quote });
 
@@ -120,6 +129,8 @@ function partyOf(own: Named[], charts: Clue[], documentId?: string | null): Part
   const known = matches.flatMap(placeOf);
   return { names: [...own, ...matches.flatMap(namesIn)], places: known.length ? [...(byPlace.length ? places : []), ...known] : places, label: matches[0]?.provider || own[0]?.name || "a provider with no name" };
 }
+/** The provider's name, or "" when the records give none. */
+const nameOf = (p: Party) => (p.names.length ? p.label : "");
 const sameParty = (a: Pick<Party, "names" | "places">, b: Pick<Party, "names" | "places">) => (a.places.length && b.places.length ? meets(a.places, b.places) : meets(a.names, b.names));
 
 type Dated = { from: string | null; to: string | null; source: MissingSource; raise: boolean; /** A bill for a scan or a lab test. */ scan: boolean };
@@ -279,7 +290,8 @@ function pageList(list: number[]): string {
   return and(blocks.flatMap((b) => (b.length > 2 ? [`${b[0]} to ${b[b.length - 1]}`] : b.map(String))));
 }
 
-function missingPages(clues: Clue[], charts: Clue[], pageCounts: Record<string, number>): MissingItem[] {
+type About = { provider: string; dates: string[] };
+function missingPages(clues: Clue[], charts: Clue[], pageCounts: Record<string, number>, about: (documentId: string) => About): MissingItem[] {
   const files = Map.groupBy(clues.filter((c) => c.kind === "page"), (c) => c.document_id);
   const runs = [...files].flatMap(([id, list]) => runsIn(list, pageCounts[id]));
   return joinRuns(runs, charts).flatMap((r) => {
@@ -287,6 +299,8 @@ function missingPages(clues: Clue[], charts: Clue[], pageCounts: Record<string, 
     const [first] = r.labels;
     const before = [...r.labels].reverse().find((l) => l.n < r.lost[0]) ?? first;
     const one = r.lost.length === 1;
+    const { provider, dates } = about(first.clue.document_id);
+    const care = dates.length ? ` of care ${dates.length > 1 ? `from ${written(dates[0])} to ${written(dates[dates.length - 1])}` : `on ${written(dates[0])}`}` : "";
     return [
       {
         kind: "pages" as const,
@@ -294,6 +308,9 @@ function missingPages(clues: Clue[], charts: Clue[], pageCounts: Record<string, 
         why: r.total === null ? "The page numbers skip here." : `The pages are numbered 1 to ${r.total}, and ${one ? "this one isn't" : "these aren't"} in the file.`,
         keys: r.lost.map((n) => `pages|${first.clue.document_id}|${r.total ?? ""}|${first.clue.page}|${n}`),
         sources: sourcesOf([before.clue]),
+        provider,
+        dates,
+        ask: `${one ? "Page" : "Pages"} ${pageList(r.lost)} of a ${r.total === null ? "" : `${r.total}-page `}record${care}, which ${one ? "was" : "were"} missing from the earlier copy`,
       },
     ];
   });
@@ -360,7 +377,8 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
     const dates = unmatched(l).visits.filter((d) => open(`bill|${providerKey(l.names[0])}|${d}`));
     if (!dates.length) return [];
     const why = dates.length === 1 ? `The records show a visit on ${day(dates[0])}, and no bill here covers it.` : `The records show ${dates.length} visits that no bill here covers: ${and(dates.map(day))}.`;
-    return [{ kind: "bill", title: `No bill from ${l.label}`, why, keys: dates.map((d) => `bill|${providerKey(l.names[0])}|${d}`), sources: sourcesOf(dates.flatMap((d) => l.visits.get(d) ?? [])) }];
+    const ask = `${dates.length === 1 ? "An itemized bill" : "Itemized bills"} for care on ${and(dates.map(written))}`;
+    return [{ kind: "bill", title: `No bill from ${l.label}`, why, keys: dates.map((d) => `bill|${providerKey(l.names[0])}|${d}`), sources: sourcesOf(dates.flatMap((d) => l.visits.get(d) ?? [])), provider: nameOf(l), dates, ask }];
   });
 
   /** The surgeon's own bill for care that is written up in the hospital's chart. */
@@ -389,9 +407,10 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
     const keyOf = (s: Dated) => `records|${providerKey(l.names[0])}|${s.from ?? ""}`;
     const left = [...new Map(lost.filter((s) => open(keyOf(s))).map((s) => [keyOf(s), s])).values()].sort((a, b) => (a.from ?? "").localeCompare(b.from ?? ""));
     if (!left.length) return [];
-    const dates = left.flatMap((s) => (s.from ? [day(s.from)] : []));
-    const why = dates.length ? `There's a bill for care on ${and(dates)}, and no record here of ${dates.length > 1 ? "those visits" : "that visit"}.` : "There's a bill from them, and no record here of the visit.";
-    return [{ kind: "records", title: `No records from ${l.label}`, why, keys: left.map(keyOf), sources: sourcesOf(lost.filter((s) => open(keyOf(s))).map((s) => s.source)) }];
+    const dates = left.flatMap((s) => s.from ?? []);
+    const why = dates.length ? `There's a bill for care on ${and(dates.map(day))}, and no record here of ${dates.length > 1 ? "those visits" : "that visit"}.` : "There's a bill from them, and no record here of the visit.";
+    const ask = `Records of ${dates.length ? `care on ${and(dates.map(written))}` : "the care that was billed"}, including visit notes`;
+    return [{ kind: "records", title: `No records from ${l.label}`, why, keys: left.map(keyOf), sources: sourcesOf(lost.filter((s) => open(keyOf(s))).map((s) => s.source)), provider: nameOf(l), dates, ask }];
   });
 
   // Care and referrals that point to someone else.
@@ -457,14 +476,24 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
     const sources = sourcesOf(g.mentions);
     const withName = g.mentions.find((m) => m.provider || m.people);
     const who = withName ? withName.provider || withName.people : g.mentions[0].specialty;
-    const inGap = g.mentions.flatMap((m) => (gapOf(m) ? [{ m, gap: gapOf(m) as Gap }] : []))[0];
-    if (inGap) return [{ kind: "gap", title: `No records from ${who}`, why: `Another record mentions care there ${when(inGap.m)}, during the ${inGap.gap.days}-day gap in care from ${day(inGap.gap.from)} to ${day(inGap.gap.to)}. Those records could explain the gap.`, keys, sources }];
-    if (g.mentions.every((m) => m.as === "referral")) return [{ kind: "referral", title: `Referral to ${who} with no follow-up`, why: "A record sends your client there, and nothing here shows a visit.", keys, sources }];
-    const dated = g.mentions.find((m) => m.as === "care" && m.date);
+    const provider = withName && nameWords(who).length ? who.split(";")[0].trim() : "";
     const known = parties.some((p) => meets(p, g.names));
+    const care = g.mentions.filter((m) => m.as === "care" && m.date);
+    const dates = [...new Set((care.length ? care : g.mentions).flatMap((m) => [m.date ?? [], m.end_date ?? []].flat()))].sort();
+    const spans = [...new Set(care.map((m) => (m.end_date ? `from ${written(m.date as string)} to ${written(m.end_date)}` : `on ${written(m.date as string)}`)))];
+    const RECORDS = "Records and itemized bills for";
+    const all = `${RECORDS} ${known && spans.length ? `care ${and(spans)}` : `all care${spans.length ? `, including care ${and(spans)}` : ""}`}`;
+    const about = { keys, sources, provider, dates };
+    const inGap = g.mentions.flatMap((m) => (gapOf(m) ? [{ m, gap: gapOf(m) as Gap }] : []))[0];
+    if (inGap) return [{ kind: "gap", title: `No records from ${who}`, why: `Another record mentions care there ${when(inGap.m)}, during the ${inGap.gap.days}-day gap in care from ${day(inGap.gap.from)} to ${day(inGap.gap.to)}. Those records could explain the gap.`, ...about, ask: all }];
+    if (g.mentions.every((m) => m.as === "referral")) return [{ kind: "referral", title: `Referral to ${who} with no follow-up`, why: "A record sends your client there, and nothing here shows a visit.", ...about, ask: `${RECORDS} any visits${dates.length ? ` after the referral on ${written(dates[0])}` : ""}. If there were none, a short note that says so` }];
+    const dated = g.mentions.find((m) => m.as === "care" && m.date);
     const why = `Another record mentions care there${dated ? ` ${when(dated)}` : ""}, and ${known ? "their records here don't show that visit" : "none of their own records are here"}.`;
-    return [{ kind: "provider", title: `No records from ${who}${known && dated ? ` for ${day(dated.date as string)}` : ""}`, why, keys, sources }];
+    return [{ kind: "provider", title: `No records from ${who}${known && dated ? ` for ${day(dated.date as string)}` : ""}`, why, ...about, ask: all }];
   });
+
+  /** Whose own record a file is. */
+  const writerOf = (documentId: string) => allCharts.find((c) => c.document_id === documentId)?.provider ?? "";
 
   // Tests with no result. An imaging bill with no report already covers its own scan.
   const scanBills = unwritten.flatMap(({ lost }) => lost.filter((s) => s.scan));
@@ -480,17 +509,20 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
     const on = left.flatMap((c) => c.date ?? []).sort()[0];
     const again = on && first && on > first && list.some(done);
     const why = `It was ordered${again ? " again" : ""}${on ? ` on ${day(on)}` : ""}, and no ${again ? "later report" : "report"} is here.`;
-    return [{ kind: "result", title: `No result for ${left[0].what}`, why, keys: [...new Set(left.map(keyOf))], sources: sourcesOf(left) }];
+    const provider = left[0].provider ? nameOf(partyOf([named(left[0].provider)], allCharts, left[0].document_id)) : writerOf(left[0].document_id);
+    return [{ kind: "result", title: `No result for ${left[0].what}`, why, keys: [...new Set(left.map(keyOf))], sources: sourcesOf(left), provider, dates: on ? [on] : [], ask: `The report for ${left[0].what}${on ? `, ordered on ${written(on)}` : ""}` }];
   });
 
+  const pharmacy = [...of("fill"), ...of("service")].flatMap(namesIn).find((n) => n.specialty === "pharmacy")?.name ?? "";
   const fills = of("fill").map((c) => c.what);
   const drugs = Map.groupBy(of("prescription").filter((c) => drugKey(c.what) && !early(c.date)), (c) => drugKey(c.what));
   const unfilled = [...drugs].filter(([key]) => !fills.some((f) => drugIn(key, f)) && open(`drug|${key}`));
   const prescriptions: MissingItem[] = unfilled.length
-    ? [{ kind: "prescription", title: `No pharmacy record for ${and(unfilled.map(([key]) => key))}`, why: `${unfilled.length > 1 ? "They were" : "It was"} prescribed, and nothing here shows the pharmacy filled ${unfilled.length > 1 ? "them" : "it"}.`, keys: unfilled.map(([key]) => `drug|${key}`), sources: sourcesOf(unfilled.flatMap(([, list]) => list)) }]
+    ? [{ kind: "prescription", title: `No pharmacy record for ${and(unfilled.map(([key]) => key))}`, why: `${unfilled.length > 1 ? "They were" : "It was"} prescribed, and nothing here shows the pharmacy filled ${unfilled.length > 1 ? "them" : "it"}.`, keys: unfilled.map(([key]) => `drug|${key}`), sources: sourcesOf(unfilled.flatMap(([, list]) => list)), provider: pharmacy, dates: [], ask: `A list of prescriptions filled, including ${and(unfilled.map(([key]) => key))}` }]
     : [];
 
-  const pages = missingPages(clues, charts, pageCounts).flatMap((p) => (p.keys.every((k) => !open(k)) ? [] : [p]));
+  const aboutFile = (documentId: string): About => ({ provider: writerOf(documentId), dates: [...new Set(visits.flatMap((v) => (v.document_id === documentId && v.happened_on ? [v.happened_on] : [])))].sort() });
+  const pages = missingPages(clues, charts, pageCounts, aboutFile).flatMap((p) => (p.keys.every((k) => !open(k)) ? [] : [p]));
   return [...bills, ...records, ...others, ...tests, ...prescriptions, ...pages].sort((a, b) => MISSING_KINDS.indexOf(a.kind) - MISSING_KINDS.indexOf(b.kind));
 }
 

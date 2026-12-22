@@ -25,9 +25,6 @@ export function WorkflowCanvas({ steps, inputs }: { steps: { title: string; prom
                   {INPUT_TYPE_LABEL[x.type]}
                 </span>
               </div>
-              <div className="node-body">
-                Output <span className="tag">{x.key}</span>
-              </div>
             </div>
           </div>
         );
@@ -44,11 +41,8 @@ export function WorkflowCanvas({ steps, inputs }: { steps: { title: string; prom
                 Step {i + 1}
               </span>
             </div>
-            <div className="node-body" style={{ display: "block" }}>
-              <div style={{ whiteSpace: "pre-wrap", display: "-webkit-box", WebkitLineClamp: 3, WebkitBoxOrient: "vertical", overflow: "hidden", marginBottom: 8 }}>
-                {s.prompt}
-              </div>
-              Output <span className="tag">{i === steps.length - 1 ? "result" : `step_${i + 1}`}</span>
+            <div className="node-body">
+              <div className="node-prompt">{s.prompt}</div>
             </div>
           </div>
         </div>

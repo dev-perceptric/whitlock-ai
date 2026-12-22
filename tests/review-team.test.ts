@@ -139,6 +139,9 @@ test("assigning a row notifies and emails the reviewer; a person without access 
   );
   const waiting = await lib.db.withOrg(orgA, (db) => lib.team.reviewWaiting(db, added));
   assert.equal(waiting, TWO, "one unread notification plus one open assigned row");
+  await lib.db.withOrg(orgA, (db) => db.query("INSERT INTO notifications (org_id, user_id, kind, title, body, link) VALUES ($1, $2, 'request_due', 'A request is due', '', '/matters')", [orgA, added]));
+  assert.equal(await lib.db.withOrg(orgA, (db) => lib.team.reviewWaiting(db, added)), TWO, "a notice about something else doesn't count for review tables");
+  await lib.db.withOrg(orgA, (db) => db.query("DELETE FROM notifications WHERE user_id = $1 AND kind = 'request_due'", [added]));
   const assigned = await lib.db.withOrg(orgA, (db) => lib.team.assignedTables(db, added));
   assert.deepEqual(assigned.map((t) => t.open), [1]);
   const other = await lib.db.withOrg(orgB, async (db) => (await db.query("SELECT 1 FROM review_assignments UNION ALL SELECT 1 FROM notifications")).rows);

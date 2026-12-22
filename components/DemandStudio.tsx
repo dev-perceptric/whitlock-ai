@@ -2,11 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Check, ChevronRight, Circle, CircleCheck, ClipboardCheck, Download, PenLine, RotateCcw, Sparkles, TriangleAlert, X } from "lucide-react";
+import { Check, Circle, CircleCheck, ClipboardCheck, Download, FileText, HandCoins, PenLine, Quote, RotateCcw, Sparkles, Stethoscope, TriangleAlert, Umbrella, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { changedFiles, demandChecks, type DemandSection, type DemandSource, type SectionStatus, type Tone } from "@/lib/demand-check";
 import { dollarsAndCents } from "@/lib/money";
+import { Crumbs } from "./Crumbs";
 import { EmptyState } from "./EmptyState";
+import { ToolMenu } from "./ToolMenu";
 import { DocPanel } from "./DocPanel";
 import { Markdown } from "./Markdown";
 import { useAction } from "./Matters";
@@ -205,14 +207,26 @@ function SectionActions({ s, locked, onDraft, onChange, onEdit }: Pick<SectionPr
 function LetterSection({ s, number, canEdit, locked, drafting, cite, onCite, onDraft, onChange }: SectionProps) {
   const [editing, setEditing] = useState(false);
   return (
-    <section className="card studio-section" id={`section-${s.key}`} data-testid={`studio-section-${s.key}`}>
+    <section className={`card studio-section ${s.body || editing ? "" : "blank"}`} id={`section-${s.key}`} data-testid={`studio-section-${s.key}`} data-status={s.status}>
       <div className="card-head">
         <h2>
           {number}. {s.title}
         </h2>
-        <span className={`pill ${s.status === "approved" ? "green" : ""}`} data-testid="studio-status">
-          {STATUS_LABEL[s.status]}
-        </span>
+        {(s.body || !canEdit) && (
+          <span className={`pill ${s.status === "approved" ? "green" : ""}`} data-testid="studio-status">
+            {STATUS_LABEL[s.status]}
+          </span>
+        )}
+        {canEdit && !editing && !s.body && (
+          <div className="studio-actions">
+            <button type="button" className="btn secondary sm" disabled={locked} onClick={() => setEditing(true)} data-testid="studio-edit">
+              <PenLine size={14} /> Write it
+            </button>
+            <button type="button" className="btn sm" disabled={locked} onClick={() => onDraft(s, "standard")} data-testid="studio-draft">
+              <Sparkles size={14} /> Draft it
+            </button>
+          </div>
+        )}
       </div>
       {editing && <SectionEditor s={s} onChange={onChange} onClose={() => setEditing(false)} />}
       {!editing && s.body && (
@@ -231,23 +245,12 @@ function LetterSection({ s, number, canEdit, locked, drafting, cite, onCite, onD
           }}
         />
       )}
-      {!editing && !s.body && <p className="muted">Nothing here yet.{canEdit && " Whitlock can draft it from the records, or you can write it yourself."}</p>}
       {drafting && (
         <div className="step-line" role="status">
           <span className="spin" /> Writing this section...
         </div>
       )}
       {canEdit && !editing && s.body && <SectionActions s={s} locked={locked} onDraft={onDraft} onChange={onChange} onEdit={() => setEditing(true)} />}
-      {canEdit && !editing && !s.body && (
-        <div className="studio-actions">
-          <button type="button" className="btn sm" disabled={locked} onClick={() => onDraft(s, "standard")} data-testid="studio-draft">
-            <Sparkles size={14} /> Draft this section
-          </button>
-          <button type="button" className="btn secondary sm" disabled={locked} onClick={() => setEditing(true)} data-testid="studio-edit">
-            <PenLine size={14} /> Write it
-          </button>
-        </div>
-      )}
     </section>
   );
 }
@@ -323,27 +326,20 @@ export function DemandStudio(props: StudioProps) {
       <div className="studio-main">
         <div className="page">
           <div className="topbar wrap">
-            <div className="crumb">
-              <Link href={`/matters/${matterId}`} className="back" aria-label="Back">
-                <ArrowLeft size={17} />
-              </Link>
-              <Link href={`/matters/${matterId}`}>{matterName}</Link>
-              <ChevronRight size={14} />
-              <span className="here">Demand letter</span>
-            </div>
+            <Crumbs path={[{ href: `/matters/${matterId}`, label: matterName }]} />
             <span className="spacer" />
             <button type="button" className="btn secondary" onClick={() => setShowCheck(!showCheck)} aria-expanded={showCheck} data-testid="studio-check">
               <ClipboardCheck size={15} /> Check before sending
             </button>
             {empty.length < sections.length && (
-              <>
+              <ToolMenu main label="Download" icon={<Download size={15} />} testId="studio-download">
+                <a className="btn secondary" href={`/api/matters/${matterId}/demand/export`} data-testid="studio-export">
+                  <Quote size={15} /> With citations
+                </a>
                 <a className="btn secondary" href={`/api/matters/${matterId}/demand/export?citations=0`} data-testid="studio-plain">
-                  <Download size={15} /> Plain letter
+                  <FileText size={15} /> Plain letter
                 </a>
-                <a className="btn" href={`/api/matters/${matterId}/demand/export`} data-testid="studio-export">
-                  <Download size={15} /> With citations
-                </a>
-              </>
+              </ToolMenu>
             )}
           </div>
           <div className="title-row">
@@ -353,14 +349,14 @@ export function DemandStudio(props: StudioProps) {
             </span>
           </div>
           <div className="studio-facts">
-            <span>
-              Asking for <Amount matterId={matterId} amount={amount} canEdit={canEdit} onSaved={setAmount} />
+            <span className="icon-link">
+              <HandCoins size={15} aria-hidden /> Asking for <Amount matterId={matterId} amount={amount} canEdit={canEdit} onSaved={setAmount} />
             </span>
-            <span>
-              Policy limit <b>{props.policyLimit ? dollarsAndCents(Number(props.policyLimit)) : "Not set"}</b>
+            <span className="icon-link">
+              <Umbrella size={15} aria-hidden /> Policy limit <b>{props.policyLimit ? dollarsAndCents(Number(props.policyLimit)) : "Not set"}</b>
             </span>
-            <span>
-              Medical specials <b>{dollarsAndCents(props.specialsTotal)}</b>
+            <span className="icon-link">
+              <Stethoscope size={15} aria-hidden /> Medical specials <b>{dollarsAndCents(props.specialsTotal)}</b>
             </span>
           </div>
           {showCheck && (

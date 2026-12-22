@@ -32,6 +32,7 @@ import { pulse } from "./pulse";
 import { puzzle } from "./puzzle";
 import { scales } from "./scales";
 import { severed } from "./severed";
+import { sorter } from "./sorter";
 import { stamp } from "./stamp";
 import { switches } from "./switches";
 import { table } from "./table";
@@ -76,6 +77,7 @@ export const FIGURES = {
   puzzle,
   scales,
   severed,
+  sorter,
   stamp,
   switches,
   table,

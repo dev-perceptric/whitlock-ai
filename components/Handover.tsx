@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { UserMinus } from "lucide-react";
 import { api } from "@/lib/client";
 import type { Handed, Left, Work } from "@/lib/handover";
 import { useAction } from "./Matters";
@@ -76,8 +77,8 @@ export function RemoveMember({ who, firm, work, people }: { who: Who; firm: stri
     : [check];
   return (
     <>
-      <button className="btn ghost sm" onClick={() => setOpen(true)} data-testid={`remove-${who.id}`}>
-        Remove
+      <button className="icon-btn" onClick={() => setOpen(true)} aria-label={`Remove ${who.name} from the firm`} title="Remove from the firm" data-testid={`remove-${who.id}`}>
+        <UserMinus size={16} />
       </button>
       {open && <Wizard title={`Remove ${who.name}`} steps={steps} finish="Remove" finishing="Removing..." busy={busy} error={error} onFinish={remove} onClose={() => setOpen(false)} data-testid="remove-member" />}
     </>

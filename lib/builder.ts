@@ -3,8 +3,9 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { aiMode, AiError, checkStop, claude, EFFORT, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
-import { inputKey, MAX_INPUTS, MAX_STEPS, parseInputs, parsePracticeArea, parseSteps } from "./workflows";
+import { MAX_INPUTS, MAX_STEPS, parseInputs, parsePracticeArea, parseSteps } from "./workflows";
 import {
+  inputKey,
   checkNames,
   INPUT_TYPES,
   PRACTICE_AREAS,

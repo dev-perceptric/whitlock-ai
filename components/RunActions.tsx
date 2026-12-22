@@ -8,10 +8,10 @@ import { api, downloadPost } from "@/lib/client";
 export type RunState = "running" | "done" | "failed" | "stalled";
 
 const PILL: Record<RunState, { cls: string; text: string }> = {
-  running: { cls: "amber", text: "running" },
-  done: { cls: "green", text: "done" },
-  failed: { cls: "red", text: "failed" },
-  stalled: { cls: "red", text: "stopped" },
+  running: { cls: "amber", text: "Running" },
+  done: { cls: "green", text: "Done" },
+  failed: { cls: "red", text: "Failed" },
+  stalled: { cls: "red", text: "Stopped" },
 };
 
 export function RunStatus({ status }: { status: string }) {

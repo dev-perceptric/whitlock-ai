@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, ExternalLink, RefreshCw, RotateCcw } from "lucide-react";
+import { Briefcase, CalendarClock, Check, ExternalLink, Mail, RefreshCw, RotateCcw } from "lucide-react";
 import { api } from "@/lib/client";
 import { EmptyState } from "./EmptyState";
 import { useAction } from "./Matters";
@@ -44,7 +44,9 @@ function Item({ i, onDone }: { i: InboxRow; onDone: (id: string, done: boolean) 
           {i.due_on && (
             <>
               {" "}
-              <span className="pill amber">Due {day(i.due_on)}</span>
+              <span className="pill amber">
+                <CalendarClock size={12} aria-hidden /> Due {day(i.due_on)}
+              </span>
             </>
           )}
         </span>
@@ -93,11 +95,18 @@ export function InboxTriage({ initial, connected, problem }: { initial: InboxRow
               Connect Microsoft 365
             </Link>
           }
-        />
+        >
+          Whitlock can read your new Microsoft 365 email each day, sort what needs action by matter, and add the deadlines to Key dates.
+        </EmptyState>
       </div>
     );
   }
   const open = items.filter((i) => !i.done).length;
+  const checkNow = (
+    <button className={items.length ? "btn secondary" : "btn"} onClick={check} disabled={busy} data-testid="inbox-check">
+      <RefreshCw size={14} /> {busy ? "Reading..." : "Check now"}
+    </button>
+  );
   return (
     <div data-testid="inbox-triage">
       {problem && (
@@ -106,23 +115,27 @@ export function InboxTriage({ initial, connected, problem }: { initial: InboxRow
         </div>
       )}
       {error && <div className="alert error">{error}</div>}
-      <div className="title-row">
-        <span className="muted small" data-testid="inbox-count">
-          {open} need{open === 1 ? "s" : ""} action
-        </span>
-        <button className="btn secondary" onClick={check} disabled={busy} data-testid="inbox-check">
-          <RefreshCw size={14} /> {busy ? "Reading..." : "Check now"}
-        </button>
-      </div>
+      {items.length > 0 && (
+        <div className="row lib-bar">
+          <span className="lib-hint" data-testid="inbox-count">
+            {open} need{open === 1 ? "s" : ""} action
+          </span>
+          <span className="spacer" />
+          {checkNow}
+        </div>
+      )}
       {note && <p className="small muted">{note}</p>}
       {!items.length && (
-        <EmptyState figure="inbox" title="Nothing needs action">
+        <EmptyState figure="inbox" title="Nothing needs action" action={checkNow}>
           Whitlock reads your new email once a day.
         </EmptyState>
       )}
       {groups(items).map((g) => (
         <div key={g.key} className="card" data-testid="inbox-group">
-          <h2>{g.matterId ? <Link href={`/matters/${g.matterId}`}>{g.matter}</Link> : "No matter"}</h2>
+          <h2>
+            {g.matterId ? <Briefcase size={16} aria-hidden /> : <Mail size={16} aria-hidden />}
+            {g.matterId ? <Link href={`/matters/${g.matterId}`}>{g.matter}</Link> : "No matter"}
+          </h2>
           <ul className="inbox-list">
             {g.items.map((i) => (
               <Item key={i.id} i={i} onDone={setDone} />
@@ -130,50 +143,6 @@ export function InboxTriage({ initial, connected, problem }: { initial: InboxRow
           </ul>
         </div>
       ))}
-    </div>
-  );
-}
-
-/** Deadlines from email, for the Key dates page. */
-export function EmailDeadlines({ items }: { items: InboxRow[] }) {
-  if (!items.length)
-    return (
-      <div className="card" data-testid="email-deadlines">
-        <EmptyState
-          figure="mail"
-          title="From your email"
-          action={
-            <Link className="btn secondary" href="/inbox">
-              Open inbox
-            </Link>
-          }
-        >
-          Deadlines Whitlock finds in your Microsoft 365 email show up here.
-        </EmptyState>
-      </div>
-    );
-  return (
-    <div className="card" data-testid="email-deadlines">
-      <h2>From your email</h2>
-      <table className="dtable dates-table">
-        <tbody>
-          {items.map((i) => (
-            <tr key={i.id}>
-              <td className="nowrap">{day(i.due_on ?? "")}</td>
-              <td>
-                <b>{i.action}</b>
-                <div className="small muted">
-                  {i.sender} · {i.subject}
-                  {i.matter && ` · ${i.matter}`}
-                </div>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <Link className="small" href="/inbox">
-        Open inbox triage
-      </Link>
     </div>
   );
 }

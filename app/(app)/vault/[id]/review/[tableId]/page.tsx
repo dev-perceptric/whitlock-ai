@@ -1,11 +1,13 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight, Download } from "lucide-react";
+import { Columns3, Download, FileSpreadsheet, FileText, MoreHorizontal, Quote } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { getReviewTable } from "@/lib/review";
 import { ReviewGrid } from "@/components/ReviewGrid";
 import { DeleteButton } from "@/components/forms";
 import { SaveColumnSet } from "@/components/SaveColumnSet";
+import { Crumbs } from "@/components/Crumbs";
+import { Meta, MetaItem } from "@/components/Meta";
+import { ToolMenu } from "@/components/ToolMenu";
 import { withOrg } from "@/lib/db";
 import { ensureLibrary, listColumnSets } from "@/lib/library";
 import { isUuid } from "@/lib/db";
@@ -41,33 +43,37 @@ export default async function ReviewPage({
   return (
     <div className="page full">
       <div className="topbar">
-        <div className="crumb">
-          <Link href={`/vault/${id}`} className="back" aria-label="Back">
-            <ArrowLeft size={17} />
-          </Link>
-          <Link href="/vault">Vaults</Link>
-          <ChevronRight size={14} />
-          <Link href={`/vault/${id}`}>{data.table.vault_name}</Link>
-          <ChevronRight size={14} />
-          <span className="here">{data.table.name}</span>
-        </div>
+        <Crumbs
+          path={[
+            { href: "/vault", label: "Vaults" },
+            { href: `/vault/${id}`, label: data.table.vault_name },
+          ]}
+        />
         <span className="spacer" />
-        <SaveColumnSet tableId={tableId} tableName={data.table.name} columnCount={data.columns.length} />
-        <a className="btn secondary" href={`/api/review-tables/${tableId}/export`}>
-          <Download size={15} /> Excel
-        </a>
-        <a className="btn secondary" href={`/api/review-tables/${tableId}/export?format=csv`}>
-          <Download size={15} /> CSV
-        </a>
-        <DeleteButton url={`/api/review-tables/${tableId}`} confirmText="Delete this review table?" redirectTo={`/vault/${id}`} label="Delete" />
+        <ToolMenu label="Download" icon={<Download size={15} />} testId="table-download">
+          <a className="btn secondary" href={`/api/review-tables/${tableId}/export`}>
+            <FileSpreadsheet size={15} /> Excel, with a Sources sheet
+          </a>
+          <a className="btn secondary" href={`/api/review-tables/${tableId}/export?format=csv`}>
+            <FileText size={15} /> CSV
+          </a>
+        </ToolMenu>
+        <ToolMenu iconOnly label="More" icon={<MoreHorizontal size={18} />} testId="table-more">
+          <SaveColumnSet tableId={tableId} tableName={data.table.name} columnCount={data.columns.length} />
+          <DeleteButton url={`/api/review-tables/${tableId}`} confirmText="Delete this review table?" redirectTo={`/vault/${id}`} label="Delete" />
+        </ToolMenu>
       </div>
       <div className="title-row">
         <h1 className="title">{data.table.name}</h1>
-        <span className="title-meta">
-          {data.documents.length} {data.documents.length === 1 ? "file" : "files"} · {data.columns.length} {data.columns.length === 1 ? "column" : "columns"}
-        </span>
       </div>
-      <p className="lede">Each column is a question. Whitlock answers it for every file, with the exact quote and page. Click a cell to check the source.</p>
+      <Meta className="page-meta">
+        <MetaItem icon={Columns3} label="Columns">
+          {data.columns.length} {data.columns.length === 1 ? "column" : "columns"}
+        </MetaItem>
+        <MetaItem icon={Quote} label="How to check an answer">
+          Click a cell to see the quote behind it
+        </MetaItem>
+      </Meta>
       <ReviewGrid tableId={tableId} vaultId={id} columns={data.columns} docs={data.documents} cells={data.cells} rows={data.rows} sets={sets.map((x) => ({ id: x.id, name: x.name, description: x.description }))}
         me={ctx.user.id}
         canEdit={team.access.edit}

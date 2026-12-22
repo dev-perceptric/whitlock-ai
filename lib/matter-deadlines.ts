@@ -14,7 +14,7 @@ export type MatterDeadline = { matter_id: string; matter: string; due_on: string
 const LONG_DATE: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
 
 /** SQL condition: the person can open injury case `c`. The same rule as requireInjuryCase. */
-function visibleCaseSql(c: string, param: string): string {
+export function visibleCaseSql(c: string, param: string): string {
   return `(${notWalledSql(`${c}.matter_id`, param)} AND CASE WHEN ${c}.vault_id IS NULL
     THEN EXISTS (SELECT 1 FROM matter_members mm WHERE mm.matter_id = ${c}.matter_id AND mm.user_id = ${param})
       OR EXISTS (SELECT 1 FROM memberships ms WHERE ms.org_id = ${c}.org_id AND ms.user_id = ${param} AND ms.role IN ('owner', 'admin'))
@@ -39,7 +39,7 @@ function leadFor(daysLeft: number): number | undefined {
 }
 
 /** The matter's team; if that is empty, whoever added the case; if they are gone, the firm's admins. Never anyone walled off. */
-async function recipients(db: Db, matterId: string): Promise<string[]> {
+export async function recipients(db: Db, matterId: string): Promise<string[]> {
   const r = await db.query<{ user_id: string; rank: number }>(
     `SELECT ms.user_id, CASE WHEN mm.user_id IS NOT NULL THEN 1 WHEN c.created_by = ms.user_id THEN 2 ELSE 3 END AS rank
        FROM injury_cases c JOIN memberships ms ON ms.org_id = c.org_id

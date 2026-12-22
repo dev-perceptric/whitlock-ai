@@ -2,26 +2,15 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Sparkles } from "lucide-react";
+import { ArrowDown, ArrowUp, Layers, LogIn, Plus, Save, Sparkles, X } from "lucide-react";
 import { api } from "@/lib/client";
-import { checkNames, INPUT_TYPE_LABEL, INPUT_TYPES, PRACTICE_AREAS, type InputType, type PracticeArea, type WorkflowInput } from "@/lib/templates";
+import { checkNames, inputName, INPUT_TYPE_LABEL, INPUT_TYPES, PRACTICE_AREAS, type InputType, type PracticeArea } from "@/lib/templates";
 import { TestRun, type Sample } from "./TestRun";
 import { Select } from "./Select";
 
 const MAX_INPUTS = 5;
 
-/** The prompt name for an input label, matching the server: "Client notes" becomes client_notes. */
-function keyFor(label: string): string {
-  // Accepts: runs of anything but a-z and 0-9, so "Client notes!" becomes "client_notes_".
-  // Rejects: nothing; plain letters and digits are left as they are ("notes2" stays "notes2").
-  // https://regex101.com/?regex=%5B%5Ea-z0-9%5D%2B&flags=g&testString=client%20notes!
-  const key = label.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-  // Accepts: underscores at the start or end, as in "_client_notes_".
-  // Rejects: underscores in the middle, as in "client_notes".
-  // https://regex101.com/?regex=%5E_%2B%7C_%2B%24&flags=g&testString=_client_notes_
-  return key.replace(/^_+|_+$/g, "") || "input";
-}
-
+type EditInput = { key?: string; label: string; type: InputType };
 type Step = { title: string; prompt: string };
 
 export function WorkflowEditor({
@@ -30,7 +19,7 @@ export function WorkflowEditor({
   samples = [],
 }: {
   id?: string;
-  initial?: { name: string; description: string; steps: Step[]; practiceArea: PracticeArea; inputs: Pick<WorkflowInput, "label" | "type">[] };
+  initial?: { name: string; description: string; steps: Step[]; practiceArea: PracticeArea; inputs: EditInput[] };
   /** Files the user can pick for a test run. */
   samples?: Sample[];
 }) {
@@ -41,12 +30,12 @@ export function WorkflowEditor({
     initial?.steps ?? [{ title: "", prompt: "{{input}}" }],
   );
   const [practiceArea, setPracticeArea] = useState<PracticeArea>(initial?.practiceArea ?? "General");
-  const [inputs, setInputs] = useState<{ label: string; type: InputType }[]>(initial?.inputs.map((x) => ({ label: x.label, type: x.type })) ?? []);
+  const [inputs, setInputs] = useState<EditInput[]>(initial?.inputs.map((x) => ({ key: x.key, label: x.label, type: x.type })) ?? []);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [draftId, setDraftId] = useState("");
   const [improving, setImproving] = useState<number | null>(null);
-  const keys = inputs.map((x) => keyFor(x.label));
+  const keys = inputs.map((x) => inputName(x));
   const issues = checkNames(keys, steps);
   const badSteps = new Set(issues.map((x) => x.step));
   const setInput = (i: number, patch: Partial<{ label: string; type: InputType }>) => setInputs((xs) => xs.map((x, j) => (j === i ? { ...x, ...patch } : x)));
@@ -93,42 +82,27 @@ export function WorkflowEditor({
     <form onSubmit={save} className="stack">
       {error && <div className="alert error">{error}</div>}
       <div className="card">
-        <div className="field">
-          <label htmlFor="wf-name">Name</label>
-          <input
-            id="wf-name"
-            type="text"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-            maxLength={120}
-          />
-        </div>
-        <div className="field">
-          <label htmlFor="wf-area">Practice area</label>
-          <Select id="wf-area" value={practiceArea} onChange={(v) => setPracticeArea(v as PracticeArea)} options={PRACTICE_AREAS.map((a) => ({ value: a, label: a }))} />
+        <div className="grid2">
+          <div className="field">
+            <label htmlFor="wf-name">Name</label>
+            <input id="wf-name" type="text" value={name} onChange={(e) => setName(e.target.value)} required maxLength={120} />
+          </div>
+          <div className="field">
+            <label htmlFor="wf-area">Practice area</label>
+            <Select id="wf-area" value={practiceArea} onChange={(v) => setPracticeArea(v as PracticeArea)} options={PRACTICE_AREAS.map((a) => ({ value: a, label: a }))} />
+          </div>
         </div>
         <div className="field" style={{ marginBottom: 0 }}>
           <label htmlFor="wf-desc">Description</label>
-          <input
-            id="wf-desc"
-            type="text"
-            value={description}
-            onChange={(e) => setDescription(e.target.value)}
-            maxLength={500}
-          />
+          <input id="wf-desc" type="text" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
         </div>
       </div>
       <div className="card">
-        <h2>Inputs</h2>
+        <h2>
+          <LogIn size={16} /> Inputs
+        </h2>
         <p className="small muted">
-          What the person running this workflow gives it. Use each input in a prompt by its name, such as <code>{"{{client_notes}}"}</code>.
-          {inputs.length === 0 && (
-            <>
-              {" "}
-              With no inputs, a run asks for one file or pasted text, called <code>{"{{input}}"}</code>.
-            </>
-          )}
+          What the person running this gives it. {inputs.length === 0 ? <>With none, a run asks for one file or pasted text, called <code>{"{{input}}"}</code>.</> : "Use each one in a prompt by the name beside it."}
         </p>
         {inputs.map((x, i) => (
           <div className="wf-input-row" key={i}>
@@ -142,19 +116,22 @@ export function WorkflowEditor({
               maxLength={80}
             />
             <Select value={x.type} onChange={(v) => setInput(i, { type: v as InputType })} aria-label={`Input ${i + 1} type`} options={INPUT_TYPES.map((t) => ({ value: t, label: INPUT_TYPE_LABEL[t] }))} />
-            <code className="wf-input-key">{`{{${keyFor(x.label)}}}`}</code>
-            <button type="button" className="btn ghost sm" onClick={() => setInputs((xs) => xs.filter((_, j) => j !== i))}>
-              Remove
+            <code className="wf-input-key">{`{{${inputName(x)}}}`}</code>
+            <button type="button" className="icon-btn" onClick={() => setInputs((xs) => xs.filter((_, j) => j !== i))} aria-label={`Remove input ${i + 1}`} title="Remove">
+              <X size={15} />
             </button>
           </div>
         ))}
         <button type="button" className="btn secondary sm" disabled={inputs.length >= MAX_INPUTS} onClick={() => setInputs((xs) => [...xs, { label: "", type: "file" }])}>
-          + Add input
+          <Plus size={14} /> Add input
         </button>
       </div>
-      <div className="alert info">
-        In a prompt, <code>{"{{previous}}"}</code> is the output of the step before. Steps run in order.
-      </div>
+      <h2 className="section-title flush">
+        <Layers size={17} /> Steps
+      </h2>
+      <p className="small muted wf-steps-note">
+        They run in order. In a prompt, <code>{"{{previous}}"}</code> is what the step before wrote.
+      </p>
       <div className="canvas" style={{ alignItems: "stretch" }}>
         {steps.map((s, i) => (
           <div
@@ -167,15 +144,8 @@ export function WorkflowEditor({
           >
             {i > 0 && <div className="connector" />}
             <div className={`node wf-step ${badSteps.has(i) ? "has-issue" : ""}`}>
-              <div
-                className="row"
-                style={{ marginBottom: 10, flexWrap: "nowrap" }}
-              >
-                <span
-                  className={`node-ic ${["purple", "orange", "green", "blue"][i % 4]}`}
-                >
-                  {i + 1}
-                </span>
+              <div className="row wf-step-head">
+                <span className={`node-ic ${["purple", "orange", "green", "blue"][i % 4]}`}>{i + 1}</span>
                 <input
                   type="text"
                   value={s.title}
@@ -184,42 +154,18 @@ export function WorkflowEditor({
                   aria-label={`Step ${i + 1} title`}
                   required
                   maxLength={120}
-                  style={{ flex: 1, width: "auto" }}
                 />
-                <button
-                  type="button"
-                  className="btn ghost sm"
-                  disabled={i === 0}
-                  onClick={() => move(i, -1)}
-                  aria-label="Move up"
-                >
-                  ↑
+                <button type="button" className="icon-btn" onClick={() => setImproving(improving === i ? null : i)} aria-label={`Improve step ${i + 1}`} aria-expanded={improving === i} title="Rewrite this prompt with AI">
+                  <Sparkles size={15} />
                 </button>
-                <button
-                  type="button"
-                  className="btn ghost sm"
-                  disabled={i === steps.length - 1}
-                  onClick={() => move(i, 1)}
-                  aria-label="Move down"
-                >
-                  ↓
+                <button type="button" className="icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label={`Move step ${i + 1} up`} title="Move up">
+                  <ArrowUp size={15} />
                 </button>
-                <button
-                  type="button"
-                  className="btn ghost sm"
-                  onClick={() => setImproving(improving === i ? null : i)}
-                  aria-label={`Improve step ${i + 1}`}
-                  title="Rewrite this prompt with AI"
-                >
-                  <Sparkles size={14} /> Improve
+                <button type="button" className="icon-btn" disabled={i === steps.length - 1} onClick={() => move(i, 1)} aria-label={`Move step ${i + 1} down`} title="Move down">
+                  <ArrowDown size={15} />
                 </button>
-                <button
-                  type="button"
-                  className="btn ghost sm"
-                  disabled={steps.length === 1}
-                  onClick={() => setSteps((x) => x.filter((_, j) => j !== i))}
-                >
-                  Remove
+                <button type="button" className="icon-btn" disabled={steps.length === 1} onClick={() => setSteps((x) => x.filter((_, j) => j !== i))} aria-label={`Remove step ${i + 1}`} title="Remove">
+                  <X size={15} />
                 </button>
               </div>
               <textarea
@@ -244,6 +190,9 @@ export function WorkflowEditor({
             </div>
           </div>
         ))}
+        <button type="button" className="btn secondary sm wf-add-step" disabled={steps.length >= 10} onClick={() => setSteps((s) => [...s, { title: "", prompt: "{{previous}}" }])}>
+          <Plus size={14} /> Add step
+        </button>
       </div>
       {issues.length > 0 && (
         <div className="alert error" data-testid="name-issues">
@@ -260,19 +209,9 @@ export function WorkflowEditor({
         onDraft={setDraftId}
       />
       <div className="row">
-        <button
-          type="button"
-          className="btn secondary"
-          disabled={steps.length >= 10}
-          onClick={() =>
-            setSteps((s) => [...s, { title: "", prompt: "{{previous}}" }])
-          }
-        >
-          + Add step
-        </button>
         <span className="spacer" />
         <button className="btn" type="submit" disabled={busy || issues.length > 0}>
-          {busy ? "Saving..." : "Save workflow"}
+          <Save size={15} /> {busy ? "Saving..." : "Save workflow"}
         </button>
       </div>
     </form>

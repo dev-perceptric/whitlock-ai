@@ -55,7 +55,7 @@ export function MatterStatusButton({ matterId, status }: { matterId: string; sta
   };
   return (
     <>
-      <button className="btn secondary" onClick={toggle} disabled={busy}>
+      <button className="btn secondary" onClick={toggle} disabled={busy} aria-busy={busy}>
         {status === "open" ? <Lock size={15} /> : <LockOpen size={15} />} {status === "open" ? "Close matter" : "Reopen matter"}
       </button>
       {error && <span className="small error-text">{error}</span>}
@@ -185,7 +185,7 @@ export function HoldButton({ matterId, hold }: { matterId: string; hold: boolean
   };
   return (
     <>
-      <button className="btn secondary" onClick={click} disabled={busy} data-testid="hold-button">
+      <button className="btn secondary" onClick={click} disabled={busy} aria-busy={busy} data-testid="hold-button">
         <ShieldAlert size={15} /> {hold ? "Lift legal hold" : "Legal hold"}
       </button>
       {error && !open && <span className="small error-text">{error}</span>}

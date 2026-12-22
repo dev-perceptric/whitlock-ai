@@ -2,32 +2,35 @@
 
 import { useEffect, useRef, useState } from "react";
 import { CalendarDays, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
-import { monthGrid, moveDay, readDay, showDay } from "@/lib/typed-day";
+import { monthGrid, moveDay, readDay, showDay, today } from "@/lib/typed-day";
 import { Floating } from "./Floating";
 
 const WEEKDAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 const WEEK = 7;
 const YEAR = 12;
 
-/** Today where the person is, as YYYY-MM-DD. */
-function today(): string {
-  const d = new Date();
-  return readDay(`${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`) ?? "";
-}
-
-type Props = { id?: string; name?: string; value?: string; defaultValue?: string; onChange?: (value: string) => void; disabled?: boolean; "aria-label"?: string };
+type Props = { id?: string; name?: string; value?: string; defaultValue?: string; onChange?: (value: string) => void; /** Send the form as soon as a date is picked or typed, so a filter needs no button. */ submits?: boolean; disabled?: boolean; placeholder?: string; "aria-label"?: string };
 
 /**
  * Whitlock's date field: type a date in the usual ways, or pick it from the calendar. It gives
  * back YYYY-MM-DD. Text that is not a date is passed on as typed, so the save can refuse it.
  */
-export function DateField({ id, name, value, defaultValue = "", onChange, disabled, "aria-label": label }: Props) {
+export function DateField({ id, name, value, defaultValue = "", onChange, submits = false, disabled, placeholder = "e.g. 3/14/2026", "aria-label": label }: Props) {
   const [text, setText] = useState(showDay(readDay(value ?? defaultValue) ?? "") || (value ?? defaultValue));
   const [open, setOpen] = useState(false);
   const [left, setLeft] = useState(false);
   const wrap = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const hidden = useRef<HTMLInputElement>(null);
   const day = readDay(text);
+  const sent = useRef(day ?? "");
+  const [send, setSend] = useState(0);
+  // Waits for the new date to be in the form before sending it.
+  useEffect(() => {
+    if (!submits || !send || !hidden.current || hidden.current.value === sent.current) return;
+    sent.current = hidden.current.value;
+    hidden.current.form?.requestSubmit();
+  }, [send, submits]);
   const wrong = left && text.trim() !== "" && !day;
   const change = (next: string) => {
     setText(next);
@@ -47,7 +50,7 @@ export function DateField({ id, name, value, defaultValue = "", onChange, disabl
           disabled={disabled}
           aria-label={label}
           aria-invalid={wrong}
-          placeholder="e.g. 3/14/2026"
+          placeholder={placeholder}
           autoComplete="off"
           onChange={(e) => {
             setLeft(false);
@@ -56,13 +59,14 @@ export function DateField({ id, name, value, defaultValue = "", onChange, disabl
           onBlur={() => {
             setLeft(true);
             if (day) setText(showDay(day));
+            if (day || !text.trim()) setSend((n) => n + 1);
           }}
         />
         <button ref={button} type="button" className="icon-btn" disabled={disabled} aria-label={label ? `Calendar for ${label}` : "Open the calendar"} aria-expanded={open} onClick={() => setOpen(!open)}>
           <CalendarDays size={16} />
         </button>
       </span>
-      {name && <input type="hidden" name={name} value={day ?? text.trim()} />}
+      {name && <input ref={hidden} type="hidden" name={name} value={day ?? text.trim()} />}
       {wrong && <span className="hint error-text">Try a date like 3/14/2026.</span>}
       {open && (
         <Floating anchor={wrap} onClose={() => setOpen(false)} className="calendar">
@@ -72,6 +76,7 @@ export function DateField({ id, name, value, defaultValue = "", onChange, disabl
             onPick={(d) => {
               change(d);
               setText(showDay(d));
+              setSend((n) => n + 1);
               close();
             }}
           />
@@ -82,7 +87,7 @@ export function DateField({ id, name, value, defaultValue = "", onChange, disabl
 }
 
 function Calendar({ day, onPick, onClose }: { day: string | null; onPick: (day: string) => void; onClose: () => void }) {
-  const [now] = useState(today);
+  const [now] = useState(() => today());
   const [at, setAt] = useState(day ?? now);
   const grid = useRef<HTMLDivElement>(null);
   const [year, month] = at.split("-").map(Number);

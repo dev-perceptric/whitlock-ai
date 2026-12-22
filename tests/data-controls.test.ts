@@ -251,6 +251,13 @@ test("audit search filters by person and date, and keeps names after the person 
   });
 });
 
+test("the audit filter lists each action the firm has, once, and nobody else's", opts, async () => {
+  const actions = await lib.search.auditActions(org);
+  assert.ok(actions.includes("matter.hold"), actions.join());
+  assert.deepEqual(actions, Array.from(new Set(actions)).sort());
+  assert.deepEqual(await lib.search.auditActions(randomUUID()), []);
+});
+
 test("usage per person matches the tokens counted", opts, async () => {
   await lib.usage.inOrg(org, () => lib.usage.trackUsage({ input_tokens: TOKENS_IN, output_tokens: TOKENS_OUT }), member);
   await lib.usage.inOrg(org, () => lib.usage.trackUsage({ input_tokens: TOKENS_IN, output_tokens: TOKENS_OUT }), member);

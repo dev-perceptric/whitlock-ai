@@ -1,11 +1,14 @@
 import { SaveToDms } from "@/components/SaveToDms";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight, Download, Eye, MessageSquare } from "lucide-react";
+import { BookCheck, Cloud, Download, Eye, FileText, History, MessageSquare, MoreHorizontal, Paperclip, PenLine, Quote, ShieldCheck, UserRound } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { getDocumentPages, getVault } from "@/lib/vaults";
+import { Crumbs } from "@/components/Crumbs";
+import { Meta, MetaItem } from "@/components/Meta";
 import { AddToSpace } from "@/components/Spaces";
+import { ToolMenu } from "@/components/ToolMenu";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon } from "@/components/FileIcon";
 import { Redline } from "@/components/Redline";
@@ -35,7 +38,7 @@ import { FilePages } from "@/components/FilePages";
 
 const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint", imanage: "iManage", netdocuments: "NetDocuments" };
 
-const REL_LABEL = { attachment: "Attachment:", parent: "Attached to", near: "Near copy of" } as const;
+const REL_LABEL = { attachment: "", parent: "Attached to", near: "Near copy of" } as const;
 
 export default async function DocumentPage({
   params,
@@ -103,117 +106,134 @@ export default async function DocumentPage({
   const caseLaw = (await outsideAllowed(ctx.org.id)).caselaw;
   const target = Number(sp.page);
   const quote = typeof sp.q === "string" ? sp.q.slice(0, 2000) : "";
+  const pageCount = (oldPages ?? data.pages).length;
+  const sourceName = data.doc.source_label ?? SOURCE_LABEL[data.doc.source_provider ?? ""] ?? "a connected account";
+  const inOpenMatter = Boolean(data.vault.matter_id) && !data.access.closed;
+  const fileTools = !old && (data.access.edit || inOpenMatter || isAdmin(ctx.role));
 
   return (
     <div className="doc-full">
       <div className="page" style={{ maxWidth: 980 }}>
         <div className="topbar wrap">
-          <div className="crumb">
-            <Link href={`/vault/${data.vault.id}`} className="back" aria-label="Back">
-              <ArrowLeft size={17} />
-            </Link>
-            <Link href="/vault">Vaults</Link>
-            <ChevronRight size={14} />
-            <Link href={`/vault/${data.vault.id}`}>{data.vault.name}</Link>
-            <ChevronRight size={14} />
-            <span className="here">{data.doc.filename}</span>
-          </div>
+          <Crumbs
+            path={[
+              { href: "/vault", label: "Vaults" },
+              { href: `/vault/${data.vault.id}`, label: data.vault.name },
+            ]}
+          />
           <span className="spacer" />
-          {!old && (
-            <>
-              <Link className="btn secondary" href={`/chat?vault=${data.vault.id}`}>
-                <MessageSquare size={15} /> Ask about this Vault
-              </Link>
-              <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
-              {caseLaw && <CitationCheck documentId={data.doc.id} />}
-              <FullReview documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
-              <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
-              <SaveClauseButton documentId={data.doc.id} />
-              <ChecklistButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.checklists} />
-              {data.access.edit && !data.access.closed && <DocumentSetButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.sets} />}
-              <MarketCompare documentId={data.doc.id} />
-              <TranslateDocument documentId={data.doc.id} filename={data.doc.filename} canEdit={data.access.edit && !data.access.closed} />
-              <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
-              {isAdmin(ctx.role) && <MarkStandardForm documentId={data.doc.id} current={data.forms.find((f) => f.document_id === data.doc.id)?.contract_type ?? ""} />}
-              {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
-              {data.access.edit && !data.access.closed && data.dmsTarget && <SaveToDms documentId={data.doc.id} provider={data.dmsTarget} />}
-              {data.vault.matter_id && !data.access.closed && <AddToSpace matterId={data.vault.matter_id} kind="document" id={data.doc.id} />}
-            </>
-          )}
-          <a className="btn secondary" href={old ? `/api/documents/${data.doc.id}/versions/${old.version}/file` : `/api/documents/${data.doc.id}/file`}>
-            <Download size={15} /> Download
-          </a>
+          <div className="row doc-tools">
+            {!old && (
+              <>
+                <Link className="btn secondary" href={`/chat?vault=${data.vault.id}`} title="Ask about this Vault">
+                  <MessageSquare size={15} /> Ask
+                </Link>
+                <ToolMenu label="Check" icon={<ShieldCheck size={15} />} testId="doc-check">
+                  <FullReview documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
+                  <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
+                  {caseLaw && <CitationCheck documentId={data.doc.id} />}
+                  <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
+                  <MarketCompare documentId={data.doc.id} />
+                </ToolMenu>
+                <ToolMenu label="Draft" icon={<PenLine size={15} />} testId="doc-draft">
+                  <Redline documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} />
+                  <TranslateDocument documentId={data.doc.id} filename={data.doc.filename} canEdit={data.access.edit && !data.access.closed} />
+                  <ChecklistButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.checklists} />
+                  {data.access.edit && !data.access.closed && <DocumentSetButton documentId={data.doc.id} vaultId={data.vault.id} existing={data.sets} />}
+                  <SaveClauseButton documentId={data.doc.id} />
+                </ToolMenu>
+              </>
+            )}
+            <a className="btn secondary" href={old ? `/api/documents/${data.doc.id}/versions/${old.version}/file` : `/api/documents/${data.doc.id}/file`}>
+              <Download size={15} /> Download
+            </a>
+            {fileTools && (
+              <ToolMenu iconOnly label="More" icon={<MoreHorizontal size={18} />} testId="doc-more">
+                {data.access.edit && <NewVersion documentId={data.doc.id} filename={data.doc.filename} />}
+                {data.access.edit && !data.access.closed && data.dmsTarget && <SaveToDms documentId={data.doc.id} provider={data.dmsTarget} />}
+                {inOpenMatter && <AddToSpace matterId={data.vault.matter_id ?? ""} kind="document" id={data.doc.id} />}
+                {isAdmin(ctx.role) && <MarkStandardForm documentId={data.doc.id} current={data.forms.find((f) => f.document_id === data.doc.id)?.contract_type ?? ""} />}
+              </ToolMenu>
+            )}
+          </div>
         </div>
-        <div className="row" style={{ marginBottom: 8, flexWrap: "nowrap" }}>
+        <div className="row doc-title">
           <FileIcon name={data.doc.filename} />
-          <h1 className="title" style={{ fontSize: 30, overflowWrap: "anywhere" }}>
-            {old?.filename ?? data.doc.filename}
-          </h1>
+          <h1 className="title">{old?.filename ?? data.doc.filename}</h1>
         </div>
-        <div className="row" style={{ marginBottom: 24 }}>
+        <Meta className="page-meta">
           <span className="pill">
             <span className="dot" style={{ background: docTypeColor(data.doc.doc_type) }} />
             {data.doc.doc_type || "Other"}
           </span>
-          <span className="muted small">
-            {(oldPages ?? data.pages).length} {(oldPages ?? data.pages).length === 1 ? "page" : "pages"}
-            {quote && target ? ` · quote on page ${target}` : ""}
-          </span>
-          {data.related.map((r) => (
-            <Link key={`${r.rel}-${r.id}`} className="file-tag" data-testid={`doc-${r.rel}`} href={`/vault/${data.vault.id}/documents/${r.id}`}>
-              {REL_LABEL[r.rel]} {r.filename}
-            </Link>
-          ))}
+          <MetaItem icon={FileText} label="Length">
+            {pageCount} {pageCount === 1 ? "page" : "pages"}
+          </MetaItem>
+          {data.versions.length === 1 && (
+            <MetaItem icon={UserRound} label="Added by">
+              {data.versions[0].author ?? "Former member"}, {formatDate(data.versions[0].created_at)}
+            </MetaItem>
+          )}
+          {quote && target > 0 && (
+            <MetaItem icon={Quote} label="Quote">
+              Quote on page {target}
+            </MetaItem>
+          )}
           {data.doc.source_provider && (
-            <span className="muted small" data-testid="doc-source">
-              ·{" "}
-              {data.doc.source_url ? (
-                <a href={data.doc.source_url} target="_blank" rel="noreferrer" className="link">
-                  From {data.doc.source_label ?? SOURCE_LABEL[data.doc.source_provider] ?? "a connected account"}
-                </a>
-              ) : (
-                <>From {data.doc.source_label ?? SOURCE_LABEL[data.doc.source_provider] ?? "a connected account"}</>
-              )}
-              {data.doc.source_connection_id
-                ? data.doc.source_synced_at && <> · synced {formatDate(data.doc.source_synced_at)}</>
-                : " · no longer syncing"}
+            <span className="meta-item" data-testid="doc-source" title="Where it came from">
+              <Cloud size={14} aria-hidden />
+              <span>
+                {data.doc.source_url ? (
+                  <a href={data.doc.source_url} target="_blank" rel="noreferrer">
+                    From {sourceName}
+                  </a>
+                ) : (
+                  <>From {sourceName}</>
+                )}
+                {data.doc.source_connection_id ? data.doc.source_synced_at && <>, synced {formatDate(data.doc.source_synced_at)}</> : ", no longer syncing"}
+              </span>
             </span>
           )}
-        </div>
+          {data.related.map((r) => (
+            <Link key={`${r.rel}-${r.id}`} className="file-tag" data-testid={`doc-${r.rel}`} href={`/vault/${data.vault.id}/documents/${r.id}`}>
+              <Paperclip size={12} /> {REL_LABEL[r.rel]} {r.filename}
+            </Link>
+          ))}
+        </Meta>
         {old && (
           <div className="alert info" data-testid="old-version">
             This is version {old.version}, from {formatDate(old.created_at)}. <Link href={here}>Open the current version</Link>
           </div>
         )}
-        <div className="card" id="versions">
-          <h2>
-            Versions <span className="count muted small">{data.versions.length}</span>
-          </h2>
-          <div className="ver-list">
-            {data.versions.map((v) => (
-              <div className="ver-row" key={v.version}>
-                <span className={`pill ${v.current ? "green" : ""}`}>v{v.version}</span>
-                <span className="grow">
-                  <div className="ellipsis">
-                    {v.filename}
-                    {v.current && <span className="muted small"> · current</span>}
-                  </div>
-                  <div className="who">
-                    {v.author ?? "Former member"} · {formatDate(v.created_at)} · {v.page_count} {v.page_count === 1 ? "page" : "pages"}
-                  </div>
-                </span>
-                {v.version !== (old?.version ?? data.versions[0].version) && (
-                  <Link className="btn ghost sm" href={v.current ? here : `${here}?v=${v.version}`} aria-label={`Open version ${v.version}`}>
-                    <Eye size={14} /> Open
-                  </Link>
-                )}
-                <a className="btn ghost sm" href={`/api/documents/${data.doc.id}/versions/${v.version}/file`} aria-label={`Download version ${v.version}`}>
-                  <Download size={14} /> Download
-                </a>
-              </div>
-            ))}
-          </div>
-          {data.versions.length > 1 && (
+        {data.versions.length > 1 && (
+          <div className="card" id="versions">
+            <h2>
+              <History size={18} /> Versions <span className="count">{data.versions.length}</span>
+            </h2>
+            <div className="ver-list">
+              {data.versions.map((v) => (
+                <div className="ver-row" key={v.version}>
+                  <span className={`pill ${v.current ? "green" : ""}`}>v{v.version}</span>
+                  <span className="grow">
+                    <div className="ellipsis">
+                      {v.filename}
+                      {v.current && <span className="muted small"> · current</span>}
+                    </div>
+                    <div className="who">
+                      {v.author ?? "Former member"} · {formatDate(v.created_at)} · {v.page_count} {v.page_count === 1 ? "page" : "pages"}
+                    </div>
+                  </span>
+                  {v.version !== (old?.version ?? data.versions[0].version) && (
+                    <Link className="btn ghost sm" href={v.current ? here : `${here}?v=${v.version}`} aria-label={`Open version ${v.version}`}>
+                      <Eye size={14} /> Open
+                    </Link>
+                  )}
+                  <a className="icon-btn" href={`/api/documents/${data.doc.id}/versions/${v.version}/file`} aria-label={`Download version ${v.version}`} title="Download">
+                    <Download size={15} />
+                  </a>
+                </div>
+              ))}
+            </div>
             <form className="compare-bar" action={`/vault/${data.vault.id}/documents/${data.doc.id}/compare`}>
               <span className="small muted">Compare</span>
               <Select name="from" defaultValue={String(data.versions[1].version)} aria-label="Older version" options={data.versions.map((v) => ({ value: String(v.version), label: `v${v.version}` }))} />
@@ -223,12 +243,14 @@ export default async function DocumentPage({
                 Show changes
               </button>
             </form>
-          )}
-        </div>
+          </div>
+        )}
         {!old && pageKind(data.doc.filename) === "word" && <TrackedChanges key={`changes-${data.versions[0].version}`} documentId={data.doc.id} filename={data.doc.filename} canEdit={data.access.edit && !data.access.closed} />}
         {!old && data.checks.length > 0 && (
           <div className="card" id="playbook-checks" data-testid="pb-checks">
-            <h2>Playbook checks</h2>
+            <h2>
+              <BookCheck size={18} /> Playbook checks
+            </h2>
             {data.checks.map((c) => (
               <div className="pb-review-row" key={c.id}>
                 <span className="grow">

@@ -18,7 +18,6 @@ export default async function InboxPage() {
       <div className="title-row">
         <h1 className="title">Inbox</h1>
       </div>
-      <p className="lede">Each day Whitlock reads your new Microsoft 365 email, lists the messages that need action under their matter, and adds deadlines to Key dates.</p>
       <InboxTriage initial={JSON.parse(JSON.stringify(items))} connected={Boolean(conn)} problem={conn?.last_error ?? null} />
     </div>
   );

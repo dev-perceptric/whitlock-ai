@@ -55,7 +55,7 @@ export function WorkflowBuilder({ samples, demo }: { samples: Sample[]; demo: bo
           {demo && <span className="muted small">Without an API key, Whitlock picks the closest starter workflow.</span>}
           <span className="spacer" />
           <button className="btn" type="submit" disabled={busy || !description.trim()}>
-            {busy ? "Building..." : "Build workflow"}
+            <Wand2 size={15} /> {busy ? "Building..." : "Build workflow"}
           </button>
         </div>
         {error && <div className="alert error">{error}</div>}

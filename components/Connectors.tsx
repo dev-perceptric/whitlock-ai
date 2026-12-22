@@ -81,13 +81,15 @@ export function ConnectedAccounts({ notice, problem }: { notice: string; problem
 
   if (!data) return <p className="muted">{error || "Loading..."}</p>;
   const providers: Provider[] = ["google", "microsoft", "imanage", "netdocuments"];
+  const shown = providers.filter((p) => data.available.includes(p) || data.connections.some((c) => c.provider === p));
+  const off = providers.filter((p) => !shown.includes(p)).map((p) => LABEL[p]);
   return (
     <div data-testid="connections">
       {notice && <div className="alert success">Connected {LABEL[notice as Provider] ?? notice}.</div>}
       {problem && <div className="alert error">{problem}</div>}
       {msg && <div className="alert info">{msg}</div>}
       <div className="conn-list">
-        {providers.map((p) => {
+        {shown.map((p) => {
           const c = data.connections.find((x) => x.provider === p);
           const ready = data.available.includes(p);
           return (
@@ -100,7 +102,7 @@ export function ConnectedAccounts({ notice, problem }: { notice: string; problem
                     {c.last_sync_at && <> · checked {formatDate(c.last_sync_at)}</>}
                   </div>
                 ) : (
-                  <div className="muted small">{ready ? DETAIL[p] : "Not set up on this server yet. See docs/CONNECTORS.md."}</div>
+                  <div className="muted small">{DETAIL[p]}</div>
                 )}
                 {c?.status === "error" && <div className="small" style={{ color: "var(--red)" }}>{c.last_error}</div>}
                 {c?.status === "active" && c.last_error && <div className="small muted">Last check: {c.last_error}</div>}
@@ -131,6 +133,7 @@ export function ConnectedAccounts({ notice, problem }: { notice: string; problem
           );
         })}
       </div>
+      {off.length > 0 && <p className="muted small conn-off">Not set up on this server yet: {off.join(", ")}. See docs/CONNECTORS.md.</p>}
       <p className="muted small" style={{ marginBottom: 0 }}>
         Each person connects their own account. Whitlock reads only the files you import, and checks them every hour for new versions.
       </p>
@@ -201,7 +204,7 @@ export function ImportFiles({ vaultId, folderId }: { vaultId: string; folderId: 
   return (
     <>
       <button className="btn secondary" onClick={() => setOpen(true)} data-testid="import-open">
-        <CloudDownload size={15} /> Import
+        <CloudDownload size={15} /> Import from an app
       </button>
       {open && (
         <ImportModal

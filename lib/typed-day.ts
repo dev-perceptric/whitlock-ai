@@ -40,6 +40,11 @@ export function readDay(typed: string, thisYear = new Date().getUTCFullYear()): 
   return found(year, monthNamed(a) || Number(a), Number(b));
 }
 
+/** Today where the person is, as YYYY-MM-DD. */
+export function today(now = new Date()): string {
+  return isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
 /** "Mar 4, 2024", or "" for no date. */
 export function showDay(day: string): string {
   return day ? utc(day).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" }) : "";

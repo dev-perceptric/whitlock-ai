@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AtSign, KeyRound, Lock, RefreshCw } from "lucide-react";
 import { api } from "@/lib/client";
 import { Select } from "./Select";
 
@@ -94,7 +95,9 @@ export function SsoAdmin({ isOwner, owners }: { isOwner: boolean; owners: Owner[
       {error && <div className="alert error">{error}</div>}
       {notice && <div className="alert success">{notice}</div>}
 
-      <h3 className="sub-head">Email domains</h3>
+      <h3 className="sub-head">
+        <AtSign size={15} aria-hidden /> Email domains
+      </h3>
       <p className="hint">Prove your firm owns its email domain. Then people with that email can sign in with Microsoft, Google or your SAML provider.</p>
       {state.domains.length > 0 && (
         <table className="dtable space-bottom" data-testid="domains">
@@ -140,7 +143,9 @@ export function SsoAdmin({ isOwner, owners }: { isOwner: boolean; owners: Owner[
         </button>
       </form>
 
-      <h3 className="sub-head">SAML provider</h3>
+      <h3 className="sub-head">
+        <KeyRound size={15} aria-hidden /> SAML provider
+      </h3>
       <p className="hint">For Okta, Entra ID or Google Workspace. Give your provider these values, then paste its metadata below.</p>
       <Copy label="Entity ID (audience)" value={state.sp.entityId} />
       <Copy label="Reply URL (ACS)" value={state.sp.acsUrl} testId="acs-url" />
@@ -166,7 +171,9 @@ export function SsoAdmin({ isOwner, owners }: { isOwner: boolean; owners: Owner[
 
       {isOwner && (
         <>
-          <h3 className="sub-head">Require single sign-on</h3>
+          <h3 className="sub-head">
+            <Lock size={15} aria-hidden /> Require single sign-on
+          </h3>
           <form onSubmit={saveRequire} className="space-bottom" data-testid="require-sso">
             <label className="check">
               <input type="checkbox" name="requireSso" defaultChecked={state.settings.require_sso} /> Passwords stop working. Everyone signs in with SSO.
@@ -181,7 +188,9 @@ export function SsoAdmin({ isOwner, owners }: { isOwner: boolean; owners: Owner[
             </button>
           </form>
 
-          <h3 className="sub-head">User sync (SCIM)</h3>
+          <h3 className="sub-head">
+            <RefreshCw size={15} aria-hidden /> User sync (SCIM)
+          </h3>
           <p className="hint">Your provider can add and remove members. Removing someone signs them out at once.</p>
           <Copy label="SCIM base URL" value={state.sp.scimUrl} />
           {scimToken && (

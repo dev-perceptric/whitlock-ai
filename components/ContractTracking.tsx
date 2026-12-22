@@ -3,19 +3,32 @@
 import Link from "next/link";
 import { useState } from "react";
 import {
+  AlarmClock,
+  Banknote,
+  BellRing,
   CalendarCheck,
-  CalendarClock,
+  CalendarX2,
   Check,
+  ClipboardCheck,
   Copy,
   Eye,
+  Flag,
   Pencil,
+  Play,
+  RefreshCw,
   RotateCcw,
+  Sparkles,
   Trash2,
+  UserCheck,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { api } from "@/lib/client";
+import { deadlineTone, whenText } from "@/lib/deadline-groups";
+import { saysDate } from "@/lib/short-text";
 import { Drawing } from "./Drawing";
 import { EmptyState } from "./EmptyState";
+import { FileIcon } from "./FileIcon";
 import { useAction } from "./Matters";
 import { Select } from "./Select";
 import { DateField } from "./DateField";
@@ -70,70 +83,45 @@ const KIND_LABEL: Record<Kind, string> = {
   payment: "Payment",
   obligation: "Obligation",
 };
+const KIND_ICON: Record<Kind, LucideIcon> = {
+  start: Play,
+  end: Flag,
+  renewal: RefreshCw,
+  notice: BellRing,
+  payment: Banknote,
+  obligation: ClipboardCheck,
+};
 const SOURCE_LABEL: Record<Watch["source"], string> = {
   federal_register: "Federal Register",
   eurlex: "EUR-Lex",
 };
 const SNOOZE_DAYS = 7;
 const TOPIC_MIN = 3;
-const SOON_DAYS = 30;
 const DAY_MS = 86_400_000;
 
-const daysUntil = (iso: string) =>
+export const daysUntil = (iso: string) =>
   Math.round(
     (Date.parse(iso) -
       Date.parse(new Date().toISOString().slice(0, "YYYY-MM-DD".length))) /
       DAY_MS,
   );
-const niceDate = (iso: string) =>
+export const niceDate = (iso: string) =>
   new Date(`${iso}T00:00:00`).toLocaleDateString("en-US", {
     month: "short",
     day: "numeric",
     year: "numeric",
   });
 
-/** Vault top bar: turn tracking on or off, and open the key dates. */
-export function TrackContracts({
-  vaultId,
-  on,
-  canManage,
-}: {
-  vaultId: string;
-  on: boolean;
-  canManage: boolean;
-}) {
+/** Turn reading key dates from a Vault's signed contracts on or off. */
+export function TrackContracts({ vaultId, on }: { vaultId: string; on: boolean }) {
   const { busy, error, run } = useAction();
-  const toggle = () =>
-    run(
-      async () =>
-        void (await api(`/api/vaults/${vaultId}/terms`, {
-          method: "PUT",
-          body: { on: !on },
-        })),
-    );
+  const toggle = () => run(async () => void (await api(`/api/vaults/${vaultId}/terms`, { method: "PUT", body: { on: !on } })));
   return (
     <>
-      {on && (
-        <Link
-          className="btn secondary"
-          href={`/vault/${vaultId}/terms`}
-          data-testid="key-dates-link"
-        >
-          <CalendarClock size={15} /> Key dates
-        </Link>
-      )}
-      {canManage && (
-        <button
-          className="btn secondary"
-          onClick={toggle}
-          disabled={busy}
-          data-testid="track-toggle"
-          title={error || undefined}
-        >
-          <CalendarCheck size={15} />{" "}
-          {on ? "Stop tracking" : "Track signed contracts"}
-        </button>
-      )}
+      <button type="button" className="btn secondary" onClick={toggle} disabled={busy} aria-busy={busy} data-testid="track-toggle">
+        {on ? <CalendarX2 size={15} /> : <CalendarCheck size={15} />} {on ? "Stop tracking contracts" : "Track signed contracts"}
+      </button>
+      {error && <span className="small error-text">{error}</span>}
     </>
   );
 }
@@ -153,11 +141,21 @@ function TermRow({ term, canEdit }: { term: Term; canEdit: boolean }) {
       setEditing(false);
     });
   };
+  const Icon = KIND_ICON[term.kind];
+  const source = term.edited_by ? "Fixed by a person" : "Read by AI";
   return (
     <tr id={term.id} data-testid="term-row">
-      <td className="dim">{term.filename}</td>
       <td>
-        <span className="pill">{KIND_LABEL[term.kind]}</span> {term.label}
+        <div className="term-name">
+          <span title={KIND_LABEL[term.kind]}>
+            <Icon size={15} aria-hidden />
+            <span className="sr-only">{KIND_LABEL[term.kind]}: </span>
+          </span>
+          <div>
+            {term.label}
+            {term.quote && <div className="small muted">&ldquo;{term.quote}&rdquo;</div>}
+          </div>
+        </div>
       </td>
       <td>
         {editing ? (
@@ -184,34 +182,19 @@ function TermRow({ term, canEdit }: { term: Term; canEdit: boolean }) {
           </form>
         ) : (
           <>
-            {term.value !== term.due_on && (
-              <div>{term.value || <span className="muted">—</span>}</div>
-            )}
-            {term.due_on && (
-              <div className="small" data-testid="term-date">
-                {niceDate(term.due_on)}
-              </div>
-            )}
-            {term.quote && (
-              <div className="small muted term-quote">
-                &ldquo;{term.quote}&rdquo;
-              </div>
-            )}
+            {term.due_on && <div data-testid="term-date">{niceDate(term.due_on)}</div>}
+            {term.value && !(term.due_on && saysDate(term.value, term.due_on)) && <div className={term.due_on ? "small muted" : ""}>{term.value}</div>}
           </>
         )}
       </td>
-      <td className="dim small">
-        {term.edited_by ? "Fixed by a person" : "Read by AI"}
-      </td>
-      <td>
+      <td className="row-icons">
+        <span className="term-source" title={source}>
+          {term.edited_by ? <UserCheck size={15} aria-hidden /> : <Sparkles size={15} aria-hidden />}
+          <span className="sr-only">{source}</span>
+        </span>
         {canEdit && !editing && (
-          <button
-            className="btn ghost"
-            onClick={() => setEditing(true)}
-            aria-label={`Fix ${term.label}`}
-            data-testid="term-fix"
-          >
-            <Pencil size={14} />
+          <button className="icon-btn" onClick={() => setEditing(true)} aria-label={`Fix ${term.label}`} title="Fix" data-testid="term-fix">
+            <Pencil size={15} />
           </button>
         )}
       </td>
@@ -233,98 +216,68 @@ export function TermsTable({
         Files are read in the background after tracking is turned on.
       </EmptyState>
     );
+  const files = Array.from(new Map(terms.map((t) => [t.document_id, t])).values());
   return (
-    <table className="dtable" data-testid="terms-table">
-      <thead>
-        <tr>
-          <th>File</th>
-          <th>Term</th>
-          <th>Value</th>
-          <th>Source</th>
-          <th />
-        </tr>
-      </thead>
-      <tbody>
-        {terms.map((t) => (
-          <TermRow
-            key={`${t.id}:${t.value}:${t.due_on}`}
-            term={t}
-            canEdit={canEdit}
-          />
-        ))}
-      </tbody>
+    <table className="dtable terms-table" data-testid="terms-table">
+      {files.map((f) => (
+        <tbody key={f.document_id}>
+          <tr>
+            <th colSpan={3} scope="rowgroup">
+              <Link href={`/vault/${f.vault_id}/documents/${f.document_id}`} className="icon-link">
+                <FileIcon name={f.filename} /> {f.filename}
+              </Link>
+            </th>
+          </tr>
+          {terms
+            .filter((t) => t.document_id === f.document_id)
+            .map((t) => (
+              <TermRow key={`${t.id}:${t.value}:${t.due_on}`} term={t} canEdit={canEdit} />
+            ))}
+        </tbody>
+      ))}
     </table>
   );
 }
 
-const pillTone = (done: boolean, left: number) =>
-  [done && "green", !done && left <= SOON_DAYS && "amber"].find(Boolean) || "";
+/** Finish a date, put it off for a week, or open it again. */
+export function DateActions({ d }: { d: DateRow }) {
+  const { busy, run } = useAction();
+  const act = (body: Record<string, unknown>) => run(async () => void (await api(`/api/contract-terms/${d.id}/alert`, { body })));
+  if (d.done)
+    return (
+      <button className="icon-btn" disabled={busy} onClick={() => act({ done: false })} aria-label={`Open ${d.label} again`} title="Open again" data-testid="date-reopen">
+        <RotateCcw size={16} />
+      </button>
+    );
+  return (
+    <>
+      <button className="icon-btn" disabled={busy} onClick={() => act({ snoozeDays: SNOOZE_DAYS })} aria-label={`Snooze ${d.label} for a week`} title="Snooze for a week" data-testid="date-snooze">
+        <AlarmClock size={16} />
+      </button>
+      <button className="icon-btn" disabled={busy} onClick={() => act({ done: true })} aria-label={`Mark ${d.label} as done`} title="Mark as done" data-testid="date-done">
+        <Check size={17} />
+      </button>
+    </>
+  );
+}
 
 function DateItem({ d }: { d: DateRow }) {
-  const { busy, run } = useAction();
   const left = daysUntil(d.due_on ?? "");
-  const act = (body: Record<string, unknown>) =>
-    run(
-      async () =>
-        void (await api(`/api/contract-terms/${d.id}/alert`, { body })),
-    );
-  const snoozed =
-    d.snoozed_until && !d.done
-      ? ` · snoozed to ${niceDate(d.snoozed_until)}`
-      : "";
   return (
     <tr data-testid="date-row" className={d.done ? "done" : ""}>
       <td className="date-cell">
-        <span className={`pill ${pillTone(d.done, left)}`}>
-          {niceDate(d.due_on ?? "")}
-        </span>
+        <div>{niceDate(d.due_on ?? "")}</div>
+        <span className={`pill ${deadlineTone({ kind: "contract", days_left: left, done: d.done })}`}>{d.done ? "Done" : whenText(left)}</span>
       </td>
       <td>
-        <div>
-          {d.label}
-          <span className="muted small">
-            {" "}
-            · in {left} day{left === 1 ? "" : "s"}
-            {snoozed}
-          </span>
-        </div>
+        <div>{d.label}</div>
         <div className="small dim">
           <Link href={`/vault/${d.vault_id}/terms#${d.id}`}>{d.filename}</Link>
-          {d.matter && ` · ${d.matter}`}
+          {d.snoozed_until && !d.done && ` · Snoozed to ${niceDate(d.snoozed_until)}`}
         </div>
       </td>
-      <td>
-        <div className="date-actions">
-          {d.done ? (
-            <button
-              className="btn ghost"
-              disabled={busy}
-              onClick={() => act({ done: false })}
-              data-testid="date-reopen"
-            >
-              <RotateCcw size={14} /> Reopen
-            </button>
-          ) : (
-            <>
-              <button
-                className="btn secondary"
-                disabled={busy}
-                onClick={() => act({ done: true })}
-                data-testid="date-done"
-              >
-                <Check size={14} /> Done
-              </button>
-              <button
-                className="btn ghost"
-                disabled={busy}
-                onClick={() => act({ snoozeDays: SNOOZE_DAYS })}
-                data-testid="date-snooze"
-              >
-                Snooze a week
-              </button>
-            </>
-          )}
-        </div>
+      <td className="row-icons">
+        <DateActions d={d} />
       </td>
     </tr>
   );
@@ -367,8 +320,8 @@ export function CalendarLink({ on }: { on: boolean }) {
       <Drawing figure="phone" />
       <h2>Calendar link</h2>
       <p className="small muted">
-        Add these dates to Outlook, Google Calendar or Apple Calendar. The link
-        is private: anyone who has it can see the dates, so keep it to yourself.
+        See these dates in Outlook, Google Calendar or Apple Calendar. Anyone with
+        the link can see them, so keep it to yourself.
       </p>
       {error && <div className="alert error">{error}</div>}
       {url && (
@@ -458,9 +411,8 @@ export function RegWatchCard({ watches }: { watches: Watch[] }) {
         )}
       </div>
       <p className="small muted">
-        New rules in the Federal Register or EUR-Lex on these topics are checked
-        every day. Signed contracts in tracked Vaults that talk about the topic
-        are listed with each one.
+        Pick a topic, and Whitlock checks for new rules on it every day. It also
+        lists the signed contracts each rule may touch.
       </p>
       {error && <div className="alert error">{error}</div>}
       {note && (

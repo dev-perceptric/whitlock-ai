@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ArrowRight, Building2, ChartNoAxesColumn, CloudDownload, CreditCard, Database, FileCheck2, Gauge, Hourglass, KeyRound, LogIn, Mail, Plug, ScrollText, ShieldCheck, Sparkles, ToggleRight, UserPlus, UserRound, UsersRound, CircleX, HardDrive, Blocks } from "lucide-react";
 import { isAdmin, requireOrgPage } from "@/lib/auth";
 import { MODEL } from "@/lib/ai";
 import { firmAiMode, firmAiView } from "@/lib/firm-ai";
@@ -17,7 +18,7 @@ import { LeftBehind, RemoveMember } from "@/components/Handover";
 import { leftBehind, memberWork } from "@/lib/handover";
 import { RenameFirm } from "@/components/RenameFirm";
 import { initials } from "@/lib/initials";
-import { usageByPerson, usageSummary } from "@/lib/usage";
+import { usageSummary } from "@/lib/usage";
 import { closingInfo, listExports, retentionView } from "@/lib/data-controls";
 import { CheckExport, CloseFirm, ExportPanel, RetentionForm } from "@/components/DataControls";
 import { storageKind } from "@/lib/storage";
@@ -27,11 +28,16 @@ import { ConnectedApps } from "@/components/ConnectedApps";
 import { FirmProfileForm } from "@/components/FirmProfile";
 import { getProfile, SIDE_SUGGESTIONS } from "@/lib/firm-profile";
 import { withOrg } from "@/lib/db";
+import { Meta, MetaItem } from "@/components/Meta";
+import { Sections, type SectionTab } from "@/components/Sections";
 
 export const metadata = { title: "Settings · Whitlock" };
 
 const FULL = 100;
 const ERROR_MAX = 300;
+const ICON = 16;
+const HEAD_ICON = 17;
+const ROLE_NAME = { owner: "Owner", admin: "Admin", member: "Member" };
 const MONTH_FORMAT: Intl.DateTimeFormatOptions = { month: "long", year: "numeric", timeZone: "UTC" };
 
 export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ connected?: string; connector_error?: string; billing?: string }> }) {
@@ -49,7 +55,6 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const profile = await withOrg(ctx.org.id, (db) => getProfile(db));
   const usage = await usageSummary(ctx.org.id);
   const owner = ctx.role === "owner";
-  const people = admin ? await usageByPerson(ctx.org.id) : [];
   const retention = admin ? await retentionView(ctx.org.id) : null;
   const exports = owner ? await listExports(ctx.org.id) : [];
   const closing = owner ? await closingInfo(ctx.org.id) : null;
@@ -58,95 +63,46 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const ownAi = await firmAiView(ctx.org.id);
   const percent = usage.limit > 0 ? Math.min(FULL, Math.round((usage.tokens / usage.limit) * FULL)) : 0;
 
-  return (
-    <div className="page narrow">
-      <div className="topbar">
-        <span className="spacer" />
-        {admin && (
-          <>
-            <Link href="/settings/usage" className="btn secondary">
-              AI use
-            </Link>
-            <Link href="/settings/audit" className="btn secondary">
-              Audit log
-            </Link>
-          </>
-        )}
-      </div>
-      <div className="title-row">
-        <h1 className="title">Settings</h1>
-      </div>
-      <p className="lede">
-        {ctx.org.name} · you are{" "}
-        {ctx.role === "member" ? "a member" : `an ${ctx.role}`}
-      </p>
+  const canBill = Boolean(billing?.enabled);
+  const h = (Icon: typeof Plug, text: string) => (
+    <h2>
+      <Icon size={HEAD_ICON} aria-hidden /> {text}
+    </h2>
+  );
 
-      {admin && (
-        <div className="card">
-          <h2>Firm</h2>
-          <RenameFirm current={ctx.org.name} />
-        </div>
-      )}
-
+  const firm = (
+    <>
       <div className="card">
-        <h2>Firm profile</h2>
-        <p className="small muted">Whitlock adds this to every AI request, so answers fit how your firm works.</p>
+        {h(Building2, "Firm profile")}
+        {admin && <RenameFirm current={ctx.org.name} />}
+        <p className="small muted space-top">Whitlock adds this to every AI request, so answers fit how your firm works.</p>
         <FirmProfileForm profile={profile} sides={SIDE_SUGGESTIONS} canEdit={admin} />
       </div>
+    </>
+  );
 
-      {billing && (
-        <div className="card" id="billing">
-          <h2>Billing</h2>
-          <Billing view={billing} />
-        </div>
-      )}
-
-      {admin && security && (
-        <div className="card" id="security">
-          <h2>Sign-in security</h2>
-          <SecurityForm
-            initial={{ requireMfa: security.require_mfa, sessionHours: security.session_hours, idleMinutes: security.idle_minutes }}
-            adminHasTwoStep={ctx.mfaOk}
-          />
-        </div>
-      )}
-
+  const peopleTab = (
+    <>
       {admin && (
-        <div className="card" id="sso">
-          <h2>Single sign-on</h2>
-          <SsoAdmin isOwner={ctx.role === "owner"} owners={members.filter((m) => m.role === "owner").map((m) => ({ user_id: m.user_id, name: m.name, email: m.email }))} />
+        <div className="card">
+          {h(UserPlus, "Invite someone")}
+          <InviteForm />
         </div>
       )}
-
-      <div className="card" id="connections">
-        <h2>Connected accounts</h2>
-        <ConnectedAccounts notice={sp.connected ?? ""} problem={(sp.connector_error ?? "").slice(0, ERROR_MAX)} />
-      </div>
-
-      <div className="card" id="apps">
-        <h2>Connected apps</h2>
-        <ConnectedApps owner={owner} />
-      </div>
-
-      <div className="card">
-        <h2>AI sources and features</h2>
-        <SourceSettings
-          initial={sources}
-          canChange={admin}
-          notReady={caseLawConfigured() ? [] : [{ key: "caselaw", text: "Not set up on this server yet. It needs a free CourtListener token (COURTLISTENER_TOKEN)." }]}
-        />
-      </div>
-
       <div className="card" id="members">
-        <h2>Members</h2>
-        <table className={admin ? "dtable space-bottom" : "dtable"}>
+        <h2>
+          <UsersRound size={HEAD_ICON} aria-hidden /> Members <span className="count">{members.length}</span>
+        </h2>
+        <table className="dtable">
           <thead>
             <tr>
               <th>Name</th>
               <th>Role</th>
               <th>Two-step</th>
               <th>Joined</th>
-              <th />
+              <th>
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -162,11 +118,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                   </div>
                 </td>
                 <td>
-                  <span className="pill">{m.role}</span>
+                  <span className="pill">{ROLE_NAME[m.role as keyof typeof ROLE_NAME] ?? m.role}</span>
                 </td>
-                <td className="dim">{m.two_step ? "On" : "Off"}</td>
+                <td className="dim">{m.two_step ? <span className="meta-item"><ShieldCheck size={14} aria-hidden /> On</span> : "Off"}</td>
                 <td className="dim">{formatDate(m.created_at)}</td>
-                <td className="num">
+                <td className="row-icons">
                   {admin && m.user_id !== ctx.user.id && <SignOutMember userId={m.user_id} name={m.name} />}
                   {admin && m.role !== "owner" && m.user_id !== ctx.user.id && (
                     <RemoveMember who={{ id: m.user_id, name: m.name }} firm={ctx.org.name} work={work.get(m.user_id)!} people={colleagues.filter((p) => p.id !== m.user_id)} />
@@ -177,10 +133,13 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </tbody>
         </table>
         {admin && <LeftBehind left={left} people={colleagues} />}
-        {admin && invites.length > 0 && (
-          <>
-            <h3 className="sub-head">Pending invites</h3>
-            <table className="dtable space-bottom" data-testid="pending-invites">
+      </div>
+      {admin && invites.length > 0 && (
+        <div className="card">
+          <h2>
+            <Mail size={HEAD_ICON} aria-hidden /> Waiting to join <span className="count">{invites.length}</span>
+          </h2>
+            <table className="dtable" data-testid="pending-invites">
               <tbody>
                 {invites.map((i) => (
                   <tr key={i.id}>
@@ -189,7 +148,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                       <div className="muted small">{i.email}</div>
                     </td>
                     <td>
-                      <span className="pill">{i.role}</span>
+                      <span className="pill">{ROLE_NAME[i.role as keyof typeof ROLE_NAME] ?? i.role}</span>
                     </td>
                     <td className="dim">{new Date(i.expires_at) < new Date() ? "Expired" : `Until ${formatDate(i.expires_at)}`}</td>
                     <td className="num">
@@ -200,18 +159,28 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 ))}
               </tbody>
             </table>
-          </>
-        )}
-        {admin && (
-          <>
-            <h3 className="sub-head">Invite a member</h3>
-            <InviteForm />
-          </>
-        )}
-      </div>
+        </div>
+      )}
+    </>
+  );
 
+  const connections = (
+    <>
       <div className="card">
-        <h2>AI</h2>
+        {h(Plug, "Your accounts")}
+        <ConnectedAccounts notice={sp.connected ?? ""} problem={(sp.connector_error ?? "").slice(0, ERROR_MAX)} />
+      </div>
+      <div className="card" id="apps">
+        {h(Blocks, "More apps")}
+        <ConnectedApps owner={owner} />
+      </div>
+    </>
+  );
+
+  const ai = (
+    <>
+      <div className="card">
+        {h(Gauge, "AI use")}
         {mode === "claude" ? (
           <p>
             Connected to Claude (<code>{MODEL}</code>). Answers cite your
@@ -224,6 +193,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             use Claude.
           </div>
         )}
+        {!canBill && (
         <div className="usage" data-testid="usage">
           <div className="usage-row">
             <span>
@@ -240,71 +210,130 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             </div>
           )}
         </div>
+        )}
         {ownAi.own && (
           <p className="small" data-testid="usage-own-key">
             Your firm&apos;s own Anthropic key is in use, so Anthropic bills your firm for this use directly. Whitlock&apos;s plan allowance does not apply.
           </p>
         )}
-        {admin && <FirmAiKey initial={ownAi} canEdit={owner} />}
-        {admin && people.length > 0 && (
-          <>
-            <h3 className="sub-head">Use by person this month</h3>
-            <table className="dtable space-bottom" data-testid="usage-people">
-              <thead>
-                <tr>
-                  <th>Person</th>
-                  <th className="num">AI tokens</th>
-                  <th className="num">Requests</th>
-                  <th className="num">Uploads</th>
-                </tr>
-              </thead>
-              <tbody>
-                {people.map((p) => (
-                  <tr key={p.user_id} data-testid="usage-person">
-                    <td>
-                      <div>{p.name}</div>
-                      <div className="muted small">{p.email}</div>
-                    </td>
-                    <td className="num">{p.tokens.toLocaleString("en-US")}</td>
-                    <td className="num">{p.calls.toLocaleString("en-US")}</td>
-                    <td className="num">{p.uploads.toLocaleString("en-US")}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </>
+        {admin && (
+          <Link href="/settings/usage" className="icon-link">
+            See use by matter, person and kind of work <ArrowRight size={14} aria-hidden />
+          </Link>
         )}
-        <p className="muted small" style={{ marginBottom: 0 }}>
-          Files are stored {storageKind() === "s3" ? "in cloud storage" : "on the server's disk"}.
-        </p>
+      </div>
+      <div className="card">
+        {h(ToggleRight, "Sources and features")}
+        <SourceSettings
+          initial={sources}
+          canChange={admin}
+          notReady={caseLawConfigured() ? [] : [{ key: "caselaw", text: "Not set up on this server yet. It needs a free CourtListener token (COURTLISTENER_TOKEN)." }]}
+        />
+      </div>
+      {admin && (
+        <div className="card">
+          {h(KeyRound, "Your firm\u2019s own Anthropic key")}
+          <FirmAiKey initial={ownAi} canEdit={owner} />
+        </div>
+      )}
+    </>
+  );
+
+  const signIn = security && (
+    <>
+      <div className="card" id="security">
+        {h(ShieldCheck, "Sign-in rules")}
+        <SecurityForm
+          initial={{ requireMfa: security.require_mfa, sessionHours: security.session_hours, idleMinutes: security.idle_minutes }}
+          adminHasTwoStep={ctx.mfaOk}
+        />
+      </div>
+      <div className="card" id="sso">
+        {h(LogIn, "Single sign-on")}
+        <SsoAdmin isOwner={ctx.role === "owner"} owners={members.filter((m) => m.role === "owner").map((m) => ({ user_id: m.user_id, name: m.name, email: m.email }))} />
+      </div>
+    </>
+  );
+
+  const data = retention && (
+    <>
+      <div className="card">
+        {h(Hourglass, "Retention")}
+        <RetentionForm initial={JSON.parse(JSON.stringify(retention))} />
+      </div>
+      {owner && (
+        <div className="card">
+          {h(CloudDownload, "Export everything")}
+          <ExportPanel initial={JSON.parse(JSON.stringify(exports))} />
+        </div>
+      )}
+      <div className="card">
+        {h(FileCheck2, "Check an export")}
+        <CheckExport />
+      </div>
+      {owner && (
+        <div className="card">
+          {h(CircleX, "Close the firm")}
+          <CloseFirm firmName={ctx.org.name} deleteAfter={closing ? closing.deleteAfter.toISOString() : null} />
+        </div>
+      )}
+      <Meta>
+        <MetaItem icon={HardDrive} label="File storage">
+          Files are stored {storageKind() === "s3" ? "in cloud storage" : "on the server's disk"}
+        </MetaItem>
+      </Meta>
         {browserUploads === false && (
           <div className="alert warn" data-testid="cors-warning" style={{ marginTop: 10, marginBottom: 0 }}>
             Uploads from the browser are blocked. The storage bucket needs a CORS rule that allows <code>PUT</code> from this app&apos;s address. See &quot;Cloud file storage&quot; in OPERATIONS.md.
           </div>
         )}
-      </div>
+    </>
+  );
 
-      {admin && retention && (
-        <div className="card" id="data">
-          <h2>Data</h2>
-          <h3 className="sub-head">Retention</h3>
-          <RetentionForm initial={JSON.parse(JSON.stringify(retention))} />
-          {owner && (
-            <>
-              <h3 className="sub-head">Export everything</h3>
-              <ExportPanel initial={JSON.parse(JSON.stringify(exports))} />
-            </>
-          )}
-          <h3 className="sub-head">Check an export</h3>
-          <CheckExport />
-          {owner && (
-            <>
-              <h3 className="sub-head">Close the firm</h3>
-              <CloseFirm firmName={ctx.org.name} deleteAfter={closing ? closing.deleteAfter.toISOString() : null} />
-            </>
-          )}
-        </div>
-      )}
+  const tabs: SectionTab[] = [
+    { id: "firm", label: "Firm", icon: <Building2 size={ICON} />, body: firm },
+    { id: "people", label: "People", icon: <UsersRound size={ICON} />, body: peopleTab },
+    ...(signIn ? [{ id: "sign-in", label: "Sign-in", icon: <ShieldCheck size={ICON} />, body: signIn }] : []),
+    { id: "connections", label: "Connections", icon: <Plug size={ICON} />, body: connections },
+    { id: "ai", label: "AI", icon: <Sparkles size={ICON} />, body: ai },
+    ...(billing?.enabled
+      ? [
+          {
+            id: "billing",
+            label: "Billing",
+            icon: <CreditCard size={ICON} />,
+            body: (
+              <div className="card">
+                {h(CreditCard, "Plan and billing")}
+                <Billing view={billing} />
+              </div>
+            ),
+          },
+        ]
+      : []),
+    ...(data ? [{ id: "data", label: "Data", icon: <Database size={ICON} />, body: data }] : []),
+  ];
+  const links = admin
+    ? [
+        { href: "/settings/usage", label: "AI use", icon: <ChartNoAxesColumn size={ICON} /> },
+        { href: "/settings/audit", label: "Audit log", icon: <ScrollText size={ICON} /> },
+      ]
+    : [];
+
+  return (
+    <div className="page">
+      <div className="title-row">
+        <h1 className="title">Settings</h1>
+      </div>
+      <Meta className="page-meta">
+        <MetaItem icon={Building2} label="Firm">
+          {ctx.org.name}
+        </MetaItem>
+        <MetaItem icon={UserRound} label="Your role">
+          {ROLE_NAME[ctx.role as keyof typeof ROLE_NAME] ?? ctx.role}
+        </MetaItem>
+      </Meta>
+      <Sections label="Settings" tabs={tabs} links={links} />
     </div>
   );
 }

@@ -1,19 +1,19 @@
 import { vaultAccess } from "@/lib/access";
 import { EmptyState } from "@/components/EmptyState";
-import { DdMemoButton } from "@/components/DdMemoButton";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight, Table2, Users } from "lucide-react";
+import { Briefcase, Building2, Clock, FolderOpen, HardDrive, Lock, Table2, UsersRound } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
-import { getVault } from "@/lib/vaults";
-import { VaultActions } from "@/components/VaultActions";
-import { FileUnderMatter } from "@/components/Matters";
+import { getVault, vaultCounts } from "@/lib/vaults";
+import { Crumbs } from "@/components/Crumbs";
+import { Meta, MetaItem } from "@/components/Meta";
+import { NewTableButton, VaultActions } from "@/components/VaultActions";
+import { VaultTabs } from "@/components/VaultTabs";
 import { FileTable } from "@/components/FileTable";
 import { UploadQueue } from "@/components/UploadQueue";
 import { ensureLibrary, listColumnSets } from "@/lib/library";
 import { SampleBanner } from "@/components/Onboarding";
-import { TrackContracts } from "@/components/ContractTracking";
 
 function size(b: number) {
   return b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`;
@@ -21,8 +21,14 @@ function size(b: number) {
 
 /** A data room can hold many thousands of files; the page lists the newest this many. */
 const MAX_LISTED = 2000;
+const SHORT_DATE: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" };
+const WHO_SEES = {
+  private: { icon: Lock, text: "Private" },
+  matter: { icon: UsersRound, text: "Matter team" },
+  firm: { icon: Building2, text: "Everyone in the firm" },
+};
 
-export default async function VaultPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ folder?: string }> }) {
+export default async function VaultPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ folder?: string; view?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const ctx = await requireOrgPage();
@@ -69,8 +75,8 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
         LIMIT ${MAX_LISTED}`,
       folderId ? [id, folderId] : [id],
     );
-    const totals = await db.query<{ n: number; bytes: string; last: Date | null }>(
-      "SELECT count(*)::int AS n, COALESCE(sum(size_bytes), 0) AS bytes, max(created_at) AS last FROM documents WHERE vault_id = $1",
+    const totals = await db.query<{ bytes: string; last: Date | null }>(
+      "SELECT COALESCE(sum(size_bytes), 0) AS bytes, max(created_at) AS last FROM documents WHERE vault_id = $1",
       [id],
     );
     const tables = await db.query<{ id: string; name: string; columns: number; created_at: Date }>(
@@ -83,117 +89,109 @@ export default async function VaultPage({ params, searchParams }: { params: Prom
       "SELECT m.id, m.name, m.status FROM vaults v JOIN matters m ON m.id = v.matter_id WHERE v.id = $1",
       [id],
     );
-    const sample = (await db.query<{ sample: boolean }>("SELECT sample FROM vaults WHERE id = $1", [id])).rows[0]?.sample ?? false;
+    const { sample, visibility } = (await db.query<{ sample: boolean; visibility: keyof typeof WHO_SEES }>("SELECT sample, visibility FROM vaults WHERE id = $1", [id])).rows[0];
     const sampleThread = sample ? (await db.query<{ id: string }>("SELECT id FROM chats WHERE sample AND vault_id = $1 LIMIT 1", [id])).rows[0]?.id ?? null : null;
-    const tracking = (await db.query<{ tracks_contracts: boolean }>("SELECT tracks_contracts FROM vaults WHERE id = $1", [id])).rows[0]?.tracks_contracts ?? false;
-    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows, matter: matter.rows[0] ?? null, sample, sampleThread, tracking };
+    return { vault, access, folder, folders: folders.rows, docs: docs.rows, totals: totals.rows[0], tables: tables.rows, matter: matter.rows[0] ?? null, sample, sampleThread, visibility, counts: await vaultCounts(db, id) };
   });
   if (!data) notFound();
-  const { vault, access, folder, folders, docs, totals, tables, matter, sample, sampleThread, tracking } = data;
+  const { vault, access, folder, folders, docs, totals, tables, matter, sample, sampleThread, visibility, counts } = data;
   const iso = <T extends { created_at: Date }>(r: T) => ({ ...r, created_at: r.created_at.toISOString() });
+  const showTables = sp.view === "tables" && !folder;
+  const sees = WHO_SEES[visibility] ?? WHO_SEES.firm;
 
   return (
     <div className="page">
       <div className="topbar wrap">
-        <div className="crumb">
-          <Link href={folder ? `/vault/${vault.id}` : "/vault"} className="back" aria-label="Back">
-            <ArrowLeft size={17} />
-          </Link>
-          <Link href="/vault">Vaults</Link>
-          <ChevronRight size={14} />
-          {folder ? (
-            <>
-              <Link href={`/vault/${vault.id}`}>{vault.name}</Link>
-              <ChevronRight size={14} />
-              <span className="here">{folder.name}</span>
-            </>
-          ) : (
-            <span className="here">{vault.name}</span>
-          )}
-        </div>
+        <Crumbs path={[{ href: "/vault", label: "Vaults" }, ...(folder ? [{ href: `/vault/${vault.id}`, label: vault.name }] : [])]} />
         <span className="spacer" />
-        {access.manage && !folder && <FileUnderMatter vaultId={vault.id} matter={matter} />}
-        {!folder && <TrackContracts vaultId={vault.id} on={tracking} canManage={access.manage} />}
-        {access.edit && !folder && <DdMemoButton vaultId={vault.id} />}
-        {!folder && (
-          <Link href={`/vault/${vault.id}/facts`} className="btn secondary" data-testid="vault-facts">
-            <Users size={15} /> Facts
-          </Link>
-        )}
-        <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} sets={sets} />
+        <VaultActions vaultId={vault.id} vaultName={vault.name} folderId={folder?.id ?? null} canEdit={access.edit} canManage={access.manage} matter={matter} tracking={counts.tracked} sets={sets} />
       </div>
 
+      <div className="title-row">
+        <h1 className="title">{folder ? folder.name : vault.name}</h1>
+      </div>
+      {vault.description && !folder && !sample && <p className="lede vault-about">{vault.description}</p>}
+      <Meta className="page-meta">
+        {folder ? (
+          <MetaItem icon={FolderOpen} label="Folder">
+            {docs.length} {docs.length === 1 ? "file" : "files"}
+          </MetaItem>
+        ) : (
+          <>
+            {matter && (
+              <MetaItem icon={Briefcase} label="Matter">
+                <Link href={`/matters/${matter.id}`} data-testid="vault-matter">
+                  {matter.name}
+                </Link>
+                {matter.status === "closed" && " (closed, read-only)"}
+              </MetaItem>
+            )}
+            <MetaItem icon={sees.icon} label="Who can see it">
+              {sees.text}
+            </MetaItem>
+            {counts.files > 0 && (
+              <MetaItem icon={HardDrive} label="Size">
+                {size(Number(totals.bytes))}
+              </MetaItem>
+            )}
+            {totals.last && (
+              <MetaItem icon={Clock} label="Last upload">
+                {new Date(totals.last).toLocaleDateString("en-US", SHORT_DATE)}
+              </MetaItem>
+            )}
+          </>
+        )}
+      </Meta>
       {sample && !folder && (
         <SampleBanner tableHref={tables[0] ? `/vault/${vault.id}/review/${tables[0].id}` : null} threadHref={sampleThread ? `/chat/${sampleThread}` : null} />
       )}
-      <div className="title-row">
-        <h1 className="title">{folder ? folder.name : vault.name}</h1>
-        <span className="title-meta">
-          {totals.n} {totals.n === 1 ? "file" : "files"} · {size(Number(totals.bytes))}
-          {matter && (
-            <>
-              {" · "}
-              <Link href={`/matters/${matter.id}`} data-testid="vault-matter">
-                {matter.name}
-              </Link>
-              {matter.status === "closed" && " (closed, read-only)"}
-            </>
-          )}
-        </span>
-      </div>
-      {vault.description && !folder && <p className="lede" style={{ marginBottom: 0 }}>{vault.description}</p>}
 
       {access.edit && <UploadQueue vaultId={vault.id} folderId={folder?.id ?? null} />}
-      <div className="section-title">Files</div>
-      <div className="section-sub">{totals.last ? `Last upload ${new Date(totals.last).toLocaleDateString("en-US", { month: "short", day: "numeric" })}` : "Drop files anywhere on this list to upload."}</div>
-      <FileTable
-        readOnly={!access.edit}
-        vaultId={vault.id}
-        folders={folder ? [] : folders.map(iso)}
-        docs={docs.map(iso)}
-        allFolders={folders.map((f) => ({ id: f.id, name: f.name }))}
-        inFolder={!!folder}
-      />
-      {docs.length >= MAX_LISTED && (
-        <p className="small muted">Showing the newest {MAX_LISTED.toLocaleString("en-US")} files here. Open a folder, or ask Whitlock, to reach the rest.</p>
-      )}
-
-      {!folder && (
+      {!folder && <VaultTabs vaultId={vault.id} on={showTables ? "tables" : "files"} counts={counts} />}
+      {!showTables && (
         <>
-          <div className="section-title">Review tables</div>
-          <div className="section-sub">Ask the same questions of every file. Each answer shows its quote and page.</div>
-          {tables.length === 0 ? (
-            <EmptyState figure="table" title="No review tables yet">
-              Use <b>New → New review table</b> to extract terms from every file at once.
-            </EmptyState>
-          ) : (
-            <table className="dtable">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th className="num">Columns</th>
-                  <th className="num">Rows</th>
-                  <th>Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {tables.map((t) => (
-                  <tr key={t.id}>
-                    <td>
-                      <Link href={`/vault/${vault.id}/review/${t.id}`} className="name">
-                        <Table2 size={16} style={{ color: "var(--muted)" }} />
-                        <span>{t.name}</span>
-                      </Link>
-                    </td>
-                    <td className="num">{t.columns}</td>
-                    <td className="num">{totals.n}</td>
-                    <td className="dim">{t.created_at.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <FileTable
+            readOnly={!access.edit}
+            vaultId={vault.id}
+            folders={folder ? [] : folders.map(iso)}
+            docs={docs.map(iso)}
+            allFolders={folders.map((f) => ({ id: f.id, name: f.name }))}
+            inFolder={!!folder}
+          />
+          {docs.length >= MAX_LISTED && (
+            <p className="small muted">Showing the newest {MAX_LISTED.toLocaleString("en-US")} files here. Open a folder, or ask Whitlock, to reach the rest.</p>
           )}
         </>
+      )}
+      {showTables && tables.length === 0 && (
+        <EmptyState figure="table" title="No review tables yet" action={access.edit && <NewTableButton vaultId={vault.id} sets={sets} />}>
+          Ask the same questions of every file. Each answer shows its quote and page.
+        </EmptyState>
+      )}
+      {showTables && tables.length > 0 && (
+        <table className="dtable">
+          <thead>
+            <tr>
+              <th>Name</th>
+              <th className="num">Columns</th>
+              <th>Created</th>
+            </tr>
+          </thead>
+          <tbody>
+            {tables.map((t) => (
+              <tr key={t.id}>
+                <td>
+                  <Link href={`/vault/${vault.id}/review/${t.id}`} className="name">
+                    <Table2 size={16} style={{ color: "var(--muted)" }} />
+                    <span>{t.name}</span>
+                  </Link>
+                </td>
+                <td className="num">{t.columns}</td>
+                <td className="dim">{t.created_at.toLocaleDateString("en-US", { ...SHORT_DATE, year: "numeric" })}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       )}
     </div>
   );

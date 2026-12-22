@@ -27,7 +27,7 @@ export function DdMemoButton({ vaultId }: { vaultId: string }) {
 
   return (
     <>
-      <button className="btn secondary" onClick={start} disabled={busy} title="Plan, review table and memo with citations">
+      <button className="btn secondary" onClick={start} disabled={busy} aria-busy={busy} title="Plan, review table and memo with citations">
         <ListChecks size={ICON} /> {busy ? "Planning..." : "Due diligence memo"}
       </button>
       {error && <span className="small warn-text">{error}</span>}

@@ -1,5 +1,6 @@
 import { improveStep } from "@/lib/builder";
-import { inputKey, MAX_INPUTS } from "@/lib/workflows";
+import { inputKey } from "@/lib/templates";
+import { MAX_INPUTS } from "@/lib/workflows";
 import { json, readJson, route, str } from "@/lib/http";
 
 const TITLE_MAX = 120;

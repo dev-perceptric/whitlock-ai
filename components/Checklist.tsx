@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Download, ListChecks, Plus, Trash2 } from "lucide-react";
+import { Banknote, Download, FileText, Handshake, Landmark, ListChecks, PenLine, Plus, SquareCheck, Trash2, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAction } from "./Matters";
 import { Select } from "./Select";
@@ -27,6 +27,7 @@ export type CheckList = { id: string; document_id: string; vault_id: string; fil
 const KINDS: Kind[] = ["document", "signature", "consent", "filing", "payment", "condition"];
 const STATUSES: Status[] = ["open", "requested", "received", "done", "waived"];
 const KIND_LABEL: Record<Kind, string> = { document: "Document", signature: "Signature", consent: "Consent", filing: "Filing", payment: "Payment", condition: "Condition" };
+const KIND_ICON: Record<Kind, LucideIcon> = { document: FileText, signature: PenLine, consent: Handshake, filing: Landmark, payment: Banknote, condition: SquareCheck };
 const STATUS_LABEL: Record<Status, string> = { open: "Open", requested: "Requested", received: "Received", done: "Done", waived: "Waived" };
 const STATUS_TONE: Record<Status, string> = { open: "", requested: "amber", received: "amber", done: "green", waived: "" };
 const PERCENT = 100;
@@ -49,7 +50,7 @@ export function ChecklistButton({ documentId, vaultId, existing }: { documentId:
     );
   return (
     <>
-      <button type="button" className="btn secondary" onClick={build} disabled={busy} data-testid="checklist-build" title="For purchase agreements">
+      <button type="button" className="btn secondary" onClick={build} disabled={busy} aria-busy={busy} data-testid="checklist-build" title="For purchase agreements">
         <ListChecks size={15} /> {busy ? "Building checklist..." : "Closing checklist"}
       </button>
       {error && <span className="error-text small">{error}</span>}
@@ -61,30 +62,35 @@ function Row({ i, n, list, canEdit, onChange, onRemove }: { i: CheckItem; n: num
   const [notes, setNotes] = useState(i.notes);
   const [party, setParty] = useState(i.party);
   const docLink = `/vault/${list.vault_id}/documents/${list.document_id}${i.page ? `?page=${i.page}` : ""}`;
+  const Icon = KIND_ICON[i.kind];
   return (
     <tr data-testid="checklist-row" id={`item-${i.id}`} className={i.status === "done" || i.status === "waived" ? "closed" : ""}>
-      <td className="muted small">{n}</td>
       <td>
-        <div>{i.item}</div>
-        {i.quote && <div className="small muted check-quote">“{i.quote}”</div>}
-      </td>
-      <td>
-        <span className="pill">{KIND_LABEL[i.kind]}</span>
+        <div className="term-name">
+          <span title={KIND_LABEL[i.kind]}>
+            <Icon size={15} aria-hidden />
+            <span className="sr-only">{KIND_LABEL[i.kind]}: </span>
+          </span>
+          <div>
+            {i.item}
+            {(i.section || i.quote) && (
+              <div className="small muted">
+                {i.section && (
+                  <Link href={docLink} data-testid="checklist-section" title="Open the agreement here">
+                    § {i.section}
+                  </Link>
+                )}{" "}
+                {i.quote && <>“{i.quote}”</>}
+              </div>
+            )}
+          </div>
+        </div>
       </td>
       <td>
         {canEdit ? (
           <input className="cell-input" value={party} onChange={(e) => setParty(e.target.value)} onBlur={() => party !== i.party && onChange(i.id, { party })} aria-label={`Responsible for item ${n}`} />
         ) : (
           i.party
-        )}
-      </td>
-      <td className="nowrap">
-        {i.section ? (
-          <Link href={docLink} data-testid="checklist-section">
-            § {i.section}
-          </Link>
-        ) : (
-          <span className="muted">Added</span>
         )}
       </td>
       <td>
@@ -110,8 +116,8 @@ function Row({ i, n, list, canEdit, onChange, onRemove }: { i: CheckItem; n: num
       </td>
       <td>
         {canEdit && (
-          <button className="btn ghost sm" onClick={() => onRemove(i.id)} aria-label={`Remove item ${n}`}>
-            <Trash2 size={13} />
+          <button className="icon-btn" onClick={() => onRemove(i.id)} aria-label={`Remove item ${n}`} title="Remove">
+            <Trash2 size={15} />
           </button>
         )}
       </td>
@@ -170,7 +176,7 @@ export function ChecklistTable({ initial, canEdit }: { initial: CheckList; canEd
           value={kind}
           onChange={(v) => setKind(v as Kind | "")}
           aria-label="Filter by type"
-          options={[{ value: "", label: "All types" }, ...KINDS.map((k) => ({ value: k, label: `${KIND_LABEL[k]} (${list.items.filter((i) => i.kind === k).length})` }))]}
+          options={[{ value: "", label: "All types" }, ...KINDS.filter((k) => list.items.some((i) => i.kind === k)).map((k) => ({ value: k, label: `${KIND_LABEL[k]} (${list.items.filter((i) => i.kind === k).length})` }))]}
         />
         <Select
           value={status}
@@ -182,21 +188,18 @@ export function ChecklistTable({ initial, canEdit }: { initial: CheckList; canEd
           <Download size={15} /> CSV
         </a>
         {canEdit && (
-          <button className="btn ghost" onClick={removeAll} aria-label="Delete checklist">
+          <button className="icon-btn" onClick={removeAll} aria-label="Delete checklist" title="Delete checklist">
             <Trash2 size={15} />
           </button>
         )}
       </div>
       {error && <div className="alert error">{error}</div>}
-      <div className="card check-card">
-        <table className="dtable check-table">
+      <div>
+        <table className="dtable check-table stack-rows">
           <thead>
             <tr>
-              <th>#</th>
               <th>Item</th>
-              <th>Type</th>
               <th>Responsible</th>
-              <th>Section</th>
               <th>Status</th>
               <th>Notes</th>
               <th />

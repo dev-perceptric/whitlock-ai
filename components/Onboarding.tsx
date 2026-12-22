@@ -3,13 +3,15 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Archive, CheckCircle2, Circle, MessagesSquare, Table2, Trash2, X } from "lucide-react";
+import { Archive, ArrowRight, Eye, MessageSquareText, MessagesSquare, Plug, Table2, Trash2, Upload, UserPlus, Workflow, X, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/client";
 import { confirmBox } from "./Confirm";
 
 export type ChecklistItem = { key: string; title: string; href: string; done: boolean };
 
-/** Getting-started card on the home page. Ticks off as the firm tries each part. */
+const STEP_ICON: Record<string, LucideIcon> = { upload: Upload, ask: MessageSquareText, workflow: Workflow, invite: UserPlus, connect: Plug };
+
+/** Getting-started card on the home page. It lists what is left and drops each part as the firm tries it. */
 export function GettingStarted({ items, sampleVaultId }: { items: ChecklistItem[]; sampleVaultId: string | null }) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -28,8 +30,13 @@ export function GettingStarted({ items, sampleVaultId }: { items: ChecklistItem[
     <div className="getting-started" data-testid="getting-started">
       <div className="row">
         <h4>Get started</h4>
+        <span className="gs-bar" role="img" aria-label={`${done} of ${items.length} done`}>
+          {items.map((i) => (
+            <span key={i.key} className={i.done ? "on" : ""} />
+          ))}
+        </span>
         <span className="small muted">
-          {done} of {items.length} done
+          {done} of {items.length}
         </span>
         <span className="spacer" />
         <button className="icon-btn" aria-label="Hide checklist" title="Hide" onClick={hide}>
@@ -38,18 +45,22 @@ export function GettingStarted({ items, sampleVaultId }: { items: ChecklistItem[
       </div>
       {error && <div className="alert error">{error}</div>}
       <div className="gs-list">
-        {items.map((i) => (
-          <Link key={i.key} href={i.href} className={`gs-item ${i.done ? "done" : ""}`} data-testid="gs-item" data-done={i.done ? "1" : "0"}>
-            {i.done ? <CheckCircle2 size={16} /> : <Circle size={16} />}
-            <span>{i.title}</span>
+        {items
+          .filter((i) => !i.done)
+          .map((i) => {
+            const Icon = STEP_ICON[i.key] ?? ArrowRight;
+            return (
+              <Link key={i.key} href={i.href} className="gs-item" data-testid="gs-item">
+                <Icon size={15} /> {i.title}
+              </Link>
+            );
+          })}
+        {sampleVaultId && (
+          <Link href={`/vault/${sampleVaultId}`} className="gs-item" data-testid="gs-sample">
+            <Eye size={15} /> Look around the sample Vault
           </Link>
-        ))}
+        )}
       </div>
-      {sampleVaultId && (
-        <div className="small muted gs-sample">
-          New here? Look around the <Link href={`/vault/${sampleVaultId}`}>sample Vault</Link> first.
-        </div>
-      )}
     </div>
   );
 }
@@ -76,7 +87,7 @@ export function SampleBanner({ tableHref, threadHref }: { tableHref: string | nu
   return (
     <div className="sample-banner" data-testid="sample-banner">
       <Archive size={16} />
-      <span className="grow">This is a sample Vault of made-up contracts. Open the finished examples, then delete it when you are ready.</span>
+      <span className="grow">Made-up contracts to try things on.</span>
       {tableHref && (
         <Link href={tableHref} className="btn secondary sm" data-testid="sample-table">
           <Table2 size={13} /> Review table

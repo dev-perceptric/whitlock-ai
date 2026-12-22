@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BookMarked, Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { BookMarked, Check, Copy, FileText, Plus, Search } from "lucide-react";
 import { api } from "@/lib/client";
 import { EmptyState } from "./EmptyState";
 import { confirmBox } from "./Confirm";
+import { ItemMeta, ItemTools } from "./LibraryItems";
+import { MetaItem } from "./Meta";
 import { Suggest } from "./Suggest";
 import { Wizard } from "./Wizard";
 
@@ -132,8 +134,13 @@ function ClauseCard({ c, onEdit }: { c: ClauseItem; onEdit: () => void }) {
         <div className="row lib-head">
           <BookMarked size={15} className="muted" />
           <div className="tile-title">{c.name}</div>
+          {c.kind && <span className="pill">{c.kind}</span>}
+          <span className="spacer" />
+          <button type="button" className="icon-btn" onClick={() => void copy()} aria-label={copied ? "Copied" : `Copy ${c.name}`} title={copied ? "Copied" : "Copy"}>
+            {copied ? <Check size={14} /> : <Copy size={14} />}
+          </button>
+          {c.canChange && <ItemTools name={c.name} onEdit={onEdit} onDelete={() => void remove()} />}
         </div>
-        {c.kind && <span className="pill">{c.kind}</span>}
         {c.notes && <div className="small">{c.notes}</div>}
         <div className="clause-body small muted">{open || !long ? c.body : `${c.body.slice(0, PREVIEW)}...`}</div>
         {long && (
@@ -141,33 +148,14 @@ function ClauseCard({ c, onEdit }: { c: ClauseItem; onEdit: () => void }) {
             {open ? "Show less" : "Show all"}
           </button>
         )}
-        <div className="lib-meta">
-          <span>{c.author}</span>
-          <span aria-hidden>·</span>
-          <span>{c.updated}</span>
+        <ItemMeta author={c.author} updated={c.updated}>
           {c.source && c.source_document_id && c.source_vault_id && (
-            <>
-              <span aria-hidden>·</span>
-              <Link href={`/vault/${c.source_vault_id}/documents/${c.source_document_id}`}>From {c.source}</Link>
-            </>
+            <MetaItem icon={FileText} label="Saved from">
+              <Link href={`/vault/${c.source_vault_id}/documents/${c.source_document_id}`}>{c.source}</Link>
+            </MetaItem>
           )}
-        </div>
+        </ItemMeta>
         {error && <div className="error-text">{error}</div>}
-        <div className="lib-actions">
-          <button type="button" className="btn secondary sm" onClick={copy}>
-            <Copy size={13} /> {copied ? "Copied" : "Copy"}
-          </button>
-          {c.canChange && (
-            <>
-              <button type="button" className="btn ghost sm" onClick={onEdit} aria-label={`Edit ${c.name}`}>
-                <Pencil size={13} /> Edit
-              </button>
-              <button type="button" className="btn ghost sm" onClick={remove} aria-label={`Delete ${c.name}`}>
-                <Trash2 size={13} /> Delete
-              </button>
-            </>
-          )}
-        </div>
       </div>
     </div>
   );
@@ -190,20 +178,22 @@ export function ClauseLibrary({ clauses, q }: { clauses: ClauseItem[]; q: string
       {!bare && (
         <div className="row lib-bar">
           <form
-            className="row clause-search"
+            className="search-box"
             onSubmit={(e) => {
               e.preventDefault();
               router.push(`/library?tab=clauses${query.trim() ? `&q=${encodeURIComponent(query.trim())}` : ""}`);
             }}
           >
-            <Search size={15} className="muted" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search clauses" aria-label="Search clauses" data-testid="clause-search" />
+            <button type="submit" aria-label="Search">
+              <Search size={15} />
+            </button>
+            <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search clauses" aria-label="Search clauses" data-testid="clause-search" />
           </form>
           <span className="spacer" />
           {create}
         </div>
       )}
-      <p className="small muted">Clauses saved from the firm&apos;s documents. Ask for them in chat (&quot;use our clause library&quot;), or insert one in Word, where it takes on that document&apos;s defined terms.</p>
+      {clauses.length > 0 && <p className="lib-hint">Ask for these in chat, or insert one in Word, where it takes on that document&apos;s defined terms.</p>}
       {clauses.length === 0 && (
         <EmptyState figure="clause" title={q ? "No clause matched" : "No saved clauses yet"} action={bare && create}>
           {!q && "Select text in a file and choose Save as clause, or add one here."}

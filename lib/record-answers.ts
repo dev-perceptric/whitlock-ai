@@ -6,6 +6,7 @@ import { listFacts } from "./facts";
 import { requireInjuryCase } from "./injury";
 import { missingLabel } from "./missing-records";
 import { recordGaps } from "./record-gaps";
+import { syncRequests } from "./request-store";
 
 // What people decide about a missing record: a file covers it, or it is not needed.
 
@@ -38,11 +39,14 @@ export async function answerMissing(db: Db, orgId: string, userId: string, matte
     [orgId, matterId, [...new Set(keys)], missingLabel(item), status, reason, file?.id ?? null, userId],
   );
   await audit(db, orgId, userId, "records.settled", item.title, { matterId, status, reason, ...(file ? { file: file.filename } : {}) });
+  await syncRequests(db, orgId, matterId, false);
 }
 
 /** Put a settled line back on the list. */
 export async function undoAnswer(db: Db, orgId: string, userId: string, matterId: string, body: Record<string, unknown>): Promise<void> {
   await requireInjuryCase(db, userId, matterId, "edit");
   const r = await db.query<{ label: string }>("DELETE FROM record_answers WHERE matter_id = $1 AND key = ANY($2::text[]) RETURNING label", [matterId, keysField(body.keys)]);
-  if (r.rows.length) await audit(db, orgId, userId, "records.reopened", r.rows[0].label, { matterId });
+  if (!r.rows.length) return;
+  await audit(db, orgId, userId, "records.reopened", r.rows[0].label, { matterId });
+  await syncRequests(db, orgId, matterId, false);
 }

@@ -4,7 +4,7 @@ import { isUuid } from "./db";
 import { audit } from "./audit";
 import { requireTable, visibleVaultSql } from "./access";
 import { HttpError, notFound } from "./errors";
-import { notify } from "./notifications";
+import { notify, REVIEW_KINDS, unreadCount } from "./notifications";
 import { appUrl } from "./accounts";
 import type { OrgContext } from "./auth";
 
@@ -200,13 +200,12 @@ export async function editCell(db: Db, actor: Actor, table: TableRef, input: { c
 /** Unread mentions and assignments plus assigned rows not yet verified or flagged: the sidebar count. */
 export async function reviewWaiting(db: Db, userId: string): Promise<number> {
   const r = await db.query<{ n: number }>(
-    `SELECT (SELECT count(*) FROM notifications WHERE user_id = $1 AND read_at IS NULL)::int
-          + (SELECT count(*) FROM review_assignments a
-              WHERE a.user_id = $1
-                AND NOT EXISTS (SELECT 1 FROM review_rows r WHERE r.table_id = a.table_id AND r.document_id = a.document_id))::int AS n`,
+    `SELECT count(*)::int AS n FROM review_assignments a
+      WHERE a.user_id = $1
+        AND NOT EXISTS (SELECT 1 FROM review_rows r WHERE r.table_id = a.table_id AND r.document_id = a.document_id)`,
     [userId],
   );
-  return r.rows[0].n;
+  return r.rows[0].n + (await unreadCount(db, userId, REVIEW_KINDS));
 }
 
 export type AssignedTable = { id: string; name: string; vault_id: string; open: number };

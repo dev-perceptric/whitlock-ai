@@ -6,8 +6,10 @@ import { hashToken } from "./passwords";
 import { upcomingDates, type Upcoming } from "./contract-terms";
 import { notFound } from "./errors";
 import { matterDeadlines, sendMatterDeadlineAlerts, type MatterDeadline } from "./matter-deadlines";
+import { repliesDue, requestDeadlines, requestsPath, sendRequestAlerts, type RequestDeadline } from "./request-alerts";
 
-// Alerts before contract dates (and limitations dates, see matter-deadlines.ts), and a private calendar link for each person.
+// Alerts before contract dates (and limitations dates, see matter-deadlines.ts, and answers to records
+// requests, see request-alerts.ts), and a private calendar link for each person.
 
 /** Days before a date when an alert goes out. */
 const QUARTER = 90;
@@ -88,6 +90,7 @@ export async function dateAlertsJob(): Promise<void> {
   await firms.reduce(async (prev, f) => {
     await prev;
     await sendMatterDeadlineAlerts(f.id, base);
+    await sendRequestAlerts(f.id, base);
     await sendDateAlerts(f.id, base);
   }, Promise.resolve());
 }
@@ -151,7 +154,7 @@ function fold(line: string): string {
 }
 
 /** The dates as an iCal file: one all-day event per date. */
-export function toIcs(dates: Upcoming[], base: string, now = new Date(), deadlines: MatterDeadline[] = []): string {
+export function toIcs(dates: Upcoming[], base: string, now = new Date(), deadlines: MatterDeadline[] = [], requests: RequestDeadline[] = []): string {
   const event = (e: { id: string; date: string; title: string; text: string; path: string }) => [
     "BEGIN:VEVENT",
     `UID:${e.id}@whitlock`,
@@ -165,6 +168,7 @@ export function toIcs(dates: Upcoming[], base: string, now = new Date(), deadlin
   ];
   const events = [
     ...deadlines.flatMap((d) => event({ id: `limitations-${d.matter_id}`, date: d.due_on, title: `Limitations date: ${d.matter}`, text: "The last day to file suit.", path: `/matters/${d.matter_id}` })),
+    ...requests.flatMap((r) => event({ id: `records-${r.matter_id}-${r.due_on}`, date: r.due_on, title: `Records due: ${r.matter}`, text: repliesDue(r.requests), path: requestsPath(r.matter_id) })),
     ...dates.flatMap((d) =>
       event({
         id: d.id,
@@ -199,6 +203,6 @@ export async function calendarFor(token: string, base: string): Promise<string |
   return withOrg(link.org_id, async (db) => {
     const dates = await upcomingDates(db, link.user_id, { days: CALENDAR_DAYS });
     const deadlines = (await matterDeadlines(db, link.user_id, SOL_CALENDAR_DAYS)).filter((d) => !d.done);
-    return toIcs(dates, base, new Date(), deadlines);
+    return toIcs(dates, base, new Date(), deadlines, await requestDeadlines(db, link.user_id, CALENDAR_DAYS));
   });
 }

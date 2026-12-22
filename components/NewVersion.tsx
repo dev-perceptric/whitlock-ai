@@ -40,7 +40,7 @@ export function NewVersion({ documentId, filename, small = false }: { documentId
         </button>
       )}
       {!small && (
-        <button type="button" className="btn secondary" aria-label={label} disabled={!!busy} onClick={() => input.current?.click()}>
+        <button type="button" className="btn secondary" aria-label={label} disabled={!!busy} aria-busy={!!busy} onClick={() => input.current?.click()}>
           <FileUp size={15} /> {busy || "Upload new version"}
         </button>
       )}

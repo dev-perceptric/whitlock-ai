@@ -419,6 +419,23 @@ export function fillPrompt(template: string, values: Record<string, string>, pre
   return withInputs.replaceAll("{{previous}}", previous);
 }
 
+const KEY_MAX = 30;
+
+/** Turns a label into a prompt name, such as "Client notes" into client_notes. */
+export function inputKey(label: string): string {
+  // Accepts: runs of anything but a-z and 0-9, so "Client notes!" becomes "client_notes_".
+  // Rejects: nothing; plain letters and digits are left as they are ("notes2" stays "notes2").
+  // https://regex101.com/?regex=%5B%5Ea-z0-9%5D%2B&flags=g&testString=client%20notes!
+  const key = label.toLowerCase().replace(/[^a-z0-9]+/g, "_");
+  // Accepts: underscores at the start or end, as in "_client_notes_".
+  // Rejects: underscores in the middle, as in "client_notes".
+  // https://regex101.com/?regex=%5E_%2B%7C_%2B%24&flags=g&testString=_client_notes_
+  return key.replace(/^_+|_+$/g, "").slice(0, KEY_MAX) || "input";
+}
+
+/** The name a prompt uses for an input. A saved input keeps its name when its label changes, so its prompts still work. */
+export const inputName = (x: { key?: string; label: string }): string => x.key || inputKey(x.label);
+
 export type NameIssue = { step: number; name: string; message: string };
 
 /** The {{names}} a prompt uses, in order, without repeats. */

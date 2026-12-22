@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { FileType2, Monitor } from "lucide-react";
 import { api, formatDate } from "@/lib/client";
 
 type Status = { enabled: boolean; backupLeft: number; available: boolean };
@@ -167,10 +168,11 @@ export function SessionsCard() {
           {sessions.map((s) => (
             <tr key={s.id}>
               <td>
-                {s.device}
-                {s.current && <span className="pill green"> This device</span>}
+                <span className="name">
+                  {s.kind === "word" ? <FileType2 size={16} aria-hidden /> : <Monitor size={16} aria-hidden />} {s.device} {s.current && <span className="pill green">This device</span>}
+                </span>
               </td>
-              <td className="dim">{s.ip || "—"}</td>
+              <td className="dim">{s.ip}</td>
               <td className="dim">{s.last_seen_at ? formatDate(s.last_seen_at) : formatDate(s.created_at)}</td>
               <td className="num">
                 {!s.current && (

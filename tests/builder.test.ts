@@ -1,7 +1,7 @@
 // Agent Builder: names in prompts are checked, and demo mode picks the closest starter workflow.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkNames, promptNames, TEMPLATES } from "../lib/templates";
+import { checkNames, inputName, promptNames, TEMPLATES } from "../lib/templates";
 import { demoBuild } from "../lib/builder";
 
 test("promptNames lists each {{name}} once", () => {
@@ -38,4 +38,10 @@ test("demo builder picks the closest starter workflow", () => {
   const none = demoBuild("Zzz qqq");
   assert.equal(none.workflow.steps.length, 2);
   assert.deepEqual(none.issues, []);
+});
+
+test("opening a starter workflow to edit it flags nothing, because an input keeps the name its prompts use", () => {
+  TEMPLATES.forEach((t) => assert.deepEqual(checkNames(t.inputs.map(inputName), t.steps), [], t.name));
+  assert.equal(inputName({ key: "report", label: "Accident report" }), "report");
+  assert.equal(inputName({ label: "Client notes!" }), "client_notes", "a new input is named after its label");
 });

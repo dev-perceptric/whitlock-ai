@@ -1,12 +1,12 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { Minus, Plus } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { vaultAccess } from "@/lib/access";
 import { getVault } from "@/lib/vaults";
 import { versionPages } from "@/lib/versions";
 import { compareText } from "@/lib/compare";
+import { Crumbs } from "@/components/Crumbs";
 
 export const metadata = { title: "Compare versions · Whitlock" };
 
@@ -57,18 +57,12 @@ export default async function ComparePage({
   return (
     <div className="page" style={{ maxWidth: 980 }}>
       <div className="topbar">
-        <div className="crumb">
-          <Link href={`${docUrl}#versions`} className="back" aria-label="Back">
-            <ArrowLeft size={17} />
-          </Link>
-          <Link href={`/vault/${data.vault.id}`}>{data.vault.name}</Link>
-          <ChevronRight size={14} />
-          <Link href={docUrl}>{data.filename}</Link>
-          <ChevronRight size={14} />
-          <span className="here">
-            v{from} to v{to}
-          </span>
-        </div>
+        <Crumbs
+          path={[
+            { href: `/vault/${data.vault.id}`, label: data.vault.name },
+            { href: `${docUrl}#versions`, label: data.filename },
+          ]}
+        />
       </div>
       <div className="title-row">
         <h1 className="title">
@@ -76,8 +70,12 @@ export default async function ComparePage({
         </h1>
       </div>
       <div className="diff-stats">
-        <span className="add">+{added.toLocaleString("en-US")} words added</span>
-        <span className="rem">−{removed.toLocaleString("en-US")} words removed</span>
+        <span className="add icon-link">
+          <Plus size={14} aria-hidden /> {added.toLocaleString("en-US")} words added
+        </span>
+        <span className="rem icon-link">
+          <Minus size={14} aria-hidden /> {removed.toLocaleString("en-US")} words removed
+        </span>
         {cut && <span>Only the first {MAX_COMPARE_CHARS.toLocaleString("en-US")} characters are compared.</span>}
       </div>
       <div className="card">

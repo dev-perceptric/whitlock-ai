@@ -55,8 +55,8 @@ test("every figure is used, and the old box is gone", () => {
     for (const file of readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"))) {
       const text = readFileSync(path.join(root, file), "utf8");
       if (file !== "EmptyState.tsx") assert.doesNotMatch(text, /className="empty"/, file);
-      // figure="matter" matches; figure={name} does not. https://regex101.com/?regex=figure%3D%22%28%5Cw%2B%29%22&flags=g&testString=%3CEmptyState%20figure%3D%22matter%22
-      for (const m of text.matchAll(/figure="(\w+)"/g)) used.add(m[1]);
+      // figure="matter" and figure: "matter" match; figure={name} does not. https://regex101.com/?regex=figure%28%3F%3A%3D%7C%3A%20%29%22%28%5Cw%2B%29%22&flags=g&testString=%3CEmptyState%20figure%3D%22matter%22
+      for (const m of text.matchAll(/figure(?:=|: )"(\w+)"/g)) used.add(m[1]);
     }
   assert.deepEqual([...used].sort(), [...names].sort());
 });

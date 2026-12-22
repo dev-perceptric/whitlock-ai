@@ -1,50 +1,50 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown, FolderPlus, FolderUp, MessageSquare, MoreHorizontal, PenLine, Plus, Table2, Trash2, Upload, Workflow } from "lucide-react";
+import { FolderPlus, FolderUp, MessageSquare, MoreHorizontal, PenLine, Plus, Table2, Trash2, Upload, Workflow } from "lucide-react";
 import { api } from "@/lib/client";
 import { ACCEPT, fromInput, queueUpload, type PickedFile } from "@/lib/pick-files";
 import { Choices } from "./Choices";
 import { confirmBox, noticeBox } from "./Confirm";
-import { useAction } from "./Matters";
-import { ShareVault } from "./ShareVault";
 import { ImportFiles } from "./Connectors";
+import { TrackContracts } from "./ContractTracking";
+import { DdMemoButton } from "./DdMemoButton";
+import { FileUnderMatter, useAction } from "./Matters";
+import { ShareVault } from "./ShareVault";
+import { ToolMenu } from "./ToolMenu";
 import { Wizard } from "./Wizard";
 
-function useOutside(onOut: () => void) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    const f = (e: MouseEvent) => ref.current && !ref.current.contains(e.target as Node) && onOut();
-    window.addEventListener("mousedown", f);
-    return () => window.removeEventListener("mousedown", f);
-  }, [onOut]);
-  return ref;
-}
+type ColumnSet = { id: string; name: string; count: number };
+const ICON = 16;
 
-/** "+ New" menu, Upload, New folder and the "..." menu on a Vault page. */
+/** The top bar of a Vault page: share it, add files, start something new, and the settings that are changed once. */
 export function VaultActions({
   vaultId,
   vaultName,
   folderId,
   canEdit,
   canManage,
+  matter,
+  tracking,
   sets,
 }: {
   vaultId: string;
   /** Column sets from the firm's Library, for "Start with columns". */
-  sets: { id: string; name: string; count: number }[];
+  sets: ColumnSet[];
+  matter: { id: string; name: string } | null;
+  /** Dates are read from the signed contracts here. */
+  tracking: boolean;
   vaultName: string;
   folderId: string | null;
   canEdit: boolean;
   canManage: boolean;
 }) {
   const router = useRouter();
-  const [menu, setMenu] = useState<"" | "new" | "more">("");
   const [modal, setModal] = useState<"" | "table" | "folder">("");
   const file = useRef<HTMLInputElement>(null);
   const folderPick = useRef<HTMLInputElement>(null);
-  const ref = useOutside(() => setMenu(""));
 
   // Uploads go to the upload list on the page (UploadQueue), which sends them straight to storage.
   function upload(list: FileList | null) {
@@ -67,7 +67,6 @@ export function VaultActions({
   }, []);
 
   async function deleteVault() {
-    setMenu("");
     if (!(await confirmBox(`Delete "${vaultName}" and all its files? This cannot be undone.`, "Delete"))) return;
     try {
       await api(`/api/vaults/${vaultId}`, { method: "DELETE" });
@@ -79,63 +78,53 @@ export function VaultActions({
   }
 
   return (
-    <div className="row" ref={ref} style={{ flexWrap: "nowrap" }}>
+    <div className="row vault-tools">
       <ShareVault vaultId={vaultId} canManage={canManage} />
-      {canEdit && (
-        <button className="btn secondary" onClick={() => setModal("folder")}>
-          <FolderPlus size={15} /> New folder
-        </button>
-      )}
-      {canEdit && (
-        <button className="btn secondary" onClick={() => file.current?.click()}>
-          <Upload size={15} /> Upload
-        </button>
-      )}
-      {canEdit && (
-        <button className="btn secondary" onClick={() => folderPick.current?.click()} title="Upload a whole folder, keeping its subfolders">
-          <FolderUp size={15} /> Upload folder
-        </button>
-      )}
-      {canEdit && <ImportFiles vaultId={vaultId} folderId={folderId} />}
       <input ref={file} type="file" multiple accept={ACCEPT} style={{ display: "none" }} onChange={(e) => upload(e.target.files)} data-testid="file-input" />
       <input ref={folderPick} type="file" multiple style={{ display: "none" }} onChange={(e) => upload(e.target.files)} data-testid="folder-input" />
-      <div className="rel">
-        <button className="btn" onClick={() => setMenu(menu === "new" ? "" : "new")}>
-          <Plus size={16} /> New <ChevronDown size={14} />
-        </button>
-        {menu === "new" && (
-          <div className="menu" style={{ right: 0, top: 42, width: 250 }}>
-            <div className="menu-label">Query this Vault</div>
-            <button className="menu-item" onClick={() => router.push(`/chat?vault=${vaultId}`)}>
-              <MessageSquare size={16} /> New thread
-            </button>
-            {canEdit && (
-              <button className="menu-item" onClick={() => { setMenu(""); setModal("table"); }}>
-                <Table2 size={16} /> New review table
-              </button>
-            )}
-            <button className="menu-item" onClick={() => router.push(`/chat?vault=${vaultId}&mode=draft`)}>
-              <PenLine size={16} /> Draft document
-            </button>
-            <button className="menu-item" onClick={() => router.push("/workflows")}>
-              <Workflow size={16} /> Run a workflow
-            </button>
-          </div>
-        )}
-      </div>
-      {canManage && (
-        <div className="rel">
-          <button className="icon-btn" style={{ width: 36, height: 36 }} onClick={() => setMenu(menu === "more" ? "" : "more")} aria-label="More">
-            <MoreHorizontal size={18} />
+      {canEdit && (
+        <ToolMenu label="Add files" icon={<Upload size={15} />} testId="vault-add">
+          <button type="button" className="btn secondary" onClick={() => file.current?.click()}>
+            <Upload size={ICON} /> Upload files
           </button>
-          {menu === "more" && (
-            <div className="menu" style={{ right: 0, top: 42 }}>
-              <button className="menu-item danger" onClick={deleteVault}>
-                <Trash2 size={15} /> Delete Vault
-              </button>
-            </div>
-          )}
-        </div>
+          <button type="button" className="btn secondary" onClick={() => folderPick.current?.click()} title="Its subfolders are kept">
+            <FolderUp size={ICON} /> Upload a folder
+          </button>
+          <ImportFiles vaultId={vaultId} folderId={folderId} />
+        </ToolMenu>
+      )}
+      <ToolMenu main label="New" icon={<Plus size={ICON} />} testId="vault-new">
+        <Link className="btn secondary" href={`/chat?vault=${vaultId}`}>
+          <MessageSquare size={ICON} /> Thread
+        </Link>
+        <Link className="btn secondary" href={`/chat?vault=${vaultId}&mode=draft`}>
+          <PenLine size={ICON} /> Draft document
+        </Link>
+        {canEdit && (
+          <button type="button" className="btn secondary" onClick={() => setModal("table")} data-testid="new-table">
+            <Table2 size={ICON} /> Review table
+          </button>
+        )}
+        {canEdit && !folderId && <DdMemoButton vaultId={vaultId} />}
+        <Link className="btn secondary" href="/workflows">
+          <Workflow size={ICON} /> Workflow run
+        </Link>
+        {canEdit && <span className="menu-sep" />}
+        {canEdit && (
+          <button type="button" className="btn secondary" onClick={() => setModal("folder")}>
+            <FolderPlus size={ICON} /> Folder
+          </button>
+        )}
+      </ToolMenu>
+      {canManage && (
+        <ToolMenu iconOnly label="More" icon={<MoreHorizontal size={18} />} testId="vault-more">
+          {!folderId && <FileUnderMatter vaultId={vaultId} matter={matter} />}
+          {!folderId && <TrackContracts vaultId={vaultId} on={tracking} />}
+          {!folderId && <span className="menu-sep" />}
+          <button type="button" className="btn danger" onClick={deleteVault}>
+            <Trash2 size={ICON} /> Delete Vault
+          </button>
+        </ToolMenu>
       )}
 
       {modal === "table" && <NewTable vaultId={vaultId} sets={sets} onClose={() => setModal("")} />}
@@ -144,8 +133,21 @@ export function VaultActions({
   );
 }
 
+/** The one button on a Vault with no review tables. */
+export function NewTableButton({ vaultId, sets }: { vaultId: string; sets: ColumnSet[] }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn" onClick={() => setOpen(true)} data-testid="first-table">
+        <Plus size={ICON} /> New review table
+      </button>
+      {open && <NewTable vaultId={vaultId} sets={sets} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
 /** Set up a review table: its name, and the columns it starts with. */
-function NewTable({ vaultId, sets, onClose }: { vaultId: string; sets: { id: string; name: string; count: number }[]; onClose: () => void }) {
+function NewTable({ vaultId, sets, onClose }: { vaultId: string; sets: ColumnSet[]; onClose: () => void }) {
   const { busy, error, run, router } = useAction();
   const [name, setName] = useState("");
   const [preset, setPreset] = useState("");

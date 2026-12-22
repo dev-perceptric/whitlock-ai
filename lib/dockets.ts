@@ -263,7 +263,7 @@ export async function syncDocket(orgId: string, linkId: string): Promise<number>
           kind: "docket",
           title: `${fresh.length === 1 ? "New filing" : `${fresh.length} new filings`} in ${link.case_name}`,
           body: `${latest.number !== null ? `No. ${latest.number}: ` : ""}${latest.description.slice(0, ERROR_MAX)}`,
-          link: `/matters/${link.matter_id}#dockets`,
+          link: `/matters/${link.matter_id}?view=work#dockets`,
         },
         process.env.APP_URL ?? "",
       );

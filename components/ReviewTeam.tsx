@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AtSign, Check, MessageSquare, Pencil, RotateCcw, Sparkles, X } from "lucide-react";
+import { AtSign, Check, MessageSquare, Pencil, RotateCcw, Sparkles } from "lucide-react";
 import { api } from "@/lib/client";
 import { initials } from "@/lib/initials";
 import { Select } from "./Select";
@@ -41,6 +41,8 @@ export function TeamProgress({ docIds, marks, assignments, team }: { docIds: str
       return { m, total: mine.length, left: mine.filter((d) => !marks.get(d)).length };
     })
     .filter((x) => x.total > 0);
+  // Nothing to show until someone checks a row or is given one.
+  if (open === docIds.length && !byPerson.length) return null;
   return (
     <div className="rt-progress" data-testid="rt-progress">
       <div className="bar" aria-label={`${verified} verified, ${flagged} flagged, ${open} open`}>
@@ -48,7 +50,7 @@ export function TeamProgress({ docIds, marks, assignments, team }: { docIds: str
         <span className="f" style={{ width: `${(flagged / total) * PERCENT}%` }} />
       </div>
       <span className="small muted">
-        {verified} verified · {flagged} flagged · {open} open
+        {docIds.length - open} of {docIds.length} checked
       </span>
       {byPerson.map(({ m, total: n, left }) => (
         <span key={m.id} className="chip" title={m.name} data-testid="rt-person">

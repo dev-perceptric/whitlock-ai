@@ -15,6 +15,7 @@ import { embedDocument } from "./embed";
 import { readContract } from "./contract-terms";
 import { documentSetFailed, runDocumentSet } from "./document-set";
 import { factsFailed, runFacts } from "./facts";
+import { syncAfterReading } from "./request-store";
 import { DOCKET_EVERY_MS, docketJob, syncDocket } from "./dockets";
 import { ALERTS_EVERY_MS, dateAlertsJob } from "./date-alerts";
 import { TRIAGE_EVERY_MS, triageJob } from "./inbox-triage";
@@ -77,7 +78,10 @@ registerJob("document-set", {
 });
 
 registerJob("facts", {
-  run: (job) => runFacts(job.org_id ?? "", id(job.payload.runId)),
+  run: async (job) => {
+    await runFacts(job.org_id ?? "", id(job.payload.runId));
+    await syncAfterReading(job.org_id ?? "", id(job.payload.runId));
+  },
   failed: (job, message) => factsFailed(job.org_id ?? "", id(job.payload.runId), message),
 });
 
