@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Check, LogOut, Send } from "lucide-react";
 import { api } from "@/lib/client";
 import { Select } from "./Select";
 import { confirmBox, noticeBox } from "./Confirm";
@@ -45,7 +46,7 @@ export function InviteForm() {
           <code className="secret">{link}</code>
         </div>
       )}
-      <div className="grid-2">
+      <div className="invite-row">
         <div className="field">
           <label htmlFor="invite-email">Email</label>
           <input id="invite-email" name="email" type="email" required autoComplete="off" />
@@ -58,10 +59,10 @@ export function InviteForm() {
           <label htmlFor="invite-role">Role</label>
           <Select id="invite-role" name="role" defaultValue="member" options={[{ value: "member", label: "Member" }, { value: "admin", label: "Admin" }]} />
         </div>
+        <button className="btn" type="submit" disabled={busy}>
+          <Send size={15} /> {busy ? "Sending..." : "Send invite"}
+        </button>
       </div>
-      <button className="btn" type="submit" disabled={busy}>
-        {busy ? "Sending..." : "Send invite"}
-      </button>
     </form>
   );
 }
@@ -102,8 +103,8 @@ export function SignOutMember({ userId, name }: { userId: string; name: string }
     }
   }
   return (
-    <button className="btn ghost sm" onClick={onClick} disabled={done}>
-      {done ? "Signed out" : "Sign out"}
+    <button className="icon-btn" onClick={onClick} disabled={done} aria-label={done ? `${name} is signed out` : `Sign ${name} out on every device`} title={done ? "Signed out" : "Sign out on every device"}>
+      {done ? <Check size={16} /> : <LogOut size={16} />}
     </button>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Copy, FolderInput, Plus, Share, Trash2, UserMinus, UserPlus, X } from "lucide-react";
+import { Check, Copy, FolderInput, Share, Trash2, UserMinus, UserPlus, UsersRound, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { confirmBox } from "./Confirm";
 import { useAction } from "./Matters";
@@ -23,8 +23,8 @@ export function NewSpace({ matterId }: { matterId: string }) {
     }, false);
   return (
     <>
-      <button className="btn secondary sm" onClick={() => setOpen(true)}>
-        <Plus size={15} /> New Space
+      <button className="btn secondary" onClick={() => setOpen(true)} title="Share chosen files, threads and drafts with people outside the firm">
+        <UsersRound size={16} /> New Space
       </button>
       {open && (
         <Wizard
@@ -227,7 +227,7 @@ export function DeleteSpace({ spaceId, matterId }: { spaceId: string; matterId: 
     if (!(await confirmBox("Delete this Space? Guests lose access at once. Files in Vaults are kept.", "Delete"))) return;
     run(async () => {
       await api(`/api/spaces/${spaceId}`, { method: "DELETE" });
-      router.push(`/matters/${matterId}`);
+      router.push(`/matters/${matterId}?view=work`);
     }, false);
   };
   return (

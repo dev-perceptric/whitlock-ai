@@ -23,7 +23,7 @@ export function DocumentSetButton({ documentId, vaultId, existing }: { documentI
           <FilePlus2 size={15} /> Document set
         </Link>
       )}
-      <button type="button" className="btn secondary" onClick={start} disabled={busy} data-testid="set-start" title="For term sheets">
+      <button type="button" className="btn secondary" onClick={start} disabled={busy} aria-busy={busy} data-testid="set-start" title="For term sheets">
         <FilePlus2 size={15} /> {busy ? "Starting..." : last ? "Draft again" : "Draft document set"}
       </button>
       {error && <span className="error-text small">{error}</span>}

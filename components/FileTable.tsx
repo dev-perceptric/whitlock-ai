@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ArrowUp, Download, FolderInput, PenLine, Trash2, X } from "lucide-react";
+import { ArrowUp, Copy, Download, FolderInput, Paperclip, PenLine, Trash2, TriangleAlert, X } from "lucide-react";
 import { EmptyState } from "./EmptyState";
 import { NewVersion } from "./NewVersion";
 import { api, downloadPost } from "@/lib/client";
@@ -246,7 +246,9 @@ export function FileTable({
                   </button>
                 </th>
               ))}
-              <th style={{ width: 100 }} />
+              <th style={{ width: 100 }}>
+                <span className="sr-only">Actions</span>
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -301,33 +303,37 @@ export function FileTable({
                     )}
                     {d.duplicate_name && (
                       <span className="file-tag" data-testid="near-duplicate" title={`Almost the same text as ${d.duplicate_name}`}>
-                        Near copy of {d.duplicate_name}
+                        <Copy size={11} aria-hidden /> <span className="sr-only">Near copy of</span> <span>{d.duplicate_name}</span>
                       </span>
                     )}
                     {d.parent_name && (
                       <span className="file-tag" data-testid="attached-to" title={`Attached to the email ${d.parent_name}`}>
-                        Attached to {d.parent_name}
+                        <Paperclip size={11} aria-hidden /> <span className="sr-only">Attached to</span> <span>{d.parent_name}</span>
                       </span>
                     )}
                     {(d.attachments ?? 0) > 0 && (
-                      <span className="file-tag" data-testid="attachment-count">
-                        {d.attachments} {d.attachments === 1 ? "attachment" : "attachments"}
+                      <span className="file-tag" data-testid="attachment-count" title={d.attachments === 1 ? "1 attachment" : `${d.attachments} attachments`}>
+                        <Paperclip size={11} aria-hidden /> {d.attachments} <span className="sr-only">{d.attachments === 1 ? "attachment" : "attachments"}</span>
                       </span>
                     )}
                   </div>
-                  {d.error && <div className="small" style={{ color: d.status === "failed" ? "var(--red)" : "#7a5512", marginLeft: 28 }}>{d.error}</div>}
+                  {d.error && (
+                    <div className={`small file-problem ${d.status === "failed" ? "failed" : ""}`} title={d.error}>
+                      <TriangleAlert size={13} aria-hidden /> <span>{d.error}</span>
+                    </div>
+                  )}
                 </td>
                 <td>
-                  {d.status === "ready" ? (
+                  {d.status === "failed" ? null : d.status === "ready" ? (
                     <span className="pill">
                       <span className="dot" style={{ background: docTypeColor(d.doc_type) }} />
                       {d.doc_type || "Other"}
                     </span>
                   ) : (
-                    <span className={`pill ${d.status === "failed" ? "red" : "amber"}`}>{d.status === "failed" ? "Failed" : "Processing"}</span>
+                    <span className="pill amber">Processing</span>
                   )}
                 </td>
-                <td className="num">{d.page_count || "—"}</td>
+                <td className="num">{d.page_count || ""}</td>
                 <td className="num">{size(d.size_bytes)}</td>
                 <td className="dim">{when(d.created_at)}</td>
                 <td className="num">

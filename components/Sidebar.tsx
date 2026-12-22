@@ -13,6 +13,8 @@ import {
   History,
   Library,
   LogOut,
+  Menu,
+  MessageSquare,
   PanelLeft,
   Plus,
   Search,
@@ -20,6 +22,7 @@ import {
   UserRound,
   Table2,
   Workflow,
+  X,
 } from "lucide-react";
 import { api } from "@/lib/client";
 import { initials } from "@/lib/initials";
@@ -39,6 +42,9 @@ const NAV = [
   { href: "/library", label: "Library", icon: Library },
   { href: "/history", label: "History", icon: History },
 ];
+
+/** Narrower than this, the sidebar is a bar at the top with a menu button. Same width as in globals.css. */
+const PHONE = "(max-width: 900px)";
 
 export function Sidebar({
   orgs,
@@ -63,6 +69,7 @@ export function Sidebar({
 }) {
   const path = usePathname();
   const [collapsed, setCollapsed] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const [menu, setMenu] = useState(false);
   const [palette, setPalette] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -73,8 +80,15 @@ export function Sidebar({
   }, []);
 
   useEffect(() => {
-    document.querySelector(".shell")?.classList.toggle("collapsed", collapsed);
+    const phone = window.matchMedia(PHONE);
+    const apply = () => document.querySelector(".shell")?.classList.toggle("collapsed", collapsed && !phone.matches);
+    apply();
+    phone.addEventListener("change", apply);
+    return () => phone.removeEventListener("change", apply);
   }, [collapsed]);
+
+  // On a phone, picking a page puts the menu away.
+  useEffect(() => setNavOpen(false), [path]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -113,7 +127,7 @@ export function Sidebar({
   const active = (href: string) => path === href || path.startsWith(href + "/");
 
   return (
-    <aside className="sidebar">
+    <aside className={`sidebar ${navOpen ? "nav-open" : ""}`}>
       <div className="side-top">
         <Link href="/chat" className="side-brand">
           Whitlock
@@ -122,7 +136,10 @@ export function Sidebar({
         <button className="side-icon hide-collapsed" onClick={() => setPalette(true)} aria-label="Search" title="Search (⌘K)">
           <Search size={16} />
         </button>
-        <button className="side-icon" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title="Toggle sidebar">
+        <button className="side-icon side-menu" onClick={() => setNavOpen(!navOpen)} aria-label={navOpen ? "Close menu" : "Open menu"} aria-expanded={navOpen} data-testid="nav-menu">
+          {navOpen ? <X size={18} /> : <Menu size={18} />}
+        </button>
+        <button className="side-icon side-toggle" onClick={toggle} aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"} title="Toggle sidebar">
           <PanelLeft size={16} />
         </button>
       </div>
@@ -151,12 +168,10 @@ export function Sidebar({
             <div className="side-label">Recents</div>
             {recents.map((r) => (
               <Link key={r.id} href={`/chat/${r.id}`} className={`side-recent ${path === `/chat/${r.id}` ? "active" : ""}`} title={r.title}>
+                <MessageSquare size={14} />
                 <span>{r.title}</span>
               </Link>
             ))}
-            <Link href="/history" className="side-recent" style={{ color: "var(--side-muted)" }}>
-              <span>View history</span>
-            </Link>
           </>
         )}
       </div>
@@ -166,9 +181,9 @@ export function Sidebar({
         {menu && (
           <div className="menu" style={{ bottom: "calc(100% - 4px)", left: 10, right: collapsed ? "auto" : 10 }}>
             <div className="menu-label">{userEmail}</div>
-            <div className="menu-sep" />
-            <div className="menu-label">Firms</div>
-            {orgs.map((o) => (
+            {orgs.length > 1 && <div className="menu-sep" />}
+            {orgs.length > 1 && <div className="menu-label">Firms</div>}
+            {orgs.length > 1 && orgs.map((o) => (
               <button key={o.org_id} className="menu-item" onClick={() => switchOrg(o.org_id)}>
                 <span className="avatar light" style={{ width: 22, height: 22, fontSize: 10, borderRadius: 5 }}>
                   {initials(o.name)}

@@ -68,8 +68,7 @@ export function RetentionForm({ initial }: { initial: Retention }) {
       {error && <div className="alert error">{error}</div>}
       {notice && <div className="alert info">{notice}</div>}
       <p className="muted small">
-        Delete a matter&apos;s files, threads, review tables, Spaces and injury case a set number of days after it closes. Matters on legal hold are never
-        deleted. Leave empty to keep everything.
+        Delete everything in a matter a set number of days after it closes. Matters on legal hold are never deleted. Leave it empty to keep everything.
       </p>
       <div className="inline-form">
         <label htmlFor="retention-days">Days after a matter closes</label>
@@ -129,8 +128,8 @@ export function ExportPanel({ initial, api: base = "/api/org/exports", matter = 
       <p className="muted small">
         {matter
           ? "Get this matter's files, threads, review tables and dates in one zip, for example to send the file to a client or to another firm. It holds what you can open, so other people's private Vaults and threads are left out."
-          : "Every file with all its versions, every thread, every review table and the audit log, in one zip."}{" "}
-        It also lists a fingerprint for each file, so anyone can check that nothing changed. You&apos;ll hear from us when it&apos;s ready, and the download works for 24 hours.
+          : "Every file and version, every thread, every review table and the audit log, in one zip."}{" "}
+        It lists a fingerprint for each file, so anyone can check that nothing changed. We&apos;ll tell you when it&apos;s ready, and the download works for 24 hours.
       </p>
       <button className="btn secondary" onClick={pending ? refresh : start} disabled={busy} data-testid="export-start">
         {pending ? "Check again" : matter ? "Export matter" : "Export everything"}

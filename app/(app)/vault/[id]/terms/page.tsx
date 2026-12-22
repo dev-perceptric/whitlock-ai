@@ -1,12 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { Bell, CalendarClock, Hourglass } from "lucide-react";
 import { vaultAccess } from "@/lib/access";
 import { requireOrgPage } from "@/lib/auth";
 import { vaultTerms } from "@/lib/contract-terms";
 import { query, withOrg } from "@/lib/db";
-import { getVault } from "@/lib/vaults";
+import { getVault, vaultCounts } from "@/lib/vaults";
 import { TermsTable, TrackContracts } from "@/components/ContractTracking";
+import { Crumbs } from "@/components/Crumbs";
+import { Meta, MetaItem } from "@/components/Meta";
+import { VaultTabs } from "@/components/VaultTabs";
 
 export default async function VaultTermsPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -18,36 +21,36 @@ export default async function VaultTermsPage({ params }: { params: Promise<{ id:
     if (!access.see) return null;
     const on = (await db.query<{ tracks_contracts: boolean }>("SELECT tracks_contracts FROM vaults WHERE id = $1", [id])).rows[0]?.tracks_contracts ?? false;
     const waiting = (await query<{ n: number }>("SELECT count(*)::int AS n FROM jobs WHERE kind = 'contract-terms' AND org_id = $1 AND status IN ('queued', 'running')", [ctx.org.id]))[0].n;
-    return { vault, access, on, waiting, terms: await vaultTerms(db, id) };
+    return { vault, access, on, waiting, terms: await vaultTerms(db, id), counts: await vaultCounts(db, id) };
   });
   if (!data) notFound();
-  const { vault, access, on, waiting, terms } = data;
+  const { vault, access, on, waiting, terms, counts } = data;
   return (
     <div className="page">
-      <div className="topbar">
-        <div className="crumb">
-          <Link href={`/vault/${vault.id}`} className="back" aria-label="Back">
-            <ArrowLeft size={17} />
-          </Link>
-          <Link href="/vault">Vaults</Link>
-          <ChevronRight size={14} />
-          <Link href={`/vault/${vault.id}`}>{vault.name}</Link>
-          <ChevronRight size={14} />
-          <span className="here">Key dates</span>
-        </div>
+      <div className="topbar wrap">
+        <Crumbs path={[{ href: "/vault", label: "Vaults" }]} />
         <span className="spacer" />
         <Link className="btn secondary" href="/dates">
-          All upcoming dates
+          <CalendarClock size={15} /> Dates from every Vault
         </Link>
-        {access.manage && !on && <TrackContracts vaultId={vault.id} on={on} canManage={access.manage} />}
+        {access.manage && !on && <TrackContracts vaultId={vault.id} on={on} />}
       </div>
       <div className="title-row">
-        <h1 className="title">Key dates and obligations</h1>
-        <span className="title-meta">
-          {terms.length} found{waiting > 0 && ` · ${waiting} file${waiting === 1 ? "" : "s"} still being read`}
-        </span>
+        <h1 className="title">{vault.name}</h1>
       </div>
-      <p className="lede">Read from each signed contract, with the words it came from. Fix a value and it stays fixed when the file is read again. Alerts go out 90, 30 and 7 days before each date.</p>
+      <Meta className="page-meta">
+        {on && (
+          <MetaItem icon={Bell} label="Alerts">
+            Alerts go out 90, 30 and 7 days before each date
+          </MetaItem>
+        )}
+        {waiting > 0 && (
+          <MetaItem icon={Hourglass} label="Still being read">
+            {waiting} {waiting === 1 ? "file" : "files"} still being read
+          </MetaItem>
+        )}
+      </Meta>
+      <VaultTabs vaultId={vault.id} on="dates" counts={counts} />
       {!on && <div className="alert warn">Tracking is off for this Vault. Turn it on to read new files and send alerts.</div>}
       <TermsTable terms={terms} canEdit={access.edit} />
     </div>

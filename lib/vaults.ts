@@ -27,6 +27,22 @@ export async function getVault(db: Db, vaultId: string) {
   return rows.rows[0] ?? null;
 }
 
+export type VaultCounts = { files: number; tables: number; facts: number; dates: number; tracked: boolean };
+
+/** How much is on each tab of a Vault. */
+export async function vaultCounts(db: Db, vaultId: string): Promise<VaultCounts> {
+  const r = await db.query<VaultCounts>(
+    `SELECT (SELECT count(*)::int FROM documents WHERE vault_id = v.id) AS files,
+            (SELECT count(*)::int FROM review_tables WHERE vault_id = v.id) AS tables,
+            (SELECT count(*)::int FROM facts WHERE vault_id = v.id) AS facts,
+            (SELECT count(*)::int FROM contract_terms t JOIN documents d ON d.id = t.document_id WHERE d.vault_id = v.id) AS dates,
+            v.tracks_contracts AS tracked
+       FROM vaults v WHERE v.id = $1`,
+    [vaultId],
+  );
+  return r.rows[0];
+}
+
 export type UploadResult = {
   filename: string;
   ok: boolean;

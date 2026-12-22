@@ -72,6 +72,12 @@ export async function auditPeople(orgId: string): Promise<{ id: string; name: st
   return rows.sort((a, b) => a.name.localeCompare(b.name));
 }
 
+/** Every action in the firm's log, for the filter list. */
+export async function auditActions(orgId: string): Promise<string[]> {
+  const rows = await withOrg(orgId, async (db) => (await db.query<{ action: string }>("SELECT DISTINCT action FROM audit_events")).rows);
+  return rows.map((r) => r.action).sort();
+}
+
 /** Matters, for the filter list. */
 export async function auditMatters(orgId: string): Promise<{ id: string; name: string }[]> {
   return withOrg(orgId, async (db) => (await db.query<{ id: string; name: string }>("SELECT id, name FROM matters ORDER BY name")).rows);

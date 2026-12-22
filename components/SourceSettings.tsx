@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Building, FileType2, FolderSync, Globe, Landmark, Scale, ScrollText, UsersRound, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/client";
 import { OUTSIDE, OUTSIDE_NAMES, type OutsideKey } from "@/lib/sources";
 
@@ -13,6 +14,8 @@ const ROWS: { key: keyof Settings; title: string; text: string }[] = [
   { key: "spaces", title: "Spaces", text: "People can share work with clients and outside counsel in Spaces." },
   { key: "addin", title: "Office add-ins", text: "People can use Whitlock inside Microsoft Word and Outlook." },
 ];
+
+const ICONS: Record<keyof Settings, LucideIcon> = { web: Globe, edgar: Building, caselaw: Scale, eulaw: Landmark, statutes: ScrollText, connectors: FolderSync, spaces: UsersRound, addin: FileType2 };
 
 /** Firm-wide switches for outside sources and features. Members see them; owners and admins can change them. */
 export function SourceSettings({ initial, canChange, notReady = [] }: { initial: Settings; canChange: boolean; notReady?: { key: keyof Settings; text: string }[] }) {
@@ -38,16 +41,23 @@ export function SourceSettings({ initial, canChange, notReady = [] }: { initial:
   return (
     <div>
       {error && <div className="alert error">{error}</div>}
-      {ROWS.map((r) => (
+      <div className="toggle-grid">
+      {ROWS.map((r) => {
+        const Icon = ICONS[r.key];
+        return (
         <label className="toggle-row" key={r.key}>
           <input type="checkbox" checked={settings[r.key]} disabled={!canChange || busy} onChange={() => flip(r.key)} aria-label={r.title} />
           <span>
-            <div className="t">{r.title}</div>
+            <div className="t">
+              <Icon size={15} aria-hidden /> {r.title}
+            </div>
             <div className="d">{r.text}</div>
             {notReady.find((n) => n.key === r.key) && <div className="d warn-text">{notReady.find((n) => n.key === r.key)?.text}</div>}
           </span>
         </label>
-      ))}
+        );
+      })}
+      </div>
       {!canChange && <div className="hint">Only firm owners and admins can change these.</div>}
     </div>
   );

@@ -10,6 +10,7 @@ import { monthKey } from "./usage";
 
 /** cost is null when the server's model has no known price. */
 export type UseLine = { id: string; name: string; note: string; tokens: number; calls: number; cost: number | null };
+export type PersonLine = UseLine & { uploads: number };
 export type UsageReport = {
   month: string;
   /** Months with any AI use, newest first. Always includes this month. */
@@ -18,7 +19,7 @@ export type UsageReport = {
   /** Tokens used before details were kept, so they are in the total only. */
   earlier: number;
   matters: UseLine[];
-  people: UseLine[];
+  people: PersonLine[];
   kinds: UseLine[];
 };
 
@@ -54,6 +55,21 @@ function toLine(r: Row, fallback: string): UseLine {
 
 const lines = (rows: Row[], fallback: string): UseLine[] => rows.map((r) => toLine(r, fallback)).sort((a, b) => b.tokens - a.tokens || a.name.localeCompare(b.name));
 
+/** Files each person added in the month. Someone who only uploaded still gets a line. */
+async function withUploads(db: Db, month: string, people: UseLine[]): Promise<PersonLine[]> {
+  const r = await db.query<{ id: string; name: string; note: string; uploads: number }>(
+    `SELECT u.id, coalesce(nullif(u.name, ''), u.email) AS name, u.email AS note, count(*)::int AS uploads
+       FROM documents d JOIN users u ON u.id = d.created_by
+      WHERE (d.created_at AT TIME ZONE 'UTC') >= $1::date AND (d.created_at AT TIME ZONE 'UTC') < $1::date + interval '1 month'
+      GROUP BY u.id, u.name, u.email ORDER BY 4 DESC, 2`,
+    [month],
+  );
+  const count = new Map(r.rows.map((x) => [x.id, x.uploads]));
+  const seen = new Set(people.map((p) => p.id));
+  const none = pricesFrom(process.env, ON_DEFAULT_MODEL) ? 0 : null;
+  return [...people.map((p) => ({ ...p, uploads: count.get(p.id) ?? 0 })), ...r.rows.filter((x) => !seen.has(x.id)).map((x) => ({ ...x, tokens: 0, calls: 0, cost: none }))];
+}
+
 async function monthsWithUse(db: Db): Promise<string[]> {
   const r = await db.query<{ month: string }>("SELECT to_char(month, 'YYYY-MM-DD') AS month FROM ai_usage ORDER BY month DESC");
   return Array.from(new Set([monthKey(new Date()), ...r.rows.map((x) => x.month)])).sort().reverse();
@@ -87,7 +103,7 @@ export async function usageReport(orgId: string, viewerId: string, wanted = ""):
       total: { tokens, calls: all.rows[0]?.calls ?? 0, cost: costs.includes(null) ? null : costs.reduce<number>((n, c) => n + (c ?? 0), 0) },
       earlier: Math.max(0, tokens - known),
       matters: lines(matters.rows, NO_MATTER),
-      people: lines(people.rows, NO_PERSON),
+      people: await withUploads(db, month, lines(people.rows, NO_PERSON)),
       kinds: byKind,
     };
   });
@@ -110,10 +126,4 @@ export async function myActivity(orgId: string, userId: string): Promise<MyActiv
     );
     return { events: events.rows, months: months.rows.map((m) => ({ ...m, tokens: Number(m.tokens) })) };
   });
-}
-
-/** "document.renamed" -> "Document renamed". */
-export function plainAction(action: string): string {
-  const words = action.split(".").join(" ").split("_").join(" ");
-  return words.charAt(0).toUpperCase() + words.slice(1);
 }

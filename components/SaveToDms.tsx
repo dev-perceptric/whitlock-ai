@@ -27,7 +27,7 @@ export function SaveToDms({ documentId, provider }: { documentId: string; provid
   }
   return (
     <>
-      <button type="button" className="btn secondary" onClick={save} disabled={busy} data-testid="save-to-dms">
+      <button type="button" className="btn secondary" onClick={save} disabled={busy} aria-busy={busy} data-testid="save-to-dms">
         <Upload size={15} /> {busy ? "Saving..." : `Save to ${LABEL[provider] ?? provider}`}
       </button>
       {msg && (

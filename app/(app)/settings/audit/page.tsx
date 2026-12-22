@@ -1,13 +1,29 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isAdmin, requireOrgPage } from "@/lib/auth";
-import { formatDate } from "@/lib/client";
-import { auditFilter, auditMatters, auditPeople, filterQuery, PAGE_LIMIT, searchAudit } from "@/lib/audit-search";
+import { plainAction } from "@/lib/activity";
+import { auditActions, auditFilter, auditMatters, auditPeople, filterQuery, PAGE_LIMIT, searchAudit } from "@/lib/audit-search";
 import { hasFeature } from "@/lib/billing";
 import { Select } from "@/components/Select";
 import { DateField } from "@/components/DateField";
+import { ActivityTable } from "@/components/ActivityTable";
+import { Crumbs } from "@/components/Crumbs";
+import { Download, ShieldCheck, X } from "lucide-react";
 
 export const metadata = { title: "Audit log · Whitlock" };
+
+/** One choice per action, and one for all of a kind ("document.") when the firm has more than one of them. */
+function actionChoices(actions: string[], picked: string): { value: string; label: string }[] {
+  const kinds = new Map<string, string[]>();
+  for (const a of actions) kinds.set(a.split(".")[0], [...(kinds.get(a.split(".")[0]) ?? []), a]);
+  const list = Array.from(kinds).flatMap(([kind, all]) => [
+    ...(all.length > 1 ? [{ value: `${kind}.`, label: `${plainAction(kind)}: anything` }] : []),
+    ...all.map((a) => ({ value: a, label: plainAction(a) })),
+  ]);
+  // A link can carry a start of an action that isn't in the list.
+  const known = !picked || list.some((o) => o.value === picked);
+  return [{ value: "", label: "Any action" }, ...(known ? [] : [{ value: picked, label: plainAction(picked) }]), ...list];
+}
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -15,10 +31,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const ctx = await requireOrgPage();
   if (!isAdmin(ctx.role)) notFound();
   const filter = auditFilter(await searchParams);
-  const [events, people, matters, canExport] = await Promise.all([
+  const [events, people, matters, actions, canExport] = await Promise.all([
     searchAudit(ctx.org.id, filter),
     auditPeople(ctx.org.id),
     auditMatters(ctx.org.id),
+    auditActions(ctx.org.id),
     hasFeature(ctx.org.id, "audit_export"),
   ]);
   const qs = filterQuery(filter);
@@ -26,84 +43,48 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
 
   return (
     <div className="page">
-      <div className="topbar">
-        <div className="crumb">
-          <Link href="/settings">Settings</Link> <span>/</span> <span className="here">Audit log</span>
-        </div>
+      <div className="topbar wrap">
+        <Crumbs path={[{ href: "/settings", label: "Settings" }]} />
         <span className="spacer" />
         {canExport ? (
           <a className="btn secondary" href={`/api/org/audit/export${qs ? `?${qs}` : ""}`} data-testid="audit-csv" download>
-            Export CSV
+            <Download size={15} /> Export CSV
           </a>
         ) : (
           <Link className="btn secondary" href="/settings#billing" title="Audit export is on the Team plan">
-            Export CSV (Team plan)
+            <Download size={15} /> Export CSV (Team plan)
           </Link>
         )}
       </div>
       <div className="title-row">
         <h1 className="title">Audit log</h1>
       </div>
-      <p className="lede">
-        Every action at {ctx.org.name} is kept for at least 7 years, also after the person leaves the firm.
-      </p>
+      <div className="meta page-meta">
+        <span className="meta-item">
+          <ShieldCheck size={14} aria-hidden /> Kept for at least 7 years, also after someone leaves the firm
+        </span>
+      </div>
 
-      <form className="audit-filter" method="get" data-testid="audit-filter">
-        <label>
-          Person
-          <Select name="user" defaultValue={filter.user} options={[{ value: "", label: "Everyone" }, ...people.map((p) => ({ value: p.id, label: p.name }))]} />
-        </label>
-        <label>
-          Action
-          <input type="text" name="action" defaultValue={filter.action} placeholder="e.g. document." />
-        </label>
-        <label>
-          Matter
-          <Select name="matter" defaultValue={filter.matter} options={[{ value: "", label: "All matters" }, ...matters.map((m) => ({ value: m.id, label: m.name }))]} />
-        </label>
-        <label>
-          From
-          <DateField name="from" defaultValue={filter.from} />
-        </label>
-        <label>
-          To
-          <DateField name="to" defaultValue={filter.to} />
-        </label>
-        <button className="btn" type="submit">
-          Search
-        </button>
+      <form className="audit-filter" method="get" data-testid="audit-filter" key={qs}>
+        <Select submits name="user" aria-label="Person" defaultValue={filter.user} options={[{ value: "", label: "Everyone" }, ...people.map((p) => ({ value: p.id, label: p.name }))]} />
+        <Select submits name="action" aria-label="Action" defaultValue={filter.action} options={actionChoices(actions, filter.action)} />
+        <Select submits name="matter" aria-label="Matter" defaultValue={filter.matter} options={[{ value: "", label: "All matters" }, ...matters.map((m) => ({ value: m.id, label: m.name }))]} />
+        <span className="date-range">
+          <DateField submits name="from" aria-label="From" placeholder="From" defaultValue={filter.from} />
+          <span className="muted">to</span>
+          <DateField submits name="to" aria-label="To" placeholder="To" defaultValue={filter.to} />
+        </span>
         {filtered && (
           <Link className="btn ghost" href="/settings/audit">
-            Clear
+            <X size={14} /> Clear
           </Link>
         )}
       </form>
 
       <p className="muted small" data-testid="audit-count">
-        {events.length === PAGE_LIMIT ? `Showing the newest ${PAGE_LIMIT}. Narrow the search or export to see more.` : `${events.length} ${events.length === 1 ? "event" : "events"}`}
+        {events.length === PAGE_LIMIT ? `The newest ${PAGE_LIMIT} are shown. Narrow the search or export to see more.` : `${events.length} ${events.length === 1 ? "event" : "events"}.`} Times are in UTC.
       </p>
-      <table className="dtable" data-testid="audit-table">
-        <thead>
-          <tr>
-            <th>When</th>
-            <th>Who</th>
-            <th>Action</th>
-            <th>Target</th>
-          </tr>
-        </thead>
-        <tbody>
-          {events.map((e) => (
-            <tr key={e.id}>
-              <td className="dim">{formatDate(e.created_at)}</td>
-              <td>{e.actor || "—"}</td>
-              <td>
-                <code>{e.action}</code>
-              </td>
-              <td className="dim audit-target">{e.target}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <ActivityTable events={events} who testId="audit-table" />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { Pencil, Scale, Trash2, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAction } from "./Matters";
 import { Suggest } from "./Suggest";
@@ -48,8 +48,9 @@ export function FirmProfileForm({ profile, sides, canEdit }: { profile: Profile;
     <form onSubmit={save} data-testid="firm-profile">
       {error && <div className="alert error">{error}</div>}
       {saved && <div className="alert info">Saved. New AI answers use it.</div>}
+      <div className="grid-2">
       {FIELDS.map((f) => (
-        <div key={f.key} className="field">
+        <div key={f.key} className={`field ${f.key === "house_style" ? "wide" : ""}`}>
           <label htmlFor={`fp-${f.key}`}>{f.label}</label>
           {f.key === "usual_side" ? (
             <Suggest id={`fp-${f.key}`} value={form[f.key]} placeholder={f.hint} maxLength={FIELD_MAX} disabled={!canEdit} suggestions={sides} onChange={(v) => set(f.key, v)} />
@@ -58,6 +59,7 @@ export function FirmProfileForm({ profile, sides, canEdit }: { profile: Profile;
           )}
         </div>
       ))}
+      </div>
       <label className="check">
         <input type="checkbox" checked={form.memory_on} disabled={!canEdit} onChange={(e) => set("memory_on", e.target.checked)} /> Let people save notes
         Whitlock remembers for them
@@ -74,22 +76,38 @@ export function FirmProfileForm({ profile, sides, canEdit }: { profile: Profile;
 /** Which side the firm acts for in one matter. Leave it blank to use the firm's usual side. */
 export function MatterSide({ matterId, side, sides, canEdit }: { matterId: string; side: string; sides: string[]; canEdit: boolean }) {
   const [value, setValue] = useState(side);
+  const [editing, setEditing] = useState(false);
   const { busy, error, run } = useAction();
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     run(async () => {
       await api(`/api/matters/${matterId}`, { method: "PATCH", body: { client_side: value } });
+      setEditing(false);
     });
   };
-  if (!canEdit) return <span className="small muted">{side ? `Acting for the ${side}` : "Side not set"}</span>;
+  const text = side ? `We act for the ${side}` : "Side not set";
+  if (!editing)
+    return (
+      <span className="meta-item" title="Whose side we take">
+        <Scale size={14} aria-hidden /> {canEdit && !side ? "" : text}
+        {canEdit && (
+          <button type="button" className="meta-edit" onClick={() => setEditing(true)} aria-label={side ? "Change who we act for" : undefined} data-testid="matter-side-edit">
+            {side ? <Pencil size={13} /> : "Say who we act for"}
+          </button>
+        )}
+      </span>
+    );
   return (
     <form onSubmit={save} className="side-form" data-testid="matter-side">
       <label htmlFor="matter-side" className="small">
         We act for the
       </label>
       <Suggest id="matter-side" value={value} placeholder="firm's usual side" onChange={setValue} suggestions={sides} />
-      <button className="btn secondary" type="submit" disabled={busy || value === side}>
+      <button className="btn secondary sm" type="submit" disabled={busy || value === side}>
         Save
+      </button>
+      <button className="icon-btn" type="button" aria-label="Cancel" title="Cancel" onClick={() => (setValue(side), setEditing(false))}>
+        <X size={15} />
       </button>
       {error && <span className="small error-text">{error}</span>}
     </form>

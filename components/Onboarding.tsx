@@ -76,7 +76,7 @@ export function SampleBanner({ tableHref, threadHref }: { tableHref: string | nu
   return (
     <div className="sample-banner" data-testid="sample-banner">
       <Archive size={16} />
-      <span className="grow">This is a sample Vault of made-up contracts. Open the finished examples, then delete it when you are ready.</span>
+      <span className="grow">Made-up contracts to try things on.</span>
       {tableHref && (
         <Link href={tableHref} className="btn secondary sm" data-testid="sample-table">
           <Table2 size={13} /> Review table

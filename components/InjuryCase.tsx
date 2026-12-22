@@ -2,13 +2,11 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Check, HeartPulse, Pencil, PenLine, RotateCcw } from "lucide-react";
+import { Archive, CalendarX2, Check, CircleDollarSign, Hash, HeartPulse, Hourglass, MapPin, Pencil, PenLine, Plus, RotateCcw, Umbrella, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/client";
 import { INJURY_STAGES, STAGE_LABEL } from "@/lib/injury-stages";
 import { dollarsAndCents } from "@/lib/money";
 import type { InjuryCase as Case, InjuryView } from "@/lib/injury";
-import type { MatterDeadline } from "@/lib/matter-deadlines";
-import type { RequestDeadline } from "@/lib/request-alerts";
 import { InjuryRecords } from "./InjuryRecords";
 import { Choices } from "./Choices";
 import { badDate, DEADLINE_HINT, DeadlineField, IncidentFields, InsuranceFields, type InjuryText } from "./InjuryFields";
@@ -19,9 +17,11 @@ type VaultOption = { id: string; name: string };
 
 const SOL_RED_DAYS = 90;
 const SOL_AMBER_DAYS = 180;
-const REPLY_SOON_DAYS = 7;
 const daysText = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
 const LONG_DATE: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" };
+
+/** "state, insurance company and policy limit" */
+const andList = (items: string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items.at(-1)}`);
 
 const niceDate = (iso: string | null) => (iso ? new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-US", LONG_DATE) : "");
 
@@ -37,54 +37,6 @@ export function SolBadge({ days }: { days: number }) {
     <span className={`pill ${solTone(days)}`} data-testid="sol-badge">
       {text}
     </span>
-  );
-}
-
-/** Limitations dates on the Key dates page. */
-export function CaseDeadlines({ items }: { items: MatterDeadline[] }) {
-  if (!items.length) return null;
-  return (
-    <div className="card" data-testid="case-deadlines">
-      <h2>Case deadlines</h2>
-      <table className="dtable">
-        <tbody>
-          {items.map((d) => (
-            <tr key={d.matter_id}>
-              <td className="nowrap">{niceDate(d.due_on)}</td>
-              <td>
-                <Link href={`/matters/${d.matter_id}`}>{d.matter}</Link>
-                <div className="muted small">Last day to file suit</div>
-              </td>
-              <td className="num">{d.done ? <span className="pill green">Suit filed</span> : <SolBadge days={d.days_left} />}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
-}
-
-/** Answers to records requests on the Key dates page. */
-export function RequestsDue({ items }: { items: RequestDeadline[] }) {
-  if (!items.length) return null;
-  return (
-    <div className="card" data-testid="requests-due">
-      <h2>Records requests</h2>
-      <table className="dtable">
-        <tbody>
-          {items.map((d) => (
-            <tr key={`${d.matter_id}-${d.due_on}`}>
-              <td className="nowrap">{niceDate(d.due_on)}</td>
-              <td>
-                <Link href={`/matters/${d.matter_id}?tab=requests`}>{d.matter}</Link>
-                <div className="muted small">{d.requests === 1 ? "One provider still owes records" : `${d.requests} providers still owe records`}</div>
-              </td>
-              <td className="num">{d.days_left < 0 ? <span className="pill red">{daysText(-d.days_left)} late</span> : <span className={`pill ${d.days_left <= REPLY_SOON_DAYS ? "amber" : ""}`}>{d.days_left === 0 ? "Due today" : `${daysText(d.days_left)} left`}</span>}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
   );
 }
 
@@ -173,65 +125,75 @@ export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, requestS
   const [editing, setEditing] = useState(false);
   const { busy, error, run } = useAction();
   const setFiled = (sol_done: boolean) => run(async () => void (await api(`/api/matters/${injury.matter_id}/injury`, { method: "PATCH", body: { sol_done } })));
-  const details: [string, React.ReactNode][] = [
-    ["Date of loss", niceDate(injury.incident_date)],
-    ["State", injury.state],
-    ["Insurance company", injury.insurer],
-    ["Claim number", injury.claim_number],
-    ["Policy limit", injury.policy_limit ? dollarsAndCents(Number(injury.policy_limit)) : ""],
-    [
-      "Limitations date",
-      injury.sol_date && (
+  const details: { label: string; icon: LucideIcon; value: React.ReactNode }[] = [
+    { label: "Date of loss", icon: CalendarX2, value: niceDate(injury.incident_date) },
+    { label: "State", icon: MapPin, value: injury.state },
+    { label: "Insurance company", icon: Umbrella, value: injury.insurer },
+    { label: "Claim number", icon: Hash, value: injury.claim_number },
+    { label: "Policy limit", icon: CircleDollarSign, value: injury.policy_limit ? dollarsAndCents(Number(injury.policy_limit)) : "" },
+    {
+      label: "Last day to file suit",
+      icon: Hourglass,
+      value: injury.sol_date && (
         <>
           {niceDate(injury.sol_date)} {injury.sol_done ? <span className="pill green">Suit filed</span> : solDaysLeft !== null && <SolBadge days={solDaysLeft} />}
           {canEdit && (
-            <button type="button" className="btn ghost sm" disabled={busy} onClick={() => setFiled(!injury.sol_done)} data-testid="injury-filed">
-              {injury.sol_done ? <RotateCcw size={13} /> : <Check size={13} />} {injury.sol_done ? "Not filed yet" : "Mark suit filed"}
+            <button type="button" className="icon-btn" disabled={busy} aria-label={injury.sol_done ? "Suit not filed yet" : "Mark suit filed"} title={injury.sol_done ? "Suit not filed yet" : "Mark suit filed"} onClick={() => setFiled(!injury.sol_done)} data-testid="injury-filed">
+              {injury.sol_done ? <RotateCcw size={15} /> : <Check size={15} />}
             </button>
           )}
         </>
       ),
-    ],
+    },
   ];
+  const known = details.filter((d) => d.value);
+  const unset = details.filter((d) => !d.value).map((d) => d.label.toLowerCase());
   return (
     <div className="card" data-testid="injury-case">
-      <div className="card-head">
+      <div className="card-head wrap">
         <h2>
-          Injury case <span className="pill">{STAGE_LABEL[injury.stage]}</span>
+          <HeartPulse size={19} /> Injury case <span className="pill">{STAGE_LABEL[injury.stage]}</span>
         </h2>
-        {canEdit && (
-          <button type="button" className="btn ghost sm" onClick={() => setEditing(true)} data-testid="injury-edit">
-            <Pencil size={14} /> Edit
-          </button>
-        )}
+        <div className="row">
+          {injury.vault_id && (
+            <Link href={`/vault/${injury.vault_id}`} className="btn secondary sm">
+              <Archive size={14} /> Records Vault
+            </Link>
+          )}
+          {(canEdit || letter) && (
+            <Link href={`/matters/${injury.matter_id}/demand`} className="btn secondary sm" data-testid="injury-letter" title={letter ? `${letter.approved} of ${letter.total} sections approved` : undefined}>
+              <PenLine size={14} /> {letter ? "Demand letter" : "Start the demand letter"}
+              {letter && (
+                <span className="muted" data-testid="injury-letter-progress">
+                  {letter.approved}/{letter.total}
+                </span>
+              )}
+            </Link>
+          )}
+          {canEdit && (
+            <button type="button" className="icon-btn" aria-label="Edit case details" title="Edit case details" onClick={() => setEditing(true)} data-testid="injury-edit">
+              <Pencil size={15} />
+            </button>
+          )}
+        </div>
       </div>
       {error && <div className="alert error">{error}</div>}
       {injury.incident && <p className="injury-incident">{injury.incident}</p>}
       <dl className="injury-details">
-        {details.map(([label, value]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>{value || <span className="muted">Not set</span>}</dd>
+        {known.map((d) => (
+          <div key={d.label}>
+            <dt>
+              <d.icon size={14} aria-hidden /> {d.label}
+            </dt>
+            <dd>{d.value}</dd>
           </div>
         ))}
       </dl>
-      <div className="row injury-letter">
-        {(canEdit || letter) && (
-          <Link href={`/matters/${injury.matter_id}/demand`} className="btn secondary sm" data-testid="injury-letter">
-            <PenLine size={14} /> {letter ? "Open the demand letter" : "Start the demand letter"}
-          </Link>
-        )}
-        {letter && (
-          <span className="muted small" data-testid="injury-letter-progress">
-            {letter.approved} of {letter.total} sections approved
-          </span>
-        )}
-        {injury.vault_id && (
-          <Link href={`/vault/${injury.vault_id}`} className="btn ghost sm">
-            Open the records Vault
-          </Link>
-        )}
-      </div>
+      {canEdit && unset.length > 0 && (
+        <button type="button" className="btn ghost sm injury-add" onClick={() => setEditing(true)} data-testid="injury-unset">
+          <Plus size={14} /> Add {andList(unset)}
+        </button>
+      )}
       {!injury.vault_id && <div className="muted small">No records Vault yet. {canEdit && "Pick one in Edit, so Whitlock can read the records."}</div>}
       {records && <InjuryRecords matterId={injury.matter_id} records={records} requestStart={requestStart} canEdit={canEdit} note={note} />}
       {editing && <EditCase injury={injury} vaults={vaults} onClose={() => setEditing(false)} />}

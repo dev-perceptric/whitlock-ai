@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { BookOpenText, Merge, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Bandage, BookOpenText, Building2, CalendarDays, FileText, ListMinus, ListPlus, Merge, Pencil, Plus, Receipt, Search, Stethoscope, Trash2, UserRound } from "lucide-react";
 import { api } from "@/lib/client";
 import { dollarsAndCents } from "@/lib/money";
+import { sameWords, shortText } from "@/lib/short-text";
 import { EmptyState } from "./EmptyState";
 import { confirmBox } from "./Confirm";
 import { useAction } from "./Matters";
@@ -38,6 +39,7 @@ export type EntityRow = { id: string; kind: "person" | "organization"; name: str
 
 export const KIND_LABEL: Record<FactKind, string> = { event: "Event", visit: "Visit", injury: "Injury", bill: "Bill" };
 const KINDS = Object.keys(KIND_LABEL) as FactKind[];
+const KIND_ICON = { event: CalendarDays, visit: Stethoscope, injury: Bandage, bill: Receipt };
 
 const QUOTE_IN_LINK = 200;
 const LONG_DATE: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" };
@@ -53,11 +55,17 @@ export function sourceHref(vaultId: string, f: { document_id: string | null; pag
 
 export function SourceLink({ vaultId, f }: { vaultId: string; f: { document_id: string | null; filename: string | null; page: number | null; quote: string } }) {
   const href = sourceHref(vaultId, f);
-  if (!href) return <span className="muted small">Added by the team</span>;
+  if (!href)
+    return (
+      <span className="fact-source none">
+        <UserRound size={14} aria-hidden /> Added by the team
+      </span>
+    );
   return (
-    <Link href={href} className="fact-source" data-testid="fact-source" title={f.quote}>
-      {f.filename}
-      {f.page ? `, p. ${f.page}` : ""}
+    <Link href={href} className="fact-source" data-testid="fact-source" title={[f.filename, f.quote].filter(Boolean).join(": ")}>
+      <FileText size={14} aria-hidden />
+      <span className="fact-file">{f.filename}</span>
+      {f.page && <span className="fact-page">p. {f.page}</span>}
     </Link>
   );
 }
@@ -190,6 +198,30 @@ function FactDialog({ vaultId, draft, medical, onClose }: { vaultId: string; dra
   );
 }
 
+/** Type in a fact the files do not have. */
+export function AddFact({ vaultId, medical }: { vaultId: string; medical: boolean }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className="btn secondary" onClick={() => setOpen(true)} data-testid="fact-add">
+        <Plus size={15} /> Add a fact
+      </button>
+      {open && <FactDialog vaultId={vaultId} draft={EMPTY} medical={medical} onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+/** What kind of record a fact is, as an icon. */
+export function KindIcon({ kind }: { kind: FactKind }) {
+  const Icon = KIND_ICON[kind];
+  return (
+    <span className="fact-kind" title={KIND_LABEL[kind]}>
+      <Icon size={16} aria-hidden />
+      <span className="sr-only">{KIND_LABEL[kind]}</span>
+    </span>
+  );
+}
+
 /** The events, one row each, with the quote and a link to its page. */
 export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vaultId: string; facts: FactRow[]; canEdit: boolean; medical?: boolean }) {
   const [editing, setEditing] = useState<Draft | null>(null);
@@ -202,14 +234,6 @@ export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vault
   return (
     <div data-testid="facts-table">
       {error && <div className="alert error">{error}</div>}
-      {canEdit && (
-        <div className="row facts-bar">
-          <span className="spacer" />
-          <button type="button" className="btn secondary" onClick={() => setEditing(EMPTY)} data-testid="fact-add">
-            <Plus size={15} /> Add a fact
-          </button>
-        </div>
-      )}
       {facts.length === 0 ? (
         <EmptyState figure="timeline" title="No events yet">
           Read the files to pull out people, organizations and dated events.
@@ -220,7 +244,6 @@ export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vault
             <tr>
               <th>Date</th>
               <th>Event</th>
-              {medical && <th>Type</th>}
               <th>{medical ? "Provider" : "People"}</th>
               {medical ? <th className="num">Billed</th> : <th>Issue</th>}
               <th>Source</th>
@@ -228,50 +251,52 @@ export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vault
             </tr>
           </thead>
           <tbody>
-            {facts.map((f) => (
-              <tr key={f.id} data-testid="fact-row">
-                <td className="nowrap">{factDate(f)}</td>
-                <td>
-                  {f.description}
-                  {f.quote && <div className="fact-quote">&ldquo;{f.quote}&rdquo;</div>}
-                  <CheckThis f={f} />
-                </td>
-                {medical && <td>{KIND_LABEL[f.kind]}</td>}
-                <td className="small">{medical ? f.provider || f.people.join(", ") : f.people.join(", ")}</td>
-                {medical ? (
-                  <td className="num">
-                    {f.amount && dollarsAndCents(Number(f.amount))}
-                    {!f.counted && f.kind === "bill" && <div className="muted small">Left out</div>}
-                    {canEdit && f.kind === "bill" && (
-                      <button type="button" className="btn ghost sm" onClick={() => void run(async () => void (await count(f)))} data-testid="fact-count">
-                        {f.counted ? "Leave out" : "Count it"}
+            {facts.map((f, i) => {
+              const sameDay = i > 0 && factDate(facts[i - 1]) === factDate(f);
+              return (
+                <tr key={f.id} data-testid="fact-row" className={sameDay ? "same-day" : ""}>
+                  <td className="nowrap">{sameDay ? <span className="sr-only">{factDate(f)}</span> : factDate(f)}</td>
+                  <td>
+                    <div className="fact-what">
+                      {medical && <KindIcon kind={f.kind} />}
+                      <div>
+                        {shortText(f)}
+                        {f.quote && !sameWords(f.quote, f.description) && <div className="fact-quote">&ldquo;{f.quote}&rdquo;</div>}
+                        <CheckThis f={f} />
+                      </div>
+                    </div>
+                  </td>
+                  <td className="small">{medical ? f.provider || f.people.join(", ") : f.people.join(", ")}</td>
+                  {medical ? (
+                    <td className="num">
+                      {f.amount && dollarsAndCents(Number(f.amount))}
+                      {!f.counted && f.kind === "bill" && <div className="muted small">Left out</div>}
+                    </td>
+                  ) : (
+                    <td>{f.issue && <span className="pill">{f.issue}</span>}</td>
+                  )}
+                  <td className="small">
+                    <SourceLink vaultId={vaultId} f={f} />
+                    {f.source !== "person" && f.edited && <div className="muted small">Edited</div>}
+                  </td>
+                  {canEdit && (
+                    <td className="row-icons">
+                      {f.kind === "bill" && (
+                        <button type="button" className="icon-btn" aria-label={f.counted ? "Leave out of the total" : "Count in the total"} title={f.counted ? "Leave out of the total" : "Count in the total"} onClick={() => void run(async () => void (await count(f)))} data-testid="fact-count">
+                          {f.counted ? <ListMinus size={15} /> : <ListPlus size={15} />}
+                        </button>
+                      )}
+                      <button type="button" className="icon-btn" aria-label="Edit fact" title="Edit" onClick={() => setEditing(draftOf(f))}>
+                        <Pencil size={15} />
                       </button>
-                    )}
-                  </td>
-                ) : (
-                  <td>{f.issue && <span className="pill">{f.issue}</span>}</td>
-                )}
-                <td className="small">
-                  <SourceLink vaultId={vaultId} f={f} />
-                  {(f.source === "person" || f.edited) && <div className="muted small">{f.source === "person" ? "Added" : "Edited"}</div>}
-                </td>
-                {canEdit && (
-                  <td className="nowrap">
-                    <button
-                      type="button"
-                      className="btn ghost sm"
-                      aria-label="Edit fact"
-                      onClick={() => setEditing(draftOf(f))}
-                    >
-                      <Pencil size={14} />
-                    </button>
-                    <button type="button" className="btn ghost sm" aria-label="Delete fact" onClick={() => remove(f)}>
-                      <Trash2 size={14} />
-                    </button>
-                  </td>
-                )}
-              </tr>
-            ))}
+                      <button type="button" className="icon-btn" aria-label="Delete fact" title="Delete" onClick={() => remove(f)}>
+                        <Trash2 size={15} />
+                      </button>
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       )}
@@ -371,10 +396,11 @@ export function EntityList({ vaultId, entities, canEdit }: { vaultId: string; en
           {entities.map((e) => (
             <tr key={e.id} data-testid="entity-row">
               <td>
-                <Link href={`/vault/${vaultId}/facts?view=timeline&person=${e.id}`} className="name">
-                  {e.name}
+                <Link href={`/vault/${vaultId}/facts?view=timeline&person=${e.id}`} className="name" title={e.kind === "person" ? "Person" : "Organization"}>
+                  {e.kind === "person" ? <UserRound size={16} aria-hidden /> : <Building2 size={16} aria-hidden />}
+                  <span className="sr-only">{e.kind === "person" ? "Person:" : "Organization:"}</span>
+                  <span>{e.name}</span>
                 </Link>
-                <div className="muted small">{e.kind === "person" ? "Person" : "Organization"}</div>
               </td>
               <td className="small" data-testid="entity-aliases">
                 {e.aliases.join(", ")}
@@ -386,8 +412,8 @@ export function EntityList({ vaultId, entities, canEdit }: { vaultId: string; en
               </td>
               {canEdit && (
                 <td>
-                  <button type="button" className="btn ghost sm" aria-label={`Edit ${e.name}`} onClick={() => setEditing(e)}>
-                    <Pencil size={14} />
+                  <button type="button" className="icon-btn" aria-label={`Edit ${e.name}`} title="Edit" onClick={() => setEditing(e)}>
+                    <Pencil size={15} />
                   </button>
                 </td>
               )}

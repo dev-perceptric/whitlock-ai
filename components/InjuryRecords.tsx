@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { FileQuestion, Hourglass, ListTree, PencilLine, Receipt, Send } from "lucide-react";
 import { api } from "@/lib/client";
 import type { InjuryRecords as Records } from "@/lib/injury";
 import { dollarsAndCents } from "@/lib/money";
+import { shortText } from "@/lib/short-text";
 import type { RequestStart } from "@/lib/request-store";
-import { CheckThis, factDate, KIND_LABEL, ReadFactsButton, SourceLink, type FactRow } from "./Facts";
+import { CheckThis, factDate, KindIcon, ReadFactsButton, SourceLink, type FactRow } from "./Facts";
 import { useAction } from "./Matters";
 import { MissingRecords } from "./MissingRecords";
 import { RecordRequests } from "./RecordRequests";
@@ -17,6 +19,7 @@ import { RequestWizard } from "./RequestWizard";
 const TABS = ["chronology", "specials", "gaps", "missing", "requests"] as const;
 type Tab = (typeof TABS)[number];
 const TAB_LABEL: Record<Tab, string> = { chronology: "Chronology", specials: "Specials", gaps: "Gaps in care", missing: "What's missing", requests: "Requests" };
+const TAB_ICON = { chronology: ListTree, specials: Receipt, gaps: Hourglass, missing: FileQuestion, requests: Send };
 const tabNamed = (name: string | null) => TABS.find((t) => t === name);
 
 const day = (iso: string | null) => (iso ? factDate({ happened_on: iso, date_text: "" }) : "Undated");
@@ -32,7 +35,6 @@ function Chronology({ records }: { records: Records }) {
           <thead>
             <tr>
               <th>Date</th>
-              <th>Type</th>
               <th>What the record says</th>
               <th>Provider</th>
               <th className="num">Billed</th>
@@ -40,26 +42,33 @@ function Chronology({ records }: { records: Records }) {
             </tr>
           </thead>
           <tbody>
-            {facts.map((f) => (
-              <tr key={f.id}>
-                <td className="nowrap">{factDate(f)}</td>
-                <td>{KIND_LABEL[f.kind]}</td>
-                <td>
-                  {f.description}
-                  <CheckThis f={f} />
-                </td>
-                <td className="small">{f.provider}</td>
-                <td className="num">{f.amount && money(f)}</td>
-                <td className="small">
-                  <SourceLink vaultId={records.vaultId} f={f} />
-                </td>
-              </tr>
-            ))}
+            {facts.map((f, i) => {
+              const sameDay = i > 0 && factDate(facts[i - 1]) === factDate(f);
+              return (
+                <tr key={f.id} className={sameDay ? "same-day" : ""}>
+                  <td className="nowrap">{sameDay ? <span className="sr-only">{factDate(f)}</span> : factDate(f)}</td>
+                  <td>
+                    <div className="fact-what">
+                      <KindIcon kind={f.kind} />
+                      <div>
+                        {shortText(f)}
+                        <CheckThis f={f} />
+                      </div>
+                    </div>
+                  </td>
+                  <td className="small">{f.provider}</td>
+                  <td className="num">{f.amount && money(f)}</td>
+                  <td className="small">
+                    <SourceLink vaultId={records.vaultId} f={f} />
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
-      <Link href={`/vault/${records.vaultId}/facts`} className="small">
-        {records.count > facts.length ? `See all ${records.count} facts, or edit them` : "Edit these facts"}
+      <Link href={`/vault/${records.vaultId}/facts`} className="small icon-link">
+        <PencilLine size={14} /> {records.count > facts.length ? `See all ${records.count} facts, or edit them` : "Edit these facts"}
       </Link>
     </>
   );
@@ -202,27 +211,32 @@ export function InjuryRecords({ matterId, records, requestStart, canEdit, note }
   return (
     <div className="injury-records">
       {records.running && <Refresher />}
-      <div className="row injury-read">
-        <span className="grow small muted">
-          {records.running ? "Reading the records. This page updates on its own." : note}
-          {records.toCheck > 0 && !records.running && (
-            <Link href={`/vault/${records.vaultId}/facts`} data-testid="injury-to-check">
-              {" "}
-              {records.toCheck} {records.toCheck === 1 ? "fact needs" : "facts need"} a check.
-            </Link>
+      {(records.running || note || records.toCheck > 0 || (canEdit && records.unread > 0)) && (
+        <div className="row injury-read">
+          <span className="grow small muted">
+            {records.running ? "Reading the records. This page updates on its own." : note}
+            {records.toCheck > 0 && !records.running && (
+              <Link href={`/vault/${records.vaultId}/facts`} data-testid="injury-to-check">
+                {" "}
+                {records.toCheck} {records.toCheck === 1 ? "fact needs" : "facts need"} a check.
+              </Link>
+            )}
+          </span>
+          {canEdit && (records.unread > 0 || records.running) && (
+            <ReadFactsButton vaultId={records.vaultId} running={records.running} label={`Read ${records.unread} new ${records.unread === 1 ? "file" : "files"}`} />
           )}
-        </span>
-        {canEdit && (records.unread > 0 || records.running) && (
-          <ReadFactsButton vaultId={records.vaultId} running={records.running} label={`Read ${records.unread} new ${records.unread === 1 ? "file" : "files"}`} />
-        )}
-      </div>
+        </div>
+      )}
       {records.error && <div className="alert error">The last read had a problem. {records.error}</div>}
       <div className="tabs">
-        {TABS.map((t) => (
-          <button type="button" key={t} className={tab === t ? "on" : ""} aria-pressed={tab === t} onClick={() => setTab(t)} data-testid={`injury-tab-${t}`}>
-            {TAB_LABEL[t]} {counts[t] > 0 && <span className="muted">{counts[t]}</span>}
-          </button>
-        ))}
+        {TABS.map((t) => {
+          const Icon = TAB_ICON[t];
+          return (
+            <button type="button" key={t} className={tab === t ? "on" : ""} aria-pressed={tab === t} onClick={() => setTab(t)} data-testid={`injury-tab-${t}`}>
+              <Icon size={15} /> {TAB_LABEL[t]} {counts[t] > 0 && <span className="n">{counts[t]}</span>}
+            </button>
+          );
+        })}
       </div>
       {tab === "chronology" && <Chronology records={records} />}
       {tab === "specials" && <Specials records={records} canEdit={canEdit} />}

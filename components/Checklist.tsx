@@ -49,7 +49,7 @@ export function ChecklistButton({ documentId, vaultId, existing }: { documentId:
     );
   return (
     <>
-      <button type="button" className="btn secondary" onClick={build} disabled={busy} data-testid="checklist-build" title="For purchase agreements">
+      <button type="button" className="btn secondary" onClick={build} disabled={busy} aria-busy={busy} data-testid="checklist-build" title="For purchase agreements">
         <ListChecks size={15} /> {busy ? "Building checklist..." : "Closing checklist"}
       </button>
       {error && <span className="error-text small">{error}</span>}

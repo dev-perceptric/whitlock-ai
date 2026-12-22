@@ -655,7 +655,7 @@ export async function buildExport(orgId: string, exportId: string): Promise<void
   }
   const user = requester ? (await query<{ email: string; name: string }>("SELECT email, name FROM users WHERE id = $1", [requester]))[0] : null;
   if (!user) return;
-  const page = parts.reach ? `/matters/${parts.reach.matterId}` : "/settings#data";
+  const page = parts.reach ? `/matters/${parts.reach.matterId}?view=team` : "/settings#data";
   const link = `${appUrl()}${page}`;
   if (parts.reach) await withOrg(orgId, (db) => notify(db, orgId, [requester!], { kind: "export", title: `Export ready: ${parts.title}`, body: `Download it from the matter within ${EXPORT_HOURS} hours.`, link: page }, appUrl()));
   else
