@@ -1,11 +1,13 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { LayoutGrid, Layers, Play, Plus } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { PRACTICE_AREAS, type WorkflowStep } from "@/lib/templates";
 import { figureFor } from "@/lib/workflow-figures";
 import { ensureGallery } from "@/lib/workflows";
+import { AreaIcon } from "@/components/AreaIcon";
 import { ImportWorkflow } from "@/components/ImportWorkflow";
+import { Meta, MetaItem } from "@/components/Meta";
 import { Drawing } from "@/components/Drawing";
 
 export const metadata = { title: "Workflows · Whitlock" };
@@ -30,25 +32,21 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="page">
-      <div className="topbar">
+      <div className="title-row list-head">
+        <h1 className="title">Workflows</h1>
         <span className="spacer" />
         <ImportWorkflow />
         <Link href="/workflows/new" className="btn">
           <Plus size={16} /> New workflow
         </Link>
       </div>
-      <div className="title-row">
-        <h1 className="title">Workflows</h1>
-      </div>
-      <p className="lede">Step-by-step legal tasks your firm runs again and again. Shared by everyone at your firm.</p>
       <nav className="area-chips" aria-label="Practice area">
         <Link href="/workflows" className={`area-chip ${area ? "" : "on"}`}>
-          All<span className="n">{all.length}</span>
+          <LayoutGrid size={14} aria-hidden /> All <span className="n">{all.length}</span>
         </Link>
         {PRACTICE_AREAS.filter((a) => count(a) > 0).map((a) => (
           <Link key={a} href={`/workflows?area=${encodeURIComponent(a)}`} className={`area-chip ${area === a ? "on" : ""}`}>
-            {a}
-            <span className="n">{count(a)}</span>
+            <AreaIcon area={a} /> {a} <span className="n">{count(a)}</span>
           </Link>
         ))}
       </nav>
@@ -60,10 +58,21 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
             </div>
             <div className="tile-body">
               <div className="tile-title">{w.name}</div>
-              <div className="tile-meta">
-                {w.practice_area} · {w.steps.length} {w.steps.length === 1 ? "step" : "steps"} · {w.runs}{" "}
-                {w.runs === 1 ? "run" : "runs"}
-              </div>
+              <Meta className="tile-facts">
+                {!area && (
+                  <span className="meta-item">
+                    <AreaIcon area={w.practice_area} /> {w.practice_area}
+                  </span>
+                )}
+                <MetaItem icon={Layers} label="Steps">
+                  {w.steps.length}
+                </MetaItem>
+                {w.runs > 0 && (
+                  <MetaItem icon={Play} label="Runs">
+                    {w.runs}
+                  </MetaItem>
+                )}
+              </Meta>
               <div className="tile-desc">{w.description}</div>
             </div>
           </Link>

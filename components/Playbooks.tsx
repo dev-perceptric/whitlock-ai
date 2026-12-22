@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
-import { ArrowDown, ArrowUp, BookCheck, Check, Download, Archive, FileUp, Plus, Sparkles, Trash2, X } from "lucide-react";
+import { ArrowDown, ArrowLeftRight, ArrowUp, Ban, BookCheck, Check, ChevronRight, CircleCheck, Download, Archive, FileUp, ListChecks, Plus, Quote, Save, Sparkles, Table2, Trash2, Users, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { EditDiff, RedlineOut, TakeOrLeave } from "./RedlineOut";
 import { Select } from "./Select";
@@ -58,12 +58,30 @@ export function PlaybookEditor({
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
   const [adding, setAdding] = useState<"examples" | "file" | null>(null);
+  // One rule is open at a time, so a long playbook stays readable. A playbook with one rule starts with it open.
+  const [open, setOpen] = useState<number | null>(initial.rules.length > 1 ? null : 0);
 
   const setRule = (i: number, patch: Partial<RuleDraft>) => setRules((list) => list.map((r, j) => (j === i ? { ...r, ...patch } : r)));
 
   function addRules(list: RuleDraft[]) {
     setRules((current) => [...current.filter((r) => r.clause.trim()), ...list]);
     setAdding(null);
+    setOpen(null);
+  }
+
+  function shift(from: number, to: number) {
+    setRules((list) => move(list, from, to));
+    setOpen((o) => (o === from ? to : o === to ? from : o));
+  }
+
+  function removeRule(i: number) {
+    setRules((list) => list.filter((_, j) => j !== i));
+    setOpen(null);
+  }
+
+  function addRule() {
+    setRules((list) => [...list, { ...EMPTY_RULE }]);
+    setOpen(rules.length);
   }
 
   async function save() {
@@ -116,8 +134,9 @@ export function PlaybookEditor({
       </div>
 
       <div className="row pb-gap">
-        <h2 className="flush">Rules</h2>
-        <span className="muted small">{rules.length}</span>
+        <h2 className="flush">
+          <ListChecks size={17} /> Rules <span className="count">{rules.length}</span>
+        </h2>
         <span className="spacer" />
         <button className="btn secondary sm" type="button" onClick={() => setAdding("file")} data-testid="pb-import-open">
           <FileUp size={14} /> Import our playbook
@@ -128,54 +147,69 @@ export function PlaybookEditor({
       </div>
 
       {rules.map((r, i) => (
-        <div className="rule-card" key={i} data-testid="pb-rule">
-          <div className="row">
-            <span className="muted small">Rule {i + 1}</span>
-            <span className="spacer" />
-            <button className="icon-btn" type="button" onClick={() => setRules((l) => move(l, i, i - 1))} aria-label="Move up" disabled={i === 0}>
+        <div className={`rule-card ${open === i ? "open" : ""}`} key={i} data-testid="pb-rule">
+          <div className="rule-head">
+            <button type="button" className="rule-open" onClick={() => setOpen(open === i ? null : i)} aria-expanded={open === i} data-testid="pb-rule-open">
+              <ChevronRight size={15} aria-hidden />
+              <b>{r.clause.trim() || `Rule ${i + 1}`}</b>
+              {open !== i && <span className="ellipsis muted small">{r.preferred || r.fallback || r.never}</span>}
+            </button>
+            <button className="icon-btn" type="button" onClick={() => shift(i, i - 1)} aria-label={`Move rule ${i + 1} up`} title="Move up" disabled={i === 0}>
               <ArrowUp size={14} />
             </button>
-            <button className="icon-btn" type="button" onClick={() => setRules((l) => move(l, i, i + 1))} aria-label="Move down" disabled={i === rules.length - 1}>
+            <button className="icon-btn" type="button" onClick={() => shift(i, i + 1)} aria-label={`Move rule ${i + 1} down`} title="Move down" disabled={i === rules.length - 1}>
               <ArrowDown size={14} />
             </button>
-            <button className="icon-btn" type="button" onClick={() => setRules((l) => l.filter((_, j) => j !== i))} aria-label="Remove rule" disabled={rules.length === 1}>
+            <button className="icon-btn" type="button" onClick={() => removeRule(i)} aria-label={`Remove rule ${i + 1}`} title="Remove" disabled={rules.length === 1}>
               <Trash2 size={14} />
             </button>
           </div>
-          <div className="field">
-            <label>Clause</label>
-            <input type="text" value={r.clause} onChange={(e) => setRule(i, { clause: e.target.value })} maxLength={120} placeholder="Term of confidentiality" aria-label={`Clause ${i + 1}`} />
-          </div>
-          <div className="grid3">
-            <div className="field">
-              <label>Preferred</label>
-              <textarea value={r.preferred} onChange={(e) => setRule(i, { preferred: e.target.value })} rows={3} maxLength={2000} placeholder="2 years after disclosure." aria-label={`Preferred ${i + 1}`} />
+          {open === i && (
+            <div className="rule-body">
+              <div className="field">
+                <label htmlFor={`pb-clause-${i}`}>Clause</label>
+                <input id={`pb-clause-${i}`} type="text" value={r.clause} onChange={(e) => setRule(i, { clause: e.target.value })} maxLength={120} placeholder="Term of confidentiality" />
+              </div>
+              <div className="grid3">
+                <div className="field">
+                  <label htmlFor={`pb-preferred-${i}`} className="pos good">
+                    <CircleCheck size={14} /> Preferred
+                  </label>
+                  <textarea id={`pb-preferred-${i}`} value={r.preferred} onChange={(e) => setRule(i, { preferred: e.target.value })} rows={3} maxLength={2000} placeholder="2 years after disclosure." />
+                </div>
+                <div className="field">
+                  <label htmlFor={`pb-fallback-${i}`} className="pos fair">
+                    <ArrowLeftRight size={14} /> Fallback
+                  </label>
+                  <textarea id={`pb-fallback-${i}`} value={r.fallback} onChange={(e) => setRule(i, { fallback: e.target.value })} rows={3} maxLength={2000} placeholder="Up to 3 years." />
+                </div>
+                <div className="field">
+                  <label htmlFor={`pb-never-${i}`} className="pos bad">
+                    <Ban size={14} /> Never OK
+                  </label>
+                  <textarea id={`pb-never-${i}`} value={r.never} onChange={(e) => setRule(i, { never: e.target.value })} rows={3} maxLength={2000} placeholder="Perpetual obligations." />
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor={`pb-sample-${i}`} className="pos">
+                  <Quote size={14} /> Sample wording
+                </label>
+                <textarea id={`pb-sample-${i}`} value={r.sample} onChange={(e) => setRule(i, { sample: e.target.value })} rows={2} maxLength={4000} placeholder="The obligations in this Section last for two (2) years after each disclosure." />
+              </div>
             </div>
-            <div className="field">
-              <label>Fallback</label>
-              <textarea value={r.fallback} onChange={(e) => setRule(i, { fallback: e.target.value })} rows={3} maxLength={2000} placeholder="Up to 3 years." aria-label={`Fallback ${i + 1}`} />
-            </div>
-            <div className="field">
-              <label>Never OK</label>
-              <textarea value={r.never} onChange={(e) => setRule(i, { never: e.target.value })} rows={3} maxLength={2000} placeholder="Perpetual obligations." aria-label={`Never ${i + 1}`} />
-            </div>
-          </div>
-          <div className="field">
-            <label>Sample wording</label>
-            <textarea value={r.sample} onChange={(e) => setRule(i, { sample: e.target.value })} rows={2} maxLength={4000} placeholder="The obligations in this Section last for two (2) years after each disclosure." aria-label={`Sample ${i + 1}`} />
-          </div>
+          )}
         </div>
       ))}
-      <button className="btn ghost sm" type="button" onClick={() => setRules((l) => [...l, { ...EMPTY_RULE }])} data-testid="pb-add-rule">
+      <button className="btn ghost sm" type="button" onClick={addRule} data-testid="pb-add-rule">
         <Plus size={14} /> Add rule
       </button>
 
       {people.length > 0 && (
         <div className="field pb-gap">
-          <label>Who else can change it</label>
-          <p className="muted small flush">
-            Owners, admins and the author can always change it. Everyone in the firm can use it.
-          </p>
+          <label className="pos">
+            <Users size={14} /> Who else can change it
+          </label>
+          <p className="muted small flush">Everyone can use it. Owners, admins and the author can always change it.</p>
           <div className="chip-row">
             {people.map((p) => (
               <label key={p.id} className={`chip ${editors.includes(p.id) ? "on" : ""}`}>
@@ -200,13 +234,35 @@ export function PlaybookEditor({
         <span className="spacer" />
         {saved && <span className="muted small">Saved</span>}
         <button className="btn" type="button" onClick={save} disabled={busy || !name.trim()} data-testid="pb-save">
-          {busy ? "Saving..." : "Save playbook"}
+          <Save size={15} /> {busy ? "Saving..." : "Save playbook"}
         </button>
       </div>
 
       {adding === "examples" && <DraftFromExamples files={files} contractType={contractType} onClose={() => setAdding(null)} onUse={addRules} />}
       {adding === "file" && <ImportPlaybook onClose={() => setAdding(null)} onUse={addRules} />}
     </div>
+  );
+}
+
+/** What a rule prefers, accepts and refuses, each with its own mark. */
+export function RulePositions({ rule }: { rule: Pick<RuleDraft, "preferred" | "fallback" | "never"> }) {
+  const rows = [
+    { label: "Preferred", text: rule.preferred, icon: CircleCheck, tone: "good" },
+    { label: "Fallback", text: rule.fallback, icon: ArrowLeftRight, tone: "fair" },
+    { label: "Never OK", text: rule.never, icon: Ban, tone: "bad" },
+  ].filter((x) => x.text);
+  return (
+    <>
+      {rows.map((x) => (
+        <div key={x.label} className={`small pos ${x.tone}`} title={x.label}>
+          <x.icon size={14} aria-hidden />
+          <span>
+            <span className="sr-only">{x.label}: </span>
+            {x.text}
+          </span>
+        </div>
+      ))}
+    </>
   );
 }
 
@@ -233,9 +289,7 @@ function CheckRules({ rules, empty, onBack, onUse }: { rules: (RuleDraft & { not
                 </button>
               </div>
             </div>
-            {r.preferred && <div className="small"><b>Preferred:</b> {r.preferred}</div>}
-            {r.fallback && <div className="small"><b>Fallback:</b> {r.fallback}</div>}
-            {r.never && <div className="small"><b>Never OK:</b> {r.never}</div>}
+            <RulePositions rule={r} />
             {r.notes.map((n) => (
               <div key={n} className="pb-quote">
                 {n}
@@ -411,11 +465,11 @@ export function CheckVault({ playbookId, vaults }: { playbookId: string; vaults:
 
   if (!vaults.length) return <p className="muted small">Make a Vault first to check many contracts at once.</p>;
   return (
-    <div className="inline-form">
+    <div className="inline-form check-vault">
       {error && <div className="alert error">{error}</div>}
       <Select value={vaultId} onChange={setVaultId} aria-label="Vault to check" options={vaults.map((v) => ({ value: v.id, label: v.name }))} />
       <button className="btn secondary" onClick={make} disabled={busy || !vaultId} data-testid="pb-table">
-        {busy ? "Making table..." : "Check every file as a review table"}
+        <Table2 size={15} /> {busy ? "Making table..." : "Check every file in a review table"}
       </button>
     </div>
   );

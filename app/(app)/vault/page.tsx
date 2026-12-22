@@ -1,9 +1,11 @@
 import { visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
+import { Files, HardDrive, Lock, Users } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { Drawing } from "@/components/Drawing";
 import { EmptyState } from "@/components/EmptyState";
+import { Meta, MetaItem } from "@/components/Meta";
 import { NewVault } from "@/components/NewVault";
 
 export const metadata = { title: "Vaults · Whitlock" };
@@ -31,17 +33,18 @@ export default async function VaultsPage() {
 
   return (
     <div className="page">
-      <div className="topbar">
+      <div className="title-row list-head">
+        <h1 className="title">Vaults</h1>
         <span className="spacer" />
         {vaults.length > 0 && <NewVault />}
       </div>
-      <div className="title-row">
-        <h1 className="title">Vaults</h1>
-      </div>
-      <p className="lede">Secure project spaces for a matter or deal. Upload files, ask questions across them, and build review tables.</p>
 
-      {!vaults.length && <EmptyState figure="vaults" title="No Vaults yet" action={<NewVault />} />}
-      <div className="cards drawn">
+      {!vaults.length && (
+        <EmptyState figure="vaults" title="No Vaults yet" action={<NewVault />}>
+          A safe place for one matter&apos;s files, where you can ask questions across all of them.
+        </EmptyState>
+      )}
+      <div className="cards drawn four">
         {vaults.map((v) => (
           <Link key={v.id} href={`/vault/${v.id}`} className="tile">
             <div className="tile-thumb">
@@ -51,9 +54,19 @@ export default async function VaultsPage() {
               <div className="tile-title">
                 {v.name} {v.sample && <span className="pill amber">Sample</span>}
               </div>
-              <div className="tile-meta">
-                {v.docs} {v.docs === 1 ? "file" : "files"} · {size(Number(v.bytes))} · {v.visibility === "private" ? "Private" : "Firm"}
-              </div>
+              <Meta className="tile-facts">
+                <MetaItem icon={Files} label="Files">
+                  {v.docs}
+                </MetaItem>
+                {v.docs > 0 && (
+                  <MetaItem icon={HardDrive} label="Size">
+                    {size(Number(v.bytes))}
+                  </MetaItem>
+                )}
+                <MetaItem icon={v.visibility === "private" ? Lock : Users} label="Who can see it">
+                  {v.visibility === "private" ? "Private" : "Firm"}
+                </MetaItem>
+              </Meta>
               {(v.description || v.types.length > 0) && <div className="tile-desc">{v.description || v.types.slice(0, 3).join(", ")}</div>}
             </div>
           </Link>

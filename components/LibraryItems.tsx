@@ -3,26 +3,48 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { MessageSquare, Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronRight, Clock, MessageSquareText, Pencil, Play, Plus, Trash2, UserRound } from "lucide-react";
 import { api } from "@/lib/client";
 import { Drawing } from "./Drawing";
 import { EmptyState } from "./EmptyState";
 import { confirmBox } from "./Confirm";
+import { Meta, MetaItem } from "./Meta";
 import { SetFields, setNameCheck } from "./SaveColumnSet";
 import { Wizard } from "./Wizard";
 import { PromptDialog, type PromptDraft } from "./PromptDialog";
 
-type Meta = { id: string; author: string; updated: string; canChange: boolean };
-export type PromptItem = Meta & { title: string; prompt: string };
-export type ColumnSetItem = Meta & { name: string; description: string; columns: string[] };
+type Item = { id: string; author: string; updated: string; canChange: boolean };
+export type PromptItem = Item & { title: string; prompt: string };
+export type ColumnSetItem = Item & { name: string; description: string; columns: string[] };
 
-function ItemMeta({ author, updated }: { author: string; updated: string }) {
+/** Who made it and when. Something that came with Whitlock has no date worth showing. */
+export function ItemMeta({ author, updated, children }: { author: string; updated: string; children?: React.ReactNode }) {
   return (
-    <div className="lib-meta">
-      <span>{author}</span>
-      <span aria-hidden>·</span>
-      <span>{updated}</span>
-    </div>
+    <Meta className="lib-meta">
+      <MetaItem icon={UserRound} label="Added by">
+        {author}
+      </MetaItem>
+      {updated && (
+        <MetaItem icon={Clock} label="Last changed">
+          {updated}
+        </MetaItem>
+      )}
+      {children}
+    </Meta>
+  );
+}
+
+/** The small Edit and Delete buttons on a Library card. */
+export function ItemTools({ name, onEdit, onDelete }: { name: string; onEdit: () => void; onDelete: () => void }) {
+  return (
+    <>
+      <button type="button" className="icon-btn" onClick={onEdit} aria-label={`Edit ${name}`} title="Edit">
+        <Pencil size={14} />
+      </button>
+      <button type="button" className="icon-btn" onClick={onDelete} aria-label={`Delete ${name}`} title="Delete">
+        <Trash2 size={14} />
+      </button>
+    </>
   );
 }
 
@@ -47,26 +69,19 @@ function PromptCard({ p, onEdit }: { p: PromptItem; onEdit: () => void }) {
     <div className="tile lib-card" style={{ cursor: "default" }}>
       <div className="tile-body">
         <div className="row lib-head">
-          <MessageSquare size={15} className="muted" />
+          <MessageSquareText size={15} className="muted" />
           <div className="tile-title">{p.title}</div>
+          <span className="spacer" />
+          {p.canChange && <ItemTools name={p.title} onEdit={onEdit} onDelete={() => void remove()} />}
         </div>
-        <div className="small muted">{p.prompt}</div>
-        <ItemMeta author={p.author} updated={p.updated} />
+        <div className="small muted lib-text">{p.prompt}</div>
         {error && <div className="error-text">{error}</div>}
-        <div className="lib-actions">
+        <div className="row lib-foot">
+          <ItemMeta author={p.author} updated={p.updated} />
+          <span className="spacer" />
           <Link href={`/chat?prompt=${p.id}`} className="btn secondary sm">
-            Use
+            <Play size={13} /> Use
           </Link>
-          {p.canChange && (
-            <>
-              <button type="button" className="btn ghost sm" onClick={onEdit} aria-label={`Edit ${p.title}`}>
-                <Pencil size={13} /> Edit
-              </button>
-              <button type="button" className="btn ghost sm" onClick={remove} aria-label={`Delete ${p.title}`}>
-                <Trash2 size={13} /> Delete
-              </button>
-            </>
-          )}
         </div>
       </div>
     </div>
@@ -84,12 +99,18 @@ export function PromptCards({ prompts }: { prompts: PromptItem[] }) {
   );
   return (
     <>
-      <div className="row lib-bar">
-        <span className="small muted">Type / in any message box to use a saved prompt.</span>
-        <span className="spacer" />
-        {prompts.length > 0 && create}
-      </div>
-      {prompts.length === 0 && <EmptyState figure="prompt" title="No saved prompts yet" action={create} />}
+      {prompts.length > 0 && (
+        <div className="row lib-bar">
+          <span className="lib-hint">Type / in any message box to use one.</span>
+          <span className="spacer" />
+          {create}
+        </div>
+      )}
+      {prompts.length === 0 && (
+        <EmptyState figure="prompt" title="No saved prompts yet" action={create}>
+          Save a question once, then type / in any message box to use it again.
+        </EmptyState>
+      )}
       <div className="cards">
         {prompts.map((p) => (
           <PromptCard key={p.id} p={p} onEdit={() => setEditing({ id: p.id, title: p.title, prompt: p.prompt })} />
@@ -151,26 +172,24 @@ function SetCard({ s, onEdit }: { s: ColumnSetItem; onEdit: () => void }) {
         <Drawing figure="columns" />
       </div>
       <div className="tile-body">
-        <div className="tile-title">{s.name}</div>
-        <div className="tile-meta">
-          {s.columns.length} {s.columns.length === 1 ? "column" : "columns"}
+        <div className="row lib-head">
+          <div className="tile-title">{s.name}</div>
+          <span className="spacer" />
+          {s.canChange && <ItemTools name={s.name} onEdit={onEdit} onDelete={() => void remove()} />}
         </div>
         {s.description && <div className="tile-desc">{s.description}</div>}
-        <div className="small muted lib-cols">
-          {s.columns.join(" · ")}
-        </div>
+        <details className="lib-cols">
+          <summary>
+            <ChevronRight size={13} aria-hidden /> {s.columns.length} {s.columns.length === 1 ? "column" : "columns"}
+          </summary>
+          <ul>
+            {s.columns.map((c, i) => (
+              <li key={i}>{c}</li>
+            ))}
+          </ul>
+        </details>
         <ItemMeta author={s.author} updated={s.updated} />
         {error && <div className="error-text">{error}</div>}
-        {s.canChange && (
-          <div className="lib-actions">
-            <button type="button" className="btn ghost sm" onClick={onEdit} aria-label={`Edit ${s.name}`}>
-              <Pencil size={13} /> Edit
-            </button>
-            <button type="button" className="btn ghost sm" onClick={remove} aria-label={`Delete ${s.name}`}>
-              <Trash2 size={13} /> Delete
-            </button>
-          </div>
-        )}
       </div>
     </div>
   );
@@ -181,11 +200,13 @@ export function ColumnSetCards({ sets }: { sets: ColumnSetItem[] }) {
   const [editing, setEditing] = useState<ColumnSetItem | null>(null);
   return (
     <>
-      <p className="small muted" style={{ marginTop: 0 }}>
-        Add a set from any review table with Add column. Save a table&apos;s columns with Save columns as a set.
-      </p>
-      {sets.length === 0 && <EmptyState figure="columns" title="No column sets yet" />}
-      <div className="cards drawn">
+      {sets.length > 0 && <p className="lib-hint">Use one in any review table with Add column. To make your own, save a table&apos;s columns as a set.</p>}
+      {sets.length === 0 && (
+        <EmptyState figure="columns" title="No column sets yet">
+          Open a review table and save its columns as a set, so the next table starts ready.
+        </EmptyState>
+      )}
+      <div className="cards drawn four">
         {sets.map((s) => (
           <SetCard key={s.id} s={s} onEdit={() => setEditing(s)} />
         ))}

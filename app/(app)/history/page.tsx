@@ -1,10 +1,12 @@
 import { notWalledSql, visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
-import { Archive, MessageSquare, Search, Users } from "lucide-react";
+import { Archive, Briefcase, Files, MessageSquare, MessagesSquare, Users, X } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { query, withOrg } from "@/lib/db";
 import { anyFilter, FILE_BUCKETS, historyChoices, listHistory, readFilters } from "@/lib/history";
 import { EmptyState } from "@/components/EmptyState";
+import { Meta, MetaItem } from "@/components/Meta";
+import { SearchBox } from "@/components/SearchBox";
 import { Select } from "@/components/Select";
 import { DateField } from "@/components/DateField";
 
@@ -38,32 +40,23 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="page">
-      <div className="topbar" />
-      <div className="title-row">
+      <div className="title-row list-head">
         <h1 className="title">History</h1>
       </div>
-      <p className="lede">Your past threads. Only you can see them unless you share one with the firm.</p>
       {!bare && (
-        <form className="hist-filters" data-testid="history-filters">
-          <div className="rel" style={{ flex: 1, minWidth: 220 }}>
-            <Search size={15} style={{ position: "absolute", left: 11, top: 11, color: "var(--muted)" }} />
-            <input type="search" name="q" defaultValue={q} placeholder="Search threads" style={{ paddingLeft: 32 }} aria-label="Search threads" />
-          </div>
-          <Select name="vault" defaultValue={vault} aria-label="Vault" options={[{ value: "", label: "All Vaults" }, ...vaults.map((v) => ({ value: v.id, label: v.name }))]} />
-          <Select name="matter" defaultValue={f.matter} aria-label="Matter" options={[{ value: "", label: "All matters" }, ...matters.map((m) => ({ value: m.id, label: m.name }))]} />
-          <Select name="files" defaultValue={f.files} aria-label="Number of files" options={Object.entries(FILE_BUCKETS).map(([k, b]) => ({ value: k, label: b.label }))} />
-          <label className="small muted hist-date">
-            From <DateField name="from" defaultValue={f.from} aria-label="From date" />
-          </label>
-          <label className="small muted hist-date">
-            To <DateField name="to" defaultValue={f.to} aria-label="To date" />
-          </label>
-          <button className="btn secondary" type="submit">
-            Filter
-          </button>
+        <form className="hist-filters" data-testid="history-filters" key={JSON.stringify(f)}>
+          <SearchBox value={q} placeholder="Search threads" label="Search threads" />
+          <Select submits name="vault" defaultValue={vault} aria-label="Vault" options={[{ value: "", label: "All Vaults" }, ...vaults.map((v) => ({ value: v.id, label: v.name }))]} />
+          <Select submits name="matter" defaultValue={f.matter} aria-label="Matter" options={[{ value: "", label: "All matters" }, ...matters.map((m) => ({ value: m.id, label: m.name }))]} />
+          <Select submits name="files" defaultValue={f.files} aria-label="Number of files" options={Object.entries(FILE_BUCKETS).map(([k, b]) => ({ value: k, label: b.label }))} />
+          <span className="date-range">
+            <DateField submits name="from" defaultValue={f.from} placeholder="From" aria-label="From date" />
+            <span className="muted">to</span>
+            <DateField submits name="to" defaultValue={f.to} placeholder="To" aria-label="To date" />
+          </span>
           {anyFilter(f) && (
             <Link className="btn ghost" href="/history">
-              Clear
+              <X size={14} /> Clear
             </Link>
           )}
         </form>
@@ -79,14 +72,12 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
           }
         />
       ) : (
-        <table className="dtable">
+        <table className="dtable stack-rows">
           <thead>
             <tr>
               <th>Thread</th>
-              <th>Vault</th>
-              <th>Matter</th>
-              <th className="num">Files</th>
-              <th className="num">Messages</th>
+              <th>Filed under</th>
+              <th>Inside</th>
               <th>Updated</th>
             </tr>
           </thead>
@@ -100,17 +91,33 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
                   </Link>
                 </td>
                 <td>
-                  {c.vault ? (
-                    <span className="pill">
-                      <Archive size={12} /> {c.vault}
-                    </span>
-                  ) : (
-                    <span className="dim">—</span>
-                  )}
+                  <Meta className="tight">
+                    {c.vault && (
+                      <MetaItem icon={Archive} label="Vault">
+                        {c.vault}
+                      </MetaItem>
+                    )}
+                    {c.matter && (
+                      <MetaItem icon={Briefcase} label="Matter">
+                        {c.matter}
+                      </MetaItem>
+                    )}
+                  </Meta>
                 </td>
-                <td>{c.matter ? <span className="small">{c.matter}</span> : <span className="dim">—</span>}</td>
-                <td className="num">{c.files}</td>
-                <td className="num">{c.messages}</td>
+                <td>
+                  <Meta className="tight">
+                    {c.messages > 0 && (
+                      <MetaItem icon={MessagesSquare} label="Messages">
+                        {c.messages}
+                      </MetaItem>
+                    )}
+                    {c.files > 0 && (
+                      <MetaItem icon={Files} label="Files">
+                        {c.files}
+                      </MetaItem>
+                    )}
+                  </Meta>
+                </td>
                 <td className="dim">{c.updated_at.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
               </tr>
             ))}
@@ -120,7 +127,7 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
       {shared.length > 0 && (
         <>
           <h2 className="section-title">Shared with the firm</h2>
-          <table className="dtable">
+          <table className="dtable stack-rows">
             <thead>
               <tr>
                 <th>Thread</th>
@@ -139,7 +146,15 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
                     </Link>
                   </td>
                   <td>{owners.get(c.owner_id) ?? ""}</td>
-                  <td>{c.vault ?? <span className="dim">—</span>}</td>
+                  <td>
+                    {c.vault && (
+                      <Meta className="tight">
+                        <MetaItem icon={Archive} label="Vault">
+                          {c.vault}
+                        </MetaItem>
+                      </Meta>
+                    )}
+                  </td>
                   <td className="dim">{c.updated_at.toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}</td>
                 </tr>
               ))}

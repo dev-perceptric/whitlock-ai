@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { Trash2, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { confirmBox, noticeBox } from "./Confirm";
 
@@ -97,7 +98,7 @@ export function DeleteButton({ url, confirmText, redirectTo, label = "Delete" }:
   }
   return (
     <button className="btn danger" onClick={onClick} disabled={busy}>
-      {busy ? "..." : label}
+      {label === "Delete" ? <Trash2 size={14} /> : <X size={14} />} {busy ? "Working..." : label}
     </button>
   );
 }

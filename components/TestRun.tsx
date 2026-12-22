@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FlaskConical } from "lucide-react";
+import { FlaskConical, Play } from "lucide-react";
 import { api } from "@/lib/client";
-import type { InputType, PracticeArea } from "@/lib/templates";
+import { inputName, type InputType, type PracticeArea } from "@/lib/templates";
 import { Markdown } from "./Markdown";
 import { Select } from "./Select";
 
@@ -14,7 +14,7 @@ type Draft = {
   description: string;
   practiceArea: PracticeArea;
   steps: { title: string; prompt: string }[];
-  inputs: { label: string; type: InputType }[];
+  inputs: { key?: string; label: string; type: InputType }[];
 };
 
 type Run = { status: "running" | "done" | "failed"; outputs: { title: string; output: string }[]; error: string | null };
@@ -23,18 +23,6 @@ type Value = { documentId?: string; documentIds?: string[]; vaultId?: string; te
 const POLL_MS = 2000;
 /** A "several files" input needs at least this many. */
 const MIN_FILES = 2;
-
-/** The prompt name for an input label, as the server makes it. */
-function keyFor(label: string): string {
-  // Accepts: runs of anything but a-z and 0-9, so "Client notes!" becomes "client_notes_".
-  // Rejects: nothing; plain letters and digits are left as they are ("notes2" stays "notes2").
-  // https://regex101.com/?regex=%5B%5Ea-z0-9%5D%2B&flags=g&testString=client%20notes!
-  const key = label.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-  // Accepts: underscores at the start or end, as in "_client_notes_".
-  // Rejects: underscores in the middle, as in "client_notes".
-  // https://regex101.com/?regex=%5E_%2B%7C_%2B%24&flags=g&testString=_client_notes_
-  return key.replace(/^_+|_+$/g, "") || "input";
-}
 
 /** How each input type is filled from the one sample file (and sample text). */
 const FILL: Record<InputType, (sample: Sample, all: Sample[], text: string) => Value> = {
@@ -82,7 +70,7 @@ export function TestRun({
     const sample = samples.find((x) => x.id === sampleId);
     if (!sample) return;
     const specs = workflow.inputs.length ? workflow.inputs : [{ label: "input", type: "file" as InputType }];
-    const inputs = Object.fromEntries(specs.map((x) => [keyFor(x.label), FILL[x.type](sample, samples, text)]));
+    const inputs = Object.fromEntries(specs.map((x) => [inputName(x), FILL[x.type](sample, samples, text)]));
     setBusy(true);
     setError("");
     setRun(null);
@@ -103,15 +91,14 @@ export function TestRun({
       <h2>
         <FlaskConical size={16} /> Test run
       </h2>
-      <p className="small muted">Run this workflow on one sample file before you save it. The test does not show in the firm&apos;s list.</p>
       {samples.length === 0 ? (
-        <div className="muted small">Upload a file to a Vault to test with it.</div>
+        <div className="muted small">Upload a file to a Vault, then try this workflow on it before you save.</div>
       ) : (
         <div className="row test-run-row">
           <Select value={sampleId} onChange={setSampleId} aria-label="Sample file" options={samples.map((x) => ({ value: x.id, label: `${x.filename} · ${x.vault_name}` }))} />
           {hasText && <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Sample answer for text inputs" aria-label="Sample text" maxLength={5000} />}
           <button type="button" className="btn secondary sm" onClick={start} disabled={busy || blocked || run?.status === "running"}>
-            {run?.status === "running" ? "Running..." : "Run test"}
+            <Play size={13} /> {run?.status === "running" ? "Running..." : "Try it"}
           </button>
         </div>
       )}

@@ -52,8 +52,8 @@ export default async function UsagePage({ searchParams }: { searchParams: Promis
 
       <UseTable icon={Gavel} title="By matter" first="Matter" rows={r.matters} total={r.total.tokens} testid="use-matters" href={(m) => (m.id ? `/matters/${m.id}` : "")} />
       <div className="grid-2">
-        <UseTable icon={UsersRound} title="By person" first="Person" rows={r.people} uploads total={r.total.tokens} testid="use-people" />
-        <UseTable icon={Shapes} title="By kind of work" first="Work" rows={r.kinds} total={r.total.tokens} testid="use-kinds" />
+        <UseTable icon={UsersRound} title="By person" first="Person" rows={r.people} uploads tokens={false} total={r.total.tokens} testid="use-people" />
+        <UseTable icon={Shapes} title="By kind of work" first="Work" rows={r.kinds} tokens={false} total={r.total.tokens} testid="use-kinds" />
       </div>
     </div>
   );
@@ -70,7 +70,7 @@ function Stat({ value, label, icon: Icon }: { value: string; label: string; icon
   );
 }
 
-function UseTable({ icon: Icon, title, first, rows, uploads = false, total, testid, href }: { icon: LucideIcon; title: string; first: string; rows: (UseLine & { uploads?: number })[]; /** Also show how many files each person added. */ uploads?: boolean; total: number; testid: string; href?: (r: UseLine) => string }) {
+function UseTable({ icon: Icon, title, first, rows, uploads = false, tokens = true, total, testid, href }: { icon: LucideIcon; title: string; first: string; rows: (UseLine & { uploads?: number })[]; /** Also show how many files each person added. */ uploads?: boolean; /** Show the token count. The bar shows the share either way. */ tokens?: boolean; total: number; testid: string; href?: (r: UseLine) => string }) {
   return (
     <div className="card" data-testid={testid}>
       <h2>
@@ -84,7 +84,7 @@ function UseTable({ icon: Icon, title, first, rows, uploads = false, total, test
             <tr>
               <th>{first}</th>
               <th className="num">Requests</th>
-              <th className="num">Tokens</th>
+              {tokens && <th className="num">Tokens</th>}
               <th className="num">Est. cost</th>
               {uploads && <th className="num">Uploads</th>}
             </tr>
@@ -102,7 +102,7 @@ function UseTable({ icon: Icon, title, first, rows, uploads = false, total, test
                     </div>
                   </td>
                   <td className="num">{num(r.calls)}</td>
-                  <td className="num">{num(r.tokens)}</td>
+                  {tokens && <td className="num">{num(r.tokens)}</td>}
                   <td className="num">{r.cost === null ? "" : money(r.cost)}</td>
                   {uploads && <td className="num">{num(r.uploads ?? 0)}</td>}
                 </tr>

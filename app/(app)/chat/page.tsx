@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { ArrowUpRight, Workflow } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
-import type { WorkflowStep } from "@/lib/templates";
+import { AreaIcon } from "@/components/AreaIcon";
 import { StartThread } from "@/components/StartThread";
 import { visibleVaultSql } from "@/lib/access";
 import { outsideAllowed } from "@/lib/orgs";
@@ -16,8 +16,8 @@ export default async function AssistantHome({ searchParams }: { searchParams: Pr
   const ctx = await requireOrgPage();
   const { vaults, workflows, prompt, checklist } = await withOrg(ctx.org.id, async (db) => {
     const vaults = await db.query<{ id: string; name: string }>(`SELECT v.id, v.name FROM vaults v WHERE ${visibleVaultSql("v", "$1")} ORDER BY v.name`, [ctx.user.id]);
-    const workflows = await db.query<{ id: string; name: string; description: string; steps: WorkflowStep[] }>(
-      "SELECT id, name, description, steps FROM workflows WHERE NOT draft ORDER BY updated_at DESC LIMIT 6",
+    const workflows = await db.query<{ id: string; name: string; description: string; practice_area: string }>(
+      "SELECT id, name, description, practice_area FROM workflows WHERE NOT draft ORDER BY updated_at DESC LIMIT 6",
     );
     const prompt = isUuid(sp.prompt)
       ? (await db.query<{ prompt: string }>("SELECT prompt FROM saved_prompts WHERE id = $1", [sp.prompt])).rows[0]?.prompt
@@ -48,13 +48,9 @@ export default async function AssistantHome({ searchParams }: { searchParams: Pr
             <div className="wf-cards">
               {workflows.map((w) => (
                 <Link key={w.id} href={`/workflows/${w.id}`} className="wf-card">
-                  <div className="wf-top">
-                    <span className="node-ic purple" style={{ width: 20, height: 20 }}>
-                      <Workflow size={12} />
-                    </span>
-                    Workflow · {w.steps.length} {w.steps.length === 1 ? "step" : "steps"}
+                  <div className="wf-name">
+                    <AreaIcon area={w.practice_area} size={15} /> {w.name}
                   </div>
-                  <div className="wf-name">{w.name}</div>
                   <div className="wf-desc">{w.description}</div>
                 </Link>
               ))}

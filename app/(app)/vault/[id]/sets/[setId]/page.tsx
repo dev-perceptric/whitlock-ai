@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AlertTriangle, ArrowLeft, CheckCircle2, ChevronRight, FileText } from "lucide-react";
+import { AlertTriangle, CheckCircle2, FileText, Files, Handshake, SpellCheck } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { getDocumentSet } from "@/lib/document-set";
 import { HttpError } from "@/lib/errors";
 import { getVault } from "@/lib/vaults";
+import { Crumbs } from "@/components/Crumbs";
 import { Refresher } from "@/components/Refresher";
 
 export const metadata = { title: "Document set · Whitlock" };
@@ -34,25 +35,12 @@ export default async function DocumentSetPage({ params }: { params: Promise<{ id
     <div className="page" style={{ maxWidth: 980 }}>
       {set.status === "running" && <Refresher />}
       <div className="topbar">
-        <div className="crumb">
-          <Link href={back} className="back" aria-label="Back">
-            <ArrowLeft size={17} />
-          </Link>
-          <Link href={`/vault/${vault.id}`}>{vault.name}</Link>
-          <ChevronRight size={14} />
-          {set.term_sheet && (
-            <>
-              <Link href={back}>{set.term_sheet}</Link>
-              <ChevronRight size={14} />
-            </>
-          )}
-          <span className="here">Document set</span>
-        </div>
+        <Crumbs path={[{ href: `/vault/${vault.id}`, label: vault.name }, ...(set.term_sheet ? [{ href: back, label: set.term_sheet }] : [])]} />
       </div>
       <div className="title-row">
         <h1 className="title">Document set</h1>
       </div>
-      <p className="lede">The purchase agreement, disclosure schedules, officer&apos;s certificate and board consent, drafted from the term sheet with the same names and defined terms.</p>
+      <p className="lede">The closing papers, drafted from the term sheet with the same names and defined terms.</p>
 
       {set.status === "running" && (
         <div className="card" data-testid="set-running">
@@ -67,7 +55,9 @@ export default async function DocumentSetPage({ params }: { params: Promise<{ id
 
       {deal.parties && (
         <section className="card set-deal" data-testid="set-deal">
-          <h2 className="card-title">{deal.dealType}</h2>
+          <h2 className="card-title">
+            <Handshake size={16} /> {deal.dealType}
+          </h2>
           <dl className="set-terms">
             {deal.parties.map((p) => (
               <div key={p.name}>
@@ -102,7 +92,9 @@ export default async function DocumentSetPage({ params }: { params: Promise<{ id
 
       {set.drafts.length > 0 && (
         <section className="card" data-testid="set-drafts">
-          <h2 className="card-title">Drafts</h2>
+          <h2 className="card-title">
+            <Files size={16} /> Drafts
+          </h2>
           <ul className="set-drafts">
             {set.drafts.map((d) => (
               <li key={d.kind} data-testid="set-draft">
@@ -117,7 +109,9 @@ export default async function DocumentSetPage({ params }: { params: Promise<{ id
 
       {set.status === "done" && (
         <section className="card" data-testid="set-check">
-          <h2 className="card-title">Names and defined terms</h2>
+          <h2 className="card-title">
+            <SpellCheck size={16} /> Names and defined terms
+          </h2>
           {set.problems.length === 0 ? (
             <p className="set-ok">
               <CheckCircle2 size={15} /> Every draft uses the same party names and defined terms.

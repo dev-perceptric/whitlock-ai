@@ -3,6 +3,7 @@ import { query, isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { AiError, runStep } from "./ai";
 import {
+  inputKey,
   DEFAULT_INPUTS,
   fillPrompt,
   INPUT_TYPES,
@@ -44,7 +45,6 @@ const MAX_TEXT_ANSWER = 5000;
 const STEP_TITLE_MAX = 120;
 const STEP_PROMPT_MAX = 20000;
 const INPUT_LABEL_MAX = 80;
-const KEY_MAX = 30;
 const STALL_MINUTES = 10;
 const MS_PER_MINUTE = 60_000;
 
@@ -65,18 +65,6 @@ export function parseSteps(value: unknown): WorkflowStep[] {
 
 export function parsePracticeArea(value: unknown): PracticeArea {
   return (PRACTICE_AREAS as readonly unknown[]).includes(value) ? (value as PracticeArea) : "General";
-}
-
-/** Turns a label into a prompt name, such as "Client notes" into client_notes. */
-export function inputKey(label: string): string {
-  // Accepts: runs of anything but a-z and 0-9, so "Client notes!" becomes "client_notes_".
-  // Rejects: nothing; plain letters and digits are left as they are ("notes2" stays "notes2").
-  // https://regex101.com/?regex=%5B%5Ea-z0-9%5D%2B&flags=g&testString=client%20notes!
-  const key = label.toLowerCase().replace(/[^a-z0-9]+/g, "_");
-  // Accepts: underscores at the start or end, as in "_client_notes_".
-  // Rejects: underscores in the middle, as in "client_notes".
-  // https://regex101.com/?regex=%5E_%2B%7C_%2B%24&flags=g&testString=_client_notes_
-  return key.replace(/^_+|_+$/g, "").slice(0, KEY_MAX) || "input";
 }
 
 export function parseInputs(value: unknown): WorkflowInput[] {

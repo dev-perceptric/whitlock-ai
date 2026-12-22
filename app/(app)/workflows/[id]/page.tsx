@@ -1,7 +1,7 @@
 import { visibleVaultSql, notWalledSql } from "@/lib/access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ChevronRight, Download, Pencil } from "lucide-react";
+import { Download, FileText, History, Layers, MoreHorizontal, Pencil, Play } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { formatDate } from "@/lib/client";
@@ -10,6 +10,10 @@ import { RunStatus } from "@/components/RunActions";
 import { RunWorkflow } from "@/components/RunWorkflow";
 import { WorkflowCanvas } from "@/components/WorkflowCanvas";
 import { DeleteButton } from "@/components/forms";
+import { AreaIcon } from "@/components/AreaIcon";
+import { Crumbs } from "@/components/Crumbs";
+import { Meta, MetaItem } from "@/components/Meta";
+import { ToolMenu } from "@/components/ToolMenu";
 
 export default async function WorkflowPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -37,62 +41,64 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
   });
 
   const now = Date.now();
+  const canEdit = mayEditWorkflow(wf, ctx.user.id, ctx.role);
 
   return (
     <div className="page">
       <div className="topbar">
-        <div className="crumb">
-          <Link href="/workflows" className="back" aria-label="Back">
-            <ArrowLeft size={17} />
-          </Link>
-          <Link href="/workflows">Workflows</Link>
-          <ChevronRight size={14} />
-          <span className="here">{wf.name}</span>
-        </div>
+        <Crumbs path={[{ href: "/workflows", label: "Workflows" }]} />
         <span className="spacer" />
-        <a className="btn secondary" href={`/api/workflows/${wf.id}/export`} download title="Save this workflow as a file you can share">
-          <Download size={14} /> Export
-        </a>
-        {mayEditWorkflow(wf, ctx.user.id, ctx.role) && (
-          <>
-            <Link href={`/workflows/${wf.id}/edit`} className="btn secondary">
-              <Pencil size={14} /> Edit
-            </Link>
-            <DeleteButton url={`/api/workflows/${wf.id}`} confirmText={`Delete the "${wf.name}" workflow?`} redirectTo="/workflows" />
-          </>
+        {canEdit && (
+          <Link href={`/workflows/${wf.id}/edit`} className="btn secondary">
+            <Pencil size={14} /> Edit
+          </Link>
         )}
+        <ToolMenu iconOnly label="More" icon={<MoreHorizontal size={18} />} testId="wf-more">
+          <a className="btn secondary" href={`/api/workflows/${wf.id}/export`} download title="Save this workflow as a file you can share">
+            <Download size={14} /> Export
+          </a>
+          {canEdit && <DeleteButton url={`/api/workflows/${wf.id}`} confirmText={`Delete the "${wf.name}" workflow?`} redirectTo="/workflows" />}
+        </ToolMenu>
       </div>
       <div className="title-row">
         <h1 className="title">{wf.name}</h1>
-        <span className="title-meta">
-          {wf.practice_area} · {wf.steps.length} {wf.steps.length === 1 ? "step" : "steps"}
-        </span>
       </div>
       {wf.description && <p className="lede">{wf.description}</p>}
+      <Meta className="page-meta">
+        <span className="meta-item">
+          <AreaIcon area={wf.practice_area} /> {wf.practice_area}
+        </span>
+        <MetaItem icon={Layers} label="Steps">
+          {wf.steps.length} {wf.steps.length === 1 ? "step" : "steps"}
+        </MetaItem>
+      </Meta>
 
       <div className="run-grid">
         <WorkflowCanvas steps={wf.steps} inputs={inputsOf(wf)} />
         <div>
           <div className="card">
-            <h2>Run</h2>
+            <h2>
+              <Play size={16} /> Run
+            </h2>
             <RunWorkflow workflowId={wf.id} steps={wf.steps.map((x) => x.title)} inputs={inputsOf(wf)} docs={docs} vaults={vaults} />
           </div>
-          <div className="card">
-            <h2>Your recent runs</h2>
-            {runs.length === 0 ? (
-              <div className="muted small">No runs yet.</div>
-            ) : (
-              runs.map((r) => (
+          {runs.length > 0 && (
+            <div className="card">
+              <h2>
+                <History size={16} /> Your recent runs
+              </h2>
+              {runs.map((r) => (
                 <Link key={r.id} href={`/workflows/runs/${r.id}`} className="rp-file" style={{ alignItems: "center" }}>
+                  <FileText size={15} className="muted" />
                   <span style={{ minWidth: 0, flex: 1 }}>
-                    <div className="ellipsis">{r.input_label}</div>
-                    <div className="meta">{formatDate(r.created_at)}</div>
+                    <span className="ellipsis run-name">{r.input_label}</span>
+                    <span className="small muted">{formatDate(r.created_at)}</span>
                   </span>
                   <RunStatus status={isStalled(r, now) ? "stalled" : r.status} />
                 </Link>
-              ))
-            )}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </div>

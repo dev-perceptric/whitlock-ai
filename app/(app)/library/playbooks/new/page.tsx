@@ -1,9 +1,8 @@
-import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { otherMembers } from "@/lib/playbook-pages";
 import { sampleFiles } from "@/lib/workflows";
+import { Crumbs } from "@/components/Crumbs";
 import { PlaybookEditor } from "@/components/Playbooks";
 
 export const metadata = { title: "New playbook · Whitlock" };
@@ -14,12 +13,7 @@ export default async function NewPlaybookPage() {
   return (
     <div className="page">
       <div className="topbar">
-        <div className="crumb">
-          <Link href="/library?tab=playbooks" className="back" aria-label="Back">
-            <ArrowLeft size={17} />
-          </Link>
-          <Link href="/library?tab=playbooks">Playbooks</Link>
-        </div>
+        <Crumbs path={[{ href: "/library?tab=playbooks", label: "Playbooks" }]} />
       </div>
       <div className="title-row">
         <h1 className="title">New playbook</h1>

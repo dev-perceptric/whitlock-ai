@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { requireOrgPage } from "@/lib/auth";
 import { getWorkflow, mayEditWorkflow, sampleFiles } from "@/lib/workflows";
+import { Crumbs } from "@/components/Crumbs";
 import { WorkflowEditor } from "@/components/WorkflowEditor";
 
 export default async function EditWorkflowPage({ params }: { params: Promise<{ id: string }> }) {
@@ -14,15 +14,16 @@ export default async function EditWorkflowPage({ params }: { params: Promise<{ i
   return (
     <div className="page narrow">
       <div className="topbar">
-        <div className="crumb">
-          <Link href="/workflows">Workflows</Link> <span>/</span> <Link href={`/workflows/${wf.id}`}>{wf.name}</Link> <span>/</span>{" "}
-          <span className="here">Edit</span>
-        </div>
+        <Crumbs
+          path={[
+            { href: "/workflows", label: "Workflows" },
+            { href: `/workflows/${wf.id}`, label: wf.name },
+          ]}
+        />
       </div>
       <div className="title-row">
         <h1 className="title">Edit workflow</h1>
       </div>
-      <p className="lede">Each step sends a prompt to Whitlock. Steps run in order.</p>
       <WorkflowEditor id={wf.id} initial={{ name: wf.name, description: wf.description, steps: wf.steps, practiceArea: wf.practice_area, inputs: wf.inputs }} samples={samples} />
     </div>
   );

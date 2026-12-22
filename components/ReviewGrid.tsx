@@ -17,6 +17,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  Rows3,
   Sparkles,
   Trash2,
   Type,
@@ -257,7 +258,7 @@ export function ReviewGrid({
         )}
         <div className="seg">
           <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>
-            All {docs.length}
+            <Rows3 size={12} /> All {docs.length}
           </button>
           <button className={filter === "flagged" ? "on" : ""} onClick={() => setFilter("flagged")}>
             <Flag size={12} /> Flagged {flagged}

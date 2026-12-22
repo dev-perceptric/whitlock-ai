@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { Check, ChartNoAxesColumn, Clock, FileText, ListChecks, ShieldCheck, SkipForward, UserRound } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { canEditPlaybook, getPlaybook } from "@/lib/playbooks";
@@ -8,7 +7,9 @@ import { ruleStats, SKIP_FLAG_AT, usuallySkipped } from "@/lib/playbook-choices"
 import { otherMembers, visibleVaults } from "@/lib/playbook-pages";
 import { sampleFiles } from "@/lib/workflows";
 import { formatDate } from "@/lib/client";
-import { CheckVault, PlaybookEditor } from "@/components/Playbooks";
+import { Crumbs } from "@/components/Crumbs";
+import { Meta, MetaItem } from "@/components/Meta";
+import { CheckVault, PlaybookEditor, RulePositions } from "@/components/Playbooks";
 
 export const metadata = { title: "Playbook · Whitlock" };
 
@@ -29,27 +30,36 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
   return (
     <div className="page">
       <div className="topbar">
-        <div className="crumb">
-          <Link href="/library?tab=playbooks" className="back" aria-label="Back">
-            <ArrowLeft size={17} />
-          </Link>
-          <Link href="/library?tab=playbooks">Playbooks</Link>
-        </div>
+        <Crumbs path={[{ href: "/library?tab=playbooks", label: "Playbooks" }]} />
       </div>
       <div className="title-row">
         <h1 className="title">{pb.name}</h1>
       </div>
-      <p className="lede">
-        {pb.contract_type || "Any contract"} · {pb.rule_count} rules · {pb.author ?? "Former member"} · updated {formatDate(pb.updated_at)}
-      </p>
+      <Meta className="page-meta">
+        <MetaItem icon={FileText} label="Contract type">
+          {pb.contract_type || "Any contract"}
+        </MetaItem>
+        <MetaItem icon={ListChecks} label="Rules">
+          {pb.rule_count} {pb.rule_count === 1 ? "rule" : "rules"}
+        </MetaItem>
+        <MetaItem icon={UserRound} label="Written by">
+          {pb.author ?? "Former member"}
+        </MetaItem>
+        <MetaItem icon={Clock} label="Last changed">
+          {formatDate(pb.updated_at)}
+        </MetaItem>
+      </Meta>
       <div className="card">
-        <h2>Check contracts</h2>
-        <p className="muted small">Open any file in a Vault and use &quot;Check against playbook&quot;, or check every file in a Vault at once.</p>
+        <h2>
+          <ShieldCheck size={16} /> Check a whole Vault
+        </h2>
         <CheckVault playbookId={pb.id} vaults={data.vaults} />
       </div>
       {Object.keys(data.stats).length > 0 && (
         <div className="card" data-testid="playbook-stats">
-          <h2>How your firm uses these rules</h2>
+          <h2>
+            <ChartNoAxesColumn size={16} /> How your firm uses these rules
+          </h2>
           <p className="muted small">Counts of suggested fixes people applied or skipped. A rule skipped {SKIP_FLAG_AT} or more times, and more often than applied, is flagged.</p>
           <table className="dtable">
             <tbody>
@@ -60,7 +70,14 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
                   <tr key={r.id ?? i} data-testid="rule-stat">
                     <td>{r.clause}</td>
                     <td className="small">
-                      Applied {st.accepted} · Skipped {st.skipped}
+                      <Meta className="tight">
+                        <MetaItem icon={Check} label="Fixes applied">
+                          {st.accepted} applied
+                        </MetaItem>
+                        <MetaItem icon={SkipForward} label="Fixes skipped">
+                          {st.skipped} skipped
+                        </MetaItem>
+                      </Meta>
                     </td>
                     <td className="small">
                       {usuallySkipped(st) && (
@@ -90,9 +107,7 @@ export default async function PlaybookPage({ params }: { params: Promise<{ id: s
           {pb.rules.map((r, i) => (
             <div className="rule-card" key={r.id ?? i}>
               <strong>{r.clause}</strong>
-              {r.preferred && <div className="small"><b>Preferred:</b> {r.preferred}</div>}
-              {r.fallback && <div className="small"><b>Fallback:</b> {r.fallback}</div>}
-              {r.never && <div className="small"><b>Never OK:</b> {r.never}</div>}
+              <RulePositions rule={r} />
               {r.sample && <div className="pb-quote">{r.sample}</div>}
             </div>
           ))}

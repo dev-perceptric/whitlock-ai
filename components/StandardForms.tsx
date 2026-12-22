@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import { Columns2, FileCheck, Trash2, X } from "lucide-react";
+import { Columns2, FileCheck, FileText, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
+import { EmptyState } from "./EmptyState";
 import { useAction } from "./Matters";
 import { Select } from "./Select";
 import { Panel, Wizard } from "./Wizard";
@@ -130,25 +132,32 @@ export function StandardFormList({ forms, admin }: { forms: (Form & { vault_id: 
       await api(`/api/standard-forms/${id}`, { method: "DELETE" });
     });
   if (!forms.length) {
-    return <div className="muted small">No standard forms yet. Open a file in a Vault and use &quot;Mark as standard form&quot;.</div>;
+    return (
+      <EmptyState figure="certificate" title="No standard forms yet">
+        Open one of your own forms in a Vault and choose Mark as standard form. Other people&apos;s drafts can then be set beside it.
+      </EmptyState>
+    );
   }
   return (
     <>
       {error && <div className="alert error">{error}</div>}
-      <table className="dtable" data-testid="form-list">
+      <table className="dtable stack-rows" data-testid="form-list">
         <tbody>
           {forms.map((f) => (
             <tr key={f.id}>
               <td>
-                <strong>{f.contract_type}</strong>
+                <Link href={`/vault/${f.vault_id}/documents/${f.document_id}`} className="name">
+                  <FileText size={16} className="muted" />
+                  <span>{f.filename}</span>
+                </Link>
               </td>
               <td>
-                <a href={`/vault/${f.vault_id}/documents/${f.document_id}`}>{f.filename}</a>
+                <span className="pill">{f.contract_type}</span>
               </td>
               <td className="small muted">{f.author ?? "Former member"}</td>
-              <td>
+              <td className="row-icons">
                 {admin && (
-                  <button className="btn ghost" aria-label={`Stop using ${f.filename}`} onClick={() => remove(f.id)} disabled={busy}>
+                  <button className="icon-btn" aria-label={`Stop using ${f.filename}`} title="Stop using" onClick={() => remove(f.id)} disabled={busy}>
                     <Trash2 size={14} />
                   </button>
                 )}
