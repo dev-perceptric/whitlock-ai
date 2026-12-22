@@ -187,3 +187,10 @@ Described in [MARKET.md](MARKET.md).
 - **Rate limits:** AI and import routes allow 20 requests a minute per person and 120 per firm. Change them with `RATE_PER_PERSON_MINUTE` and `RATE_PER_FIRM_MINUTE`.
 - **CI checks:** `.github/workflows/security.yml` runs a dependency audit, a secret scan, CodeQL and the tests on every pull request. To block merges when they fail, mark them as required checks in the branch protection rule for `main`.
 - **Nightly cleanup:** a background job runs once a day to apply retention rules, delete firms past their 30 days, and remove export files after 24 hours.
+
+## Personal injury cases
+
+Cases, medical facts and demand letters are described in [INJURY.md](INJURY.md).
+- Medical records are read by the same `facts` job as litigation facts. Long files are read in parts, three at a time.
+- Limitations alerts go out with the daily date alerts job. Each date and lead time is sent once.
+- Migration `030_injury.sql` only adds tables and columns, and replaces the legal hold function so it covers the new tables.
