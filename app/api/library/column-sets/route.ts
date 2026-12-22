@@ -20,7 +20,7 @@ export const POST = route(async (req, ctx) => {
     const fromTable = async (tid: string): Promise<PresetColumn[]> => {
       if (!isUuid(tid)) throw new HttpError(BAD_REQUEST, "Unknown review table.");
       await requireTable(db, ctx.user.id, tid, "see");
-      const r = await db.query<PresetColumn>("SELECT label, question, kind FROM review_columns WHERE table_id = $1 ORDER BY position", [tid]);
+      const r = await db.query<PresetColumn>("SELECT label, question, kind, options FROM review_columns WHERE table_id = $1 ORDER BY position", [tid]);
       return r.rows;
     };
     const columns = tableId ? await fromTable(tableId) : (input.columns ?? []);

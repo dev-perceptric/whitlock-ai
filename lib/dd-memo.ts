@@ -101,12 +101,12 @@ export async function buildDdTable(orgId: string, userId: string, vaultId: strin
   };
 }
 
-async function fillTable(orgId: string, userId: string, tableId: string, round: number): Promise<void> {
+async function fillTable(orgId: string, userId: string, tableId: string, round: number, tried: Set<string> = new Set()): Promise<void> {
   if (round >= MAX_ROUNDS) return;
-  const r = await runReviewBatch(orgId, userId, tableId);
+  const r = await runReviewBatch(orgId, userId, tableId, tried);
   if (!r) return;
   if (r.error) throw new Error(r.error);
-  if (r.remaining > 0 && r.processed > 0) await fillTable(orgId, userId, tableId, round + 1);
+  if (r.remaining > 0 && r.processed > 0) await fillTable(orgId, userId, tableId, round + 1, tried);
 }
 
 /** Save the memo into the Vault as a Word file. Returns the new document's id, or null. */

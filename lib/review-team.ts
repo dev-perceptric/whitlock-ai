@@ -183,13 +183,14 @@ export async function editCell(db: Db, actor: Actor, table: TableRef, input: { c
   const answer = typeof input.answer === "string" ? input.answer.trim() : "";
   if (!answer) throw new HttpError(BAD_REQUEST, "Write an answer first.");
   if (answer.length > MAX_ANSWER) throw new HttpError(BAD_REQUEST, `Keep answers under ${MAX_ANSWER} characters.`);
+  // Someone just checked this answer, so it is no longer out of date.
   await db.query(
     `INSERT INTO review_cells (org_id, column_id, document_id, status, answer, found, manual, edited_by, edited_at)
      VALUES ($1, $2, $3, 'done', $4, true, true, $5, now())
      ON CONFLICT (column_id, document_id) DO UPDATE
        SET ai_answer = CASE WHEN review_cells.manual THEN review_cells.ai_answer ELSE review_cells.answer END,
            ai_found = CASE WHEN review_cells.manual THEN review_cells.ai_found ELSE review_cells.found END,
-           answer = EXCLUDED.answer, found = true, status = 'done', manual = true,
+           answer = EXCLUDED.answer, found = true, status = 'done', manual = true, stale = false,
            edited_by = EXCLUDED.edited_by, edited_at = now(), updated_at = now()`,
     [actor.orgId, column.id, doc.id, answer, actor.userId],
   );

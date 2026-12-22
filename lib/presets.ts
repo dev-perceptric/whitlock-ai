@@ -1,6 +1,6 @@
 // Column kinds and ready-made column sets for review tables.
 
-export const KINDS = ["text", "verbatim", "date", "money", "yes_no", "number", "list", "playbook"] as const;
+export const KINDS = ["text", "verbatim", "date", "money", "yes_no", "number", "list", "tag", "playbook"] as const;
 export type ColumnKind = (typeof KINDS)[number];
 
 export const KIND_LABEL: Record<ColumnKind, string> = {
@@ -11,10 +11,11 @@ export const KIND_LABEL: Record<ColumnKind, string> = {
   yes_no: "Yes / No",
   number: "Number",
   list: "List",
+  tag: "Pick from a list",
   playbook: "Playbook rule",
 };
 
-export type PresetColumn = { label: string; question: string; kind: ColumnKind };
+export type PresetColumn = { label: string; question: string; kind: ColumnKind; options?: string[] };
 export type ColumnSet = { id: string; name: string; description: string; columns: PresetColumn[] };
 
 export const COLUMN_SETS: ColumnSet[] = [

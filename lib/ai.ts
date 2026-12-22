@@ -234,15 +234,19 @@ const KIND_RULES: Record<string, string> = {
   yes_no: "Start the answer with \"Yes\" or \"No\", then give a short reason.",
   number: "Answer with the number only, plus its unit if it has one.",
   list: "Answer as a short list, items separated by semicolons.",
+  tag: "Set answer to exactly one of the choices listed, spelled the same way. If the document does not say enough to pick one, set found to false.",
   playbook: "Start the answer with one word: Meets, Fallback, Fails or Missing. Then give a short reason. For Missing, set found to true and leave the quote empty.",
 };
 
-export async function reviewCell(question: string, filename: string, pages: string[], kind = "text"): Promise<CellResult> {
+export async function reviewCell(question: string, filename: string, pages: string[], kind = "text", options: string[] = [], reuse = false): Promise<CellResult> {
   const { text, note } = pagesForPrompt(pages);
   if (!text.trim() || pages.every((p) => !p.trim())) {
     return { found: false, answer: "", quote: "", page: null, note: "No text could be read from this document." };
   }
-  if (aiMode() === "demo") return { ...(kind === "playbook" ? demoPlaybookCell(question, pages) : demoCell(question, pages, kind)), note: joinNotes("Demo mode", note) };
+  if (aiMode() === "demo") {
+    const demo = kind === "playbook" ? demoPlaybookCell(question, pages) : kind === "tag" ? demoTagCell(pages, options) : demoCell(question, pages, kind);
+    return { ...demo, note: joinNotes("Demo mode", note) };
+  }
 
   try {
     await guardUsage();
@@ -258,7 +262,11 @@ export async function reviewCell(question: string, filename: string, pages: stri
       messages: [
         {
           role: "user",
-          content: `<document name="${escapeAttr(filename)}">\n${text}\n</document>\n\nQuestion: ${question}\n\nAnswer format: ${KIND_RULES[kind] ?? KIND_RULES.text}`,
+          // The file goes first. When more questions about it follow (`reuse`), it is cached, so they cost much less.
+          content: [
+            { type: "text", text: `<document name="${escapeAttr(filename)}">\n${text}\n</document>`, ...(reuse ? { cache_control: { type: "ephemeral" as const } } : {}) },
+            { type: "text", text: `Question: ${question}\n\nAnswer format: ${KIND_RULES[kind] ?? KIND_RULES.text}${kind === "tag" ? `\nChoices: ${options.join(" | ")}` : ""}` },
+          ],
         },
       ],
     });
@@ -266,14 +274,31 @@ export async function reviewCell(question: string, filename: string, pages: stri
     checkStop(res.stop_reason);
     const out = res.parsed_output;
     if (!out) throw new AiError("The AI did not return a valid answer.");
+    const choice = kind === "tag" ? pickOption(out.answer, options) : out.answer;
+    if (out.found && choice === null) return { found: false, answer: "", quote: "", page: null, note: joinNotes(note, `The AI answered "${out.answer.slice(0, ODD_ANSWER_CHARS)}", which is not one of the choices.`) };
     const page = out.found && out.page >= 1 && out.page <= pages.length ? out.page : null;
     const quote = out.found ? out.quote : "";
     // Flag quotes we cannot find in the page text, so reviewers check them.
     const quoteNote = quote && page && !normalize(pages[page - 1]).includes(normalize(quote)) ? "Quote not found word for word on that page; please verify." : "";
-    return { found: out.found, answer: out.found ? out.answer : "", quote, page, note: joinNotes(note, quoteNote) };
+    return { found: out.found, answer: out.found ? (choice ?? "") : "", quote, page, note: joinNotes(note, quoteNote) };
   } catch (err) {
     friendly(err);
   }
+}
+
+const ODD_ANSWER_CHARS = 80;
+
+/** The choice that matches the answer, ignoring case and spacing, or null. */
+function pickOption(answer: string, options: string[]): string | null {
+  return options.find((o) => normalize(o) === normalize(answer)) ?? null;
+}
+
+/** Demo mode: the first choice whose words appear in the file. */
+function demoTagCell(pages: string[], options: string[]): Omit<CellResult, "note"> {
+  const at = options.flatMap((option) => pages.map((text, i) => ({ option, text, page: i + 1 }))).find((x) => normalize(x.text).includes(normalize(x.option)));
+  if (!at) return { found: false, answer: "", quote: "", page: null };
+  const sentence = at.text.split(/(?<=[.!?])\s+|\n+/).find((s) => normalize(s).includes(normalize(at.option))) ?? "";
+  return { found: true, answer: at.option, quote: sentence.trim(), page: at.page };
 }
 
 function normalize(s: string): string {
