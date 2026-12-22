@@ -17,11 +17,18 @@ test("names of the same provider match, and different ones do not", () => {
     ["Summit Orthopaedics & Sports Medicine", "Summit Orthopedics"],
     ["Dr. Anita Rao, MD", "A. Rao"],
     ["Lakeside PT", "Lakeside Physical Therapy, LLC"],
+    ["ST MARYS REG MED CTR", "St. Mary's Regional Medical Center"],
+    ["Alder Co. EMS", "Alder County Emergency Medical Services"],
+    ["Pine Grove Ortho Assoc", "Pine Grove Orthopaedics & Sports Medicine, Inc."],
+    ["Tidewater Comm Hosp Emerg Dept", "Tidewater Community Hospital"],
+    ["Fern Hill Phys Ther Svcs", "Fern Hill Physical Therapy"],
   ]) assert.ok(sameProvider(a, b), `${a} = ${b}`);
   for (const [a, b] of [
     ["Lakeside Physical Therapy", "Lakeside Imaging"],
     ["Mercy General Hospital", "Mercy Urgent Care"],
     ["Harbor Orthopedics", "Summit Orthopedics"],
+    ["Alder County EMS", "Alder County Medical Center"],
+    ["Smith & Co. Imaging", "Jones & Co. Imaging"],
     ["", ""],
   ]) assert.ok(!sameProvider(a, b), `${a} is not ${b}`);
 });
@@ -30,6 +37,7 @@ test("a specialty is read from a provider's name", () => {
   assert.equal(specialtyOf("Lakeside PT"), "physical therapy");
   assert.equal(specialtyOf("Summit Orthopaedics"), "orthopedics");
   assert.equal(specialtyOf("County EMS"), "ambulance");
+  assert.equal(specialtyOf("Alder County Emergency Medical Services"), "ambulance");
   assert.equal(specialtyOf("Mercy General Hospital"), "hospital");
   assert.equal(specialtyOf("Dr. Rao"), "");
 });
@@ -148,6 +156,38 @@ test("a test with no result is missing, and the right result closes it", () => {
   assert.equal(find([], [order, result("X-ray left knee", "2026-04-09")]).length, 1, "another kind of test");
   assert.equal(find([], [order, result("MRI left knee", "2026-03-20")]).length, 1, "done before it was ordered");
   assert.equal(find([], [order, result("MRI right knee", "2026-04-09")]).length, 1, "the other side");
+});
+
+test("a repeat of a test needs its own result", () => {
+  const order = (date: string | null) => clue("test", "Summit Orthopedics", { what: "X-ray of the left wrist", date });
+  const result = (date: string | null) => clue("result", "Bayview Imaging", { what: "Left wrist x-ray", date });
+  const items = find([], [order(LOSS), result(LOSS), order("2026-03-21")]);
+  assert.deepEqual(kinds(items), ["result"]);
+  assert.match(items[0].why, /ordered again on Mar 21, 2026/);
+  assert.deepEqual(find([], [order(LOSS), result(LOSS), order("2026-03-21"), result("2026-03-24")]), []);
+  assert.deepEqual(find([], [order(LOSS), order("2026-03-21"), result("2026-03-24")]), [], "one scan, ordered twice before it was done");
+  assert.deepEqual(find([], [order(LOSS), result(null), order("2026-03-21")]), [], "a result with no date gets the benefit of the doubt");
+  assert.deepEqual(find([], [order(LOSS), result(LOSS), order(null)]), [], "so does an order with no date");
+  const both = find([], [order(LOSS), order("2026-03-21")]);
+  assert.deepEqual([both.length, both[0].keys.length], [1, 2]);
+  const settled = new Set(find([], [order(LOSS)])[0].keys);
+  assert.equal(findMissing({ facts: [], clues: [order(LOSS), order("2026-03-21")], incidentDate: LOSS, answered: settled }).length, 1, "settling the first does not hide the repeat");
+});
+
+test("a hospital's bill for another visit does not stand in for a scan report", () => {
+  const H = "Tidewater Hospital";
+  const clues = [clue("chart", H, { specialty: "radiology" }), clue("test", "Dr. Rao", { what: "MRI of the left knee", date: "2026-04-01" })];
+  const seen = fact("visit", H, LOSS);
+  const charge = (specialty: string) => [bill(H, LOSS), bill(H, "2026-05-20", { specialty })];
+  assert.deepEqual(kinds(find([seen], [...clues, ...charge("emergency")])), ["records", "result"]);
+  assert.deepEqual(kinds(find([seen], [...clues, ...charge("radiology")])), ["records"], "the scan's own bill already says the report is missing");
+});
+
+test("a bill with no record links to every page that shows the charge", () => {
+  const P = "Harbor Pain Center";
+  const items = find([], [bill(P, "2026-05-02"), bill(P, "2026-05-02", { document_id: "plan", filename: "plan.pdf", page: 2 })]);
+  assert.deepEqual([items.length, items[0].keys.length], [1, 1]);
+  assert.deepEqual(items[0].sources.map((s) => s.filename), ["bill.pdf", "plan.pdf"]);
 });
 
 test("a prescription with no pharmacy record is missing, and brand names match", () => {

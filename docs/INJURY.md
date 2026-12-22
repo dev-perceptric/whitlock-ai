@@ -44,6 +44,31 @@ Tools for plaintiff injury work: case details, a medical chronology, bill totals
 - The date shows on Key dates and in each person's calendar link. An overdue date stays in view.
 - "Mark suit filed" stops the alerts. So does moving the case to Settled or closing the matter.
 
+## What's missing
+
+The "What's missing" tab lists records your file points to and doesn't hold. Each line says why
+Whitlock thinks so and links to the page. It looks for:
+
+- a visit with no bill, or a bill with no record of the visit
+- a provider that another record names, with no records of their own
+- a referral nobody followed up, a scan or test with no result, or a prescription with no pharmacy record
+- page numbers that skip, such as page 3 of 9 followed by page 6 of 9
+- care somewhere else during a gap in treatment
+
+To close a line, press "Settle". You can pick the file that covers it, or say why it isn't needed.
+Your answer is saved with your name and the date, and "Put back" undoes it. When you read a new file,
+the lines it fills close on their own.
+
+How it works: while reading a file, the AI notes clues such as referrals and the dates a bill covers.
+A clue counts only if its exact words are in the file. Fixed rules then compare the clues with the
+visits and bills, so the same records always give the same list. Care from before the date of loss is
+left out, so it helps to fill that date in first.
+
+It's easy to read an empty list as "complete". It only means nothing in the file points to
+something else, so please still ask your client who they saw.
+
+Files read before this list existed show as files to read. Read them again to include them.
+
 ## Demand letters
 
 - "Start the demand letter" opens five sections: liability, treatment, medical specials, pain and
@@ -63,10 +88,11 @@ Please have a lawyer read every letter before it goes out.
 
 ## Without an AI key
 
-Demo mode reads dates, visits and dollar amounts with simple rules, and drafts from templates.
+Demo mode reads dates, visits and dollar amounts with simple rules, and drafts from templates. It finds
+missing records only when they're worded plainly, such as "referred to neurology".
 
 ## Holds, retention and export
 
 - A legal hold stops injury cases and letters from being deleted, along with the rest of the matter.
 - The retention rule deletes them when it clears a closed matter.
-- The firm export holds `injury cases.csv`, `facts.csv` and one file per letter in `demand letters/`.
+- The firm export holds `injury cases.csv`, `missing records.csv`, `facts.csv` and one file per letter in `demand letters/`.

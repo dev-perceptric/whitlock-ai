@@ -206,7 +206,7 @@ export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, 
         )}
       </div>
       {!injury.vault_id && <div className="muted small">No records Vault yet. {canEdit && "Pick one in Edit, so Whitlock can read the records."}</div>}
-      {records && <InjuryRecords records={records} canEdit={canEdit} note={note} />}
+      {records && <InjuryRecords matterId={injury.matter_id} records={records} canEdit={canEdit} note={note} />}
       {editing && <EditCase injury={injury} vaults={vaults} onClose={() => setEditing(false)} />}
     </div>
   );

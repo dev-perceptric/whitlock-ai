@@ -4,10 +4,12 @@ import { clean, orgKey } from "./fact-text";
 // The same clinic is written many ways, so names are compared by the words that set them apart.
 // No server code here, so the browser can use it too.
 
+const MIN_WORD = 4;
+
 /** Specialties, and the words in a name that show them. The first match wins. */
 const SPECIALTY_WORDS: [string, string[]][] = [
   ["urgent care", ["urgent care", "walk in", "walkin", "immediate care", "minute clinic"]],
-  ["ambulance", ["ambulance", "ems", "paramedic", "paramedics", "fire rescue", "fire department", "medical transport", "air medical"]],
+  ["ambulance", ["ambulance", "ems", "emergency medical service", "emergency medical services", "emergency medical response", "paramedic", "paramedics", "fire rescue", "fire department", "medical transport", "air medical"]],
   ["pharmacy", ["pharmacy", "pharmacies", "drugstore", "drug store", "walgreens", "cvs", "rite aid", "apothecary"]],
   ["equipment", ["medical supply", "medical supplies", "medical equipment", "dme", "orthotics", "prosthetics"]],
   ["surgery center", ["surgery center", "surgical center", "ambulatory surgery"]],
@@ -34,18 +36,28 @@ const SPECIALTY_WORDS: [string, string[]][] = [
 ];
 export const SPECIALTIES = SPECIALTY_WORDS.map(([name]) => name);
 
-/** Other spellings, made the same before names are compared. */
-const SPELLING: Record<string, string> = { orthopaedic: "orthopedic", orthopaedics: "orthopedics", orthopaedist: "orthopedist", orthopedists: "orthopedics", centre: "center", saint: "st", mount: "mt" };
+/** Other spellings, and the short forms bills and claim lists print. Made the same before names are compared. */
+const SPELLING: Record<string, string> = {
+  ...{ orthopaedic: "orthopedic", orthopaedics: "orthopedics", orthopaedist: "orthopedist", orthopedists: "orthopedics", centre: "center", saint: "st", mount: "mt", fort: "ft" },
+  ...{ reg: "regional", regl: "regional", med: "medical", ctr: "center", cntr: "center", hosp: "hospital", mem: "memorial", meml: "memorial", univ: "university", comm: "community", cmty: "community", gen: "general", natl: "national", cty: "county", cnty: "county" },
+  ...{ assoc: "associates", assocs: "associates", assn: "association", grp: "group", hlth: "health", svc: "service", svcs: "services", emerg: "emergency", amb: "ambulance", fam: "family", phys: "physical", ther: "therapy", rad: "radiology", img: "imaging", diag: "diagnostic", surg: "surgery", neuro: "neurology", chiro: "chiropractic" },
+};
 
 /** Words that many providers share, and letters after a doctor's name. They do not tell two apart. */
 const SHARED = new Set([
   ...["the", "an", "in", "of", "at", "and", "for", "on", "by", "from", "with", "near", "her", "his", "their", "client", "patient", "local", "outside", "another", "unnamed", "unknown"],
-  ...["hospital", "hospitals", "medical", "center", "clinic", "clinics", "group", "associates", "association", "health", "healthcare", "system", "systems", "department", "dept", "division", "room", "service", "services", "care", "physician", "physicians", "doctor", "doctors", "dr", "specialist", "specialists", "institute", "outpatient", "inpatient", "general", "practice", "office", "offices", "medicine", "partners", "professional", "professionals", "corp", "inc", "llc", "pllc", "pc", "llp", "ltd", "company", "surgery", "surgical", "surgeon", "surgeons", "diagnostic", "diagnostics", "therapy", "management", "wellness"],
+  ...["hospital", "hospitals", "medical", "center", "clinic", "clinics", "group", "associates", "association", "health", "healthcare", "system", "systems", "department", "dept", "division", "room", "service", "services", "care", "physician", "physicians", "doctor", "doctors", "dr", "specialist", "specialists", "institute", "outpatient", "inpatient", "general", "practice", "office", "offices", "medicine", "partners", "professional", "professionals", "corp", "co", "inc", "llc", "pllc", "pc", "llp", "ltd", "company", "surgery", "surgical", "surgeon", "surgeons", "diagnostic", "diagnostics", "therapy", "management", "wellness"],
   ...["md", "do", "dc", "np", "rn", "pa", "dpt", "mpt", "phd", "psyd", "faaos", "facs", "fnp", "aprn", "dds", "dmd", "lcsw", "ot", "otr", "atc", "mr", "ms", "mrs", "jr", "sr"],
   ...SPECIALTY_WORDS.flatMap(([, words]) => words.flatMap((w) => w.split(" "))),
 ]);
 
-const spelled = (text: string) => clean(text).map((w) => SPELLING[w] ?? w);
+const COMPANY_ENDINGS = ["inc", "llc", "ltd", "pc", "llp", "pllc", "corp"];
+/** "Alder Co. EMS" is a county. "Smith & Co." is a company. */
+const isCounty = (words: string[], i: number) => words[i] === "co" && i > 0 && words[i - 1] !== "and" && i < words.length - 1 && !COMPANY_ENDINGS.includes(words[i + 1]);
+/** The words of a name in one spelling. "Mary's" and "Marys" are the same word. */
+const spelled = (text: string) => clean(text.replaceAll("&", " and ").replace(/['\u2019]/g, "")).map((w, i, all) => (isCounty(all, i) ? "county" : (SPELLING[w] ?? w)));
+/** "marys" and "mary" are one name. */
+const single = (w: string) => (w.length > MIN_WORD - 1 && w.endsWith("s") ? w.slice(0, -1) : w);
 /** True when the words hold this phrase, as whole words. */
 const holds = (words: string[], phrase: string) => ` ${words.join(" ")} `.includes(` ${phrase} `);
 const firstOf = (table: [string, string[]][], words: string[]) => table.find(([, phrases]) => phrases.some((p) => holds(words, p)))?.[0] ?? "";
@@ -54,7 +66,7 @@ const firstOf = (table: [string, string[]][], words: string[]) => table.find(([,
 export const specialtyOf = (name: string): string => firstOf(SPECIALTY_WORDS, spelled(name));
 
 /** The words that set a provider apart: "Mercy General Hospital" gives "mercy". Initials are left out. */
-export const nameWords = (name: string): string[] => [...new Set(spelled(name).filter((w) => w.length > 1 && !SHARED.has(w)))];
+export const nameWords = (name: string): string[] => [...new Set(spelled(name).filter((w) => w.length > 1 && !SHARED.has(w)).map(single))];
 
 /** A provider's name and what they do. */
 export type Named = { name: string; specialty: string };
@@ -129,7 +141,6 @@ function testParts(what: string): TestParts {
   return { test: firstOf(TESTS, words), parts: BODY.filter(([, p]) => p.some((x) => holds(words, x))).map(([name]) => name), sides: SIDES.filter((s) => words.includes(s)), words };
 }
 
-const MIN_WORD = 4;
 const overlap = (a: string[], b: string[]) => !a.length || !b.length || a.some((x) => b.includes(x));
 
 /** Whether these results, together, cover a test that was ordered. */

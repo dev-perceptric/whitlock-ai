@@ -94,13 +94,15 @@ const namesIn = (c: Pick<Clue, "provider" | "people" | "specialty">): Named[] =>
     .filter(Boolean)
     .map((n) => named(n, c.specialty));
 
+const isScan = (names: Named[]) => names.some((n) => ["radiology", "lab"].includes(n.specialty));
+
 /** Every name a provider goes by in the file: a doctor brings in the clinic, and the clinic its doctors. */
 function partyOf(own: Named[], charts: Clue[]): Party {
   const matches = charts.map(namesIn).filter((names) => meets(own, names));
   return { names: [...own, ...matches.flat()], label: matches[0]?.[0]?.name || own[0]?.name || "a provider with no name" };
 }
 
-type Dated = { from: string | null; to: string | null; source: MissingSource; raise: boolean };
+type Dated = { from: string | null; to: string | null; source: MissingSource; raise: boolean; /** A bill for a scan or a lab test. */ scan: boolean };
 type Ledger = Party & { visits: Map<string, MissingSource[]>; services: Dated[] };
 
 /** One entry per provider, with the visits their records show and the dates their bills charge for. */
@@ -291,10 +293,10 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
   // What the bills charge for. A bill with no dates of care read from it falls back on the bill's own date.
   const itemized = new Set(of("service").map((c) => c.document_id));
   const services = [
-    ...of("service").map((c) => ({ names: namesIn(c), dated: { from: c.date, to: c.end_date, source: source(c), raise: true } })),
+    ...of("service").map((c) => ({ names: namesIn(c), dated: { from: c.date, to: c.end_date, source: source(c), raise: true, scan: isScan(namesIn(c)) } })),
     ...facts
       .filter((f) => f.kind === "bill" && f.provider && !(f.document_id && itemized.has(f.document_id)))
-      .map((f) => ({ names: [named(f.provider)], dated: { from: f.happened_on, to: null, source: source(f), raise: f.counted } })),
+      .map((f) => ({ names: [named(f.provider)], dated: { from: f.happened_on, to: null, source: source(f), raise: f.counted, scan: isScan([named(f.provider)]) } })),
   ].filter((s) => s.names.length && !early(s.dated.to ?? s.dated.from));
   const books = ledgers(seen, services, charts);
   const seenOn = [...new Set(seen.map((v) => v.happened_on as string))];
@@ -322,7 +324,7 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
     if (!left.length) return [];
     const dates = left.flatMap((s) => (s.from ? [day(s.from)] : []));
     const why = dates.length ? `There's a bill for care on ${and(dates)}, and no record here of ${dates.length > 1 ? "those visits" : "that visit"}.` : "There's a bill from them, and no record here of the visit.";
-    return [{ kind: "records", title: `No records from ${l.label}`, why, keys: left.map(keyOf), sources: sourcesOf(left.map((s) => s.source)) }];
+    return [{ kind: "records", title: `No records from ${l.label}`, why, keys: left.map(keyOf), sources: sourcesOf(lost.filter((s) => open(keyOf(s))).map((s) => s.source)) }];
   });
 
   // Care and referrals that point to someone else.
@@ -377,14 +379,20 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
   });
 
   // Tests with no result. An imaging bill with no report already covers its own scan.
-  const scanBills = unwritten.filter(({ l }) => l.names.some((n) => ["radiology", "lab"].includes(n.specialty))).flatMap(({ lost }) => lost);
+  const scanBills = unwritten.flatMap(({ lost }) => lost.filter((s) => s.scan));
   const orders = Map.groupBy(of("test").filter((c) => c.what && !early(c.date)), (c) => testKey(c.what));
   const tests = [...orders].flatMap(([key, list]): MissingItem[] => {
-    const first = list.map((c) => c.date).sort()[0] ?? null;
-    const later = results.filter((r) => !r.date || !first || r.date >= first).map((r) => r.what);
-    if (resultCovers(list[0].what, later) || !open(`test|${key}`)) return [];
-    if (scanBills.some((s) => !s.from || !first || s.from >= first)) return [];
-    return [{ kind: "result", title: `No result for ${list[0].what}`, why: `It was ordered${first ? ` on ${day(first)}` : ""}, and no report is here.`, keys: [`test|${key}`], sources: sourcesOf(list) }];
+    // Each order needs a result from that day or later, so a repeat scan is not closed by the first one.
+    const first = list.flatMap((c) => c.date ?? []).sort()[0] ?? null;
+    const keyOf = (c: Clue) => (c.date && c.date !== first ? `test|${key}|${c.date}` : `test|${key}`);
+    const done = (c: Clue) => resultCovers(c.what, results.filter((r) => !r.date || !c.date || r.date >= c.date).map((r) => r.what)) || scanBills.some((s) => !s.from || !c.date || s.from >= c.date);
+    const waiting = list.filter((c) => !done(c));
+    const left = waiting.filter((c) => open(keyOf(c)));
+    if (!left.length) return [];
+    const on = left.flatMap((c) => c.date ?? []).sort()[0];
+    const again = on && first && on > first && list.some(done);
+    const why = `It was ordered${again ? " again" : ""}${on ? ` on ${day(on)}` : ""}, and no ${again ? "later report" : "report"} is here.`;
+    return [{ kind: "result", title: `No result for ${left[0].what}`, why, keys: [...new Set(left.map(keyOf))], sources: sourcesOf(left) }];
   });
 
   const fills = of("fill").map((c) => c.what);

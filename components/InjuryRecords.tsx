@@ -7,11 +7,12 @@ import type { InjuryRecords as Records } from "@/lib/injury";
 import { dollarsAndCents } from "@/lib/money";
 import { CheckThis, factDate, KIND_LABEL, ReadFactsButton, SourceLink, type FactRow } from "./Facts";
 import { useAction } from "./Matters";
+import { MissingRecords } from "./MissingRecords";
 import { Refresher } from "./Refresher";
 
-const TABS = ["chronology", "specials", "gaps"] as const;
+const TABS = ["chronology", "specials", "gaps", "missing"] as const;
 type Tab = (typeof TABS)[number];
-const TAB_LABEL: Record<Tab, string> = { chronology: "Chronology", specials: "Specials", gaps: "Gaps in care" };
+const TAB_LABEL: Record<Tab, string> = { chronology: "Chronology", specials: "Specials", gaps: "Gaps in care", missing: "What's missing" };
 
 const day = (iso: string | null) => (iso ? factDate({ happened_on: iso, date_text: "" }) : "Undated");
 const money = (f: FactRow) => dollarsAndCents(Number(f.amount ?? 0));
@@ -174,10 +175,10 @@ function Gaps({ records }: { records: Records }) {
   );
 }
 
-/** What the medical records say: the chronology, the bills and the gaps in care. */
-export function InjuryRecords({ records, canEdit, note }: { records: Records; canEdit: boolean; note: string }) {
+/** What the medical records say: the chronology, the bills, the gaps in care and what is missing. */
+export function InjuryRecords({ matterId, records, canEdit, note }: { matterId: string; records: Records; canEdit: boolean; note: string }) {
   const [tab, setTab] = useState<Tab>("chronology");
-  const counts: Record<Tab, number> = { chronology: records.count, specials: records.specials.length, gaps: records.gaps.length };
+  const counts: Record<Tab, number> = { chronology: records.count, specials: records.specials.length, gaps: records.gaps.length, missing: records.missing.length };
   return (
     <div className="injury-records">
       {records.running && <Refresher />}
@@ -206,6 +207,7 @@ export function InjuryRecords({ records, canEdit, note }: { records: Records; ca
       {tab === "chronology" && <Chronology records={records} />}
       {tab === "specials" && <Specials records={records} canEdit={canEdit} />}
       {tab === "gaps" && <Gaps records={records} />}
+      {tab === "missing" && <MissingRecords matterId={matterId} records={records} canEdit={canEdit} />}
     </div>
   );
 }
