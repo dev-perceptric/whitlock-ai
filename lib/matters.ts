@@ -153,11 +153,44 @@ export async function matterWork(db: Db, userId: string, matterId: string) {
   return { vaults: vaults.rows, tables: tables.rows, threads: threads.rows, runs: runs.rows };
 }
 
+/** Everyone in the firm, by name, for the pickers that add people. */
+export async function firmPeople(db: Db, orgId: string): Promise<{ id: string; name: string; email: string }[]> {
+  const r = await db.query<{ id: string; name: string; email: string }>("SELECT u.id, u.name, u.email FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.org_id = $1 ORDER BY lower(u.name)", [orgId]);
+  return r.rows;
+}
+
 /** Check that every id is a person in this firm. */
 export async function requireFirmUsers(db: Db, orgId: string, ids: string[]): Promise<void> {
   if (!ids.every(isUuid)) throw new HttpError(BAD_REQUEST, "Everyone you add must be in this firm.");
   const r = await db.query<{ user_id: string }>("SELECT user_id FROM memberships WHERE org_id = $1 AND user_id = ANY($2::uuid[])", [orgId, ids]);
   if (new Set(r.rows.map((x) => x.user_id)).size !== new Set(ids).size) throw new HttpError(BAD_REQUEST, "Everyone you add must be in this firm.");
+}
+
+const TEAM_ROLES = new Set(["lead", "member"]);
+
+/** The people and roles in a request, one row per person. */
+export function teamInput(value: unknown): { userId: string; role: string }[] {
+  const rows = (Array.isArray(value) ? value.slice(0, MAX_TEAM) : [])
+    .map((m) => (m ?? {}) as Record<string, unknown>)
+    .filter((m) => typeof m.userId === "string" && TEAM_ROLES.has(String(m.role)))
+    .map((m) => ({ userId: String(m.userId), role: String(m.role) }));
+  return [...new Map(rows.map((r) => [r.userId, r])).values()];
+}
+
+/** Replace a matter's team. It needs a lead, and nobody behind the matter's wall. */
+export async function setTeam(db: Db, orgId: string, userId: string, matter: { id: string; name: string }, wanted: { userId: string; role: string }[]): Promise<void> {
+  if (!wanted.some((w) => w.role === "lead")) throw new HttpError(BAD_REQUEST, "A matter needs at least one lead.");
+  const ids = wanted.map((w) => w.userId);
+  await requireFirmUsers(db, orgId, ids);
+  const walled = await db.query("SELECT 1 FROM walls WHERE matter_id = $1 AND user_id = ANY($2::uuid[])", [matter.id, ids]);
+  if (walled.rows.length) throw new HttpError(BAD_REQUEST, "Someone you added is behind this matter's ethical wall.");
+  await db.query("DELETE FROM matter_members WHERE matter_id = $1", [matter.id]);
+  await db.query(
+    `INSERT INTO matter_members (org_id, matter_id, user_id, role, added_by)
+     SELECT $1, $2, w.user_id, w.role, $3 FROM unnest($4::uuid[], $5::text[]) AS w(user_id, role)`,
+    [orgId, matter.id, userId, ids, wanted.map((w) => w.role)],
+  );
+  await audit(db, orgId, userId, "matter.team", matter.name, { matterId: matter.id, members: wanted.length });
 }
 
 export { notFound };

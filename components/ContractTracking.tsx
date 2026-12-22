@@ -17,6 +17,8 @@ import { api } from "@/lib/client";
 import { Drawing } from "./Drawing";
 import { EmptyState } from "./EmptyState";
 import { useAction } from "./Matters";
+import { Select } from "./Select";
+import { DateField } from "./DateField";
 
 type Kind = "start" | "end" | "renewal" | "notice" | "payment" | "obligation";
 export type Term = {
@@ -167,12 +169,7 @@ function TermRow({ term, canEdit }: { term: Term; canEdit: boolean }) {
               onChange={(e) => setValue(e.target.value)}
               aria-label="Value"
             />
-            <input
-              type="date"
-              value={due}
-              onChange={(e) => setDue(e.target.value)}
-              aria-label="Date"
-            />
+            <DateField value={due} onChange={setDue} aria-label="Date" />
             <button className="btn" type="submit" disabled={busy}>
               Save
             </button>
@@ -481,18 +478,15 @@ export function RegWatchCard({ watches }: { watches: Watch[] }) {
           aria-label="Topic"
           data-testid="watch-topic"
         />
-        <select
+        <Select
           value={source}
-          onChange={(e) =>
-            setSource(
-              e.target.value === "eurlex" ? "eurlex" : "federal_register",
-            )
-          }
+          onChange={setSource}
           aria-label="Source"
-        >
-          <option value="federal_register">Federal Register</option>
-          <option value="eurlex">EUR-Lex</option>
-        </select>
+          options={[
+            { value: "federal_register", label: "Federal Register" },
+            { value: "eurlex", label: "EUR-Lex" },
+          ]}
+        />
         <button
           className="btn"
           type="submit"

@@ -6,7 +6,9 @@ import { useState } from "react";
 import { BookMarked, Copy, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { EmptyState } from "./EmptyState";
-import { Modal } from "./Modal";
+import { confirmBox } from "./Confirm";
+import { Suggest } from "./Suggest";
+import { Wizard } from "./Wizard";
 
 export type ClauseItem = {
   id: string;
@@ -32,8 +34,7 @@ export function ClauseDialog({ initial, kinds, onClose, onSaved }: { initial: Dr
   const [error, setError] = useState("");
   const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setD({ ...d, [k]: e.target.value });
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+  async function save() {
     setBusy(true);
     setError("");
     try {
@@ -47,41 +48,62 @@ export function ClauseDialog({ initial, kinds, onClose, onSaved }: { initial: Dr
   }
 
   return (
-    <Modal title={d.id ? "Edit clause" : "Save a clause"} onClose={onClose}>
-      <form onSubmit={save} data-testid="clause-form">
-        {error && <div className="alert error">{error}</div>}
-        <div className="field">
-          <label htmlFor="cl-name">Name</label>
-          <input id="cl-name" value={d.name} onChange={set("name")} maxLength={120} required autoFocus placeholder="Mutual limitation of liability (1x fees)" />
-        </div>
-        <div className="field">
-          <label htmlFor="cl-kind">Type</label>
-          <input id="cl-kind" value={d.kind} onChange={set("kind")} maxLength={60} list="clause-kinds" placeholder="Limitation of liability" />
-          <datalist id="clause-kinds">
-            {kinds.map((k) => (
-              <option key={k} value={k} />
-            ))}
-          </datalist>
-        </div>
-        <div className="field">
-          <label htmlFor="cl-notes">When to use it</label>
-          <textarea id="cl-notes" value={d.notes} onChange={set("notes")} maxLength={1000} rows={2} placeholder="Our first offer on vendor-side MSAs. Fall back to 2x for large deals." />
-        </div>
-        <div className="field">
-          <label htmlFor="cl-body">Clause text</label>
-          <textarea id="cl-body" value={d.body} onChange={set("body")} maxLength={20000} rows={8} required />
-        </div>
-        <div className="row">
-          <span className="spacer" />
-          <button type="button" className="btn secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" disabled={busy}>
-            {busy ? "Saving..." : "Save clause"}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <Wizard
+      title={d.id ? "Edit clause" : "Save a clause"}
+      editing={Boolean(d.id)}
+      finish="Save clause"
+      finishing="Saving..."
+      busy={busy}
+      error={error}
+      onFinish={() => void save()}
+      onClose={onClose}
+      figure="clause"
+      data-testid="clause-form"
+      steps={[
+        {
+          name: "Basics",
+          title: "What is this clause?",
+          hint: "A clear name and type make it easy for everyone in the firm to find.",
+          check: () => (d.name.trim() ? "" : "Please give the clause a name."),
+          body: (
+            <>
+              <div className="field">
+                <label htmlFor="cl-name">Name</label>
+                <input id="cl-name" type="text" value={d.name} onChange={set("name")} maxLength={120} autoComplete="off" aria-required="true" placeholder="Mutual limitation of liability (1x fees)" />
+              </div>
+              <div className="field">
+                <label htmlFor="cl-kind">Type</label>
+                <Suggest id="cl-kind" value={d.kind} onChange={(kind) => setD({ ...d, kind })} suggestions={kinds} maxLength={60} placeholder="Limitation of liability" />
+              </div>
+            </>
+          ),
+        },
+        {
+          name: "Text",
+          title: "What does it say?",
+          check: () => (d.body.trim() ? "" : "Please add the clause text."),
+          body: (
+            <div className="field">
+              <label htmlFor="cl-body">Clause text</label>
+              <textarea id="cl-body" value={d.body} onChange={set("body")} maxLength={20000} rows={12} aria-required="true" />
+            </div>
+          ),
+        },
+        {
+          name: "Guidance",
+          title: "When should people use it?",
+          hint: "A short note helps a colleague pick the right clause without asking around.",
+          body: (
+            <div className="field">
+              <label htmlFor="cl-notes">
+                When to use it <span className="muted">(optional)</span>
+              </label>
+              <textarea id="cl-notes" value={d.notes} onChange={set("notes")} maxLength={1000} rows={4} placeholder="Our first offer on vendor-side MSAs. Fall back to 2x for large deals." />
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -91,7 +113,7 @@ function ClauseCard({ c, onEdit }: { c: ClauseItem; onEdit: () => void }) {
   const [copied, setCopied] = useState(false);
   const [error, setError] = useState("");
   async function remove() {
-    if (!window.confirm(`Delete the clause "${c.name}"?`)) return;
+    if (!(await confirmBox(`Delete the clause "${c.name}"?`, "Delete"))) return;
     try {
       await api(`/api/clauses/${c.id}`, { method: "DELETE" });
       router.refresh();

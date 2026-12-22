@@ -4,7 +4,9 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { ChevronRight, CloudDownload, FileText, Folder, RefreshCw, Search } from "lucide-react";
 import { api, formatDate } from "@/lib/client";
-import { Modal } from "./Modal";
+import { Panel } from "./Wizard";
+import { Select } from "./Select";
+import { confirmBox } from "./Confirm";
 
 type Provider = "google" | "microsoft" | "imanage" | "netdocuments";
 type Connection = {
@@ -59,7 +61,7 @@ export function ConnectedAccounts({ notice, problem }: { notice: string; problem
 
   async function remove(c: Connection) {
     const what = c.files === 1 ? "1 imported file stays" : `${c.files} imported files stay`;
-    if (!window.confirm(`Disconnect ${LABEL[c.provider]} (${c.account_email})? ${what} in Whitlock but stops syncing.`)) return;
+    if (!(await confirmBox(`Disconnect ${LABEL[c.provider]} (${c.account_email})? ${what} in Whitlock but stops syncing.`, "Disconnect"))) return;
     try {
       await api(`/api/connections/${c.id}`, { method: "DELETE" });
       await load();
@@ -255,7 +257,7 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
   }
 
   return (
-    <Modal title="Import files" onClose={results ? onDone : onClose}>
+    <Panel wide title="Import files" onClose={results ? onDone : onClose}>
       <div data-testid="import-modal">
         {(error || problem) && <div className="alert error">{error || problem}</div>}
         {!data && !error && <p className="muted">Loading...</p>}
@@ -275,7 +277,7 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
                 {r.filename}: {r.ok ? "imported" : r.error}
               </div>
             ))}
-            <div className="modal-actions">
+            <div className="form-actions">
               <button className="btn" onClick={onDone}>
                 Done
               </button>
@@ -294,7 +296,7 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
             {conn.provider === "google" ? (
               <div>
                 <p className="muted small">Pick files in Google Drive. Whitlock can read only the files you pick.</p>
-                <div className="modal-actions">
+                <div className="form-actions">
                   <button type="button" className="btn secondary" onClick={onClose}>
                     Cancel
                   </button>
@@ -309,7 +311,7 @@ function ImportModal({ vaultId, folderId, onClose, onDone }: { vaultId: string; 
           </>
         )}
       </div>
-    </Modal>
+    </Panel>
   );
 }
 
@@ -338,18 +340,13 @@ function AccountPick({ active, apps, value, onChange }: { active: Connection[]; 
   return (
     <div className="field">
       <label htmlFor="imp-acct">Account</label>
-      <select id="imp-acct" value={value} onChange={(e) => onChange(e.target.value)} data-testid="import-account">
-        {active.map((c) => (
-          <option key={c.id} value={c.id}>
-            {LABEL[c.provider]} · {c.account_email}
-          </option>
-        ))}
-        {apps.map((a) => (
-          <option key={a.id} value={`app:${a.id}`}>
-            {a.label}
-          </option>
-        ))}
-      </select>
+      <Select
+        id="imp-acct"
+        value={value}
+        onChange={onChange}
+        data-testid="import-account"
+        options={[...active.map((c) => ({ value: c.id, label: `${LABEL[c.provider]} · ${c.account_email}` })), ...apps.map((a) => ({ value: `app:${a.id}`, label: a.label }))]}
+      />
     </div>
   );
 }
@@ -431,7 +428,7 @@ function Browser({ base, label, busy, onImport, onCancel }: { base: string; labe
           ),
         )}
       </div>
-      <div className="modal-actions">
+      <div className="form-actions">
         <button type="button" className="btn secondary" onClick={onCancel}>
           Cancel
         </button>

@@ -34,6 +34,7 @@ import { DraftPanel } from "./DraftPanel";
 import { CitationCheck } from "./CitationCheck";
 import { PlanCard, planActive, TaskNotes, type PlanData, type UsageNow } from "./PlanCard";
 import type { Speed } from "./Composer";
+import { confirmBox } from "./Confirm";
 
 export type Source = {
   n: number;
@@ -269,7 +270,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   }
 
   async function remove() {
-    if (!window.confirm("Delete this thread?")) return;
+    if (!(await confirmBox("Delete this thread?", "Delete"))) return;
     await api(`/api/chats/${chat.id}`, { method: "DELETE" });
     router.push("/chat");
     router.refresh();

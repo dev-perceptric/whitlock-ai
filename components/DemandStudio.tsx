@@ -10,6 +10,7 @@ import { EmptyState } from "./EmptyState";
 import { DocPanel } from "./DocPanel";
 import { Markdown } from "./Markdown";
 import { useAction } from "./Matters";
+import { confirmBox } from "./Confirm";
 
 const STATUS_LABEL: Record<SectionStatus, string> = { empty: "Not started", draft: "Draft", approved: "Approved" };
 const REWRITES: { tone: Tone; label: string }[] = [
@@ -290,7 +291,7 @@ export function DemandStudio(props: StudioProps) {
   /** Draft some sections one at a time, stopping at the first error. */
   const draft = async (list: DemandSection[], tone: Tone, instruction = ""): Promise<boolean> => {
     if (working.current) return false;
-    if (list.some((s) => s.status === "approved") && !window.confirm("This section is approved. Redrafting it replaces the text and sends it back to draft. You can undo this.")) return false;
+    if (list.some((s) => s.status === "approved") && !(await confirmBox("Redraft an approved section? This replaces the text and sends it back to draft. You can undo it.", "Redraft"))) return false;
     working.current = true;
     let done = false;
     await run(async () => {

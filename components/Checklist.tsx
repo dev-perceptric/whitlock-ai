@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Download, ListChecks, Plus, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAction } from "./Matters";
+import { Select } from "./Select";
+import { confirmBox } from "./Confirm";
 
 type Kind = "document" | "signature" | "consent" | "filing" | "payment" | "condition";
 type Status = "open" | "requested" | "received" | "done" | "waived";
@@ -87,13 +89,14 @@ function Row({ i, n, list, canEdit, onChange, onRemove }: { i: CheckItem; n: num
       </td>
       <td>
         {canEdit ? (
-          <select value={i.status} onChange={(e) => onChange(i.id, { status: e.target.value as Status })} aria-label={`Status of item ${n}`} data-testid="checklist-status" className={`status-${STATUS_TONE[i.status]}`}>
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABEL[s]}
-              </option>
-            ))}
-          </select>
+          <Select
+            value={i.status}
+            onChange={(v) => onChange(i.id, { status: v as Status })}
+            aria-label={`Status of item ${n}`}
+            data-testid="checklist-status"
+            className={`status-${STATUS_TONE[i.status]}`}
+            options={STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))}
+          />
         ) : (
           <span className={`pill ${STATUS_TONE[i.status]}`}>{STATUS_LABEL[i.status]}</span>
         )}
@@ -145,7 +148,7 @@ export function ChecklistTable({ initial, canEdit }: { initial: CheckList; canEd
   };
   const removeAll = () =>
     run(async () => {
-      if (!window.confirm("Delete this checklist?")) return;
+      if (!(await confirmBox("Delete this checklist?", "Delete"))) return;
       await api(`/api/checklists/${list.id}`, { method: "DELETE" });
       router.push(`/vault/${list.vault_id}/documents/${list.document_id}`);
     });
@@ -163,22 +166,18 @@ export function ChecklistTable({ initial, canEdit }: { initial: CheckList; canEd
           {closed} of {list.items.length} done or waived
         </span>
         <span className="spacer" />
-        <select value={kind} onChange={(e) => setKind(e.target.value as Kind | "")} aria-label="Filter by type">
-          <option value="">All types</option>
-          {KINDS.map((k) => (
-            <option key={k} value={k}>
-              {KIND_LABEL[k]} ({list.items.filter((i) => i.kind === k).length})
-            </option>
-          ))}
-        </select>
-        <select value={status} onChange={(e) => setStatus(e.target.value as Status | "")} aria-label="Filter by status">
-          <option value="">Any status</option>
-          {STATUSES.map((s) => (
-            <option key={s} value={s}>
-              {STATUS_LABEL[s]}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={kind}
+          onChange={(v) => setKind(v as Kind | "")}
+          aria-label="Filter by type"
+          options={[{ value: "", label: "All types" }, ...KINDS.map((k) => ({ value: k, label: `${KIND_LABEL[k]} (${list.items.filter((i) => i.kind === k).length})` }))]}
+        />
+        <Select
+          value={status}
+          onChange={(v) => setStatus(v as Status | "")}
+          aria-label="Filter by status"
+          options={[{ value: "", label: "Any status" }, ...STATUSES.map((s) => ({ value: s, label: STATUS_LABEL[s] }))]}
+        />
         <a className="btn secondary" href={`/api/checklists/${list.id}/export`}>
           <Download size={15} /> CSV
         </a>
@@ -214,13 +213,7 @@ export function ChecklistTable({ initial, canEdit }: { initial: CheckList; canEd
       {canEdit && (
         <form className="row check-add" onSubmit={add}>
           <input value={adding.item} onChange={(e) => setAdding({ ...adding, item: e.target.value })} placeholder="Add an item" aria-label="New item" required maxLength={300} />
-          <select value={adding.kind} onChange={(e) => setAdding({ ...adding, kind: e.target.value as Kind })} aria-label="New item type">
-            {KINDS.map((k) => (
-              <option key={k} value={k}>
-                {KIND_LABEL[k]}
-              </option>
-            ))}
-          </select>
+          <Select value={adding.kind} onChange={(v) => setAdding({ ...adding, kind: v as Kind })} aria-label="New item type" options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} />
           <input value={adding.party} onChange={(e) => setAdding({ ...adding, party: e.target.value })} placeholder="Responsible" aria-label="New item responsible" maxLength={80} />
           <button className="btn" disabled={busy}>
             <Plus size={15} /> Add

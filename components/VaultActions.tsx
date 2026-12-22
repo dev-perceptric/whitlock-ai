@@ -5,9 +5,12 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown, FolderPlus, FolderUp, MessageSquare, MoreHorizontal, PenLine, Plus, Table2, Trash2, Upload, Workflow } from "lucide-react";
 import { api } from "@/lib/client";
 import { ACCEPT, fromInput, queueUpload, type PickedFile } from "@/lib/pick-files";
-import { Modal } from "./Modal";
+import { Choices } from "./Choices";
+import { confirmBox, noticeBox } from "./Confirm";
+import { useAction } from "./Matters";
 import { ShareVault } from "./ShareVault";
 import { ImportFiles } from "./Connectors";
+import { Wizard } from "./Wizard";
 
 function useOutside(onOut: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -39,8 +42,6 @@ export function VaultActions({
   const router = useRouter();
   const [menu, setMenu] = useState<"" | "new" | "more">("");
   const [modal, setModal] = useState<"" | "table" | "folder">("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const file = useRef<HTMLInputElement>(null);
   const folderPick = useRef<HTMLInputElement>(null);
   const ref = useOutside(() => setMenu(""));
@@ -65,37 +66,15 @@ export function VaultActions({
     folderPick.current?.setAttribute("directory", "");
   }, []);
 
-  async function submit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.currentTarget).entries());
-    setBusy(true);
-    setError("");
-    try {
-      if (modal === "table") {
-        const r = await api<{ id: string }>(`/api/vaults/${vaultId}/review-tables`, { body });
-        router.push(`/vault/${vaultId}/review/${r.id}`);
-      } else {
-        const r = await api<{ id: string }>(`/api/vaults/${vaultId}/folders`, { body });
-        router.push(`/vault/${vaultId}?folder=${r.id}`);
-        setModal("");
-        setBusy(false);
-      }
-      router.refresh();
-    } catch (err) {
-      setError((err as Error).message);
-      setBusy(false);
-    }
-  }
-
   async function deleteVault() {
     setMenu("");
-    if (!window.confirm(`Delete "${vaultName}" and all its files? This cannot be undone.`)) return;
+    if (!(await confirmBox(`Delete "${vaultName}" and all its files? This cannot be undone.`, "Delete"))) return;
     try {
       await api(`/api/vaults/${vaultId}`, { method: "DELETE" });
       router.push("/vault");
       router.refresh();
     } catch (err) {
-      window.alert((err as Error).message);
+      await noticeBox((err as Error).message);
     }
   }
 
@@ -159,38 +138,83 @@ export function VaultActions({
         </div>
       )}
 
-      {modal && (
-        <Modal title={modal === "table" ? "New review table" : "New folder"} onClose={() => setModal("")}>
-          <form onSubmit={submit}>
-            {error && <div className="alert error">{error}</div>}
+      {modal === "table" && <NewTable vaultId={vaultId} sets={sets} onClose={() => setModal("")} />}
+      {modal === "folder" && <NewFolder vaultId={vaultId} onClose={() => setModal("")} />}
+    </div>
+  );
+}
+
+/** Set up a review table: its name, and the columns it starts with. */
+function NewTable({ vaultId, sets, onClose }: { vaultId: string; sets: { id: string; name: string; count: number }[]; onClose: () => void }) {
+  const { busy, error, run, router } = useAction();
+  const [name, setName] = useState("");
+  const [preset, setPreset] = useState("");
+  const create = () =>
+    void run(async () => {
+      const r = await api<{ id: string }>(`/api/vaults/${vaultId}/review-tables`, { body: { name, preset } });
+      router.push(`/vault/${vaultId}/review/${r.id}`);
+    });
+  const columns = [{ value: "", label: "Empty table", hint: "Start with no columns and add your own." }, ...sets.map((s) => ({ value: s.id, label: s.name, hint: `${s.count} ${s.count === 1 ? "column" : "columns"}` }))];
+  return (
+    <Wizard
+      title="New review table"
+      finish="Create table"
+      finishing="Creating..."
+      busy={busy}
+      error={error}
+      onFinish={create}
+      onClose={onClose}
+      figure="table"
+      steps={[
+        {
+          name: "Name",
+          title: "What should we call the table?",
+          hint: "A review table asks the same questions of every file in the Vault, one column per question.",
+          check: () => (name.trim() ? "" : "Please give the table a name, so you can find it later."),
+          body: (
             <div className="field">
               <label htmlFor="m-name">Name</label>
-              <input id="m-name" name="name" type="text" required maxLength={120} autoFocus autoComplete="off" placeholder={modal === "table" ? "e.g. Key terms" : "e.g. Executed agreements"} />
+              <input id="m-name" type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="off" placeholder="e.g. Key terms" aria-required="true" />
             </div>
-            {modal === "table" && (
-              <div className="field">
-                <label htmlFor="m-preset">Start with columns</label>
-                <select id="m-preset" name="preset" defaultValue="">
-                  <option value="">Empty table</option>
-                  {sets.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.count} {s.count === 1 ? "column" : "columns"})
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-            <div className="modal-actions">
-              <button type="button" className="btn secondary" onClick={() => setModal("")}>
-                Cancel
-              </button>
-              <button className="btn" type="submit" disabled={busy}>
-                {busy ? "Creating..." : "Create"}
-              </button>
+          ),
+        },
+        { name: "Columns", title: "Which columns should it start with?", hint: "Column sets come from your firm's Library. You can add or remove columns later.", body: <Choices label="Start with columns" value={preset} onChange={setPreset} options={columns} /> },
+      ]}
+    />
+  );
+}
+
+function NewFolder({ vaultId, onClose }: { vaultId: string; onClose: () => void }) {
+  const { busy, error, run, router } = useAction();
+  const [name, setName] = useState("");
+  const create = () =>
+    void run(async () => {
+      const r = await api<{ id: string }>(`/api/vaults/${vaultId}/folders`, { body: { name } });
+      router.push(`/vault/${vaultId}?folder=${r.id}`);
+      onClose();
+    });
+  return (
+    <Wizard
+      title="New folder"
+      finish="Create folder"
+      finishing="Creating..."
+      busy={busy}
+      error={error}
+      onFinish={create}
+      onClose={onClose}
+      steps={[
+        {
+          name: "Name",
+          title: "What goes in this folder?",
+          check: () => (name.trim() ? "" : "Please give the folder a name."),
+          body: (
+            <div className="field">
+              <label htmlFor="m-name">Name</label>
+              <input id="m-name" type="text" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} autoComplete="off" placeholder="e.g. Executed agreements" aria-required="true" />
             </div>
-          </form>
-        </Modal>
-      )}
-    </div>
+          ),
+        },
+      ]}
+    />
   );
 }

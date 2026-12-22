@@ -9,6 +9,7 @@ import { getVault } from "@/lib/vaults";
 import { EmptyState } from "@/components/EmptyState";
 import { AskFacts, EntityList, FactsTable, ReadFactsButton, SourceLink } from "@/components/Facts";
 import { Refresher } from "@/components/Refresher";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "Facts · Whitlock" };
 
@@ -101,22 +102,8 @@ export default async function FactsPage({ params, searchParams }: { params: Prom
       {(view === "table" || view === "timeline") && (
         <form className="fact-filters" method="get" data-testid="facts-filter">
           <input type="hidden" name="view" value={view} />
-          <select name="person" defaultValue={person} aria-label="Person">
-            <option value="">Everyone</option>
-            {entities.map((e) => (
-              <option key={e.id} value={e.id}>
-                {e.name}
-              </option>
-            ))}
-          </select>
-          <select name="issue" defaultValue={issue} aria-label="Issue">
-            <option value="">Every issue</option>
-            {issues.map((i) => (
-              <option key={i} value={i}>
-                {i}
-              </option>
-            ))}
-          </select>
+          <Select name="person" defaultValue={person} aria-label="Person" options={[{ value: "", label: "Everyone" }, ...entities.map((e) => ({ value: e.id, label: e.name }))]} />
+          <Select name="issue" defaultValue={issue} aria-label="Issue" options={[{ value: "", label: "Every issue" }, ...issues.map((i) => ({ value: i, label: i }))]} />
           <button type="submit" className="btn secondary sm">
             Filter
           </button>

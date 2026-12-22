@@ -5,6 +5,8 @@ import { requireOrgPage } from "@/lib/auth";
 import { query, withOrg } from "@/lib/db";
 import { anyFilter, FILE_BUCKETS, historyChoices, listHistory, readFilters } from "@/lib/history";
 import { EmptyState } from "@/components/EmptyState";
+import { Select } from "@/components/Select";
+import { DateField } from "@/components/DateField";
 
 export const metadata = { title: "History · Whitlock" };
 
@@ -47,34 +49,14 @@ export default async function HistoryPage({ searchParams }: { searchParams: Prom
             <Search size={15} style={{ position: "absolute", left: 11, top: 11, color: "var(--muted)" }} />
             <input type="search" name="q" defaultValue={q} placeholder="Search threads" style={{ paddingLeft: 32 }} aria-label="Search threads" />
           </div>
-          <select name="vault" defaultValue={vault} aria-label="Vault">
-            <option value="">All Vaults</option>
-            {vaults.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
-          <select name="matter" defaultValue={f.matter} aria-label="Matter">
-            <option value="">All matters</option>
-            {matters.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
-          <select name="files" defaultValue={f.files} aria-label="Number of files">
-            {Object.entries(FILE_BUCKETS).map(([k, b]) => (
-              <option key={k} value={k}>
-                {b.label}
-              </option>
-            ))}
-          </select>
+          <Select name="vault" defaultValue={vault} aria-label="Vault" options={[{ value: "", label: "All Vaults" }, ...vaults.map((v) => ({ value: v.id, label: v.name }))]} />
+          <Select name="matter" defaultValue={f.matter} aria-label="Matter" options={[{ value: "", label: "All matters" }, ...matters.map((m) => ({ value: m.id, label: m.name }))]} />
+          <Select name="files" defaultValue={f.files} aria-label="Number of files" options={Object.entries(FILE_BUCKETS).map(([k, b]) => ({ value: k, label: b.label }))} />
           <label className="small muted hist-date">
-            From <input type="date" name="from" defaultValue={f.from} aria-label="From date" />
+            From <DateField name="from" defaultValue={f.from} aria-label="From date" />
           </label>
           <label className="small muted hist-date">
-            To <input type="date" name="to" defaultValue={f.to} aria-label="To date" />
+            To <DateField name="to" defaultValue={f.to} aria-label="To date" />
           </label>
           <button className="btn secondary" type="submit">
             Filter

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { Select } from "./Select";
 
 type Domain = { id: string; domain: string; token: string; verified_at: string | null; auto_join: boolean };
 type SsoState = {
@@ -172,13 +173,7 @@ export function SsoAdmin({ isOwner, owners }: { isOwner: boolean; owners: Owner[
             </label>
             <div className="field space-top">
               <label htmlFor="break-glass">Break-glass owner (can still use a password if SSO is down)</label>
-              <select id="break-glass" name="breakGlass" defaultValue={state.settings.break_glass_user ?? owners[0]?.user_id}>
-                {owners.map((o) => (
-                  <option key={o.user_id} value={o.user_id}>
-                    {o.name} ({o.email})
-                  </option>
-                ))}
-              </select>
+              <Select id="break-glass" name="breakGlass" defaultValue={state.settings.break_glass_user ?? owners[0]?.user_id} options={owners.map((o) => ({ value: o.user_id, label: `${o.name} (${o.email})` }))} />
             </div>
             {!state.sessionSso && <p className="hint">Sign in with SSO yourself before you require it.</p>}
             <button className="btn secondary" type="submit">

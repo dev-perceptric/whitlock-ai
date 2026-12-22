@@ -7,8 +7,10 @@ import { BookOpenText, Merge, Pencil, Plus, Search, Trash2 } from "lucide-react"
 import { api } from "@/lib/client";
 import { dollarsAndCents } from "@/lib/money";
 import { EmptyState } from "./EmptyState";
-import { Modal } from "./Modal";
+import { confirmBox } from "./Confirm";
 import { useAction } from "./Matters";
+import { Select } from "./Select";
+import { Panel, Wizard, type WizardStep } from "./Wizard";
 
 export type FactRow = {
   id: string;
@@ -92,9 +94,8 @@ function FactDialog({ vaultId, draft, medical, onClose }: { vaultId: string; dra
   const [d, setD] = useState(draft);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setD({ ...d, [k]: e.target.value });
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+  const set = (k: keyof Draft) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setD({ ...d, [k]: e.target.value });
+  async function save() {
     setBusy(true);
     setError("");
     const body = { date: d.date, description: d.description, issue: d.issue, people: d.people.split(";").map((p) => p.trim()).filter(Boolean), ...(medical ? { kind: d.kind, provider: d.provider, amount: d.kind === "bill" ? d.amount : "" } : {}) };
@@ -109,61 +110,83 @@ function FactDialog({ vaultId, draft, medical, onClose }: { vaultId: string; dra
       setBusy(false);
     }
   }
-  return (
-    <Modal title={d.id ? "Edit fact" : "Add a fact"} onClose={onClose}>
-      <form onSubmit={save} data-testid="fact-form">
-        {error && <div className="alert error">{error}</div>}
-        <div className="field">
-          <label htmlFor="fact-date">Date</label>
-          <input type="text" id="fact-date" value={d.date} onChange={set("date")} placeholder="2024-03-04 or March 4, 2024" maxLength={60} />
-        </div>
-        <div className="field">
-          <label htmlFor="fact-desc">What happened</label>
-          <textarea id="fact-desc" value={d.description} onChange={set("description")} rows={3} maxLength={400} required />
-        </div>
-        {medical && (
-          <div className="row">
-            <div className="field grow">
-              <label htmlFor="fact-kind">Type</label>
-              <select id="fact-kind" value={d.kind} onChange={set("kind")}>
-                {KINDS.map((k) => (
-                  <option key={k} value={k}>
-                    {KIND_LABEL[k]}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="field grow">
-              <label htmlFor="fact-provider">Provider</label>
-              <input type="text" id="fact-provider" value={d.provider} onChange={set("provider")} maxLength={120} placeholder="Mercy General Hospital" />
-            </div>
-            {d.kind === "bill" && (
-              <div className="field grow">
-                <label htmlFor="fact-amount">Amount billed</label>
-                <input type="text" id="fact-amount" value={d.amount} onChange={set("amount")} maxLength={30} placeholder="$1,250.00" />
-              </div>
-            )}
+  const treatment: WizardStep = {
+    name: "Treatment",
+    title: "What kind of record is it?",
+    hint: "Bills count toward the total in the demand letter.",
+    body: (
+      <>
+        <div className="pair">
+          <div className="field">
+            <label htmlFor="fact-kind">Type</label>
+            <Select id="fact-kind" value={d.kind} onChange={(kind) => setD({ ...d, kind })} options={KINDS.map((k) => ({ value: k, label: KIND_LABEL[k] }))} />
           </div>
-        )}
-        <div className="field">
-          <label htmlFor="fact-people">People and organizations (separate with ;)</label>
-          <input type="text" id="fact-people" value={d.people} onChange={set("people")} placeholder="John Smith; Acme Robotics, Inc." />
+          {d.kind === "bill" && (
+            <div className="field">
+              <label htmlFor="fact-amount">Amount billed</label>
+              <input type="text" id="fact-amount" value={d.amount} onChange={set("amount")} maxLength={30} placeholder="$1,250.00" autoComplete="off" />
+            </div>
+          )}
         </div>
         <div className="field">
-          <label htmlFor="fact-issue">Issue</label>
-          <input type="text" id="fact-issue" value={d.issue} onChange={set("issue")} maxLength={60} placeholder="Defect" />
+          <label htmlFor="fact-provider">Provider</label>
+          <input type="text" id="fact-provider" value={d.provider} onChange={set("provider")} maxLength={120} placeholder="Mercy General Hospital" autoComplete="off" />
         </div>
-        <div className="row">
-          <span className="spacer" />
-          <button type="button" className="btn secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn" disabled={busy}>
-            {busy ? "Saving..." : "Save fact"}
-          </button>
-        </div>
-      </form>
-    </Modal>
+      </>
+    ),
+  };
+  return (
+    <Wizard
+      title={d.id ? "Edit fact" : "Add a fact"}
+      editing={Boolean(d.id)}
+      finish="Save fact"
+      finishing="Saving..."
+      busy={busy}
+      error={error}
+      onFinish={() => void save()}
+      onClose={onClose}
+      figure="timeline"
+      data-testid="fact-form"
+      steps={[
+        {
+          name: "Event",
+          title: "What happened, and when?",
+          check: () => (d.description.trim() ? "" : "Please say what happened."),
+          body: (
+            <>
+              <div className="field">
+                <label htmlFor="fact-desc">What happened</label>
+                <textarea id="fact-desc" value={d.description} onChange={set("description")} rows={3} maxLength={400} aria-required="true" />
+              </div>
+              <div className="field">
+                <label htmlFor="fact-date">Date</label>
+                <input type="text" id="fact-date" value={d.date} onChange={set("date")} placeholder="2024-03-04 or March 4, 2024" maxLength={60} autoComplete="off" />
+              </div>
+            </>
+          ),
+        },
+        ...(medical ? [treatment] : []),
+        {
+          name: "People",
+          title: "Who was involved?",
+          hint: "Names and an issue let you filter the timeline later.",
+          body: (
+            <>
+              <div className="field">
+                <label htmlFor="fact-people">
+                  People and organizations <span className="muted">(separate with ;)</span>
+                </label>
+                <input type="text" id="fact-people" value={d.people} onChange={set("people")} placeholder="John Smith; Acme Robotics, Inc." autoComplete="off" />
+              </div>
+              <div className="field">
+                <label htmlFor="fact-issue">Issue</label>
+                <input type="text" id="fact-issue" value={d.issue} onChange={set("issue")} maxLength={60} placeholder="Defect" autoComplete="off" />
+              </div>
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -171,8 +194,8 @@ function FactDialog({ vaultId, draft, medical, onClose }: { vaultId: string; dra
 export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vaultId: string; facts: FactRow[]; canEdit: boolean; medical?: boolean }) {
   const [editing, setEditing] = useState<Draft | null>(null);
   const { error, run } = useAction();
-  const remove = (f: FactRow) => {
-    if (!window.confirm("Delete this fact?")) return;
+  const remove = async (f: FactRow) => {
+    if (!(await confirmBox("Delete this fact?", "Delete"))) return;
     void run(async () => void (await api(`/api/facts/${f.id}`, { method: "DELETE" })));
   };
   const count = (f: FactRow) => api(`/api/facts/${f.id}`, { method: "PATCH", body: { counted: !f.counted } });
@@ -275,7 +298,7 @@ function EntityDialog({ e, others, onClose }: { e: EntityRow; others: EntityRow[
     }
   };
   return (
-    <Modal title={`Edit ${e.name}`} onClose={onClose}>
+    <Panel title={`Edit ${e.name}`} onClose={onClose}>
       {error && <div className="alert error">{error}</div>}
       <form onSubmit={(ev) => (ev.preventDefault(), void act(() => api(`/api/fact-entities/${e.id}`, { method: "PATCH", body: { name, role, kind } })))}>
         <div className="field">
@@ -288,10 +311,12 @@ function EntityDialog({ e, others, onClose }: { e: EntityRow; others: EntityRow[
         </div>
         <div className="field">
           <label htmlFor="ent-kind">Kind</label>
-          <select id="ent-kind" value={kind} onChange={(ev) => setKind(ev.target.value === "organization" ? "organization" : "person")}>
-            <option value="person">Person</option>
-            <option value="organization">Organization</option>
-          </select>
+          <Select
+            id="ent-kind"
+            value={kind}
+            onChange={(v) => setKind(v === "organization" ? "organization" : "person")}
+            options={[{ value: "person", label: "Person" }, { value: "organization", label: "Organization" }]}
+          />
         </div>
         <div className="row">
           <span className="spacer" />
@@ -303,22 +328,20 @@ function EntityDialog({ e, others, onClose }: { e: EntityRow; others: EntityRow[
       <div className="field facts-gap">
         <label htmlFor="ent-merge">Same as another name? Merge into</label>
         <div className="row">
-          <select id="ent-merge" value={into} onChange={(ev) => setInto(ev.target.value)} data-testid="entity-merge-into">
-            <option value="">Pick a name</option>
-            {others
-              .filter((o) => o.id !== e.id && o.kind === e.kind)
-              .map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
-                </option>
-              ))}
-          </select>
+          <Select
+            id="ent-merge"
+            value={into}
+            onChange={setInto}
+            data-testid="entity-merge-into"
+            placeholder="Pick a name"
+            options={others.filter((o) => o.id !== e.id && o.kind === e.kind).map((o) => ({ value: o.id, label: o.name }))}
+          />
           <button type="button" className="btn secondary" disabled={!into} onClick={() => void act(() => api(`/api/fact-entities/${e.id}/merge`, { body: { into } }))} data-testid="entity-merge">
             <Merge size={15} /> Merge
           </button>
         </div>
       </div>
-    </Modal>
+    </Panel>
   );
 }
 

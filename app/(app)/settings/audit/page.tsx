@@ -4,6 +4,8 @@ import { isAdmin, requireOrgPage } from "@/lib/auth";
 import { formatDate } from "@/lib/client";
 import { auditFilter, auditMatters, auditPeople, filterQuery, PAGE_LIMIT, searchAudit } from "@/lib/audit-search";
 import { hasFeature } from "@/lib/billing";
+import { Select } from "@/components/Select";
+import { DateField } from "@/components/DateField";
 
 export const metadata = { title: "Audit log · Whitlock" };
 
@@ -49,14 +51,7 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       <form className="audit-filter" method="get" data-testid="audit-filter">
         <label>
           Person
-          <select name="user" defaultValue={filter.user}>
-            <option value="">Everyone</option>
-            {people.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name}
-              </option>
-            ))}
-          </select>
+          <Select name="user" defaultValue={filter.user} options={[{ value: "", label: "Everyone" }, ...people.map((p) => ({ value: p.id, label: p.name }))]} />
         </label>
         <label>
           Action
@@ -64,22 +59,15 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
         </label>
         <label>
           Matter
-          <select name="matter" defaultValue={filter.matter}>
-            <option value="">All matters</option>
-            {matters.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.name}
-              </option>
-            ))}
-          </select>
+          <Select name="matter" defaultValue={filter.matter} options={[{ value: "", label: "All matters" }, ...matters.map((m) => ({ value: m.id, label: m.name }))]} />
         </label>
         <label>
           From
-          <input type="date" name="from" defaultValue={filter.from} />
+          <DateField name="from" defaultValue={filter.from} />
         </label>
         <label>
           To
-          <input type="date" name="to" defaultValue={filter.to} />
+          <DateField name="to" defaultValue={filter.to} />
         </label>
         <button className="btn" type="submit">
           Search

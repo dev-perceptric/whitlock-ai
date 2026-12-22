@@ -5,6 +5,7 @@ import { FlaskConical } from "lucide-react";
 import { api } from "@/lib/client";
 import type { InputType, PracticeArea } from "@/lib/templates";
 import { Markdown } from "./Markdown";
+import { Select } from "./Select";
 
 export type Sample = { id: string; filename: string; vault_id: string; vault_name: string };
 
@@ -107,13 +108,7 @@ export function TestRun({
         <div className="muted small">Upload a file to a Vault to test with it.</div>
       ) : (
         <div className="row test-run-row">
-          <select value={sampleId} onChange={(e) => setSampleId(e.target.value)} aria-label="Sample file">
-            {samples.map((x) => (
-              <option key={x.id} value={x.id}>
-                {x.filename} · {x.vault_name}
-              </option>
-            ))}
-          </select>
+          <Select value={sampleId} onChange={setSampleId} aria-label="Sample file" options={samples.map((x) => ({ value: x.id, label: `${x.filename} · ${x.vault_name}` }))} />
           {hasText && <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Sample answer for text inputs" aria-label="Sample text" maxLength={5000} />}
           <button type="button" className="btn secondary sm" onClick={start} disabled={busy || blocked || run?.status === "running"}>
             {run?.status === "running" ? "Running..." : "Run test"}

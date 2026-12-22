@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ExternalLink, Gavel, X } from "lucide-react";
 import { api } from "@/lib/client";
+import { Panel } from "./Wizard";
 
 type Support = "supports" | "partly" | "does_not" | "unclear";
 type Checked = {
@@ -65,60 +66,51 @@ export function CitationCheck({ documentId, text, small = false }: { documentId?
         <Gavel size={small ? ICON_SMALL : ICON} /> Check citations
       </button>
       {open && (
-        <div className="overlay" onMouseDown={() => setOpen(false)}>
-          <div className="modal wide" role="dialog" aria-label="Citation check" onMouseDown={(e) => e.stopPropagation()}>
-            <div className="row">
-              <h3>Citation check</h3>
-              <span className="spacer" />
-              <button className="icon-btn" onClick={() => setOpen(false)} aria-label="Close">
-                <X size={17} />
-              </button>
+        <Panel title="Citation check" onClose={() => setOpen(false)} wide>
+          <p className="muted small">Each case citation is looked up in CourtListener. Whitlock checks that the case exists and that its name matches the text.</p>
+          {error && <div className="alert error">{error}</div>}
+          {busy && (
+            <div className="muted small row">
+              <span className="spin" /> Looking up citations...
             </div>
-            <p className="muted small">Each case citation is looked up in CourtListener. Whitlock checks that the case exists and that its name matches the text.</p>
-            {error && <div className="alert error">{error}</div>}
-            {busy && (
-              <div className="muted small row">
-                <span className="spin" /> Looking up citations...
+          )}
+          {report && (
+            <>
+              <div className="cite-summary" data-testid="cite-summary">
+                {report.citations.length === 0
+                  ? "No case citations found."
+                  : `${report.citations.length} ${report.citations.length === 1 ? "citation" : "citations"} checked. ${problems ? `${problems} need a look.` : "No problems found."}`}
               </div>
-            )}
-            {report && (
-              <>
-                <div className="cite-summary" data-testid="cite-summary">
-                  {report.citations.length === 0
-                    ? "No case citations found."
-                    : `${report.citations.length} ${report.citations.length === 1 ? "citation" : "citations"} checked. ${problems ? `${problems} need a look.` : "No problems found."}`}
-                </div>
-                {report.note && <div className="muted small">{report.note}</div>}
-                <div className="cite-list">
-                  {report.citations.map((c, i) => (
-                    <div className="cite-row" key={`${c.citation}-${i}`} data-status={c.status}>
-                      <div className="row">
-                        <strong>{c.citation}</strong>
-                        <span className={`pill ${STATUS[c.status].tone}`}>{STATUS[c.status].label}</span>
-                        {c.support && <span className={`pill ${SUPPORT[c.support].tone}`}>{SUPPORT[c.support].label}</span>}
-                      </div>
-                      {c.caseName && (
-                        <div className="small">
-                          {c.url ? (
-                            <a className="link" href={c.url} target="_blank" rel="noreferrer">
-                              {c.caseName} <ExternalLink size={11} />
-                            </a>
-                          ) : (
-                            c.caseName
-                          )}
-                          {c.date && <span className="muted"> · {c.date.slice(0, YEAR_CHARS)}</span>}
-                        </div>
-                      )}
-                      <div className="cite-claim">{c.claim}</div>
-                      {c.reason && <div className="small">{c.reason}</div>}
-                      {c.quote && <blockquote className="cite-quote">{c.quote}</blockquote>}
+              {report.note && <div className="muted small">{report.note}</div>}
+              <div className="cite-list">
+                {report.citations.map((c, i) => (
+                  <div className="cite-row" key={`${c.citation}-${i}`} data-status={c.status}>
+                    <div className="row">
+                      <strong>{c.citation}</strong>
+                      <span className={`pill ${STATUS[c.status].tone}`}>{STATUS[c.status].label}</span>
+                      {c.support && <span className={`pill ${SUPPORT[c.support].tone}`}>{SUPPORT[c.support].label}</span>}
                     </div>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
-        </div>
+                    {c.caseName && (
+                      <div className="small">
+                        {c.url ? (
+                          <a className="link" href={c.url} target="_blank" rel="noreferrer">
+                            {c.caseName} <ExternalLink size={11} />
+                          </a>
+                        ) : (
+                          c.caseName
+                        )}
+                        {c.date && <span className="muted"> · {c.date.slice(0, YEAR_CHARS)}</span>}
+                      </div>
+                    )}
+                    <div className="cite-claim">{c.claim}</div>
+                    {c.reason && <div className="small">{c.reason}</div>}
+                    {c.quote && <blockquote className="cite-quote">{c.quote}</blockquote>}
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+        </Panel>
       )}
     </>
   );

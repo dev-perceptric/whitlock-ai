@@ -5,17 +5,19 @@ import { useRouter } from "next/navigation";
 import { Languages } from "lucide-react";
 import { api, downloadPost } from "@/lib/client";
 import { LANGUAGES } from "@/lib/languages";
-import { Modal } from "./Modal";
+import { Panel } from "./Wizard";
+import { Select } from "./Select";
 
 function LanguagePick({ value, onChange, id }: { value: string; onChange: (v: string) => void; id: string }) {
   return (
-    <select value={value} onChange={(e) => onChange(e.target.value)} aria-label="Translate into" data-testid={id} className="lang-pick">
-      {Object.entries(LANGUAGES).map(([code, name]) => (
-        <option key={code} value={code}>
-          {name}
-        </option>
-      ))}
-    </select>
+    <Select
+      value={value}
+      onChange={onChange}
+      aria-label="Translate into"
+      data-testid={id}
+      className="lang-pick"
+      options={Object.entries(LANGUAGES).map(([code, name]) => ({ value: code, label: name }))}
+    />
   );
 }
 
@@ -98,7 +100,7 @@ export function TranslateDocument({ documentId, filename, canEdit }: { documentI
         <Languages size={15} /> Translate
       </button>
       {open && (
-        <Modal title="Translate document" onClose={() => setOpen(false)}>
+        <Panel title="Translate document" onClose={() => setOpen(false)}>
           <p className="small muted">Makes a Word copy in the language you pick. Word files keep their headings, numbering and tables.</p>
           <div className="row">
             <LanguagePick value={to} onChange={setTo} id="translate-doc-lang" />
@@ -118,7 +120,7 @@ export function TranslateDocument({ documentId, filename, canEdit }: { documentI
               {saved.demo ? " (demo glossary, no AI key set)" : ""}.
             </p>
           )}
-        </Modal>
+        </Panel>
       )}
     </>
   );

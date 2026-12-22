@@ -6,6 +6,7 @@ import { Sparkles } from "lucide-react";
 import { api } from "@/lib/client";
 import { checkNames, INPUT_TYPE_LABEL, INPUT_TYPES, PRACTICE_AREAS, type InputType, type PracticeArea, type WorkflowInput } from "@/lib/templates";
 import { TestRun, type Sample } from "./TestRun";
+import { Select } from "./Select";
 
 const MAX_INPUTS = 5;
 
@@ -105,13 +106,7 @@ export function WorkflowEditor({
         </div>
         <div className="field">
           <label htmlFor="wf-area">Practice area</label>
-          <select id="wf-area" value={practiceArea} onChange={(e) => setPracticeArea(e.target.value as PracticeArea)}>
-            {PRACTICE_AREAS.map((a) => (
-              <option key={a} value={a}>
-                {a}
-              </option>
-            ))}
-          </select>
+          <Select id="wf-area" value={practiceArea} onChange={(v) => setPracticeArea(v as PracticeArea)} options={PRACTICE_AREAS.map((a) => ({ value: a, label: a }))} />
         </div>
         <div className="field" style={{ marginBottom: 0 }}>
           <label htmlFor="wf-desc">Description</label>
@@ -146,13 +141,7 @@ export function WorkflowEditor({
               required
               maxLength={80}
             />
-            <select value={x.type} onChange={(e) => setInput(i, { type: e.target.value as InputType })} aria-label={`Input ${i + 1} type`}>
-              {INPUT_TYPES.map((t) => (
-                <option key={t} value={t}>
-                  {INPUT_TYPE_LABEL[t]}
-                </option>
-              ))}
-            </select>
+            <Select value={x.type} onChange={(v) => setInput(i, { type: v as InputType })} aria-label={`Input ${i + 1} type`} options={INPUT_TYPES.map((t) => ({ value: t, label: INPUT_TYPE_LABEL[t] }))} />
             <code className="wf-input-key">{`{{${keyFor(x.label)}}}`}</code>
             <button type="button" className="btn ghost sm" onClick={() => setInputs((xs) => xs.filter((_, j) => j !== i))}>
               Remove

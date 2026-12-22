@@ -9,8 +9,10 @@ import { dollarsAndCents } from "@/lib/money";
 import type { InjuryCase as Case, InjuryView } from "@/lib/injury";
 import type { MatterDeadline } from "@/lib/matter-deadlines";
 import { InjuryRecords } from "./InjuryRecords";
-import { Modal } from "./Modal";
+import { Choices } from "./Choices";
+import { badDate, DEADLINE_HINT, DeadlineField, IncidentFields, InsuranceFields, type InjuryText } from "./InjuryFields";
 import { useAction } from "./Matters";
+import { Wizard } from "./Wizard";
 
 type VaultOption = { id: string; name: string };
 
@@ -62,46 +64,36 @@ export function CaseDeadlines({ items }: { items: MatterDeadline[] }) {
 /** Add injury details to a matter that is already open. */
 export function AddInjuryCase({ matterId, vaults }: { matterId: string; vaults: VaultOption[] }) {
   const [open, setOpen] = useState(false);
+  const [vaultId, setVaultId] = useState(vaults[0]?.id ?? "");
   const { busy, error, run } = useAction();
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const vaultId = new FormData(e.currentTarget).get("vault_id");
+  const save = () =>
     void run(async () => {
       await api(`/api/matters/${matterId}/injury`, { method: "PATCH", body: vaultId ? { vault_id: vaultId } : { new_vault: true } });
       setOpen(false);
     });
-  };
   return (
     <>
       <button type="button" className="btn secondary" onClick={() => setOpen(true)} data-testid="injury-add">
         <HeartPulse size={15} /> Add injury case details
       </button>
       {open && (
-        <Modal title="Add injury case details" onClose={() => setOpen(false)}>
-          <form onSubmit={submit}>
-            {error && <div className="alert error">{error}</div>}
-            <div className="field">
-              <label htmlFor="injury-vault">Which Vault holds the medical records?</label>
-              <select id="injury-vault" name="vault_id" defaultValue={vaults[0]?.id ?? ""}>
-                {vaults.map((v) => (
-                  <option key={v.id} value={v.id}>
-                    {v.name}
-                  </option>
-                ))}
-                <option value="">Make a new Vault for them</option>
-              </select>
-              <div className="muted small">Files already read for facts will be read again, so their visits and bills are picked up too.</div>
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="btn secondary" onClick={() => setOpen(false)}>
-                Cancel
-              </button>
-              <button type="submit" className="btn" disabled={busy}>
-                {busy ? "Adding..." : "Add details"}
-              </button>
-            </div>
-          </form>
-        </Modal>
+        <Wizard
+          title="Add injury case details"
+          finish="Add details"
+          finishing="Adding..."
+          busy={busy}
+          error={error}
+          onFinish={save}
+          onClose={() => setOpen(false)}
+          steps={[
+            {
+              name: "Records",
+              title: "Which Vault holds the medical records?",
+              hint: "Files already read for facts will be read again, so their visits and bills are picked up too.",
+              body: <Choices label="Records Vault" value={vaultId} onChange={setVaultId} options={[...vaults.map((v) => ({ value: v.id, label: v.name })), { value: "", label: "Make a new Vault for them", hint: "The matter's team can see it." }]} />,
+            },
+          ]}
+        />
       )}
     </>
   );
@@ -109,86 +101,43 @@ export function AddInjuryCase({ matterId, vaults }: { matterId: string; vaults: 
 
 function EditCase({ injury, vaults, onClose }: { injury: Case; vaults: VaultOption[]; onClose: () => void }) {
   const { busy, error, run } = useAction();
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const { vault_id, ...body } = Object.fromEntries(new FormData(e.currentTarget).entries());
+  const [stage, setStage] = useState(injury.stage);
+  const [vaultId, setVaultId] = useState("");
+  const [text, setText] = useState<InjuryText>({
+    incident: injury.incident,
+    incident_date: injury.incident_date ?? "",
+    state: injury.state,
+    insurer: injury.insurer,
+    claim_number: injury.claim_number,
+    policy_limit: injury.policy_limit ?? "",
+    sol_date: injury.sol_date ?? "",
+  });
+  const save = () =>
     void run(async () => {
-      await api(`/api/matters/${injury.matter_id}/injury`, { method: "PATCH", body: vault_id && vault_id !== injury.vault_id ? { ...body, vault_id } : body });
+      await api(`/api/matters/${injury.matter_id}/injury`, { method: "PATCH", body: { stage, ...text, ...(vaultId ? { vault_id: vaultId } : {}) } });
       onClose();
     });
-  };
+  const needsVault = !injury.vault_id && vaults.length > 0;
   return (
-    <Modal title="Edit case details" onClose={onClose}>
-      <form onSubmit={submit} data-testid="injury-form">
-        {error && <div className="alert error">{error}</div>}
-        <div className="field">
-          <label htmlFor="injury-stage">Stage</label>
-          <select id="injury-stage" name="stage" defaultValue={injury.stage}>
-            {INJURY_STAGES.map((s) => (
-              <option key={s} value={s}>
-                {STAGE_LABEL[s]}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="field">
-          <label htmlFor="injury-incident">What happened</label>
-          <textarea id="injury-incident" name="incident" rows={3} maxLength={2000} defaultValue={injury.incident} placeholder="e.g. Rear-ended at a red light on Route 9" />
-        </div>
-        <div className="row">
-          <div className="field grow">
-            <label htmlFor="injury-date">Date of loss</label>
-            <input id="injury-date" name="incident_date" type="date" defaultValue={injury.incident_date ?? ""} />
-          </div>
-          <div className="field grow">
-            <label htmlFor="injury-state">State</label>
-            <input id="injury-state" name="state" type="text" maxLength={60} defaultValue={injury.state} placeholder="e.g. Oregon" autoComplete="off" />
-          </div>
-        </div>
-        <div className="row">
-          <div className="field grow">
-            <label htmlFor="injury-insurer">Insurance company</label>
-            <input id="injury-insurer" name="insurer" type="text" maxLength={200} defaultValue={injury.insurer} autoComplete="off" />
-          </div>
-          <div className="field grow">
-            <label htmlFor="injury-claim">Claim number</label>
-            <input id="injury-claim" name="claim_number" type="text" maxLength={100} defaultValue={injury.claim_number} autoComplete="off" />
-          </div>
-        </div>
-        <div className="row">
-          <div className="field grow">
-            <label htmlFor="injury-limit">Policy limit</label>
-            <input id="injury-limit" name="policy_limit" type="text" maxLength={30} defaultValue={injury.policy_limit ?? ""} placeholder="e.g. $100,000" autoComplete="off" />
-          </div>
-          <div className="field grow">
-            <label htmlFor="injury-sol">Limitations date</label>
-            <input id="injury-sol" name="sol_date" type="date" defaultValue={injury.sol_date ?? ""} />
-          </div>
-        </div>
-        <div className="muted small injury-note">Please enter the limitations date yourself. The rules differ by state and claim type, so it&apos;s worth a second check.</div>
-        {!injury.vault_id && vaults.length > 0 && (
-          <div className="field">
-            <label htmlFor="injury-records">Records Vault</label>
-            <select id="injury-records" name="vault_id" defaultValue="">
-              <option value="">None</option>
-              {vaults.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
-          </div>
-        )}
-        <div className="modal-actions">
-          <button type="button" className="btn secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button type="submit" className="btn" disabled={busy}>
-            {busy ? "Saving..." : "Save"}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <Wizard
+      title="Edit case details"
+      editing
+      finish="Save"
+      finishing="Saving..."
+      busy={busy}
+      error={error}
+      onFinish={save}
+      onClose={onClose}
+      figure="pulse"
+      data-testid="injury-form"
+      steps={[
+        { name: "Stage", title: "Where does the case stand?", body: <Choices label="Stage" value={stage} onChange={setStage} options={INJURY_STAGES.map((s) => ({ value: s, label: STAGE_LABEL[s] }))} /> },
+        { name: "Incident", title: "What happened?", check: () => badDate(text.incident_date, "The date of loss"), body: <IncidentFields value={text} onChange={setText} /> },
+        { name: "Insurance", title: "Who is the insurance company?", hint: "The demand letter uses these details.", body: <InsuranceFields value={text} onChange={setText} /> },
+        { name: "Deadline", title: "When is the last day to file suit?", hint: DEADLINE_HINT, check: () => badDate(text.sol_date, "The limitations date"), body: <DeadlineField value={text} onChange={setText} /> },
+        ...(needsVault ? [{ name: "Records", title: "Which Vault holds the medical records?", body: <Choices label="Records Vault" value={vaultId} onChange={setVaultId} options={[{ value: "", label: "None for now" }, ...vaults.map((v) => ({ value: v.id, label: v.name }))]} /> }] : []),
+      ]}
+    />
   );
 }
 

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api, formatDate } from "@/lib/client";
+import { confirmBox } from "./Confirm";
 
 type DueMatter = { id: string; name: string; due_at: string; files: number; threads: number; tables: number; spaces: number };
 type Retention = { days: number | null; due: DueMatter[]; held: number };
@@ -52,8 +53,8 @@ export function RetentionForm({ initial }: { initial: Retention }) {
       setNotice("Saved.");
       router.refresh();
     });
-  const runNow = () => {
-    if (!window.confirm(`Delete everything in ${plural(dueNow.length, "closed matter")} now? This cannot be undone.`)) return;
+  const runNow = async () => {
+    if (!(await confirmBox(`Delete everything in ${plural(dueNow.length, "closed matter")} now? This cannot be undone.`, "Delete"))) return;
     run(async () => {
       const r = await api<Retention & { cleared: number }>("/api/org/retention", { method: "POST" });
       setView(r);
