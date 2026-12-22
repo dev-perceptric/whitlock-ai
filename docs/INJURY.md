@@ -62,7 +62,8 @@ the lines it fills close on their own.
 How it works: while reading a file, the AI notes clues such as referrals and the dates a bill covers.
 A clue counts only if its exact words are in the file. Fixed rules then compare the clues with the
 visits and bills, so the same records always give the same list. Care from before the date of loss is
-left out, so it helps to fill that date in first.
+left out, so it helps to fill that date in first. A health plan's list of claims doesn't count as a
+provider's bill, so you'll still see a line when their own bill is missing.
 
 It's easy to read an empty list as "complete". It only means nothing in the file points to
 something else, so please still ask your client who they saw.

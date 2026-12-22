@@ -22,6 +22,11 @@ test("names of the same provider match, and different ones do not", () => {
     ["Pine Grove Ortho Assoc", "Pine Grove Orthopaedics & Sports Medicine, Inc."],
     ["Tidewater Comm Hosp Emerg Dept", "Tidewater Community Hospital"],
     ["Fern Hill Phys Ther Svcs", "Fern Hill Physical Therapy"],
+    ["PGOSM, LLC", "Pine Grove Orthopaedics & Sports Medicine"],
+    ["ACEMS", "Alder County Emergency Medical Services"],
+    ["SMRMC ED", "St. Mary's Regional Medical Center"],
+    ["Birchwood Diag Ptnrs", "Birchwood Open Imaging"],
+    ["Osprey Neurodiag", "Osprey Neurodiagnostic Laboratory"],
   ]) assert.ok(sameProvider(a, b), `${a} = ${b}`);
   for (const [a, b] of [
     ["Lakeside Physical Therapy", "Lakeside Imaging"],
@@ -29,6 +34,8 @@ test("names of the same provider match, and different ones do not", () => {
     ["Harbor Orthopedics", "Summit Orthopedics"],
     ["Alder County EMS", "Alder County Medical Center"],
     ["Smith & Co. Imaging", "Jones & Co. Imaging"],
+    ["PGOSM, LLC", "Harbor Orthopedics & Sports Medicine"],
+    ["Rao", "River Avenue Orthopedics"],
     ["", ""],
   ]) assert.ok(!sameProvider(a, b), `${a} is not ${b}`);
 });
@@ -141,6 +148,30 @@ test("a referral with no follow-up is missing, and one followed up under another
   assert.deepEqual(find([], [clue("referral", "Harbor Orthopedics", { date: LOSS }), clue("chart", "Summit Orthopedics", { document_id: "o" })]), [], "the client chose another orthopedist");
 });
 
+test("a referral to another practice of the same kind is not closed by the one that sent it", () => {
+  const P = "Pine Grove Orthopedics";
+  const seen = ["2026-03-20", "2026-05-10"].map((d) => fact("visit", P, d));
+  const own = [clue("chart", P), bill(P, "2026-03-20"), bill(P, "2026-05-10")];
+  const sent = clue("referral", "Bayview Hand Center", { specialty: "orthopedics", date: "2026-04-15" });
+  assert.deepEqual(kinds(find(seen, [...own, sent])), ["referral"]);
+  const other = [clue("chart", "Harbor Orthopedics", { document_id: "harbor" }), bill("Harbor Orthopedics", "2026-04-28")];
+  assert.deepEqual(find([...seen, fact("visit", "Harbor Orthopedics", "2026-04-28", { document_id: "harbor" })], [...own, sent, ...other]), [], "someone new of that kind, seen after the referral, closes it");
+});
+
+test("care somewhere with no name is matched by its date, exact or rough", () => {
+  const U = "Walnut Urgent Care";
+  const P = "Lakeside Physical Therapy";
+  const facts = [fact("visit", U, "2026-03-20", { document_id: "urgent" }), fact("visit", P, "2026-04-01"), fact("visit", P, "2026-06-01")];
+  const own = [clue("chart", U, { document_id: "urgent" }), clue("chart", P), bill(U, "2026-03-20"), bill(P, "2026-04-01"), bill(P, "2026-06-01")];
+  const walkIn = (date: string | null, end_date: string | null = null) => find(facts, [...own, clue("care", "", { specialty: "urgent care", date, end_date })]);
+  assert.deepEqual(walkIn(null), []);
+  assert.deepEqual(walkIn("2026-03-19"), []);
+  assert.deepEqual(walkIn("2026-03-01", "2026-03-31"), []);
+  const items = walkIn("2026-05-01", "2026-05-31");
+  assert.deepEqual(kinds(items), ["gap"]);
+  assert.match(items[0].why, /between May 1, 2026 and May 31, 2026/);
+});
+
 test("one referral named twice, and also mentioned as care, is one line", () => {
   const items = find([], [clue("referral", "Dr. Kim", { specialty: "neurology", date: LOSS }), clue("referral", "", { specialty: "neurology", date: "2026-04-01" }), clue("care", "Dr. Kim", { specialty: "neurology" })]);
   assert.equal(items.length, 1);
@@ -174,6 +205,32 @@ test("a repeat of a test needs its own result", () => {
   assert.equal(findMissing({ facts: [], clues: [order(LOSS), order("2026-03-21")], incidentDate: LOSS, answered: settled }).length, 1, "settling the first does not hide the repeat");
 });
 
+test("a surgeon who works at a clinic and a hospital does not make them one provider", () => {
+  const [H, C] = ["Tidewater Hospital", "Pine Grove Orthopedics & Sports Medicine"];
+  const clues = [
+    clue("chart", H, { people: "Ana Ruiz, MD; T. Bell, RN", document_id: "hospital" }),
+    clue("chart", C, { people: "Ana Ruiz, M.D.", document_id: "clinic" }),
+    bill(H, "2026-04-20"),
+    bill("PGOSM, LLC", "2026-04-02", { document_id: "ledger" }),
+    bill("PGOSM, LLC", "2026-04-20", { document_id: "ledger" }),
+  ];
+  const facts = [fact("visit", H, "2026-04-20", { document_id: "hospital" }), fact("visit", C, "2026-04-02", { document_id: "clinic" })];
+  assert.deepEqual(find(facts, clues), [], "the surgeon's own bill is covered by the hospital's record of the surgery");
+  const items = find([...facts, fact("visit", C, "2026-05-06", { document_id: "clinic" })], clues);
+  assert.deepEqual(items.map((i) => i.title), [`No bill from ${C}`]);
+  assert.match(items[0].why, /a visit on May 6, 2026/);
+  assert.deepEqual(find([...facts, fact("visit", "Dr. Ruiz", "2026-05-06", { document_id: "clinic" })], clues).map((i) => i.title), [`No bill from ${C}`], "a visit under the doctor's name belongs to the chart it is in");
+});
+
+test("a health plan's list of claims is not the provider's own bill", () => {
+  const P = "Lakeside Physical Therapy";
+  const plan = { document_id: "plan", filename: "plan.pdf" };
+  const facts = [fact("visit", P, "2026-03-24"), fact("bill", "Lakeside PT", "2026-03-24", plan)];
+  const clues = [clue("chart", P), clue("care", "Lakeside PT", { date: "2026-03-24", ...plan })];
+  assert.deepEqual(kinds(find(facts, clues)), ["bill"]);
+  assert.deepEqual(find([...facts, fact("bill", P, "2026-03-24", { document_id: "own" })], clues), []);
+});
+
 test("a hospital's bill for another visit does not stand in for a scan report", () => {
   const H = "Tidewater Hospital";
   const clues = [clue("chart", H, { specialty: "radiology" }), clue("test", "Dr. Rao", { what: "MRI of the left knee", date: "2026-04-01" })];
@@ -197,6 +254,8 @@ test("a prescription with no pharmacy record is missing, and brand names match",
   const items = find([], [rx("cyclobenzaprine 10 mg"), rx("Meloxicam"), rx("meloxicam 15 mg"), fill("Cyclobenzaprine HCl")]);
   assert.deepEqual([kinds(items), items[0].keys.length], [["prescription"], 1]);
   assert.match(items[0].title, /meloxicam/i);
+  assert.deepEqual(find([], [rx("ergocalciferol 50,000 units"), fill("VITAMIN D2 50,000 UNIT CAP")]), []);
+  assert.deepEqual(find([], [rx("Tylenol 500 mg"), fill("APAP 500MG TAB")]), []);
 });
 
 test("page labels are read from headers and footers", () => {

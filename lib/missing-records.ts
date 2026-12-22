@@ -1,4 +1,4 @@
-import { drugIn, drugKey, named, nameWords, providerKey, resultCovers, sameNamed, sameSpecialty, testKey, type Named } from "./care-names";
+import { drugIn, drugKey, isPerson, named, nameWords, providerKey, resultCovers, sameNamed, sameSpecialty, testKey, type Named } from "./care-names";
 import { findGaps, type Gap, type MathFact } from "./injury-math";
 
 export { sameProvider, specialtyOf } from "./care-names";
@@ -86,7 +86,13 @@ function sourcesOf(list: MissingSource[]): MissingSource[] {
 // Who is who
 // ---------------------------------------------------------------------------
 
-type Party = { names: Named[]; label: string };
+type Party = {
+  /** Every name they go by, their clinicians included. */
+  names: Named[];
+  /** The practice or hospital alone. A surgeon can work at both, so clinicians never make two of them one. */
+  places: Named[];
+  label: string;
+};
 const meets = (a: Named[], b: Named[]) => a.some((x) => b.some((y) => sameNamed(x, y)));
 const namesIn = (c: Pick<Clue, "provider" | "people" | "specialty">): Named[] =>
   [c.provider, ...c.people.split(";")]
@@ -96,23 +102,37 @@ const namesIn = (c: Pick<Clue, "provider" | "people" | "specialty">): Named[] =>
 
 const isScan = (names: Named[]) => names.some((n) => ["radiology", "lab"].includes(n.specialty));
 
-/** Every name a provider goes by in the file: a doctor brings in the clinic, and the clinic its doctors. */
-function partyOf(own: Named[], charts: Clue[]): Party {
-  const matches = charts.map(namesIn).filter((names) => meets(own, names));
-  return { names: [...own, ...matches.flat()], label: matches[0]?.[0]?.name || own[0]?.name || "a provider with no name" };
+const placesIn = (names: Named[]) => names.filter((n) => !isPerson(n.name));
+/** The practice whose record a chart is, or the clinician when no practice is named. */
+const placeOf = (chart: Clue) => placesIn(namesIn({ ...chart, people: "" }));
+
+/**
+ * Every name a provider goes by in the file: a doctor brings in the clinic, and the clinic its doctors.
+ * A doctor with charts at two places goes with the one this mention is in, then with their own practice.
+ */
+function partyOf(own: Named[], charts: Clue[], documentId?: string | null): Party {
+  const places = placesIn(own);
+  const byPlace = charts.filter((c) => meets(places, placeOf(c)));
+  const byAnyone = byPlace.length ? [] : charts.filter((c) => meets(own, namesIn(c)));
+  const home = byAnyone.find((c) => c.document_id === documentId) ?? byAnyone.find((c) => !placeOf(c).some((n) => n.specialty === "hospital" || n.specialty === "emergency")) ?? byAnyone[0];
+  const matches = home ? byAnyone.filter((c) => c === home || meets(placeOf(c), placeOf(home))) : byPlace;
+  const known = matches.flatMap(placeOf);
+  return { names: [...own, ...matches.flatMap(namesIn)], places: known.length ? [...(byPlace.length ? places : []), ...known] : places, label: matches[0]?.provider || own[0]?.name || "a provider with no name" };
 }
+const sameParty = (a: Pick<Party, "names" | "places">, b: Pick<Party, "names" | "places">) => (a.places.length && b.places.length ? meets(a.places, b.places) : meets(a.names, b.names));
 
 type Dated = { from: string | null; to: string | null; source: MissingSource; raise: boolean; /** A bill for a scan or a lab test. */ scan: boolean };
 type Ledger = Party & { visits: Map<string, MissingSource[]>; services: Dated[] };
 
 /** One entry per provider, with the visits their records show and the dates their bills charge for. */
-function ledgers(visits: FinderFact[], services: { names: Named[]; dated: Dated }[], charts: Clue[]): Ledger[] {
+function ledgers(visits: FinderFact[], services: { names: Named[]; document_id: string | null; dated: Dated }[], charts: Clue[]): Ledger[] {
   const list: Ledger[] = [];
-  const entry = (own: Named[]): Ledger => {
-    const party = partyOf(own, charts);
-    const found = list.find((l) => meets(l.names, party.names));
+  const entry = (own: Named[], documentId: string | null): Ledger => {
+    const party = partyOf(own, charts, documentId);
+    const found = list.find((l) => sameParty(l, party));
     if (found) {
       found.names.push(...party.names);
+      found.places.push(...party.places);
       return found;
     }
     const made = { ...party, visits: new Map(), services: [] };
@@ -121,10 +141,10 @@ function ledgers(visits: FinderFact[], services: { names: Named[]; dated: Dated 
   };
   visits.forEach((v) => {
     if (!v.happened_on) return;
-    const l = entry([named(v.provider)]);
+    const l = entry([named(v.provider)], v.document_id);
     l.visits.set(v.happened_on, [...(l.visits.get(v.happened_on) ?? []), v]);
   });
-  services.forEach((s) => entry(s.names).services.push(s.dated));
+  services.forEach((s) => entry(s.names, s.document_id).services.push(s.dated));
   return list;
 }
 
@@ -292,11 +312,13 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
 
   // What the bills charge for. A bill with no dates of care read from it falls back on the bill's own date.
   const itemized = new Set(of("service").map((c) => c.document_id));
+  /** A health plan's claims list shows each charge as someone else's care, so it does not stand in for their bill. */
+  const listed = (f: FinderFact) => of("care").some((c) => !!f.happened_on && c.document_id === f.document_id && c.date === f.happened_on && meets([named(f.provider)], namesIn(c)));
   const services = [
-    ...of("service").map((c) => ({ names: namesIn(c), dated: { from: c.date, to: c.end_date, source: source(c), raise: true, scan: isScan(namesIn(c)) } })),
+    ...of("service").map((c) => ({ names: namesIn(c), document_id: c.document_id, dated: { from: c.date, to: c.end_date, source: source(c), raise: true, scan: isScan(namesIn(c)) } })),
     ...facts
-      .filter((f) => f.kind === "bill" && f.provider && !(f.document_id && itemized.has(f.document_id)))
-      .map((f) => ({ names: [named(f.provider)], dated: { from: f.happened_on, to: null, source: source(f), raise: f.counted, scan: isScan([named(f.provider)]) } })),
+      .filter((f) => f.kind === "bill" && f.provider && !(f.document_id && itemized.has(f.document_id)) && !listed(f))
+      .map((f) => ({ names: [named(f.provider)], document_id: f.document_id, dated: { from: f.happened_on, to: null, source: source(f), raise: f.counted, scan: isScan([named(f.provider)]) } })),
   ].filter((s) => s.names.length && !early(s.dated.to ?? s.dated.from));
   const books = ledgers(seen, services, charts);
   const seenOn = [...new Set(seen.map((v) => v.happened_on as string))];
@@ -309,7 +331,13 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
     return [{ kind: "bill", title: `No bill from ${l.label}`, why, keys: dates.map((d) => `bill|${providerKey(l.names[0])}|${d}`), sources: sourcesOf(dates.flatMap((d) => l.visits.get(d) ?? [])) }];
   });
 
+  /** The surgeon's own bill for care that is written up in the hospital's chart. */
+  const writtenByThem = (l: Ledger, s: Dated) => {
+    const people = l.names.filter((n) => isPerson(n.name));
+    return seen.some((v) => within(v.happened_on as string, s) && charts.some((c) => c.document_id === v.document_id && meets(people, namesIn(c).filter((n) => isPerson(n.name)))));
+  };
   const elsewhere = (l: Ledger, s: Dated) => {
+    if (writtenByThem(l, s)) return true;
     if (!l.names.some((n) => WRITTEN_ELSEWHERE.includes(n.specialty)) || !s.from) return false;
     return seenOn.some((d) => within(d, s, 1)) || results.some((r) => !r.date || within(r.date, s, NEAR_DAYS));
   };
@@ -335,13 +363,29 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
     const dates = [...l.visits.keys(), ...l.services.map((s) => s.to ?? s.from ?? since)];
     return !dates.length || dates.some((d) => d >= since);
   };
+  const near = (d: string, m: Mention) => within(d, { from: m.date, to: m.end_date }, NEAR_DAYS);
+  const shows = (l: Ledger, m: Mention) => [...l.visits.keys()].some((d) => near(d, m)) || l.services.some((s) => !s.from || near(s.from, m) || within(m.date as string, s, NEAR_DAYS));
   const byName = (m: Mention, names: Named[]) => parties.some((p) => meets(p, names) && (m.as === "care" || active(p, m.date)));
-  const byKind = (m: Mention, names: Named[]) => parties.some((p) => p.some((x) => names.some((y) => sameSpecialty(x.specialty, y.specialty) && (m.as === "referral" || !nameWords(y.name).length))) && (m.as === "care" || active(p, m.date)));
+  /** Someone the client first saw after the referral. The practice that wrote it is not its own follow-up. */
+  const isNew = (p: Named[], m: Mention) => {
+    const dates = books.filter((b) => meets(b.places.length ? b.places : b.names, p)).flatMap((l) => [...l.visits.keys(), ...l.services.flatMap((s) => s.from ?? [])]);
+    if (charts.some((c) => c.document_id === m.document_id && meets(placeOf(c), p))) return false;
+    return !m.date || !dates.length || dates.every((d) => d >= (m.date as string));
+  };
+  const byKind = (m: Mention, names: Named[]) => {
+    const named = names.some((n) => nameWords(n.name).length);
+    if (named && m.as === "care") return false;
+    const kin = parties.filter((p) => p.some((x) => names.some((y) => sameSpecialty(x.specialty, y.specialty))));
+    if (m.as === "referral") return kin.some((p) => active(p, m.date) && (!named || isNew(p, m)));
+    return kin.some((p) => {
+      const theirs = books.filter((b) => meets(b.places.length ? b.places : b.names, p));
+      return !m.date || !theirs.length || theirs.some((l) => shows(l, m));
+    });
+  };
   /** A dated visit at a provider we know, when their records and bills show other days and not this one. */
   const otherDay = (m: Mention, names: Named[]) => {
-    const l = m.as === "care" && m.date && !m.end_date ? books.find((b) => meets(b.names, names)) : undefined;
-    if (!l || l.services.some((s) => !s.from)) return false;
-    return ![...l.visits.keys()].some((d) => within(m.date as string, { from: d, to: null }, NEAR_DAYS)) && !l.services.some((s) => within(m.date as string, s, NEAR_DAYS));
+    const theirs = m.as === "care" && m.date ? books.filter((b) => meets(b.names, names)) : [];
+    return theirs.length > 0 && !theirs.some((l) => shows(l, m));
   };
   const settled = (m: Mention): boolean => {
     const names = namesIn(m).length ? namesIn(m) : [named(m.specialty, m.specialty)];
@@ -362,7 +406,8 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
     .map((v): Mention => ({ as: "care", kind: "care", provider: v.provider, people: "", specialty: "", what: "", date: v.happened_on, end_date: null, document_id: v.document_id as string, filename: v.filename ?? "", page: v.page ?? 1, quote: v.quote }));
   const mentions = [...of("referral").map((c): Mention => ({ ...c, as: "referral" })), ...of("care").map((c): Mention => ({ ...c, as: "care" })), ...secondHand].filter((m) => (m.provider || m.people || m.specialty) && !early(m.end_date ?? m.date));
   const gaps = findGaps(seen, incidentDate);
-  const gapOf = (m: Mention): Gap | undefined => (m.date ? gaps.find((g) => (m.date as string) > g.from && (m.date as string) < g.to) : undefined);
+  const gapOf = (m: Mention): Gap | undefined => (m.as === "care" && m.date ? gaps.find((g) => (m.end_date ?? (m.date as string)) > g.from && (m.date as string) < g.to) : undefined);
+  const when = (m: Mention) => (m.end_date ? `between ${day(m.date as string)} and ${day(m.end_date)}` : `on ${day(m.date as string)}`);
   const others = groupMentions(mentions.filter((m) => !settled(m)), charts).flatMap((g): MissingItem[] => {
     const keys = [...new Set(g.mentions.map((m) => whoKey(m)))];
     if (keys.some((k) => !open(k))) return [];
@@ -370,12 +415,12 @@ export function findMissing({ facts, clues, incidentDate, pageCounts = {}, answe
     const withName = g.mentions.find((m) => m.provider || m.people);
     const who = withName ? withName.provider || withName.people : g.mentions[0].specialty;
     const inGap = g.mentions.flatMap((m) => (gapOf(m) ? [{ m, gap: gapOf(m) as Gap }] : []))[0];
-    if (inGap) return [{ kind: "gap", title: `No records from ${who}`, why: `Another record mentions care there on ${day(inGap.m.date as string)}, during the ${inGap.gap.days}-day gap in care from ${day(inGap.gap.from)} to ${day(inGap.gap.to)}. Those records could explain the gap.`, keys, sources }];
+    if (inGap) return [{ kind: "gap", title: `No records from ${who}`, why: `Another record mentions care there ${when(inGap.m)}, during the ${inGap.gap.days}-day gap in care from ${day(inGap.gap.from)} to ${day(inGap.gap.to)}. Those records could explain the gap.`, keys, sources }];
     if (g.mentions.every((m) => m.as === "referral")) return [{ kind: "referral", title: `Referral to ${who} with no follow-up`, why: "A record sends your client there, and nothing here shows a visit.", keys, sources }];
-    const on = g.mentions.find((m) => m.as === "care" && m.date)?.date;
+    const dated = g.mentions.find((m) => m.as === "care" && m.date);
     const known = parties.some((p) => meets(p, g.names));
-    const why = `Another record mentions care there${on ? ` on ${day(on)}` : ""}, and ${known ? "their records here don't show that visit" : "none of their own records are here"}.`;
-    return [{ kind: "provider", title: `No records from ${who}${known && on ? ` for ${day(on)}` : ""}`, why, keys, sources }];
+    const why = `Another record mentions care there${dated ? ` ${when(dated)}` : ""}, and ${known ? "their records here don't show that visit" : "none of their own records are here"}.`;
+    return [{ kind: "provider", title: `No records from ${who}${known && dated ? ` for ${day(dated.date as string)}` : ""}`, why, keys, sources }];
   });
 
   // Tests with no result. An imaging bill with no report already covers its own scan.
