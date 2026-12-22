@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { HeartPulse, Pencil } from "lucide-react";
+import { Check, HeartPulse, Pencil, RotateCcw } from "lucide-react";
 import { api } from "@/lib/client";
 import { INJURY_STAGES, STAGE_LABEL } from "@/lib/injury-stages";
 import { dollarsAndCents } from "@/lib/money";
 import type { InjuryCase as Case, InjuryView } from "@/lib/injury";
+import type { MatterDeadline } from "@/lib/matter-deadlines";
 import { InjuryRecords } from "./InjuryRecords";
 import { Modal } from "./Modal";
 import { useAction } from "./Matters";
@@ -31,6 +32,30 @@ export function SolBadge({ days }: { days: number }) {
     <span className={`pill ${solTone(days)}`} data-testid="sol-badge">
       {text}
     </span>
+  );
+}
+
+/** Limitations dates on the Key dates page. */
+export function CaseDeadlines({ items }: { items: MatterDeadline[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="card" data-testid="case-deadlines">
+      <h2>Case deadlines</h2>
+      <table className="dtable">
+        <tbody>
+          {items.map((d) => (
+            <tr key={d.matter_id}>
+              <td className="nowrap">{niceDate(d.due_on)}</td>
+              <td>
+                <Link href={`/matters/${d.matter_id}`}>{d.matter}</Link>
+                <div className="muted small">Last day to file suit</div>
+              </td>
+              <td className="num">{d.done ? <span className="pill green">Suit filed</span> : <SolBadge days={d.days_left} />}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -170,6 +195,8 @@ function EditCase({ injury, vaults, onClose }: { injury: Case; vaults: VaultOpti
 /** The injury case on a matter page: its details, how long is left to file suit, and what the records say. */
 export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, note }: InjuryView & { vaults: VaultOption[]; note: string }) {
   const [editing, setEditing] = useState(false);
+  const { busy, error, run } = useAction();
+  const setFiled = (sol_done: boolean) => run(async () => void (await api(`/api/matters/${injury.matter_id}/injury`, { method: "PATCH", body: { sol_done } })));
   const details: [string, React.ReactNode][] = [
     ["Date of loss", niceDate(injury.incident_date)],
     ["State", injury.state],
@@ -180,7 +207,12 @@ export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, 
       "Limitations date",
       injury.sol_date && (
         <>
-          {niceDate(injury.sol_date)} {solDaysLeft !== null && <SolBadge days={solDaysLeft} />}
+          {niceDate(injury.sol_date)} {injury.sol_done ? <span className="pill green">Suit filed</span> : solDaysLeft !== null && <SolBadge days={solDaysLeft} />}
+          {canEdit && (
+            <button type="button" className="btn ghost sm" disabled={busy} onClick={() => setFiled(!injury.sol_done)} data-testid="injury-filed">
+              {injury.sol_done ? <RotateCcw size={13} /> : <Check size={13} />} {injury.sol_done ? "Not filed yet" : "Mark suit filed"}
+            </button>
+          )}
         </>
       ),
     ],
@@ -197,6 +229,7 @@ export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, vaults, 
           </button>
         )}
       </div>
+      {error && <div className="alert error">{error}</div>}
       {injury.incident && <p className="injury-incident">{injury.incident}</p>}
       <dl className="injury-details">
         {details.map(([label, value]) => (

@@ -5,8 +5,9 @@ import { notify } from "./notifications";
 import { hashToken } from "./passwords";
 import { upcomingDates, type Upcoming } from "./contract-terms";
 import { notFound } from "./errors";
+import { matterDeadlines, sendMatterDeadlineAlerts, type MatterDeadline } from "./matter-deadlines";
 
-// Alerts before contract dates, and a private calendar link for each person.
+// Alerts before contract dates (and limitations dates, see matter-deadlines.ts), and a private calendar link for each person.
 
 /** Days before a date when an alert goes out. */
 const QUARTER = 90;
@@ -17,6 +18,8 @@ const LONGEST_LEAD = LEAD_DAYS[0];
 const DAY_MS = 86_400_000;
 const TOKEN_BYTES = 24;
 const CALENDAR_DAYS = 730;
+/** Limitations dates can be many years out. */
+const SOL_CALENDAR_DAYS = 3650;
 const SNOOZE_MAX_DAYS = 365;
 
 type Due = { term_id: string; label: string; value: string; due_on: string; filename: string; document_id: string; vault_id: string; matter_id: string | null; created_by: string | null; days_left: number };
@@ -78,12 +81,13 @@ export async function sendDateAlerts(orgId: string, base: string, today?: string
   });
 }
 
-/** Job: alerts for every firm with tracked contracts. */
+/** Job: alerts for every firm with tracked contracts or injury cases. */
 export async function dateAlertsJob(): Promise<void> {
   const firms = await query<{ id: string }>("SELECT id FROM organizations WHERE delete_after IS NULL");
   const base = process.env.APP_URL ?? "";
   await firms.reduce(async (prev, f) => {
     await prev;
+    await sendMatterDeadlineAlerts(f.id, base);
     await sendDateAlerts(f.id, base);
   }, Promise.resolve());
 }
@@ -147,27 +151,36 @@ function fold(line: string): string {
 }
 
 /** The dates as an iCal file: one all-day event per date. */
-export function toIcs(dates: Upcoming[], base: string, now = new Date()): string {
-  const events = dates.flatMap((d) => {
-    const next = new Date(Date.parse(d.due_on ?? "") + DAY_MS).toISOString().slice(0, "YYYY-MM-DD".length);
-    return [
-      "BEGIN:VEVENT",
-      `UID:${d.id}@whitlock`,
-      `DTSTAMP:${icsStamp(now)}`,
-      `DTSTART;VALUE=DATE:${icsDate(d.due_on ?? "")}`,
-      `DTEND;VALUE=DATE:${icsDate(next)}`,
-      `SUMMARY:${icsText(`${d.label}: ${d.filename}`)}`,
-      `DESCRIPTION:${icsText([d.value, d.quote && `"${d.quote}"`, d.matter && `Matter: ${d.matter}`].filter(Boolean).join("\n"))}`,
-      `URL:${base}/vault/${d.vault_id}/terms`,
-      "END:VEVENT",
-    ];
-  });
+export function toIcs(dates: Upcoming[], base: string, now = new Date(), deadlines: MatterDeadline[] = []): string {
+  const event = (e: { id: string; date: string; title: string; text: string; path: string }) => [
+    "BEGIN:VEVENT",
+    `UID:${e.id}@whitlock`,
+    `DTSTAMP:${icsStamp(now)}`,
+    `DTSTART;VALUE=DATE:${icsDate(e.date)}`,
+    `DTEND;VALUE=DATE:${icsDate(new Date(Date.parse(e.date) + DAY_MS).toISOString().slice(0, "YYYY-MM-DD".length))}`,
+    `SUMMARY:${icsText(e.title)}`,
+    `DESCRIPTION:${icsText(e.text)}`,
+    `URL:${base}${e.path}`,
+    "END:VEVENT",
+  ];
+  const events = [
+    ...deadlines.flatMap((d) => event({ id: `limitations-${d.matter_id}`, date: d.due_on, title: `Limitations date: ${d.matter}`, text: "The last day to file suit.", path: `/matters/${d.matter_id}` })),
+    ...dates.flatMap((d) =>
+      event({
+        id: d.id,
+        date: d.due_on ?? "",
+        title: `${d.label}: ${d.filename}`,
+        text: [d.value, d.quote && `"${d.quote}"`, d.matter && `Matter: ${d.matter}`].filter(Boolean).join("\n"),
+        path: `/vault/${d.vault_id}/terms`,
+      }),
+    ),
+  ];
   return [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
     "PRODID:-//Whitlock//Contract dates//EN",
     "CALSCALE:GREGORIAN",
-    "X-WR-CALNAME:Whitlock contract dates",
+    "X-WR-CALNAME:Whitlock key dates",
     ...events,
     "END:VCALENDAR",
   ]
@@ -183,6 +196,9 @@ export async function calendarFor(token: string, base: string): Promise<string |
   );
   const link = r[0];
   if (!link) return null;
-  const dates = await withOrg(link.org_id, (db) => upcomingDates(db, link.user_id, { days: CALENDAR_DAYS }));
-  return toIcs(dates, base);
+  return withOrg(link.org_id, async (db) => {
+    const dates = await upcomingDates(db, link.user_id, { days: CALENDAR_DAYS });
+    const deadlines = (await matterDeadlines(db, link.user_id, SOL_CALENDAR_DAYS)).filter((d) => !d.done);
+    return toIcs(dates, base, new Date(), deadlines);
+  });
 }

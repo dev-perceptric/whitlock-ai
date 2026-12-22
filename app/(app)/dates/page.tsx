@@ -2,31 +2,36 @@ import { requireOrgPage } from "@/lib/auth";
 import { upcomingDates } from "@/lib/contract-terms";
 import { hasCalendarLink } from "@/lib/date-alerts";
 import { withOrg } from "@/lib/db";
+import { matterDeadlines } from "@/lib/matter-deadlines";
 import { inboxDeadlines } from "@/lib/inbox-triage";
 import { listWatches } from "@/lib/reg-watch";
 import { CalendarLink, DatesList, RegWatchCard } from "@/components/ContractTracking";
 import { EmailDeadlines } from "@/components/InboxTriage";
+import { CaseDeadlines } from "@/components/InjuryCase";
 
 const DAYS_SHOWN = 365;
 
 export default async function DatesPage() {
   const ctx = await requireOrgPage();
-  const { dates, watches, fromEmail } = await withOrg(ctx.org.id, async (db) => ({
+  const { dates, watches, fromEmail, deadlines } = await withOrg(ctx.org.id, async (db) => ({
     dates: await upcomingDates(db, ctx.user.id, { days: DAYS_SHOWN }),
     watches: await listWatches(db),
+    deadlines: await matterDeadlines(db, ctx.user.id, DAYS_SHOWN),
     fromEmail: await inboxDeadlines(db, ctx.user.id, DAYS_SHOWN),
   }));
   const calendar = await hasCalendarLink(ctx.org.id, ctx.user.id);
-  const open = dates.filter((d) => !d.done);
+  const open = [...dates, ...deadlines].filter((d) => !d.done);
+  const done = dates.length + deadlines.length - open.length;
   return (
     <div className="page">
       <div className="title-row">
         <h1 className="title">Key dates</h1>
         <span className="title-meta">
-          {open.length} coming up in the next year · {dates.length - open.length} done
+          {open.length} coming up in the next year · {done} done
         </span>
       </div>
       <p className="lede">Renewals, notice deadlines, payments and end dates from signed contracts in tracked Vaults. Turn on tracking from a Vault&apos;s top bar.</p>
+      <CaseDeadlines items={deadlines} />
       <div className="card">
         <h2>Coming up</h2>
         <DatesList dates={dates} empty="No dates yet. Open a Vault of signed contracts and choose Track signed contracts." />

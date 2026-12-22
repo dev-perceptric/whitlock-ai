@@ -28,6 +28,8 @@ type Lib = {
   facts: typeof import("../lib/facts");
   injury: typeof import("../lib/injury");
   math: typeof import("../lib/injury-math");
+  deadlines: typeof import("../lib/matter-deadlines");
+  alerts: typeof import("../lib/date-alerts");
   medical: typeof import("../lib/medical-facts");
   vaults: typeof import("../lib/vaults");
   matters: typeof import("../lib/matters");
@@ -83,6 +85,8 @@ before(async () => {
     facts: await import("../lib/facts"),
     injury: await import("../lib/injury"),
     math: await import("../lib/injury-math"),
+    deadlines: await import("../lib/matter-deadlines"),
+    alerts: await import("../lib/date-alerts"),
     medical: await import("../lib/medical-facts"),
     vaults: await import("../lib/vaults"),
     matters: await import("../lib/matters"),
@@ -433,4 +437,85 @@ test("the case card gets its totals, gaps and flags in one read", opts, async ()
   assert.deepEqual(r?.gaps, [{ from: "2026-04-07", to: "2026-05-20", days: 43 }]);
   assert.equal(r?.toCheck, 1);
   assert.equal(r?.unread, 0);
+});
+
+// ---------------------------------------------------------------------------
+// Limitations dates
+// ---------------------------------------------------------------------------
+
+const SOL = "2030-06-30";
+const OUT_30 = "2030-05-31";
+const alerts = (userId: string, matter: string) =>
+  inA(async (db) => (await db.query<{ title: string; link: string }>("SELECT title, link FROM notifications WHERE user_id = $1 AND kind = 'limitations' AND link = $2 ORDER BY created_at", [userId, `/matters/${matter}`])).rows);
+
+/** A case with a limitations date, and no other case left to alert about. */
+async function solCase(name: string, sol = SOL): Promise<string> {
+  await inA((db) => db.query("UPDATE injury_cases SET sol_date = NULL"));
+  const { matter } = await newCase(name);
+  await inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, matter, { sol_date: sol }));
+  return matter;
+}
+
+test("each limitations alert is sent once", opts, async () => {
+  const matter = await solCase("Alert once");
+  const send = (today: string) => lib.deadlines.sendMatterDeadlineAlerts(orgA, "", today);
+  assert.equal(await send("2029-06-30"), 0, "a year out is too early");
+  assert.equal(await send("2030-01-15"), 1, "the 180-day alert");
+  assert.equal(await send(OUT_30), 1);
+  assert.equal(await send(OUT_30), 0);
+  assert.equal(await send("2030-06-01"), 0);
+  assert.equal(await send("2030-06-25"), 1);
+  await inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, matter, { sol_date: "2030-07-30" }));
+  assert.equal(await send("2030-07-01"), 1, "a changed date can alert again");
+  assert.equal((await alerts(sam, matter))[1].title, "30 days left to file suit: Alert once");
+});
+
+test("alerts reach the matter team and skip walled people", opts, async () => {
+  const matter = await solCase("Alert team");
+  await inA((db) => db.query("INSERT INTO matter_members (org_id, matter_id, user_id, role) VALUES ($1, $2, $3, 'member')", [orgA, matter, walled]));
+  await lib.deadlines.sendMatterDeadlineAlerts(orgA, "", OUT_30);
+  assert.equal((await alerts(lee, matter)).length, 1);
+  assert.equal((await alerts(sam, matter)).length, 1);
+  assert.equal((await alerts(pat, matter)).length, 0);
+  assert.equal((await alerts(walled, matter)).length, 0);
+});
+
+test("with nobody on the team, a firm admin still gets the alert", opts, async () => {
+  const matter = await solCase("No team");
+  await inA((db) => db.query("DELETE FROM matter_members WHERE matter_id = $1", [matter]));
+  await inA((db) => db.query("UPDATE injury_cases SET created_by = NULL WHERE matter_id = $1", [matter]));
+  assert.equal(await lib.deadlines.sendMatterDeadlineAlerts(orgA, "", OUT_30), 1);
+  assert.equal((await alerts(lee, matter)).length, 1);
+  assert.equal((await alerts(walled, matter)).length, 0);
+});
+
+test("no alert once the claim is filed or settled", opts, async () => {
+  const send = () => lib.deadlines.sendMatterDeadlineAlerts(orgA, "", OUT_30);
+  const filed = await solCase("Filed");
+  assert.equal((await inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, filed, { sol_done: true }))).sol_done, true);
+  assert.equal(await send(), 0);
+  await inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, filed, { sol_done: false, stage: "settled" }));
+  assert.equal(await send(), 0);
+  await inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, filed, { stage: "sent" }));
+  await inA((db) => db.query("UPDATE matters SET status = 'closed' WHERE id = $1", [filed]));
+  assert.equal(await send(), 0);
+  await inA((db) => db.query("UPDATE matters SET status = 'open' WHERE id = $1", [filed]));
+  assert.equal(await send(), 1);
+});
+
+test("an overdue date still shows", opts, async () => {
+  const matter = await solCase("Overdue", "2020-01-31");
+  const [d] = await inA((db) => lib.deadlines.matterDeadlines(db, sam, 365));
+  assert.deepEqual([d.matter_id, d.matter, d.due_on, d.done, d.days_left < 0], [matter, "Overdue", "2020-01-31", false, true]);
+  assert.deepEqual(await inA((db) => lib.deadlines.matterDeadlines(db, pat, 365)), [], "people outside the team do not see it");
+  assert.deepEqual(await inA((db) => lib.deadlines.matterDeadlines(db, walled, 365)), []);
+});
+
+test("the calendar link includes limitations dates the person can see", opts, async () => {
+  await solCase("Calendar case");
+  const mine = await lib.alerts.calendarFor(await lib.alerts.newCalendarLink(orgA, sam), "https://app.example.com");
+  assert.match(mine ?? "", /DTSTART;VALUE=DATE:20300630/);
+  assert.match(mine ?? "", /SUMMARY:Limitations date: Calendar case/);
+  const theirs = await lib.alerts.calendarFor(await lib.alerts.newCalendarLink(orgA, pat), "https://app.example.com");
+  assert.doesNotMatch(theirs ?? "", /Calendar case/);
 });

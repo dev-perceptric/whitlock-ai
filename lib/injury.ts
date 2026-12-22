@@ -23,11 +23,14 @@ export type InjuryCase = {
   claim_number: string;
   /** Dollars, as Postgres returns them: "100000.00". */
   policy_limit: string | null;
+  /** The last day to file suit, typed by a person. */
   sol_date: string | null;
+  /** True once suit is filed, which stops the alerts. */
+  sol_done: boolean;
 };
-type CaseFields = Omit<InjuryCase, "matter_id" | "vault_id">;
+type CaseFields = Omit<InjuryCase, "matter_id" | "vault_id" | "sol_done">;
 
-const COLUMNS = `matter_id, vault_id, stage, incident, incident_date::text AS incident_date, state, insurer, claim_number, policy_limit, sol_date::text AS sol_date`;
+const COLUMNS = `matter_id, vault_id, stage, incident, incident_date::text AS incident_date, state, insurer, claim_number, policy_limit, sol_date::text AS sol_date, sol_done_at IS NOT NULL AS sol_done`;
 const INCIDENT_MAX = 2000;
 const STATE_MAX = 60;
 const INSURER_MAX = 200;
@@ -126,6 +129,10 @@ export async function saveInjuryCase(db: Db, orgId: string, userId: string, matt
     const set = fields.map(([k], i) => `${k} = $${i + 2}`).join(", ");
     await db.query(`UPDATE injury_cases SET ${set} WHERE matter_id = $1`, [matterId, ...fields.map(([, v]) => v)]);
     if (current) await audit(db, orgId, userId, "injury.updated", m.name, { matterId, fields: fields.map(([k]) => k) });
+  }
+  if (typeof body.sol_done === "boolean" && body.sol_done !== current?.sol_done) {
+    await db.query("UPDATE injury_cases SET sol_done_at = CASE WHEN $2 THEN now() END WHERE matter_id = $1", [matterId, body.sol_done]);
+    await audit(db, orgId, userId, body.sol_done ? "injury.suit_filed" : "injury.suit_unfiled", m.name, { matterId });
   }
   return (await getInjuryCase(db, matterId)) as InjuryCase;
 }
