@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { requireOrgPage } from "@/lib/auth";
 import { firmAiMode } from "@/lib/firm-ai";
 import { getSharedChat } from "@/lib/chats";
+import { isRunning } from "@/lib/chat-runs";
 import { canEditVault, visibleVaultSql } from "@/lib/access";
 import { query, withOrg } from "@/lib/db";
 import { outsideAllowed } from "@/lib/orgs";
@@ -48,6 +49,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
       demo={(await firmAiMode(ctx.org.id)) === "demo"}
       allowed={allowed}
       readOnly={!mine}
+      running={mine && isRunning(data.chat.id)}
       canSave={canSave}
       saveVaults={saveVaults}
       plans={plans}
@@ -62,7 +64,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
         owner_name: owner?.name,
         matter_id: data.chat.matter_id,
       }}
-      messages={data.messages.map((m) => ({ id: m.id, role: m.role, content: m.content, sources: m.sources, steps: m.steps, mode: m.mode }))}
+      messages={data.messages.map((m) => ({ id: m.id, role: m.role, content: m.content, sources: m.sources, steps: m.steps, notes: m.notes, mode: m.mode }))}
     />
   );
 }

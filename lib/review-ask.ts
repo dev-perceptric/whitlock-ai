@@ -1,5 +1,5 @@
 import "server-only";
-import { AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL, EFFORT, textOf } from "./ai";
+import { AiError, aiMode, asData, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL, EFFORT, textOf } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { stems } from "./demo-match";
 import { withFirm } from "./firm-profile";
@@ -35,7 +35,7 @@ export async function askTable(tableName: string, question: string, cells: Table
   const xml = filled
     .map(
       (c, i) =>
-        `<cell n="${i + 1}" file="${escapeAttr(c.filename)}" column="${escapeAttr(c.label)}"${c.page ? ` page="${c.page}"` : ""}>${c.answer.slice(0, MAX_CELL_CHARS)}${c.quote ? `\nQuote: ${c.quote.slice(0, MAX_CELL_CHARS)}` : ""}</cell>`,
+        `<cell n="${i + 1}" file="${escapeAttr(c.filename)}" column="${escapeAttr(c.label)}"${c.page ? ` page="${c.page}"` : ""}>${asData(c.answer.slice(0, MAX_CELL_CHARS))}${c.quote ? `\nQuote: ${asData(c.quote.slice(0, MAX_CELL_CHARS))}` : ""}</cell>`,
     )
     .join("\n");
   try {

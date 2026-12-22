@@ -20,6 +20,7 @@ export type WordContext = {
     body: { text: string; load: (p: string) => unknown; paragraphs: ParagraphList; search: (text: string, o: SearchOptions) => RangeList };
     getSelection: () => WordRange;
     changeTrackingMode: string;
+    load: (p: string) => unknown;
   };
   sync: () => Promise<void>;
 };
@@ -113,13 +114,26 @@ const escapeSearch = (text: string) => text.replace(/\^/g, "^^");
 
 export type EditToApply = { find: string; replace: string; reason: string };
 
+export type EditOutcome = "applied" | "repeated" | "missing";
+
+/** One line for the lawyer about edits that were not made. Empty when all were. */
+export function skippedNote(done: EditOutcome[]): string {
+  const count = (o: EditOutcome) => done.filter((d) => d === o).length;
+  const say = (n: number, why: string) => (n ? `${n} ${n === 1 ? "change was" : "changes were"} not made because ${why}.` : "");
+  return [say(count("repeated"), "the wording appears more than once, so please make it by hand in the right place"), say(count("missing"), "the wording was not found")].filter(Boolean).join(" ");
+}
+
 /**
  * Apply edits as tracked changes, each with its reason as a comment.
  * Text longer than Word's search limit is found by its start and end.
- * Returns which edits were applied.
+ * Returns what happened to each edit. Wording that appears more than once is left alone,
+ * because Word cannot tell us which one was meant.
  */
-export function applyTrackedEdits(edits: EditToApply[]): Promise<boolean[]> {
+export function applyTrackedEdits(edits: EditToApply[]): Promise<EditOutcome[]> {
   return word().run(async (ctx) => {
+    ctx.document.load("changeTrackingMode");
+    await ctx.sync();
+    const before = ctx.document.changeTrackingMode;
     // Office.js reads this setter: every change below is tracked.
     Reflect.set(ctx.document, "changeTrackingMode", "TrackAll");
     const body = ctx.document.body;
@@ -134,23 +148,28 @@ export function applyTrackedEdits(edits: EditToApply[]): Promise<boolean[]> {
     const spans = found.map(({ e, head, tail }) => {
       const start = head.items[0];
       const end = tail ? tail.items[0] : start;
-      if (!start || !end) return null;
+      if (!start || !end) return "missing" as const;
+      if (head.items.length > 1 || (tail && tail.items.length > 1)) return "repeated" as const;
       const range = tail ? start.expandTo(end) : start;
       const small = narrowEdit(e.find, e.replace);
       const inner = small.find !== e.find && small.find.length <= MAX_SEARCH ? range.search(escapeSearch(small.find), opts).load("text") : null;
       return { e, range, small, inner };
     });
     await ctx.sync();
-    const applied = spans.map((x) => {
-      if (!x) return false;
-      const target = x.inner?.items[0];
+    const applied = spans.map((x): EditOutcome => {
+      if (typeof x === "string") return x;
+      // The changing words must be unique inside the clause too; otherwise the whole clause is replaced.
+      const target = x.inner?.items.length === 1 ? x.inner.items[0] : undefined;
       const range = target ?? x.range;
       const replace = target ? x.small.replace : x.e.replace;
       range.insertComment(x.e.reason);
       if (replace) range.insertText(replace, "Replace");
       else range.delete();
-      return true;
+      return "applied";
     });
+    await ctx.sync();
+    // Leave the person's own Track Changes setting as we found it.
+    Reflect.set(ctx.document, "changeTrackingMode", before);
     await ctx.sync();
     return applied;
   });

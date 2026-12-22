@@ -1,6 +1,7 @@
 import { getChat, parseSources, streamMessage, type ChatEvent } from "@/lib/chats";
 import { AiError, parseSpeed } from "@/lib/ai";
-import { HttpError, readJson, route, str } from "@/lib/http";
+import { stopRun } from "@/lib/chat-runs";
+import { HttpError, json, notFound, readJson, route, str } from "@/lib/http";
 
 export const maxDuration = 300;
 
@@ -15,7 +16,7 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   const encoder = new TextEncoder();
   const stream = new ReadableStream({
     async start(controller) {
-      // If the browser stops reading (user pressed Stop), keep going so the answer is still saved.
+      // If the browser stops reading (a refresh or a lost connection), keep going so the answer is still saved.
       let open = true;
       const emit = (e: ChatEvent) => {
         if (!open) return;
@@ -43,4 +44,10 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   return new Response(stream, {
     headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
   });
+});
+
+/** Stop the answer being written in this thread. What is written so far is saved. */
+export const DELETE = route<{ id: string }>(async (_req, ctx, { id }) => {
+  if (!(await getChat(ctx.org.id, ctx.user.id, id))) throw notFound("Chat");
+  return json({ stopped: stopRun(id) });
 });

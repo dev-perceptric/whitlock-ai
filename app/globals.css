@@ -1119,3 +1119,8 @@ table.rt tr.pinged td { background: var(--amber-soft); }
   .studio .docview { position: fixed; inset: auto 0 0; height: 70vh; z-index: 40; border: 0; border-top: 1px solid var(--line-2); box-shadow: var(--shadow); }
   .studio .docview .doc-page { padding: 18px; }
 }
+
+/* Thread: rename in place, and choices when Whitlock asks a question */
+.rename { flex: 1; min-width: 0; }
+.rename input { flex: 1; min-width: 0; max-width: 420px; }
+.ask-choices { margin: 10px 0; gap: 8px; }

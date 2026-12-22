@@ -18,6 +18,8 @@ import {
   MoreHorizontal,
   PanelRight,
   PenLine,
+  RotateCcw,
+  TriangleAlert,
   Share2,
   Trash2,
   Users, Plug, BookMarked } from "lucide-react";
@@ -34,6 +36,7 @@ import { DraftPanel } from "./DraftPanel";
 import { CitationCheck } from "./CitationCheck";
 import { PlanCard, planActive, TaskNotes, type PlanData, type UsageNow } from "./PlanCard";
 import type { Speed } from "./Composer";
+import { copyText, type AnswerNotes } from "@/lib/chat-answer";
 import { confirmBox } from "./Confirm";
 
 export type Source = {
@@ -46,14 +49,16 @@ export type Source = {
   kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "clause";
   url?: string;
   whole?: boolean;
+  quote?: string;
 };
 export type AgentStep = { kind: string; text: string; detail?: string };
-export type Message = { id: string; role: "user" | "assistant"; content: string; sources: Source[]; steps: AgentStep[]; mode: Mode };
+export type Message = { id: string; role: "user" | "assistant"; content: string; sources: Source[]; steps: AgentStep[]; notes?: AnswerNotes; mode: Mode };
 type LiveStep = { text: string; detail?: string; done: boolean };
 type Pending = { question: string; steps: LiveStep[]; text: string };
 type FirstMessage = { message: string; mode: Mode; sources?: OutsideSources; speed?: Speed; plan?: boolean };
 const POLL_MS = 2500;
 type Draft = { title: string; markdown: string };
+type Retry = { question: string; mode: Mode; sources?: OutsideSources; speed?: Speed };
 
 type Props = {
   chat: {
@@ -74,6 +79,8 @@ type Props = {
   allowed: OutsideSources;
   /** A shared thread opened by someone else: no composer, no menu. */
   readOnly?: boolean;
+  /** An answer is being written right now, for example after a page refresh. */
+  running?: boolean;
   /** Can this user save files to the chat's Vault? */
   canSave?: boolean;
   /** Vaults the user can add files to, for saving SEC filings. */
@@ -88,7 +95,7 @@ const DRAFT_TITLE_CHARS = 60;
 
 const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes, app: Plug, clause: BookMarked };
 
-export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, canSave = false, saveVaults = [], plans: initialPlans = [] }: Props) {
+export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = false, running = false, canSave = false, saveVaults = [], plans: initialPlans = [] }: Props) {
   const router = useRouter();
   const [messages, setMessages] = useState<Message[]>(initial);
   const [plans, setPlans] = useState<PlanData[]>(initialPlans);
@@ -96,6 +103,11 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   const [pending, setPending] = useState<Pending | null>(null);
   const [lastSteps, setLastSteps] = useState<LiveStep[]>([]);
   const [error, setError] = useState("");
+  const [title, setTitle] = useState(chat.title);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  const [catchingUp, setCatchingUp] = useState(running);
+  const [stopping, setStopping] = useState(false);
+  const [retry, setRetry] = useState<Retry | null>(null);
   const [panel, setPanel] = useState(!!chat.vault_id || initialPlans.some((p) => planActive(p.status)));
   const [doc, setDoc] = useState<DocTarget | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -138,6 +150,41 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     return () => clearInterval(t);
   }, [activeIds, latestPlan, chat.id]);
 
+  // The page was refreshed while an answer was being written: wait for it, then show it.
+  useEffect(() => {
+    if (!catchingUp) return;
+    const t = setInterval(async () => {
+      try {
+        const r = await api<{ running: boolean; messages: Message[] }>(`/api/chats/${chat.id}`);
+        if (r.running) return;
+        setMessages(r.messages);
+        setCatchingUp(false);
+      } catch {
+        // Try again on the next tick.
+      }
+    }, POLL_MS);
+    return () => clearInterval(t);
+  }, [catchingUp, chat.id]);
+
+  async function stop() {
+    setStopping(true);
+    // The server saves what is written so far and ends the stream. Without it, stop listening at least.
+    await api(`/api/chats/${chat.id}/stream`, { method: "DELETE" }).catch(() => abort.current?.abort());
+  }
+
+  async function rename(e: React.FormEvent) {
+    e.preventDefault();
+    if (renaming === null) return;
+    try {
+      const r = await api<{ title: string }>(`/api/chats/${chat.id}`, { method: "PATCH", body: { title: renaming } });
+      setTitle(r.title);
+      setRenaming(null);
+      router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+
   function updatePlan(p: PlanData) {
     setPlans((all) => all.map((x) => (x.id === p.id ? p : x)));
     if (planActive(p.status)) setPanel(true);
@@ -171,9 +218,15 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   }, []);
 
   async function send(question: string, mode: Mode, sources?: OutsideSources, speed: Speed = "standard", plan = false) {
-    if (pending) return;
+    if (pending || catchingUp) return;
     if (plan) return startPlan(question, mode, sources, speed);
     setError("");
+    setRetry(null);
+    setStopping(false);
+    // Asking again after a failed answer: the question is already on the page.
+    const last = messages.at(-1);
+    const again = last?.role === "user" && last.content === question;
+    const asked: Message[] = again ? [] : [{ id: `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], mode }];
     setPending({ question, steps: [], text: "" });
     const update = (fn: (p: Pending) => Pending) => setPending((cur) => (cur ? fn(cur) : cur));
     const ctrl = new AbortController();
@@ -200,10 +253,12 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
         setLastSteps(state.steps.map((s) => ({ ...s, done: true })));
         setMessages((m) => [
           ...m,
-          { id: `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], mode },
-          { id: `a-${Date.now()}`, role: "assistant", content: ev.content, sources: ev.sources, steps: ev.steps, mode },
+          ...asked,
+          { id: `a-${Date.now()}`, role: "assistant", content: ev.content, sources: ev.sources, steps: ev.steps, notes: ev.notes, mode },
         ]);
+        setPending(null);
       }
+      if (ev.type === "title") setTitle(ev.title);
       if (ev.type === "error") throw new Error(ev.error);
     };
     try {
@@ -221,8 +276,11 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       if (!state.finished) throw new Error("The answer stopped early. Please try again.");
     } catch (err) {
       const stopped = (err as Error).name === "AbortError";
-      setMessages((m) => [...m, { id: `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], mode }]);
-      setError(stopped ? "Stopped. The answer may still be saved; reload to see it." : (err as Error).message);
+      if (!state.finished) {
+        setMessages((m) => [...m, ...asked]);
+        setError(stopped ? "Stopped." : (err as Error).message);
+        setRetry({ question, mode, sources, speed });
+      }
     } finally {
       abort.current = null;
       setPending(null);
@@ -236,7 +294,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       return;
     }
     setDraft(null);
-    setDoc({ documentId: s.documentId, vaultId: s.vaultId, filename: s.filename, page: s.page, quote: s.whole ? "" : s.text.slice(0, QUOTE_CHARS) });
+    setDoc({ documentId: s.documentId, vaultId: s.vaultId, filename: s.filename, page: s.page, quote: s.quote ?? (s.whole ? "" : s.text.slice(0, QUOTE_CHARS)) });
   }
 
   function cite(m: Message) {
@@ -258,10 +316,13 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     };
   }
 
-  async function copy(id: string, text: string) {
+  /** Copy text. With `html`, a paste into Word or an email keeps its headings, lists and tables. */
+  async function copy(id: string, text: string, html = "") {
     // The browser can refuse clipboard access; copying is a nice-to-have.
     try {
-      await navigator.clipboard.writeText(text);
+      if (html && typeof ClipboardItem !== "undefined") {
+        await navigator.clipboard.write([new ClipboardItem({ "text/plain": new Blob([text], { type: "text/plain" }), "text/html": new Blob([html], { type: "text/html" }) })]);
+      } else await navigator.clipboard.writeText(text);
     } catch {
       return;
     }
@@ -293,6 +354,9 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   const allSources = Array.from(
     new Map(messages.flatMap((m) => m.sources).map((s) => [s.url ?? s.documentId, s])).values(),
   );
+  const lastMessage = messages.at(-1);
+  const unanswered = lastMessage?.role === "user" && !plans.some((p) => p.message_id === lastMessage.id) ? lastMessage : null;
+  const canRetry: Retry | null = readOnly || pending || catchingUp ? null : (retry ?? (unanswered && { question: unanswered.content, mode: unanswered.mode }));
   const liveSteps = pending?.steps ?? lastSteps;
   const sidePanel = doc || draft ? "with-doc" : "";
   const layout = sidePanel || (panel ? "with-panel" : "");
@@ -304,7 +368,17 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
           <Link href="/chat" className="back" aria-label="Back">
             <ArrowLeft size={17} />
           </Link>
-          <div className="t">{chat.title}</div>
+          {renaming === null ? (
+            <div className="t">{title}</div>
+          ) : (
+            <form className="row rename" onSubmit={rename}>
+              <input autoFocus aria-label="Thread name" value={renaming} maxLength={80} onChange={(e) => setRenaming(e.target.value)} onKeyDown={(e) => e.key === "Escape" && setRenaming(null)} data-testid="rename-input" />
+              <button className="btn sm">Save</button>
+              <button type="button" className="btn secondary sm" onClick={() => setRenaming(null)}>
+                Cancel
+              </button>
+            </form>
+          )}
           {chat.vault_id && (
             <Link href={`/vault/${chat.vault_id}`} className="chip chip-sm">
               <Archive size={12} /> {chat.vault_name}
@@ -328,6 +402,15 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
               </button>
               {menu && (
                 <div className="menu menu-right">
+                  <button
+                    className="menu-item"
+                    onClick={() => {
+                      setRenaming(title);
+                      setMenu(false);
+                    }}
+                  >
+                    <PenLine size={15} /> Rename
+                  </button>
                   <button className="menu-item" onClick={toggleShare}>
                     <Share2 size={15} /> {shared ? "Stop sharing" : "Share with firm"}
                   </button>
@@ -372,9 +455,23 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
               ) : (
                 <div className="msg-ai" key={m.id}>
                   {m.steps.length > 0 && <StepList steps={m.steps} />}
-                  <Markdown text={m.content} cite={cite(m)} />
+                  <div id={`answer-${m.id}`}>
+                    <Markdown text={m.content} cite={cite(m)} />
+                  </div>
+                  {m.notes?.stopped && <div className="muted small">{m.content ? "You stopped this answer, so it may be incomplete." : "You stopped this answer before it began."}</div>}
+                  {!!m.notes?.badQuotes?.length && <BadQuotes quotes={m.notes.badQuotes} />}
+                  {!!m.notes?.choices?.length && !readOnly && m.id === messages.at(-1)?.id && !pending && (
+                    <div className="row wrap ask-choices" data-testid="ask-choices">
+                      {m.notes.choices.map((c) => (
+                        <button key={c} className="btn secondary sm" onClick={() => send(c, m.mode)}>
+                          {c}
+                        </button>
+                      ))}
+                      <span className="muted small">Or type your own answer below.</span>
+                    </div>
+                  )}
                   <div className="tools">
-                    <button className="icon-btn" onClick={() => copy(m.id, m.content)} aria-label="Copy answer" title="Copy">
+                    <button className="icon-btn" onClick={() => copy(m.id, copyText(m.content, m.sources), answerHtml(m))} aria-label="Copy answer with its sources" title="Copy with sources">
                       {copied === m.id ? <Check size={15} /> : <Copy size={15} />}
                     </button>
                     <button className="btn ghost sm" onClick={() => openDraft(m)} title="Open as a document">
@@ -387,11 +484,20 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                 </div>
               ),
             )}
+            {catchingUp && (
+              <div className="msg-ai">
+                <div className="step-line">
+                  <span className="spin" /> Still writing the answer
+                </div>
+              </div>
+            )}
             {pending && (
               <>
-                <div className="msg-user">
-                  <div className="bubble">{pending.question}</div>
-                </div>
+                {!(messages.at(-1)?.role === "user" && messages.at(-1)?.content === pending.question) && (
+                  <div className="msg-user">
+                    <div className="bubble">{pending.question}</div>
+                  </div>
+                )}
                 <div className="msg-ai">
                   <div className="steps">
                     {pending.steps.map((s, i) => (
@@ -402,7 +508,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                     ))}
                     {!pending.text && (
                       <div className="step-line">
-                        <span className="spin" /> {pending.steps.length ? "Working" : "Thinking"}
+                        <span className="spin" /> {stopping ? "Stopping" : pending.steps.length ? "Working" : "Thinking"}
                       </div>
                     )}
                   </div>
@@ -415,6 +521,14 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
               </>
             )}
             {error && <div className="alert error">{error}</div>}
+            {canRetry && (
+              <div className="row">
+                {!error && <span className="muted small">This question was not answered.</span>}
+                <button className="btn secondary sm" onClick={() => send(canRetry.question, canRetry.mode, canRetry.sources, canRetry.speed)} data-testid="retry-answer">
+                  <RotateCcw size={14} /> Try again
+                </button>
+              </div>
+            )}
             <div ref={bottom} />
           </div>
         </div>
@@ -425,8 +539,8 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
               <Composer
                 onSend={(t, o) => send(t, o.mode, o.sources, o.speed, o.plan)}
                 canPlan
-                busy={!!pending}
-                onStop={() => abort.current?.abort()}
+                busy={!!pending || catchingUp}
+                onStop={stop}
                 fixedVault={chat.vault_id ? { id: chat.vault_id, name: chat.vault_name ?? "Vault" } : null}
                 placeholder="Ask a follow-up..."
                 allowed={allowed}
@@ -509,13 +623,44 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   );
 }
 
+/** Quoted wording that is in none of the sources, so a person should check it. */
+function BadQuotes({ quotes }: { quotes: string[] }) {
+  return (
+    <div className="alert warn" data-testid="bad-quotes">
+      <TriangleAlert size={14} /> {quotes.length === 1 ? "One quote was" : `${quotes.length} quotes were`} not found word for word in the sources. Please check before you rely on {quotes.length === 1 ? "it" : "them"}.
+      <ul>
+        {quotes.map((q) => (
+          <li key={q}>“{q}”</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The answer as it looks on the page, with its citation buttons as plain [1] marks and its sources listed below. */
+function answerHtml(m: Message): string {
+  const shown = document.getElementById(`answer-${m.id}`);
+  if (!shown) return "";
+  const box = document.createElement("div");
+  box.append(...Array.from(shown.cloneNode(true).childNodes));
+  box.querySelectorAll(".cite").forEach((c) => c.replaceWith(`[${c.textContent}]`));
+  const list = copyText("", m.sources).trim().split("\n").filter(Boolean);
+  list.forEach((line) => {
+    const p = document.createElement("p");
+    p.textContent = line;
+    box.append(p);
+  });
+  return box.innerHTML;
+}
+
 type StreamEvent =
   | { type: "status"; text: string }
   | { type: "files"; files: { documentId: string; filename: string }[] }
   | { type: "step"; step: AgentStep }
   | { type: "delta"; text: string }
   | { type: "retract" }
-  | { type: "done"; content: string; sources: Source[]; steps: AgentStep[] }
+  | { type: "done"; content: string; sources: Source[]; steps: AgentStep[]; notes?: AnswerNotes }
+  | { type: "title"; title: string }
   | { type: "error"; error: string };
 
 /** Read a body of newline-separated JSON, calling onLine for each full line. */

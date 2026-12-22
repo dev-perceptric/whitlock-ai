@@ -46,7 +46,7 @@ export async function draftRules(contractType: string, docs: ExampleDoc[]): Prom
 async function claudeDraft(contractType: string, docs: ExampleDoc[]): Promise<DraftRule[]> {
   const perDoc = Math.floor(MAX_PROMPT_CHARS / Math.max(docs.length, 1));
   const body = docs
-    .map((d, i) => `<contract n="${i + 1}" name="${escapeAttr(d.filename)}">\n${d.pages.join("\n").slice(0, Math.min(perDoc, MAX_DOC_CHARS))}\n</contract>`)
+    .map((d, i) => `<contract n="${i + 1}" name="${escapeAttr(d.filename)}">\n${asData(d.pages.join("\n").slice(0, Math.min(perDoc, MAX_DOC_CHARS)))}\n</contract>`)
     .join("\n\n");
   try {
     await guardUsage();

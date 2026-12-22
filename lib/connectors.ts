@@ -424,6 +424,11 @@ async function syncConnection(orgId: string, conn: ConnectionRow & { tokens: str
   return counts.changed;
 }
 
+/** Drop a person's file-app links when they leave the firm, so nothing keeps syncing with their sign-in. */
+export async function forgetConnections(orgId: string, userId: string): Promise<number> {
+  return withOrg(orgId, async (db) => (await db.query("DELETE FROM connections WHERE user_id = $1", [userId])).rowCount ?? 0);
+}
+
 /** Job: sync every connection in the firm. One bad connection does not stop the others. */
 export async function syncOrg(orgId: string): Promise<number> {
   if (!secretsReady()) return 0;

@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import { Markdown } from "./Markdown";
 import {
   applyTrackedEdits,
+  skippedNote,
+  type EditOutcome,
   documentBase64,
   documentName,
   documentParagraphs,
@@ -235,7 +237,7 @@ function EditTab({ token, run }: { token: string; run: Runner }) {
   const [instructions, setInstructions] = useState("");
   const [busy, setBusy] = useState(false);
   const [edits, setEdits] = useState<Edit[] | null>(null);
-  const [applied, setApplied] = useState<boolean[] | null>(null);
+  const [applied, setApplied] = useState<EditOutcome[] | null>(null);
 
   async function plan(e: React.FormEvent) {
     e.preventDefault();
@@ -257,7 +259,7 @@ function EditTab({ token, run }: { token: string; run: Runner }) {
   }
 
   const usable = edits?.filter((x) => x.found) ?? [];
-  const done = applied?.filter(Boolean).length ?? 0;
+  const done = applied?.filter((o) => o === "applied").length ?? 0;
   return (
     <div className="wp-form" data-testid="word-edit">
       <form onSubmit={plan} className="wp-form">
@@ -284,7 +286,7 @@ function EditTab({ token, run }: { token: string; run: Runner }) {
           )}
           {applied && (
             <div className="alert success" data-testid="word-applied">
-              {done} of {applied.length} applied as tracked changes, each with a comment. Review them in Word (Review → Accept or Reject).
+              {done} of {applied.length} applied as tracked changes, each with a comment. Review them in Word (Review → Accept or Reject). {skippedNote(applied)}
             </div>
           )}
         </div>
@@ -298,6 +300,7 @@ function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Run
   const [busy, setBusy] = useState(false);
   const [results, setResults] = useState<RuleResult[] | null>(null);
   const [applied, setApplied] = useState<Record<number, boolean>>({});
+  const [note, setNote] = useState("");
   const [skipped, setSkipped] = useState<Record<number, boolean>>({});
 
   /** Count which fixes were applied or skipped, for the playbook's stats. Counting is best effort. */
@@ -327,8 +330,11 @@ function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Run
   async function apply(items: { r: RuleResult; i: number }[]) {
     setBusy(true);
     const done = await run(() => applyTrackedEdits(items.map(({ r }) => r.edit as Edit)));
-    if (done) setApplied((a) => items.reduce((acc, { i }, k) => ({ ...acc, [i]: done[k] }), a));
-    if (done) await tell(items.filter((_, k) => done[k]), true);
+    if (done) {
+      setApplied((a) => items.reduce((acc, { i }, k) => ({ ...acc, [i]: done[k] === "applied" }), a));
+      setNote(skippedNote(done));
+      await tell(items.filter((_, k) => done[k] === "applied"), true);
+    }
     setBusy(false);
   }
 
@@ -340,6 +346,7 @@ function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Run
   if (!home.playbooks.length) return <p className="muted small">Your firm has no playbooks yet. Make one in Whitlock under Library → Playbooks.</p>;
   return (
     <div className="wp-form" data-testid="word-playbook">
+      {note && <div className="alert warn">{note}</div>}
       <form onSubmit={check} className="wp-form">
         <Select value={playbookId} onChange={setPlaybookId} aria-label="Playbook" options={home.playbooks.map((p) => ({ value: p.id, label: p.name }))} />
         <button className="btn" disabled={busy || !playbookId}>
@@ -407,6 +414,7 @@ function ReviewTab({ home, token, run }: { home: Home; token: string; run: Runne
   const [busy, setBusy] = useState(false);
   const [review, setReview] = useState<{ issues: ReviewIssue[]; playbook: { id: string; name: string } | null } | null>(null);
   const [done, setDone] = useState<Record<string, "applied" | "skipped">>({});
+  const [note, setNote] = useState("");
 
   async function start(e: React.FormEvent) {
     e.preventDefault();
@@ -437,8 +445,9 @@ function ReviewTab({ home, token, run }: { home: Home; token: string; run: Runne
     setBusy(true);
     const result = await run(() => applyTrackedEdits(items.map((i) => i.edit as Edit)));
     if (result) {
-      setDone((d) => items.reduce((acc, i, k) => (result[k] ? { ...acc, [i.id]: "applied" as const } : acc), d));
-      await tell(items.filter((_, k) => result[k]), true);
+      setNote(skippedNote(result));
+      setDone((d) => items.reduce((acc, i, k) => (result[k] === "applied" ? { ...acc, [i.id]: "applied" as const } : acc), d));
+      await tell(items.filter((_, k) => result[k] === "applied"), true);
     }
     setBusy(false);
   }
@@ -450,6 +459,7 @@ function ReviewTab({ home, token, run }: { home: Home; token: string; run: Runne
 
   return (
     <div className="wp-form" data-testid="word-review">
+      {note && <div className="alert warn">{note}</div>}
       <form onSubmit={start} className="wp-form">
         <Select
           value={playbookId}

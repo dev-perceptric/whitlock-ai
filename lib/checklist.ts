@@ -1,7 +1,7 @@
 import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { asData, AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { requireDoc } from "./access";
 import type { Db } from "./db";
 import { isUuid } from "./db";
@@ -125,7 +125,7 @@ async function claudeChecklist(filename: string, text: string): Promise<FoundIte
           "each third-party consent, each government filing, each payment and each closing condition. Give who is responsible and the exact section " +
           "(with its letter, like 7.2(c)), and quote the words that require it. One line per item. Do not skip items in schedules or exhibits that the closing sections name.",
       ),
-      messages: [{ role: "user", content: `<agreement name="${escapeAttr(filename)}">\n${text.slice(0, MAX_DOC_CHARS)}\n</agreement>` }],
+      messages: [{ role: "user", content: `<agreement name="${escapeAttr(filename)}">\n${asData(text.slice(0, MAX_DOC_CHARS))}\n</agreement>` }],
     });
     await trackUsage(res.usage);
     checkStop(res.stop_reason);

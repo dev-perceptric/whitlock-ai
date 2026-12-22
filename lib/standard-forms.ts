@@ -1,7 +1,7 @@
 import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { AiError, aiMode, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { asData, AiError, aiMode, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import type { Db } from "./db";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { guardUsage, trackUsage } from "./usage";
@@ -109,7 +109,7 @@ async function claudeCompare(form: { filename: string; paragraphs: string[] }, d
           "Match clauses by what they do, not by their numbers or headings. Copy wording exactly. " +
           "List clauses that only one side has. Notes explain what a change means for the firm's client.",
       ),
-      messages: [{ role: "user", content: `<our_form>\n${text(form.paragraphs)}\n</our_form>\n\n<their_document>\n${text(doc.paragraphs)}\n</their_document>` }],
+      messages: [{ role: "user", content: `<our_form>\n${asData(text(form.paragraphs))}\n</our_form>\n\n<their_document>\n${asData(text(doc.paragraphs))}\n</their_document>` }],
     });
     await trackUsage(res.usage);
     checkStop(res.stop_reason);

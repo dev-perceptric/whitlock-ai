@@ -1,7 +1,7 @@
 import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL, textOf } from "./ai";
+import { AiError, aiMode, asData, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL, textOf } from "./ai";
 import { datesIn, isoDate, sentences } from "./fact-text";
 import { withFirm } from "./firm-profile";
 import { guardUsage, trackUsage } from "./usage";
@@ -252,7 +252,7 @@ async function readChunk(filename: string, chunk: Chunk): Promise<Part> {
     betas: [FALLBACK_BETA],
     fallbacks: "default",
     system: await withFirm(SYSTEM),
-    messages: [{ role: "user", content: `<file name="${escapeAttr(filename)}">\n${text}\n</file>` }],
+    messages: [{ role: "user", content: `<file name="${escapeAttr(filename)}">\n${asData(text)}\n</file>` }],
   });
   await trackUsage(res.usage);
   if (res.stop_reason === "max_tokens" && chunk.pages.join("").length > MIN_SPLIT_CHARS) return readInTurn(filename, halves(chunk));

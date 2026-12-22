@@ -1,7 +1,7 @@
 import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { AiError, aiMode, asData, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { visibleVaultSql } from "./access";
 import { withOrg, type Db } from "./db";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
@@ -184,7 +184,7 @@ async function claudeTerms(filename: string, text: string): Promise<ExtractedTer
           "(including the last day to give notice to stop an automatic renewal), payment dates, and what each side must do. " +
           "Give each value with the exact sentence it comes from. Work out calendar dates where the contract allows it.",
       ),
-      messages: [{ role: "user", content: `<contract name="${escapeAttr(filename)}">\n${text.slice(0, MAX_DOC_CHARS)}\n</contract>` }],
+      messages: [{ role: "user", content: `<contract name="${escapeAttr(filename)}">\n${asData(text.slice(0, MAX_DOC_CHARS))}\n</contract>` }],
     });
     await trackUsage(res.usage);
     checkStop(res.stop_reason);

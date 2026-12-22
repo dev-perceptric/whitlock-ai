@@ -1,7 +1,7 @@
 import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
-import { aiMode, AiError, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { groundRules, aiMode, asData, AiError, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { lookupCitations, readOpinion, type CitationHit } from "./courtlistener";
 
@@ -113,12 +113,13 @@ async function checkSupport(c: CheckedCitation, opinionId: string): Promise<Pick
     betas: [FALLBACK_BETA],
     fallbacks: "default",
     system:
-      "You check legal citations. Read the court opinion and decide whether it supports the sentence that cites it. " +
+      groundRules() +
+      " You check legal citations. Read the court opinion and decide whether it supports the sentence that cites it. " +
       "Answer only from the opinion. The quote must be copied exactly from the opinion. Keep the reason to one or two sentences.",
     messages: [
       {
         role: "user",
-        content: `<opinion name="${escapeAttr(opinion.name)}">\n${opinion.text.slice(0, OPINION_CHARS)}\n</opinion>\n\nThe sentence citing it (${c.citation}):\n${c.claim}`,
+        content: `<opinion name="${escapeAttr(opinion.name)}">\n${asData(opinion.text.slice(0, OPINION_CHARS))}\n</opinion>\n\nThe sentence citing it (${c.citation}):\n${asData(c.claim)}`,
       },
     ],
   });
