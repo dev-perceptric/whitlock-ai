@@ -15,3 +15,10 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Screens and forms
+
+These are house rules. `tests/native-controls.test.ts` fails when a screen breaks one.
+
+- **Forms open as a page, never as a pop-up.** Use `Wizard` from `components/Wizard.tsx`. Ask one question per step, and give anything with several parts a last step to check it. Use `Panel` for results and pickers.
+- **Never use the browser's own dropdowns, date pickers, suggestion lists or dialogs.** Use `Select`, `DateField`, `Suggest`, `Choices` (a few options shown as cards) and `confirmBox` or `noticeBox`.

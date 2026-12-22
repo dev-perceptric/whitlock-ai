@@ -6,6 +6,9 @@ import { useState } from "react";
 import { ArrowDown, ArrowUp, BookCheck, Check, Download, Archive, Plus, Sparkles, Trash2, X } from "lucide-react";
 import { diffWords } from "diff";
 import { api, downloadPost } from "@/lib/client";
+import { Select } from "./Select";
+import { Panel } from "./Wizard";
+import { confirmBox } from "./Confirm";
 
 export type RuleDraft = { clause: string; preferred: string; fallback: string; never: string; sample: string };
 type Source = { documentId: string; filename: string; quote: string };
@@ -79,7 +82,7 @@ export function PlaybookEditor({
   }
 
   async function remove() {
-    if (!id || !confirm(`Delete the playbook "${name}"? Past checks stay with their documents.`)) return;
+    if (!id || !(await confirmBox(`Delete the playbook "${name}"? Past checks stay with their documents.`, "Delete"))) return;
     try {
       await api(`/api/playbooks/${id}`, { method: "DELETE" });
       router.push("/library?tab=playbooks");
@@ -241,94 +244,85 @@ function DraftFromExamples({
   }
 
   return (
-    <div className="overlay" onMouseDown={onClose}>
-      <div className="modal wide" role="dialog" aria-label="Draft from signed contracts" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="row">
-          <h3>Draft from signed contracts</h3>
-          <span className="spacer" />
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
-            <X size={17} />
-          </button>
-        </div>
-        {error && <div className="alert error">{error}</div>}
-        {!drafted && (
-          <>
-            <p className="muted small">Pick 3 to 10 contracts of one type that your firm signed. Whitlock drafts the rules from what you usually agreed to. You check each rule before it is added.</p>
-            <input type="search" placeholder="Filter files" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter files" />
-            <div className="pick-list">
-              {shown.map((f) => (
-                <label key={f.id} className="pick-row">
-                  <input
-                    type="checkbox"
-                    checked={picked.includes(f.id)}
-                    disabled={!picked.includes(f.id) && picked.length >= MAX_EXAMPLES}
-                    onChange={(e) => setPicked((list) => (e.target.checked ? [...list, f.id] : list.filter((x) => x !== f.id)))}
-                  />
-                  <span className="grow ellipsis">{f.filename}</span>
-                  <span className="muted small">{f.vault_name}</span>
-                </label>
-              ))}
-              {!shown.length && <div className="muted small">No ready files.</div>}
-            </div>
-            <div className="modal-actions">
-              <span className="muted small">{picked.length} picked</span>
-              <span className="spacer" />
-              <button className="btn secondary" onClick={onClose}>
-                Cancel
-              </button>
-              <button className="btn" onClick={draft} disabled={!picked.length || busy} data-testid="pb-draft-run">
-                {busy ? "Reading the contracts..." : "Draft rules"}
-              </button>
-            </div>
-          </>
-        )}
-        {drafted && (
-          <>
-            {!drafted.length && <div className="alert info">No rules could be drafted from these files.</div>}
-            <div className="edit-list">
-              {drafted.map((r, i) => (
-                <div key={i} className={`edit-item ${keep[i] ? "on" : ""}`} data-testid="pb-drafted">
-                  <div className="edit-head">
-                    <strong>{r.clause}</strong>
-                    <span className="spacer" />
-                    <div className="seg">
-                      <button className={keep[i] ? "on" : ""} onClick={() => setKeep((k) => k.map((x, j) => (j === i ? true : x)))}>
-                        <Check size={13} /> Keep
-                      </button>
-                      <button className={keep[i] ? "" : "on"} onClick={() => setKeep((k) => k.map((x, j) => (j === i ? false : x)))}>
-                        <X size={13} /> Drop
-                      </button>
-                    </div>
+    <Panel title="Draft from signed contracts" onClose={onClose} wide>
+      {error && <div className="alert error">{error}</div>}
+      {!drafted && (
+        <>
+          <p className="muted small">Pick 3 to 10 contracts of one type that your firm signed. Whitlock drafts the rules from what you usually agreed to. You check each rule before it is added.</p>
+          <input type="search" placeholder="Filter files" value={filter} onChange={(e) => setFilter(e.target.value)} aria-label="Filter files" />
+          <div className="pick-list">
+            {shown.map((f) => (
+              <label key={f.id} className="pick-row">
+                <input
+                  type="checkbox"
+                  checked={picked.includes(f.id)}
+                  disabled={!picked.includes(f.id) && picked.length >= MAX_EXAMPLES}
+                  onChange={(e) => setPicked((list) => (e.target.checked ? [...list, f.id] : list.filter((x) => x !== f.id)))}
+                />
+                <span className="grow ellipsis">{f.filename}</span>
+                <span className="muted small">{f.vault_name}</span>
+              </label>
+            ))}
+            {!shown.length && <div className="muted small">No ready files.</div>}
+          </div>
+          <div className="form-actions">
+            <span className="muted small">{picked.length} picked</span>
+            <span className="spacer" />
+            <button className="btn secondary" onClick={onClose}>
+              Cancel
+            </button>
+            <button className="btn" onClick={draft} disabled={!picked.length || busy} data-testid="pb-draft-run">
+              {busy ? "Reading the contracts..." : "Draft rules"}
+            </button>
+          </div>
+        </>
+      )}
+      {drafted && (
+        <>
+          {!drafted.length && <div className="alert info">No rules could be drafted from these files.</div>}
+          <div className="edit-list">
+            {drafted.map((r, i) => (
+              <div key={i} className={`edit-item ${keep[i] ? "on" : ""}`} data-testid="pb-drafted">
+                <div className="edit-head">
+                  <strong>{r.clause}</strong>
+                  <span className="spacer" />
+                  <div className="seg">
+                    <button className={keep[i] ? "on" : ""} onClick={() => setKeep((k) => k.map((x, j) => (j === i ? true : x)))}>
+                      <Check size={13} /> Keep
+                    </button>
+                    <button className={keep[i] ? "" : "on"} onClick={() => setKeep((k) => k.map((x, j) => (j === i ? false : x)))}>
+                      <X size={13} /> Drop
+                    </button>
                   </div>
-                  {r.preferred && <div className="small"><b>Preferred:</b> {r.preferred}</div>}
-                  {r.fallback && <div className="small"><b>Fallback:</b> {r.fallback}</div>}
-                  {r.never && <div className="small"><b>Never OK:</b> {r.never}</div>}
-                  {r.sources.map((s, j) => (
-                    <div key={j} className="pb-quote">
-                      “{s.quote.slice(0, QUOTE_PREVIEW)}” — {s.filename}
-                    </div>
-                  ))}
                 </div>
-              ))}
-            </div>
-            <div className="modal-actions">
-              <button className="btn secondary" onClick={() => setDrafted(null)}>
-                Back
-              </button>
-              <span className="spacer" />
-              <button
-                className="btn"
-                disabled={!keep.some(Boolean)}
-                data-testid="pb-draft-use"
-                onClick={() => onUse(drafted.filter((_, i) => keep[i]).map(({ clause, preferred, fallback, never, sample }) => ({ clause, preferred, fallback, never, sample })))}
-              >
-                Add {keep.filter(Boolean).length} rules
-              </button>
-            </div>
-          </>
-        )}
-      </div>
-    </div>
+                {r.preferred && <div className="small"><b>Preferred:</b> {r.preferred}</div>}
+                {r.fallback && <div className="small"><b>Fallback:</b> {r.fallback}</div>}
+                {r.never && <div className="small"><b>Never OK:</b> {r.never}</div>}
+                {r.sources.map((s, j) => (
+                  <div key={j} className="pb-quote">
+                    “{s.quote.slice(0, QUOTE_PREVIEW)}” — {s.filename}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+          <div className="form-actions">
+            <button className="btn secondary" onClick={() => setDrafted(null)}>
+              Back
+            </button>
+            <span className="spacer" />
+            <button
+              className="btn"
+              disabled={!keep.some(Boolean)}
+              data-testid="pb-draft-use"
+              onClick={() => onUse(drafted.filter((_, i) => keep[i]).map(({ clause, preferred, fallback, never, sample }) => ({ clause, preferred, fallback, never, sample })))}
+            >
+              Add {keep.filter(Boolean).length} rules
+            </button>
+          </div>
+        </>
+      )}
+    </Panel>
   );
 }
 
@@ -358,13 +352,7 @@ export function CheckVault({ playbookId, vaults }: { playbookId: string; vaults:
   return (
     <div className="inline-form">
       {error && <div className="alert error">{error}</div>}
-      <select value={vaultId} onChange={(e) => setVaultId(e.target.value)} aria-label="Vault to check">
-        {vaults.map((v) => (
-          <option key={v.id} value={v.id}>
-            {v.name}
-          </option>
-        ))}
-      </select>
+      <Select value={vaultId} onChange={setVaultId} aria-label="Vault to check" options={vaults.map((v) => ({ value: v.id, label: v.name }))} />
       <button className="btn secondary" onClick={make} disabled={busy || !vaultId} data-testid="pb-table">
         {busy ? "Making table..." : "Check every file as a review table"}
       </button>
@@ -495,114 +483,99 @@ export function PlaybookCheck({
   const counts = (results ?? []).reduce<Record<string, number>>((acc, r) => ({ ...acc, [r.status]: (acc[r.status] ?? 0) + 1 }), {});
 
   return (
-    <div className="overlay" onMouseDown={close}>
-      <div className="modal wide" role="dialog" aria-label="Check against playbook" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="row">
-          <h3>Check against playbook</h3>
-          <span className="spacer" />
-          <button className="icon-btn" onClick={close} aria-label="Close">
-            <X size={17} />
-          </button>
+    <Panel title="Check against playbook" onClose={close} wide>
+      {error && <div className="alert error">{error}</div>}
+      {!playbooks.length && (
+        <div className="alert info">
+          Your firm has no playbooks yet. <Link href="/library/playbooks/new">Make one</Link>.
         </div>
-        {error && <div className="alert error">{error}</div>}
-        {!playbooks.length && (
-          <div className="alert info">
-            Your firm has no playbooks yet. <Link href="/library/playbooks/new">Make one</Link>.
+      )}
+      {playbooks.length > 0 && !results && (
+        <>
+          <div className="field">
+            <label htmlFor="pb-pick">Playbook</label>
+            <Select id="pb-pick" value={playbookId} onChange={setPlaybookId} options={playbooks.map((p) => ({ value: p.id, label: p.name }))} />
           </div>
-        )}
-        {playbooks.length > 0 && !results && (
-          <>
-            <div className="field">
-              <label htmlFor="pb-pick">Playbook</label>
-              <select id="pb-pick" value={playbookId} onChange={(e) => setPlaybookId(e.target.value)}>
-                {playbooks.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="modal-actions">
-              <button className="btn secondary" onClick={close}>
-                Cancel
-              </button>
-              <button className="btn" onClick={run} disabled={!playbookId || !!busy} data-testid="pb-check-run">
-                {busy === "run" ? "Checking each rule..." : "Check"}
-              </button>
-            </div>
-          </>
-        )}
-        {results && (
-          <>
-            <div className="row small" data-testid="pb-summary">
-              {Object.keys(STATUS_LABEL)
-                .filter((s) => counts[s])
-                .map((s) => (
-                  <span key={s}>
-                    <StatusPill status={s} /> {counts[s]}
-                  </span>
-                ))}
-            </div>
-            <div className="edit-list">
-              {results.map((r, i) => (
-                <div key={r.ruleId || i} className={`edit-item ${accepted[i] ? "on" : ""}`} data-testid="pb-result">
-                  <div className="edit-head">
-                    <StatusPill status={r.status} />
-                    <strong>{r.clause}</strong>
-                    {r.usuallySkipped && (
-                      <span className="pill" data-testid="pb-usually-skipped" title="Your firm usually leaves this one as it is">
-                        Usually skipped
-                      </span>
-                    )}
-                    <span className="spacer" />
-                    {r.edit?.found && (
-                      <div className="seg">
-                        <button className={accepted[i] ? "on" : ""} onClick={() => setAccepted((a) => a.map((x, j) => (j === i ? true : x)))}>
-                          <Check size={13} /> Fix
-                        </button>
-                        <button className={accepted[i] ? "" : "on"} onClick={() => setAccepted((a) => a.map((x, j) => (j === i ? false : x)))}>
-                          <X size={13} /> Leave
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  {r.quote && <div className="pb-quote">“{r.quote}”</div>}
-                  <div className="small">{r.reason}</div>
+          <div className="form-actions">
+            <button className="btn secondary" onClick={close}>
+              Cancel
+            </button>
+            <button className="btn" onClick={run} disabled={!playbookId || !!busy} data-testid="pb-check-run">
+              {busy === "run" ? "Checking each rule..." : "Check"}
+            </button>
+          </div>
+        </>
+      )}
+      {results && (
+        <>
+          <div className="row small" data-testid="pb-summary">
+            {Object.keys(STATUS_LABEL)
+              .filter((s) => counts[s])
+              .map((s) => (
+                <span key={s}>
+                  <StatusPill status={s} /> {counts[s]}
+                </span>
+              ))}
+          </div>
+          <div className="edit-list">
+            {results.map((r, i) => (
+              <div key={r.ruleId || i} className={`edit-item ${accepted[i] ? "on" : ""}`} data-testid="pb-result">
+                <div className="edit-head">
+                  <StatusPill status={r.status} />
+                  <strong>{r.clause}</strong>
+                  {r.usuallySkipped && (
+                    <span className="pill" data-testid="pb-usually-skipped" title="Your firm usually leaves this one as it is">
+                      Usually skipped
+                    </span>
+                  )}
+                  <span className="spacer" />
                   {r.edit?.found && (
-                    <div className="edit-diff">
-                      {diffWords(r.edit.find, r.edit.replace).map((part, j) => {
-                        if (part.removed) return <del key={j}>{part.value}</del>;
-                        if (part.added) return <ins key={j}>{part.value}</ins>;
-                        return <span key={j}>{part.value}</span>;
-                      })}
+                    <div className="seg">
+                      <button className={accepted[i] ? "on" : ""} onClick={() => setAccepted((a) => a.map((x, j) => (j === i ? true : x)))}>
+                        <Check size={13} /> Fix
+                      </button>
+                      <button className={accepted[i] ? "" : "on"} onClick={() => setAccepted((a) => a.map((x, j) => (j === i ? false : x)))}>
+                        <X size={13} /> Leave
+                      </button>
                     </div>
                   )}
                 </div>
-              ))}
-            </div>
-            {saved && (
-              <div className="alert success">
-                Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
+                {r.quote && <div className="pb-quote">“{r.quote}”</div>}
+                <div className="small">{r.reason}</div>
+                {r.edit?.found && (
+                  <div className="edit-diff">
+                    {diffWords(r.edit.find, r.edit.replace).map((part, j) => {
+                      if (part.removed) return <del key={j}>{part.value}</del>;
+                      if (part.added) return <ins key={j}>{part.value}</ins>;
+                      return <span key={j}>{part.value}</span>;
+                    })}
+                  </div>
+                )}
               </div>
-            )}
-            <div className="modal-actions">
-              <button className="btn secondary" onClick={() => setResults(null)} disabled={!!busy}>
-                Back
-              </button>
-              <span className="spacer" />
-              <span className="muted small">{chosen.length} {chosen.length === 1 ? "fix" : "fixes"} picked</span>
-              {canEdit && (
-                <button className="btn secondary" onClick={save} disabled={!chosen.length || !!busy || !!saved} data-testid="pb-fix-save">
-                  <Archive size={14} /> {saved ? "Saved" : "Save fixes to Vault"}
-                </button>
-              )}
-              <button className="btn" onClick={download} disabled={!chosen.length || !!busy}>
-                <Download size={14} /> Download Word
-              </button>
+            ))}
+          </div>
+          {saved && (
+            <div className="alert success">
+              Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
             </div>
-          </>
-        )}
-      </div>
-    </div>
+          )}
+          <div className="form-actions">
+            <button className="btn secondary" onClick={() => setResults(null)} disabled={!!busy}>
+              Back
+            </button>
+            <span className="spacer" />
+            <span className="muted small">{chosen.length} {chosen.length === 1 ? "fix" : "fixes"} picked</span>
+            {canEdit && (
+              <button className="btn secondary" onClick={save} disabled={!chosen.length || !!busy || !!saved} data-testid="pb-fix-save">
+                <Archive size={14} /> {saved ? "Saved" : "Save fixes to Vault"}
+              </button>
+            )}
+            <button className="btn" onClick={download} disabled={!chosen.length || !!busy}>
+              <Download size={14} /> Download Word
+            </button>
+          </div>
+        </>
+      )}
+    </Panel>
   );
 }

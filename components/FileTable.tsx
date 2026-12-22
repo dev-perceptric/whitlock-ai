@@ -10,6 +10,8 @@ import { api } from "@/lib/client";
 import { fromDrop } from "@/lib/pick-files";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon, FolderIcon } from "./FileIcon";
+import { Select } from "./Select";
+import { confirmBox } from "./Confirm";
 
 type Folder = { id: string; name: string; files: number; created_at: string };
 type Doc = {
@@ -82,7 +84,7 @@ export function FileTable({
   }
 
   async function bulkDelete() {
-    if (!window.confirm(`Delete ${sel.size} ${sel.size === 1 ? "file" : "files"}? This cannot be undone.`)) return;
+    if (!(await confirmBox(`Delete ${sel.size} ${sel.size === 1 ? "file" : "files"}? This cannot be undone.`, "Delete"))) return;
     setBusy(true);
     for (const id of sel) await api(`/api/documents/${id}`, { method: "DELETE" }).catch(() => {});
     setSel(new Set());
@@ -99,7 +101,7 @@ export function FileTable({
   }
 
   async function deleteFolder(f: Folder) {
-    if (!window.confirm(`Delete the folder "${f.name}"? Its files move back to the top of the Vault.`)) return;
+    if (!(await confirmBox(`Delete the folder "${f.name}"? Its files move back to the top of the Vault.`, "Delete"))) return;
     await api(`/api/folders/${f.id}`, { method: "DELETE" });
     router.refresh();
   }
@@ -127,17 +129,14 @@ export function FileTable({
           <span>{sel.size} selected</span>
           <span className="spacer" />
           <FolderInput size={15} />
-          <select aria-label="Move to folder" value="none" disabled={busy} onChange={(e) => move(e.target.value)}>
-            <option value="none" disabled>
-              Move to...
-            </option>
-            <option value="">Top of Vault</option>
-            {allFolders.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label="Move to folder"
+            value={null}
+            disabled={busy}
+            onChange={move}
+            placeholder="Move to..."
+            options={[{ value: "", label: "Top of Vault" }, ...allFolders.map((f) => ({ value: f.id, label: f.name }))]}
+          />
           <button className="btn secondary sm" onClick={bulkDelete} disabled={busy}>
             <Trash2 size={14} /> Delete
           </button>

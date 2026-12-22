@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { BookmarkPlus } from "lucide-react";
 import { api } from "@/lib/client";
-import { Modal } from "./Modal";
+import { Wizard } from "./Wizard";
 
 export type PromptDraft = { id?: string; title: string; prompt: string };
 
@@ -22,8 +22,7 @@ export function PromptDialog({ initial, onClose, onSaved }: { initial: PromptDra
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+  async function save() {
     setBusy(true);
     setError("");
     try {
@@ -37,27 +36,35 @@ export function PromptDialog({ initial, onClose, onSaved }: { initial: PromptDra
   }
 
   return (
-    <Modal title={initial.id ? "Edit prompt" : "Save prompt"} onClose={onClose}>
-      <form onSubmit={save}>
-        {error && <div className="alert error">{error}</div>}
-        <div className="field">
-          <label htmlFor="prompt-title">Title</label>
-          <input id="prompt-title" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} required autoFocus />
-        </div>
-        <div className="field">
-          <label htmlFor="prompt-text">Prompt</label>
-          <textarea id="prompt-text" value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={20000} rows={6} required />
-        </div>
-        <div className="modal-actions">
-          <button type="button" className="btn secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" type="submit" disabled={busy || !title.trim() || !prompt.trim()}>
-            {busy ? "Saving..." : "Save"}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <Wizard
+      title={initial.id ? "Edit prompt" : "Save prompt"}
+      finish="Save"
+      finishing="Saving..."
+      busy={busy}
+      error={error}
+      onFinish={() => void save()}
+      onClose={onClose}
+      steps={[
+        {
+          name: "Prompt",
+          title: initial.id ? "Edit this prompt" : "Save a prompt to reuse",
+          hint: "Saved prompts live in the Library, where anyone in the firm can use them.",
+          check: () => (!title.trim() ? "Please give the prompt a title." : !prompt.trim() ? "Please add the prompt text." : ""),
+          body: (
+            <>
+              <div className="field">
+                <label htmlFor="prompt-title">Title</label>
+                <input id="prompt-title" type="text" value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} autoComplete="off" aria-required="true" />
+              </div>
+              <div className="field">
+                <label htmlFor="prompt-text">Prompt</label>
+                <textarea id="prompt-text" value={prompt} onChange={(e) => setPrompt(e.target.value)} maxLength={20000} rows={9} aria-required="true" />
+              </div>
+            </>
+          ),
+        },
+      ]}
+    />
   );
 }
 

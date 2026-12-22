@@ -5,6 +5,8 @@ import { useState } from "react";
 import { ExternalLink, Gavel, RefreshCw, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAction } from "./Matters";
+import { Select } from "./Select";
+import { confirmBox } from "./Confirm";
 
 type Entry = { id: string; entry_number: number | null; filed_on: string | null; description: string; document_id: string | null; filename: string | null };
 export type DocketItem = {
@@ -65,7 +67,7 @@ export function Dockets({ matterId, dockets, vaults, canLink }: { matterId: stri
               type="button"
               className="btn ghost sm"
               aria-label={`Remove ${d.case_name}`}
-              onClick={() => window.confirm(`Stop following ${d.case_name}? Files already added stay in the Vault.`) && void run(async () => void (await api(`/api/docket-links/${d.id}`, { method: "DELETE" })))}
+              onClick={async () => (await confirmBox(`Stop following ${d.case_name}? Files already added stay in the Vault.`, "Stop following")) && void run(async () => void (await api(`/api/docket-links/${d.id}`, { method: "DELETE" })))}
             >
               <Trash2 size={14} />
             </button>
@@ -100,13 +102,7 @@ export function Dockets({ matterId, dockets, vaults, canLink }: { matterId: stri
         ) : (
           <form onSubmit={link} className="row" data-testid="docket-form">
             <input type="text" value={docket} onChange={(e) => setDocket(e.target.value)} placeholder="https://www.courtlistener.com/docket/..." aria-label="CourtListener docket link" required className="grow" />
-            <select className="docket-vault" value={vaultId} onChange={(e) => setVaultId(e.target.value)} aria-label="Vault for filings">
-              {vaults.map((v) => (
-                <option key={v.id} value={v.id}>
-                  {v.name}
-                </option>
-              ))}
-            </select>
+            <Select className="docket-vault" value={vaultId} onChange={setVaultId} aria-label="Vault for filings" options={vaults.map((v) => ({ value: v.id, label: v.name }))} />
             <button type="submit" className="btn" disabled={busy}>
               {busy ? "Linking..." : "Link docket"}
             </button>

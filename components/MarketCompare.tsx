@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { BarChart3, ExternalLink } from "lucide-react";
 import { api } from "@/lib/client";
-import { Modal } from "./Modal";
+import { Panel } from "./Wizard";
 import type { Comparison, Distribution } from "@/lib/market";
 
 const POSITION: Record<string, string> = { lower: "Lower than most", usual: "In the usual range", higher: "Higher than most" };
@@ -31,7 +31,7 @@ export function MarketCompare({ documentId }: { documentId: string }) {
         <BarChart3 size={15} /> Compare to market
       </button>
       {open && (
-        <Modal title="Compare to market" onClose={() => setOpen(false)}>
+        <Panel wide title="Compare to market" onClose={() => setOpen(false)}>
           <div data-testid="market-panel" className="market">
             {error && <div className="alert error">{error}</div>}
             {!data && !error && <p className="muted">Reading the contract and comparing...</p>}
@@ -57,7 +57,7 @@ export function MarketCompare({ documentId }: { documentId: string }) {
               </>
             )}
           </div>
-        </Modal>
+        </Panel>
       )}
     </>
   );

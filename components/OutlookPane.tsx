@@ -5,6 +5,7 @@ import { Markdown } from "./Markdown";
 import { call, SignedOut } from "@/lib/addin-client";
 import { emailWithFiles, inOutlook, onItemChanged, openReply, readEmail, attachmentContent, type OpenEmail } from "@/lib/mailbox";
 import { loadOffice, signInDialog } from "@/lib/office";
+import { Select } from "./Select";
 
 const TOKEN_KEY = "wl_outlook_token";
 const SOURCE_PREVIEW = 200;
@@ -140,14 +141,13 @@ export function OutlookPane() {
               {email.attachments.length > 0 && ` · ${email.attachments.length} attachment${email.attachments.length === 1 ? "" : "s"}`}
             </span>
           </div>
-          <select aria-label="Matter Vault" value={vaultId} onChange={(e) => setVaultId(e.target.value)} data-testid="outlook-vault">
-            <option value="">Matter Vault: none</option>
-            {home.vaults.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
+          <Select
+            aria-label="Matter Vault"
+            value={vaultId}
+            onChange={setVaultId}
+            data-testid="outlook-vault"
+            options={[{ value: "", label: "Matter Vault: none" }, ...home.vaults.map((v) => ({ value: v.id, label: v.name }))]}
+          />
           <nav className="wp-tabs" role="tablist">
             {(["save", "ask", "reply", "review"] as Tab[]).map((t) => (
               <button key={t} role="tab" aria-selected={tab === t} className={tab === t ? "on" : ""} onClick={() => setTab(t)}>
@@ -307,21 +307,13 @@ function ReviewTab({ email, home, token, run }: { email: OpenEmail; home: Home; 
   return (
     <div className="wp-form" data-testid="outlook-review">
       <form onSubmit={start} className="wp-form">
-        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Attachment">
-          {files.map((f) => (
-            <option key={f.id} value={f.id}>
-              {f.name} ({Math.max(1, Math.round(f.size / KB))} KB)
-            </option>
-          ))}
-        </select>
-        <select value={playbookId} onChange={(e) => setPlaybookId(e.target.value)} aria-label="Playbook">
-          <option value="">Playbook: pick by contract type</option>
-          {home.playbooks.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <Select value={pick} onChange={setPick} aria-label="Attachment" options={files.map((f) => ({ value: f.id, label: `${f.name} (${Math.max(1, Math.round(f.size / KB))} KB)` }))} />
+        <Select
+          value={playbookId}
+          onChange={setPlaybookId}
+          aria-label="Playbook"
+          options={[{ value: "", label: "Playbook: pick by contract type" }, ...home.playbooks.map((p) => ({ value: p.id, label: p.name }))]}
+        />
         <button className="btn" disabled={busy}>
           {busy ? "Reviewing..." : "Review attachment"}
         </button>

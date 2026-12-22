@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { api } from "@/lib/client";
+import { Select } from "./Select";
 
 export type MatterOption = { id: string; number: string; name: string; client: string };
 
@@ -48,14 +49,7 @@ export function MatterSelect({
   return (
     <div className="field">
       <label htmlFor={id}>{label}</label>
-      <select id={id} name={name} value={value} onChange={(e) => onChange(e.target.value)}>
-        <option value="">No matter</option>
-        {matters.map((m) => (
-          <option key={m.id} value={m.id}>
-            {matterLabel(m)}
-          </option>
-        ))}
-      </select>
+      <Select id={id} name={name} value={value} onChange={onChange} options={[{ value: "", label: "No matter" }, ...matters.map((m) => ({ value: m.id, label: matterLabel(m) }))]} />
     </div>
   );
 }

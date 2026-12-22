@@ -29,6 +29,7 @@ import { setsFor } from "@/lib/document-set";
 import { listForms } from "@/lib/standard-forms";
 import { isAdmin } from "@/lib/roles";
 import { latestReviews, listPlaybooks, STATUSES } from "@/lib/playbooks";
+import { Select } from "@/components/Select";
 
 const SOURCE_LABEL: Record<string, string> = { google: "Google Drive", microsoft: "OneDrive or SharePoint", imanage: "iManage", netdocuments: "NetDocuments" };
 
@@ -195,21 +196,9 @@ export default async function DocumentPage({
           {data.versions.length > 1 && (
             <form className="compare-bar" action={`/vault/${data.vault.id}/documents/${data.doc.id}/compare`}>
               <span className="small muted">Compare</span>
-              <select name="from" defaultValue={data.versions[1].version} aria-label="Older version">
-                {data.versions.map((v) => (
-                  <option key={v.version} value={v.version}>
-                    v{v.version}
-                  </option>
-                ))}
-              </select>
+              <Select name="from" defaultValue={String(data.versions[1].version)} aria-label="Older version" options={data.versions.map((v) => ({ value: String(v.version), label: `v${v.version}` }))} />
               <span className="small muted">with</span>
-              <select name="to" defaultValue={data.versions[0].version} aria-label="Newer version">
-                {data.versions.map((v) => (
-                  <option key={v.version} value={v.version}>
-                    v{v.version}
-                  </option>
-                ))}
-              </select>
+              <Select name="to" defaultValue={String(data.versions[0].version)} aria-label="Newer version" options={data.versions.map((v) => ({ value: String(v.version), label: `v${v.version}` }))} />
               <button className="btn secondary sm" type="submit">
                 Show changes
               </button>

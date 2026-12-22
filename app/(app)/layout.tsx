@@ -8,6 +8,7 @@ import { getBilling } from "@/lib/billing";
 import { closingInfo } from "@/lib/data-controls";
 import { isAdmin } from "@/lib/auth";
 import Link from "next/link";
+import { ConfirmHost } from "@/components/Confirm";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const ctx = await requireOrgPage();
@@ -50,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         )}
         {children}
       </div>
+      <ConfirmHost />
     </div>
   );
 }

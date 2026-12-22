@@ -3,51 +3,61 @@
 import { useState } from "react";
 import { Check, Copy, FolderInput, Plus, Share, Trash2, UserMinus, UserPlus, X } from "lucide-react";
 import { api } from "@/lib/client";
-import { Modal } from "./Modal";
+import { confirmBox } from "./Confirm";
 import { useAction } from "./Matters";
+import { Select } from "./Select";
+import { Panel, Wizard } from "./Wizard";
 
 type SpaceOption = { id: string; name: string };
 type VaultOption = { id: string; name: string };
 
+/** Set up a Space, which shares chosen files, threads and drafts with people outside the firm. */
 export function NewSpace({ matterId }: { matterId: string }) {
   const [open, setOpen] = useState(false);
+  const [d, setD] = useState({ name: "", description: "" });
   const { busy, error, run, router } = useAction();
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const body = { ...Object.fromEntries(new FormData(e.currentTarget).entries()), matterId };
-    run(async () => {
-      const r = await api<{ id: string }>("/api/spaces", { body });
+  const create = () =>
+    void run(async () => {
+      const r = await api<{ id: string }>("/api/spaces", { body: { ...d, matterId } });
       router.push(`/spaces/${r.id}`);
     }, false);
-  };
   return (
     <>
       <button className="btn secondary sm" onClick={() => setOpen(true)}>
         <Plus size={15} /> New Space
       </button>
       {open && (
-        <Modal title="New Space" onClose={() => setOpen(false)}>
-          <form onSubmit={submit}>
-            {error && <div className="alert error">{error}</div>}
-            <p className="muted small">A Space shares chosen files, threads and drafts with people outside the firm.</p>
-            <div className="field">
-              <label htmlFor="space-name">Name</label>
-              <input id="space-name" name="name" required maxLength={160} placeholder="e.g. Client documents" autoFocus autoComplete="off" />
-            </div>
-            <div className="field">
-              <label htmlFor="space-desc">Description</label>
-              <input id="space-desc" name="description" maxLength={500} placeholder="What is this Space for?" autoComplete="off" />
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="btn secondary" onClick={() => setOpen(false)}>
-                Cancel
-              </button>
-              <button className="btn" type="submit" disabled={busy}>
-                {busy ? "Creating..." : "Create Space"}
-              </button>
-            </div>
-          </form>
-        </Modal>
+        <Wizard
+          title="New Space"
+          finish="Create Space"
+          finishing="Creating..."
+          busy={busy}
+          error={error}
+          onFinish={create}
+          onClose={() => setOpen(false)}
+          steps={[
+            {
+              name: "Basics",
+              title: "What is this Space for?",
+              hint: "A Space shares chosen files, threads and drafts with people outside the firm. You pick what goes in and who to invite once it's made.",
+              check: () => (d.name.trim() ? "" : "Please give the Space a name. Your guests will see it."),
+              body: (
+                <>
+                  <div className="field">
+                    <label htmlFor="space-name">Name</label>
+                    <input id="space-name" type="text" value={d.name} onChange={(e) => setD({ ...d, name: e.target.value })} maxLength={160} placeholder="e.g. Client documents" autoComplete="off" aria-required="true" />
+                  </div>
+                  <div className="field">
+                    <label htmlFor="space-desc">
+                      Description <span className="muted">(optional)</span>
+                    </label>
+                    <input id="space-desc" type="text" value={d.description} onChange={(e) => setD({ ...d, description: e.target.value })} maxLength={500} placeholder="What will your guests find here?" autoComplete="off" />
+                  </div>
+                </>
+              ),
+            },
+          ]}
+        />
       )}
     </>
   );
@@ -78,7 +88,7 @@ export function AddToSpace({ matterId, kind, id, small = false }: { matterId: st
         <Share size={14} /> Add to Space
       </button>
       {spaces && (
-        <Modal title="Add to Space" onClose={close}>
+        <Panel title="Add to Space" onClose={close}>
           {error && <div className="alert error">{error}</div>}
           {done && (
             <div className="alert">
@@ -95,12 +105,12 @@ export function AddToSpace({ matterId, kind, id, small = false }: { matterId: st
               ))}
             </div>
           )}
-          <div className="modal-actions">
+          <div className="form-actions">
             <button className="btn secondary" onClick={close}>
               Close
             </button>
           </div>
-        </Modal>
+        </Panel>
       )}
     </>
   );
@@ -154,8 +164,8 @@ export function InviteGuest({ spaceId }: { spaceId: string }) {
 
 export function RevokeGuest({ spaceId, guestId, email }: { spaceId: string; guestId: string; email: string }) {
   const { busy, error, run } = useAction();
-  const revoke = () => {
-    if (!window.confirm(`Revoke ${email}? They lose access at once.`)) return;
+  const revoke = async () => {
+    if (!(await confirmBox(`Revoke ${email}? They lose access at once.`, "Revoke"))) return;
     run(() => api(`/api/spaces/${spaceId}/guests?guestId=${guestId}`, { method: "DELETE" }));
   };
   return (
@@ -187,21 +197,15 @@ export function FileUpload({ spaceId, uploadId, vaults }: { spaceId: string; upl
   const [vaultId, setVaultId] = useState(vaults[0]?.id ?? "");
   const { busy, error, run } = useAction();
   const file = () => run(() => api(`/api/spaces/${spaceId}/uploads/${uploadId}`, { body: { vaultId } }));
-  const dismiss = () => {
-    if (!window.confirm("Dismiss this upload? The file is deleted.")) return;
+  const dismiss = async () => {
+    if (!(await confirmBox("Dismiss this upload? The file is deleted.", "Dismiss"))) return;
     run(() => api(`/api/spaces/${spaceId}/uploads/${uploadId}`, { method: "DELETE" }));
   };
   return (
     <span className="row file-upload">
       {vaults.length ? (
         <>
-          <select value={vaultId} onChange={(e) => setVaultId(e.target.value)} aria-label="Vault to file into">
-            {vaults.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.name}
-              </option>
-            ))}
-          </select>
+          <Select value={vaultId} onChange={setVaultId} aria-label="Vault to file into" options={vaults.map((v) => ({ value: v.id, label: v.name }))} />
           <button className="btn sm" onClick={file} disabled={busy || !vaultId}>
             <FolderInput size={14} /> File
           </button>
@@ -219,8 +223,8 @@ export function FileUpload({ spaceId, uploadId, vaults }: { spaceId: string; upl
 
 export function DeleteSpace({ spaceId, matterId }: { spaceId: string; matterId: string }) {
   const { busy, error, run, router } = useAction();
-  const remove = () => {
-    if (!window.confirm("Delete this Space? Guests lose access at once. Files in Vaults are kept.")) return;
+  const remove = async () => {
+    if (!(await confirmBox("Delete this Space? Guests lose access at once. Files in Vaults are kept.", "Delete"))) return;
     run(async () => {
       await api(`/api/spaces/${spaceId}`, { method: "DELETE" });
       router.push(`/matters/${matterId}`);

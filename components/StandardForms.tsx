@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Columns2, FileCheck, Trash2, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAction } from "./Matters";
+import { Select } from "./Select";
+import { Panel, Wizard } from "./Wizard";
 
 type Form = { id: string; contract_type: string; filename: string };
 type Clause = { clause: string; ours: string; theirs: string; difference: "same" | "changed" | "only_ours" | "only_theirs"; note: string };
@@ -17,9 +19,8 @@ export function MarkStandardForm({ documentId, current }: { documentId: string; 
   const [type, setType] = useState(current);
   const [done, setDone] = useState(false);
   const { busy, error, run } = useAction();
-  const save = (e: React.FormEvent) => {
-    e.preventDefault();
-    run(async () => {
+  const save = () => {
+    void run(async () => {
       await api("/api/standard-forms", { body: { documentId, contractType: type } });
       setDone(true);
       setOpen(false);
@@ -33,25 +34,29 @@ export function MarkStandardForm({ documentId, current }: { documentId: string; 
     );
   }
   return (
-    <div className="overlay" onMouseDown={() => setOpen(false)}>
-      <form className="modal" role="dialog" aria-label="Mark as standard form" onSubmit={save} onMouseDown={(e) => e.stopPropagation()}>
-        <h3>Mark as the firm&apos;s standard form</h3>
-        <p className="small muted">Reviews of the other side&apos;s paper can then be set next to this file, clause by clause. One form per contract type.</p>
-        {error && <div className="alert error">{error}</div>}
-        <div className="field">
-          <label htmlFor="form-type">Contract type</label>
-          <input id="form-type" type="text" value={type} placeholder="e.g. NDA" required maxLength={80} onChange={(e) => setType(e.target.value)} />
-        </div>
-        <div className="modal-actions">
-          <button className="btn secondary" type="button" onClick={() => setOpen(false)}>
-            Cancel
-          </button>
-          <button className="btn" type="submit" disabled={busy || !type.trim()}>
-            Save
-          </button>
-        </div>
-      </form>
-    </div>
+    <Wizard
+      title="Mark as standard form"
+      finish="Save"
+      finishing="Saving..."
+      busy={busy}
+      error={error}
+      onFinish={save}
+      onClose={() => setOpen(false)}
+      steps={[
+        {
+          name: "Type",
+          title: "Make this the firm's standard form",
+          hint: "Reviews of the other side's paper can then be set next to this file, clause by clause. There is one form per contract type.",
+          check: () => (type.trim() ? "" : "Please say what type of contract this is."),
+          body: (
+            <div className="field">
+              <label htmlFor="form-type">Contract type</label>
+              <input id="form-type" type="text" value={type} placeholder="e.g. NDA" maxLength={80} autoComplete="off" aria-required="true" onChange={(e) => setType(e.target.value)} />
+            </div>
+          ),
+        },
+      ]}
+    />
   );
 }
 
@@ -79,56 +84,41 @@ export function CompareWithForm({ documentId, forms }: { documentId: string; for
     );
   }
   return (
-    <div className="overlay" onMouseDown={close}>
-      <div className="modal wide" role="dialog" aria-label="Compare with our standard form" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="row">
-          <h3>Compare with our standard form</h3>
-          <span className="spacer" />
-          <button className="icon-btn" onClick={close} aria-label="Close">
-            <X size={17} />
-          </button>
-        </div>
-        {error && <div className="alert error">{error}</div>}
-        <div className="row">
-          <select value={formId} onChange={(e) => setFormId(e.target.value)} aria-label="Standard form">
-            {forms.map((f) => (
-              <option key={f.id} value={f.id}>
-                {f.contract_type} · {f.filename}
-              </option>
-            ))}
-          </select>
-          <button className="btn" onClick={compare} disabled={busy || !formId} data-testid="compare-form-run">
-            {busy ? "Comparing each clause..." : "Compare"}
-          </button>
-        </div>
-        {clauses && (
-          <table className="dtable compare-table" data-testid="compare-form-result">
-            <thead>
-              <tr>
-                <th>Clause</th>
-                <th>Our form</th>
-                <th>Their document</th>
-              </tr>
-            </thead>
-            <tbody>
-              {clauses.map((c, i) => (
-                <tr key={i} data-testid="compare-row" data-difference={c.difference}>
-                  <td>
-                    <strong>{c.clause}</strong>
-                    <div>
-                      <span className={`pill ${DIFF_PILL[c.difference]}`}>{DIFF_LABEL[c.difference]}</span>
-                    </div>
-                    {c.note && <div className="small muted">{c.note}</div>}
-                  </td>
-                  <td className="small">{c.ours || <span className="muted">Not in our form</span>}</td>
-                  <td className="small">{c.theirs || <span className="muted">Not in their document</span>}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+    <Panel title="Compare with our standard form" onClose={close} wide>
+      {error && <div className="alert error">{error}</div>}
+      <div className="row">
+        <Select value={formId} onChange={setFormId} aria-label="Standard form" options={forms.map((f) => ({ value: f.id, label: `${f.contract_type} · ${f.filename}` }))} />
+        <button className="btn" onClick={compare} disabled={busy || !formId} data-testid="compare-form-run">
+          {busy ? "Comparing each clause..." : "Compare"}
+        </button>
       </div>
-    </div>
+      {clauses && (
+        <table className="dtable compare-table" data-testid="compare-form-result">
+          <thead>
+            <tr>
+              <th>Clause</th>
+              <th>Our form</th>
+              <th>Their document</th>
+            </tr>
+          </thead>
+          <tbody>
+            {clauses.map((c, i) => (
+              <tr key={i} data-testid="compare-row" data-difference={c.difference}>
+                <td>
+                  <strong>{c.clause}</strong>
+                  <div>
+                    <span className={`pill ${DIFF_PILL[c.difference]}`}>{DIFF_LABEL[c.difference]}</span>
+                  </div>
+                  {c.note && <div className="small muted">{c.note}</div>}
+                </td>
+                <td className="small">{c.ours || <span className="muted">Not in our form</span>}</td>
+                <td className="small">{c.theirs || <span className="muted">Not in their document</span>}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Panel>
   );
 }
 

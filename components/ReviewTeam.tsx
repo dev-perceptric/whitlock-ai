@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { AtSign, Check, MessageSquare, Pencil, RotateCcw, Sparkles, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { initials } from "@/lib/initials";
+import { Select } from "./Select";
+import { Panel } from "./Wizard";
 
 // Team parts of a review table: progress by person, row assignment, cell edits,
 // comments with @mentions, and "Ask about this table".
@@ -70,14 +72,15 @@ export function AssignSelect({ tableId, docId, filename, value, team, onError }:
     }
   }
   return (
-    <select className="assign" aria-label={`Assign ${filename}`} value={value} onChange={(e) => change(e.target.value)} onClick={(e) => e.stopPropagation()} title="Reviewer">
-      <option value="">No reviewer</option>
-      {team.map((m) => (
-        <option key={m.id} value={m.id}>
-          {m.name}
-        </option>
-      ))}
-    </select>
+    <Select
+      className="assign"
+      aria-label={`Assign ${filename}`}
+      value={value}
+      onChange={change}
+      onClick={(e) => e.stopPropagation()}
+      title="Reviewer"
+      options={[{ value: "", label: "No reviewer" }, ...team.map((m) => ({ value: m.id, label: m.name }))]}
+    />
   );
 }
 
@@ -291,38 +294,29 @@ export function AskTable({ tableId, onClose, onOpenCell }: { tableId: string; on
 
   const byN = new Map((result?.sources ?? []).map((s) => [s.n, s]));
   return (
-    <div className="overlay" onMouseDown={onClose}>
-      <div className="modal wide" role="dialog" aria-label="Ask about this table" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="row">
-          <h3 style={{ margin: 0 }}>Ask about this table</h3>
-          <span className="spacer" />
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
-            <X size={16} />
-          </button>
+    <Panel title="Ask about this table" onClose={onClose} wide>
+      <p className="small muted">Whitlock answers from the filled cells and cites each one. Click a citation to open that cell.</p>
+      <form onSubmit={ask} className="row">
+        <input type="text" aria-label="Question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Which contracts are governed by Delaware law?" style={{ flex: 1 }} maxLength={2000} autoFocus />
+        <button className="btn" type="submit" disabled={busy || !question.trim()} data-testid="ask-run">
+          {busy ? "Thinking..." : "Ask"}
+        </button>
+      </form>
+      {error && <div className="alert error">{error}</div>}
+      {result && (
+        <div className="ask-answer" data-testid="ask-answer">
+          {result.answer.split("\n").map((line, i) =>
+            isNote(line) ? (
+              <p key={i} className="small muted">
+                {line.slice(1, -1)}
+              </p>
+            ) : (
+              <p key={i}>{withCitations(line, byN, (s) => { onOpenCell(s.columnId, s.documentId); onClose(); })}</p>
+            ),
+          )}
         </div>
-        <p className="small muted">Whitlock answers from the filled cells and cites each one. Click a citation to open that cell.</p>
-        <form onSubmit={ask} className="row">
-          <input type="text" aria-label="Question" value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Which contracts are governed by Delaware law?" style={{ flex: 1 }} maxLength={2000} autoFocus />
-          <button className="btn" type="submit" disabled={busy || !question.trim()} data-testid="ask-run">
-            {busy ? "Thinking..." : "Ask"}
-          </button>
-        </form>
-        {error && <div className="alert error">{error}</div>}
-        {result && (
-          <div className="ask-answer" data-testid="ask-answer">
-            {result.answer.split("\n").map((line, i) =>
-              isNote(line) ? (
-                <p key={i} className="small muted">
-                  {line.slice(1, -1)}
-                </p>
-              ) : (
-                <p key={i}>{withCitations(line, byN, (s) => { onOpenCell(s.columnId, s.documentId); onClose(); })}</p>
-              ),
-            )}
-          </div>
-        )}
-      </div>
-    </div>
+      )}
+    </Panel>
   );
 }
 

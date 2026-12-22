@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAction } from "./Matters";
+import { Suggest } from "./Suggest";
 
 type Profile = {
   practice_areas: string;
@@ -50,23 +51,13 @@ export function FirmProfileForm({ profile, sides, canEdit }: { profile: Profile;
       {FIELDS.map((f) => (
         <div key={f.key} className="field">
           <label htmlFor={`fp-${f.key}`}>{f.label}</label>
-          <input
-            id={`fp-${f.key}`}
-            type="text"
-            value={form[f.key]}
-            placeholder={f.hint}
-            maxLength={FIELD_MAX}
-            disabled={!canEdit}
-            list={f.key === "usual_side" ? "side-options" : undefined}
-            onChange={(e) => set(f.key, e.target.value)}
-          />
+          {f.key === "usual_side" ? (
+            <Suggest id={`fp-${f.key}`} value={form[f.key]} placeholder={f.hint} maxLength={FIELD_MAX} disabled={!canEdit} suggestions={sides} onChange={(v) => set(f.key, v)} />
+          ) : (
+            <input id={`fp-${f.key}`} type="text" value={form[f.key]} placeholder={f.hint} maxLength={FIELD_MAX} disabled={!canEdit} onChange={(e) => set(f.key, e.target.value)} />
+          )}
         </div>
       ))}
-      <datalist id="side-options">
-        {sides.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
       <label className="check">
         <input type="checkbox" checked={form.memory_on} disabled={!canEdit} onChange={(e) => set("memory_on", e.target.checked)} /> Let people save notes
         Whitlock remembers for them
@@ -96,12 +87,7 @@ export function MatterSide({ matterId, side, sides, canEdit }: { matterId: strin
       <label htmlFor="matter-side" className="small">
         We act for the
       </label>
-      <input id="matter-side" type="text" list="matter-side-options" value={value} placeholder="firm's usual side" onChange={(e) => setValue(e.target.value)} />
-      <datalist id="matter-side-options">
-        {sides.map((s) => (
-          <option key={s} value={s} />
-        ))}
-      </datalist>
+      <Suggest id="matter-side" value={value} placeholder="firm's usual side" onChange={setValue} suggestions={sides} />
       <button className="btn secondary" type="submit" disabled={busy || value === side}>
         Save
       </button>

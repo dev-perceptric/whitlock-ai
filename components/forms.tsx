@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { confirmBox, noticeBox } from "./Confirm";
 
 /** Small form that POSTs JSON fields, then goes to a page or refreshes. */
 export function QuickForm({
@@ -83,14 +84,14 @@ export function DeleteButton({ url, confirmText, redirectTo, label = "Delete" }:
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   async function onClick() {
-    if (!window.confirm(confirmText)) return;
+    if (!(await confirmBox(confirmText, label))) return;
     setBusy(true);
     try {
       await api(url, { method: "DELETE" });
       if (redirectTo) router.push(redirectTo);
       else router.refresh();
     } catch (err) {
-      window.alert((err as Error).message);
+      await noticeBox((err as Error).message);
       setBusy(false);
     }
   }

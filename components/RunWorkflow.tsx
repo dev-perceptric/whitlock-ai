@@ -6,6 +6,7 @@ import { ArrowLeft, Clock, FileText, ListChecks, Play, Type } from "lucide-react
 import { MatterSelect } from "./MatterSelect";
 import { api } from "@/lib/client";
 import type { InputType, WorkflowInput } from "@/lib/templates";
+import { Select } from "./Select";
 
 type Doc = { id: string; filename: string; vault_name: string; pages: number };
 type Vault = { id: string; name: string; files: number; pages: number };
@@ -66,13 +67,7 @@ function FileInput({ input, value, docs, set }: { input: WorkflowInput; value: V
         </button>
       </div>
       {pickDoc && (
-        <select value={value.documentId ?? ""} onChange={(e) => set({ documentId: e.target.value })} aria-label={input.label}>
-          {docs.map((d) => (
-            <option key={d.id} value={d.id}>
-              {d.vault_name} / {d.filename}
-            </option>
-          ))}
-        </select>
+        <Select value={value.documentId ?? ""} onChange={(v) => set({ documentId: v })} aria-label={input.label} options={docs.map((d) => ({ value: d.id, label: `${d.vault_name} / ${d.filename}` }))} />
       )}
       {!pickDoc && (
         <textarea value={value.text ?? ""} onChange={(e) => set({ text: e.target.value })} placeholder="Paste the document text here..." style={{ minHeight: 120 }} aria-label={input.label} />
@@ -154,14 +149,12 @@ export function RunWorkflow({
     file: (x) => <FileInput input={x} value={values[x.key] ?? {}} docs={docs} set={set(x.key)} />,
     files: (x) => <FilesInput input={x} value={values[x.key] ?? {}} docs={docs} set={set(x.key)} />,
     vault: (x) => (
-      <select value={values[x.key]?.vaultId ?? ""} onChange={(e) => set(x.key)({ vaultId: e.target.value })} aria-label={x.label}>
-        {vaults.length === 0 && <option value="">No Vaults yet</option>}
-        {vaults.map((v) => (
-          <option key={v.id} value={v.id}>
-            {v.name} ({v.files} files)
-          </option>
-        ))}
-      </select>
+      <Select
+        value={values[x.key]?.vaultId ?? ""}
+        onChange={(v) => set(x.key)({ vaultId: v })}
+        aria-label={x.label}
+        options={[...(vaults.length === 0 ? [{ value: "", label: "No Vaults yet" }] : []), ...vaults.map((v) => ({ value: v.id, label: `${v.name} (${v.files} files)` }))]}
+      />
     ),
     text: (x) => <textarea value={values[x.key]?.text ?? ""} onChange={(e) => set(x.key)({ text: e.target.value })} maxLength={5000} style={{ minHeight: 70 }} aria-label={x.label} />,
   };

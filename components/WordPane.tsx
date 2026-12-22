@@ -16,6 +16,7 @@ import {
   signInDialog,
 } from "@/lib/office";
 import { call, SignedOut } from "@/lib/addin-client";
+import { Select } from "./Select";
 
 const TOKEN_KEY = "wl_word_token";
 const SOURCE_PREVIEW = 200;
@@ -158,21 +159,16 @@ type Runner = <T>(fn: () => Promise<T>) => Promise<T | null>;
 function PromptPicker({ prompts, onPick }: { prompts: Home["prompts"]; onPick: (p: string) => void }) {
   if (!prompts.length) return null;
   return (
-    <select
+    <Select
       aria-label="Use a Library prompt"
       value=""
-      onChange={(e) => {
-        const p = prompts.find((x) => x.id === e.target.value);
+      onChange={(v) => {
+        const p = prompts.find((x) => x.id === v);
         if (p) onPick(p.prompt);
       }}
-    >
-      <option value="">Use a Library prompt...</option>
-      {prompts.map((p) => (
-        <option key={p.id} value={p.id}>
-          {p.title}
-        </option>
-      ))}
-    </select>
+      placeholder="Use a Library prompt..."
+      options={prompts.map((p) => ({ value: p.id, label: p.title }))}
+    />
   );
 }
 
@@ -206,14 +202,12 @@ function AskTab({ home, token, run }: { home: Home; token: string; run: Runner }
           <input type="radio" checked={scope === "document"} onChange={() => setScope("document")} /> Whole document
         </label>
       </div>
-      <select aria-label="Also search a Vault" value={vaultId} onChange={(e) => setVaultId(e.target.value)}>
-        <option value="">No Vault</option>
-        {home.vaults.map((v) => (
-          <option key={v.id} value={v.id}>
-            Also search: {v.name}
-          </option>
-        ))}
-      </select>
+      <Select
+        aria-label="Also search a Vault"
+        value={vaultId}
+        onChange={setVaultId}
+        options={[{ value: "", label: "No Vault" }, ...home.vaults.map((v) => ({ value: v.id, label: `Also search: ${v.name}` }))]}
+      />
       <PromptPicker prompts={home.prompts} onPick={setQuestion} />
       <textarea value={question} onChange={(e) => setQuestion(e.target.value)} placeholder="Ask about this clause or document" rows={4} required aria-label="Question" />
       <button className="btn" disabled={busy || !question.trim()}>
@@ -347,13 +341,7 @@ function PlaybookTab({ home, token, run }: { home: Home; token: string; run: Run
   return (
     <div className="wp-form" data-testid="word-playbook">
       <form onSubmit={check} className="wp-form">
-        <select value={playbookId} onChange={(e) => setPlaybookId(e.target.value)} aria-label="Playbook">
-          {home.playbooks.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <Select value={playbookId} onChange={setPlaybookId} aria-label="Playbook" options={home.playbooks.map((p) => ({ value: p.id, label: p.name }))} />
         <button className="btn" disabled={busy || !playbookId}>
           {busy && !results ? "Checking..." : "Check this document"}
         </button>
@@ -463,14 +451,12 @@ function ReviewTab({ home, token, run }: { home: Home; token: string; run: Runne
   return (
     <div className="wp-form" data-testid="word-review">
       <form onSubmit={start} className="wp-form">
-        <select value={playbookId} onChange={(e) => setPlaybookId(e.target.value)} aria-label="Playbook">
-          <option value="">Playbook: pick by contract type</option>
-          {home.playbooks.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name}
-            </option>
-          ))}
-        </select>
+        <Select
+          value={playbookId}
+          onChange={setPlaybookId}
+          aria-label="Playbook"
+          options={[{ value: "", label: "Playbook: pick by contract type" }, ...home.playbooks.map((p) => ({ value: p.id, label: p.name }))]}
+        />
         <button className="btn" disabled={busy}>
           {busy && !review ? "Reviewing..." : "Review this document"}
         </button>

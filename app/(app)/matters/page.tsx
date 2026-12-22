@@ -5,6 +5,7 @@ import { withOrg } from "@/lib/db";
 import { listMatters } from "@/lib/matters";
 import { EmptyState } from "@/components/EmptyState";
 import { NewMatter } from "@/components/Matters";
+import { Select } from "@/components/Select";
 
 export const metadata = { title: "Matters · Whitlock" };
 
@@ -31,11 +32,7 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
       {!bare && (
         <form className="row matter-search">
           <input name="q" defaultValue={q} placeholder="Search by name, number or client" aria-label="Search matters" className="grow" />
-          <select name="status" defaultValue={filter} aria-label="Status">
-            <option value="">All</option>
-            <option value="open">Open</option>
-            <option value="closed">Closed</option>
-          </select>
+          <Select name="status" defaultValue={filter} aria-label="Status" options={[{ value: "", label: "All" }, { value: "open", label: "Open" }, { value: "closed", label: "Closed" }]} />
           <button className="btn secondary" type="submit">
             Search
           </button>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Archive, CheckCircle2, Circle, MessagesSquare, Table2, Trash2, X } from "lucide-react";
 import { api } from "@/lib/client";
+import { confirmBox } from "./Confirm";
 
 export type ChecklistItem = { key: string; title: string; href: string; done: boolean };
 
@@ -60,7 +61,7 @@ export function SampleBanner({ tableHref, threadHref }: { tableHref: string | nu
   const [error, setError] = useState("");
 
   async function remove() {
-    if (!window.confirm("Delete the sample Vault and sample thread?")) return;
+    if (!(await confirmBox("Delete the sample Vault and sample thread?", "Delete"))) return;
     setBusy(true);
     try {
       await api("/api/onboarding/sample", { method: "DELETE" });

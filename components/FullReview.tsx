@@ -6,6 +6,8 @@ import { useState } from "react";
 import { Check, Download, FileText, ScanSearch, X } from "lucide-react";
 import { diffWords } from "diff";
 import { api, downloadPost } from "@/lib/client";
+import { Select } from "./Select";
+import { Panel } from "./Wizard";
 
 type Severity = "high" | "medium" | "low";
 type Source = "playbook" | "risk" | "proofread";
@@ -130,102 +132,86 @@ export function FullReview({
   const toggle = (id: string, on: boolean) => setAccepted((a) => ({ ...a, [id]: on }));
 
   return (
-    <div className="overlay" onMouseDown={close}>
-      <div className="modal wide" role="dialog" aria-label="Full review" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="row">
-          <h3>Full review</h3>
-          <span className="spacer" />
-          <button className="icon-btn" onClick={close} aria-label="Close">
-            <X size={17} />
-          </button>
-        </div>
-        {error && <div className="alert error">{error}</div>}
-        {!result && (
-          <>
-            <p className="small muted">Checks the firm&apos;s playbook, the risks for your client and the drafting (defined terms, cross-references, numbers, party names, exhibits and numbering) in one pass.</p>
-            <div className="field">
-              <label htmlFor="fr-playbook">Playbook</label>
-              <select id="fr-playbook" value={playbookId} onChange={(e) => setPlaybookId(e.target.value)}>
-                <option value="">Pick by contract type</option>
-                {playbooks.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="modal-actions">
-              <button className="btn secondary" onClick={close}>
-                Cancel
+    <Panel title="Full review" onClose={close} wide>
+      {error && <div className="alert error">{error}</div>}
+      {!result && (
+        <>
+          <p className="small muted">Checks the firm&apos;s playbook, the risks for your client and the drafting (defined terms, cross-references, numbers, party names, exhibits and numbering) in one pass.</p>
+          <div className="field">
+            <label htmlFor="fr-playbook">Playbook</label>
+            <Select id="fr-playbook" value={playbookId} onChange={setPlaybookId} options={[{ value: "", label: "Pick by contract type" }, ...playbooks.map((p) => ({ value: p.id, label: p.name }))]} />
+          </div>
+          <div className="form-actions">
+            <button className="btn secondary" onClick={close}>
+              Cancel
+            </button>
+            <button className="btn" onClick={run} disabled={!!busy} data-testid="full-review-run">
+              {busy === "run" ? "Reviewing..." : "Run full review"}
+            </button>
+          </div>
+        </>
+      )}
+      {result && (
+        <>
+          <div className="row small" data-testid="full-review-summary">
+            <span>
+              {issues.length} {issues.length === 1 ? "issue" : "issues"}: {count("high")} high, {count("medium")} medium, {count("low")} low
+            </span>
+            <span className="muted">· {result.playbook ? `Playbook: ${result.playbook.name}` : "No playbook for this contract type"}</span>
+          </div>
+          <div className="seg" role="tablist" aria-label="Show">
+            {FILTERS.map((f) => (
+              <button key={f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>
+                {f === "all" ? "All" : SOURCE_LABEL[f]} ({f === "all" ? issues.length : issues.filter((i) => i.source === f).length})
               </button>
-              <button className="btn" onClick={run} disabled={!!busy} data-testid="full-review-run">
-                {busy === "run" ? "Reviewing..." : "Run full review"}
-              </button>
-            </div>
-          </>
-        )}
-        {result && (
-          <>
-            <div className="row small" data-testid="full-review-summary">
-              <span>
-                {issues.length} {issues.length === 1 ? "issue" : "issues"}: {count("high")} high, {count("medium")} medium, {count("low")} low
-              </span>
-              <span className="muted">· {result.playbook ? `Playbook: ${result.playbook.name}` : "No playbook for this contract type"}</span>
-            </div>
-            <div className="seg" role="tablist" aria-label="Show">
-              {FILTERS.map((f) => (
-                <button key={f} className={filter === f ? "on" : ""} onClick={() => setFilter(f)}>
-                  {f === "all" ? "All" : SOURCE_LABEL[f]} ({f === "all" ? issues.length : issues.filter((i) => i.source === f).length})
-                </button>
-              ))}
-            </div>
-            <div className="edit-list">
-              {shown.map((i) => (
-                <div key={i.id} className={`edit-item ${accepted[i.id] ? "on" : ""}`} data-testid="fr-issue" data-source={i.source} data-severity={i.severity}>
-                  <div className="edit-head">
-                    <span className={`pill ${SEVERITY_PILL[i.severity]}`}>{SEVERITY_LABEL[i.severity]}</span>
-                    <span className="small muted">{SOURCE_LABEL[i.source]}</span>
-                    <strong>{i.title}</strong>
-                    {i.usuallySkipped && <span className="pill">Usually skipped</span>}
-                    <span className="spacer" />
-                    {i.edit?.found && (
-                      <div className="seg">
-                        <button className={accepted[i.id] ? "on" : ""} onClick={() => toggle(i.id, true)}>
-                          <Check size={13} /> Fix
-                        </button>
-                        <button className={accepted[i.id] ? "" : "on"} onClick={() => toggle(i.id, false)}>
-                          <X size={13} /> Leave
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                  <div className="small">{i.reason}</div>
-                  {i.quote && !i.edit && <div className="pb-quote">“{i.quote}”</div>}
-                  {i.edit?.found && <EditDiff find={i.edit.find} replace={i.edit.replace} />}
+            ))}
+          </div>
+          <div className="edit-list">
+            {shown.map((i) => (
+              <div key={i.id} className={`edit-item ${accepted[i.id] ? "on" : ""}`} data-testid="fr-issue" data-source={i.source} data-severity={i.severity}>
+                <div className="edit-head">
+                  <span className={`pill ${SEVERITY_PILL[i.severity]}`}>{SEVERITY_LABEL[i.severity]}</span>
+                  <span className="small muted">{SOURCE_LABEL[i.source]}</span>
+                  <strong>{i.title}</strong>
+                  {i.usuallySkipped && <span className="pill">Usually skipped</span>}
+                  <span className="spacer" />
+                  {i.edit?.found && (
+                    <div className="seg">
+                      <button className={accepted[i.id] ? "on" : ""} onClick={() => toggle(i.id, true)}>
+                        <Check size={13} /> Fix
+                      </button>
+                      <button className={accepted[i.id] ? "" : "on"} onClick={() => toggle(i.id, false)}>
+                        <X size={13} /> Leave
+                      </button>
+                    </div>
+                  )}
                 </div>
-              ))}
-            </div>
-            {saved && (
-              <div className="alert success">
-                Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
+                <div className="small">{i.reason}</div>
+                {i.quote && !i.edit && <div className="pb-quote">“{i.quote}”</div>}
+                {i.edit?.found && <EditDiff find={i.edit.find} replace={i.edit.replace} />}
               </div>
-            )}
-            <div className="modal-actions">
-              <a className="btn secondary" href={`/api/full-reviews/${result.reviewId}/issues-list`} data-testid="fr-issues-list">
-                <FileText size={15} /> Issues list (Word)
-              </a>
-              <button className="btn secondary" onClick={download} disabled={!chosen.length || !!busy}>
-                <Download size={15} /> Download {chosen.length} {chosen.length === 1 ? "fix" : "fixes"}
-              </button>
-              {canEdit && (
-                <button className="btn" onClick={save} disabled={!chosen.length || !!busy || !!saved} data-testid="fr-save">
-                  {busy === "save" ? "Saving..." : "Save fixes as a new file"}
-                </button>
-              )}
+            ))}
+          </div>
+          {saved && (
+            <div className="alert success">
+              Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
             </div>
-          </>
-        )}
-      </div>
-    </div>
+          )}
+          <div className="form-actions">
+            <a className="btn secondary" href={`/api/full-reviews/${result.reviewId}/issues-list`} data-testid="fr-issues-list">
+              <FileText size={15} /> Issues list (Word)
+            </a>
+            <button className="btn secondary" onClick={download} disabled={!chosen.length || !!busy}>
+              <Download size={15} /> Download {chosen.length} {chosen.length === 1 ? "fix" : "fixes"}
+            </button>
+            {canEdit && (
+              <button className="btn" onClick={save} disabled={!chosen.length || !!busy || !!saved} data-testid="fr-save">
+                {busy === "save" ? "Saving..." : "Save fixes as a new file"}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+    </Panel>
   );
 }

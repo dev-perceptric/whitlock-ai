@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { ChevronRight, FolderOpen, RefreshCw, Search, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { useAction } from "./Matters";
+import { Select } from "./Select";
+import { confirmBox } from "./Confirm";
 
 type Provider = "imanage" | "netdocuments";
 export type DmsLinkItem = {
@@ -49,8 +51,8 @@ export function DmsWorkspaces({
       const r = await api<{ imported: number }>(`/api/dms-links/${id}/check`, { body: {} });
       setMsg(r.imported === 1 ? "1 new file imported." : `${r.imported} new files imported.`);
     });
-  const remove = (l: DmsLinkItem) => {
-    if (!window.confirm(`Unlink ${l.workspace_name}? Files already imported stay in ${l.vault_name}.`)) return;
+  const remove = async (l: DmsLinkItem) => {
+    if (!(await confirmBox(`Unlink ${l.workspace_name}? Files already imported stay in ${l.vault_name}.`, "Unlink"))) return;
     void run(async () => void (await api(`/api/dms-links/${l.id}`, { method: "DELETE" })));
   };
   return (
@@ -145,21 +147,15 @@ function LinkForm({
     <div className="dms-form" data-testid="dms-form">
       <div className="row">
         {accounts.length > 1 && (
-          <select className="docket-vault" value={connId} onChange={(e) => { setConnId(e.target.value); setTrail([]); }} aria-label="Account">
-            {accounts.map((a) => (
-              <option key={a.id} value={a.id}>
-                {LABEL[a.provider]} · {a.account_email}
-              </option>
-            ))}
-          </select>
+          <Select
+            className="docket-vault"
+            value={connId}
+            onChange={(v) => { setConnId(v); setTrail([]); }}
+            aria-label="Account"
+            options={accounts.map((a) => ({ value: a.id, label: `${LABEL[a.provider]} · ${a.account_email}` }))}
+          />
         )}
-        <select className="docket-vault" value={vaultId} onChange={(e) => setVaultId(e.target.value)} aria-label="Vault for files">
-          {vaults.map((v) => (
-            <option key={v.id} value={v.id}>
-              {v.name}
-            </option>
-          ))}
-        </select>
+        <Select className="docket-vault" value={vaultId} onChange={setVaultId} aria-label="Vault for files" options={vaults.map((v) => ({ value: v.id, label: v.name }))} />
       </div>
       <form
         className="browse-search"

@@ -7,7 +7,9 @@ import { MessageSquare, Pencil, Plus, Trash2 } from "lucide-react";
 import { api } from "@/lib/client";
 import { Drawing } from "./Drawing";
 import { EmptyState } from "./EmptyState";
-import { Modal } from "./Modal";
+import { confirmBox } from "./Confirm";
+import { SetFields, setNameCheck } from "./SaveColumnSet";
+import { Wizard } from "./Wizard";
 import { PromptDialog, type PromptDraft } from "./PromptDialog";
 
 type Meta = { id: string; author: string; updated: string; canChange: boolean };
@@ -28,7 +30,7 @@ function useDelete(url: string, what: string) {
   const router = useRouter();
   const [error, setError] = useState("");
   async function remove() {
-    if (!window.confirm(`Delete this ${what} from the Library?`)) return;
+    if (!(await confirmBox(`Delete this ${what} from the Library?`, "Delete"))) return;
     try {
       await api(url, { method: "DELETE" });
       router.refresh();
@@ -114,8 +116,7 @@ function SetDialog({ set, onClose }: { set: ColumnSetItem; onClose: () => void }
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function save(e: React.FormEvent) {
-    e.preventDefault();
+  async function save() {
     setBusy(true);
     setError("");
     try {
@@ -129,27 +130,16 @@ function SetDialog({ set, onClose }: { set: ColumnSetItem; onClose: () => void }
   }
 
   return (
-    <Modal title="Edit column set" onClose={onClose}>
-      <form onSubmit={save}>
-        {error && <div className="alert error">{error}</div>}
-        <div className="field">
-          <label htmlFor="cs-name">Name</label>
-          <input id="cs-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={120} required autoFocus />
-        </div>
-        <div className="field">
-          <label htmlFor="cs-desc">Description (optional)</label>
-          <input id="cs-desc" value={description} onChange={(e) => setDescription(e.target.value)} maxLength={500} />
-        </div>
-        <div className="modal-actions">
-          <button type="button" className="btn secondary" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="btn" type="submit" disabled={busy || !name.trim()}>
-            {busy ? "Saving..." : "Save"}
-          </button>
-        </div>
-      </form>
-    </Modal>
+    <Wizard
+      title="Edit column set"
+      finish="Save"
+      finishing="Saving..."
+      busy={busy}
+      error={error}
+      onFinish={() => void save()}
+      onClose={onClose}
+      steps={[{ name: "Basics", title: "Edit column set", check: () => setNameCheck(name), body: <SetFields name={name} description={description} onName={setName} onDescription={setDescription} /> }]}
+    />
   );
 }
 

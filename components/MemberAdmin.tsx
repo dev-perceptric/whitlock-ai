@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { api } from "@/lib/client";
+import { Select } from "./Select";
+import { confirmBox, noticeBox } from "./Confirm";
 
 /** Invite a member by email. Shows the link when email is not set up. */
 export function InviteForm() {
@@ -54,10 +56,7 @@ export function InviteForm() {
         </div>
         <div className="field">
           <label htmlFor="invite-role">Role</label>
-          <select id="invite-role" name="role" defaultValue="member">
-            <option value="member">Member</option>
-            <option value="admin">Admin</option>
-          </select>
+          <Select id="invite-role" name="role" defaultValue="member" options={[{ value: "member", label: "Member" }, { value: "admin", label: "Admin" }]} />
         </div>
       </div>
       <button className="btn" type="submit" disabled={busy}>
@@ -75,10 +74,10 @@ export function ResendInvite({ email, name, role }: { email: string; name: strin
     setBusy(true);
     try {
       const res = await api<{ link: string | null }>("/api/org/members", { body: { email, name, role } });
-      if (res.link) window.prompt("Email is not set up. Copy this link and send it:", res.link);
+      if (res.link) await noticeBox("Email is not set up, so please copy this link and send it yourself.", res.link);
       router.refresh();
     } catch (err) {
-      window.alert((err as Error).message);
+      await noticeBox((err as Error).message);
     } finally {
       setBusy(false);
     }
@@ -94,12 +93,12 @@ export function ResendInvite({ email, name, role }: { email: string; name: strin
 export function SignOutMember({ userId, name }: { userId: string; name: string }) {
   const [done, setDone] = useState(false);
   async function onClick() {
-    if (!window.confirm(`Sign ${name} out on every device?`)) return;
+    if (!(await confirmBox(`Sign ${name} out on every device?`, "Sign out"))) return;
     try {
       await api(`/api/org/members/${userId}/sessions`, { method: "DELETE" });
       setDone(true);
     } catch (err) {
-      window.alert((err as Error).message);
+      await noticeBox((err as Error).message);
     }
   }
   return (

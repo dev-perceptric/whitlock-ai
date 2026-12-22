@@ -1,11 +1,15 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Briefcase, Lock, LockOpen, Plus, ShieldAlert, ShieldOff, X } from "lucide-react";
+import { Briefcase, Lock, LockOpen, Plus, ShieldAlert, ShieldOff } from "lucide-react";
 import { api } from "@/lib/client";
-import { Modal } from "./Modal";
+import { confirmBox } from "./Confirm";
 import { MatterSelect } from "./MatterSelect";
+import { PeoplePicker, TEAM_ROLES } from "./PeoplePicker";
+import { Select } from "./Select";
+import { Wizard } from "./Wizard";
 
 type Person = { id: string; name: string; email: string };
 type TeamMember = { user_id: string; name: string; email: string; role: "lead" | "member" };
@@ -31,67 +35,20 @@ export function useAction() {
   return { busy, error, run, router };
 }
 
+/** Opens the new matter wizard. */
 export function NewMatter() {
-  const [open, setOpen] = useState(false);
-  const { busy, error, run, router } = useAction();
-  const submit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const body = Object.fromEntries(new FormData(e.currentTarget).entries());
-    run(async () => {
-      const r = await api<{ id: string }>("/api/matters", { body });
-      router.push(`/matters/${r.id}`);
-    }, false);
-  };
   return (
-    <>
-      <button className="btn" onClick={() => setOpen(true)}>
-        <Plus size={16} /> New matter
-      </button>
-      {open && (
-        <Modal title="New matter" onClose={() => setOpen(false)}>
-          <form onSubmit={submit}>
-            {error && <div className="alert error">{error}</div>}
-            <div className="field">
-              <label htmlFor="matter-name">Name</label>
-              <input id="matter-name" name="name" required maxLength={160} placeholder="e.g. Acme / Beta merger" autoFocus autoComplete="off" />
-            </div>
-            <div className="row">
-              <div className="field" style={{ flex: 1 }}>
-                <label htmlFor="matter-number">Matter number</label>
-                <input id="matter-number" name="number" maxLength={40} placeholder="e.g. 2026-0142" autoComplete="off" />
-              </div>
-              <div className="field" style={{ flex: 1 }}>
-                <label htmlFor="matter-client">Client</label>
-                <input id="matter-client" name="client" maxLength={160} placeholder="e.g. Acme Corp" autoComplete="off" />
-              </div>
-            </div>
-            <div className="field">
-              <label htmlFor="matter-kind">Type</label>
-              <select id="matter-kind" name="kind" defaultValue="">
-                <option value="">General</option>
-                <option value="injury">Personal injury (medical records and a demand letter)</option>
-              </select>
-            </div>
-            <div className="modal-actions">
-              <button type="button" className="btn secondary" onClick={() => setOpen(false)}>
-                Cancel
-              </button>
-              <button className="btn" type="submit" disabled={busy}>
-                {busy ? "Opening..." : "Open matter"}
-              </button>
-            </div>
-          </form>
-        </Modal>
-      )}
-    </>
+    <Link className="btn" href="/matters/new">
+      <Plus size={16} /> New matter
+    </Link>
   );
 }
 
 export function MatterStatusButton({ matterId, status }: { matterId: string; status: "open" | "closed" }) {
   const { busy, error, run } = useAction();
   const next = status === "open" ? "closed" : "open";
-  const toggle = () => {
-    if (next === "closed" && !window.confirm("Close this matter? Its Vaults become read-only until it is reopened.")) return;
+  const toggle = async () => {
+    if (next === "closed" && !(await confirmBox("Close this matter? Its Vaults become read-only until it is reopened.", "Close matter"))) return;
     run(async () => {
       await api(`/api/matters/${matterId}`, { method: "PATCH", body: { status: next } });
     });
@@ -108,16 +65,9 @@ export function MatterStatusButton({ matterId, status }: { matterId: string; sta
 
 export function TeamEditor({ matterId, team, people, canEdit }: { matterId: string; team: TeamMember[]; people: Person[]; canEdit: boolean }) {
   const [members, setMembers] = useState(team);
-  const [pick, setPick] = useState("");
   const { busy, error, run } = useAction();
-  const changed = JSON.stringify(members) !== JSON.stringify(team);
-  const addable = people.filter((p) => !members.some((m) => m.user_id === p.id));
-  const add = () => {
-    const p = people.find((x) => x.id === pick);
-    if (!p) return;
-    setMembers((m) => [...m, { user_id: p.id, name: p.name, email: p.email, role: "member" }]);
-    setPick("");
-  };
+  const key = (list: TeamMember[]) => list.map((m) => `${m.user_id}:${m.role}`).sort().join();
+  const changed = key(members) !== key(team);
   const save = () =>
     run(async () => {
       await api(`/api/matters/${matterId}/team`, { method: "PUT", body: { members: members.map((m) => ({ userId: m.user_id, role: m.role })) } });
@@ -125,45 +75,10 @@ export function TeamEditor({ matterId, team, people, canEdit }: { matterId: stri
   return (
     <div data-testid="team">
       {error && <div className="alert error">{error}</div>}
-      {members.map((m) => (
-        <div className="share-row" key={m.user_id}>
-          <span className="share-who">
-            <b>{m.name}</b>
-            <span className="muted small">{m.email}</span>
-          </span>
-          {canEdit ? (
-            <>
-              <select
-                value={m.role}
-                aria-label={`Role for ${m.name}`}
-                onChange={(e) => setMembers((all) => all.map((x) => (x.user_id === m.user_id ? { ...x, role: e.target.value as TeamMember["role"] } : x)))}
-              >
-                <option value="lead">Lead</option>
-                <option value="member">Member</option>
-              </select>
-              <button className="icon-btn" aria-label={`Remove ${m.name}`} onClick={() => setMembers((all) => all.filter((x) => x.user_id !== m.user_id))}>
-                <X size={14} />
-              </button>
-            </>
-          ) : (
-            <span className="pill">{m.role === "lead" ? "Lead" : "Member"}</span>
-          )}
-        </div>
-      ))}
-      {canEdit && (
-        <div className="row matter-add">
-          <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Add to team" style={{ flex: 1 }}>
-            <option value="">Add someone from the firm...</option>
-            {addable.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({p.email})
-              </option>
-            ))}
-          </select>
-          <button className="btn secondary" onClick={add} disabled={!pick}>
-            Add
-          </button>
-          <button className="btn" onClick={save} disabled={busy || !changed}>
+      <PeoplePicker members={members} people={people} roles={TEAM_ROLES} firstRole="member" addLabel="Add to team" roleLabel="Role" canEdit={canEdit} onChange={setMembers} />
+      {canEdit && changed && (
+        <div className="form-actions">
+          <button className="btn" onClick={save} disabled={busy}>
             {busy ? "Saving..." : "Save team"}
           </button>
         </div>
@@ -183,8 +98,8 @@ export function WallEditor({ matterId, walls, people }: { matterId: string; wall
       setPick("");
       setReason("");
     });
-  const remove = (w: WallEntry) => {
-    if (!window.confirm(`Take ${w.name} out from behind the wall? They will be able to see this matter's firm-wide Vaults again.`)) return;
+  const remove = async (w: WallEntry) => {
+    if (!(await confirmBox(`Take ${w.name} out from behind the wall? They will be able to see this matter's firm-wide Vaults again.`, "Remove from wall"))) return;
     run(async () => {
       await api(`/api/matters/${matterId}/walls?userId=${w.user_id}`, { method: "DELETE" });
     });
@@ -206,14 +121,7 @@ export function WallEditor({ matterId, walls, people }: { matterId: string; wall
         </div>
       ))}
       <div className="row matter-add">
-        <select value={pick} onChange={(e) => setPick(e.target.value)} aria-label="Wall off" style={{ flex: 1 }}>
-          <option value="">Wall off someone...</option>
-          {addable.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} ({p.email})
-            </option>
-          ))}
-        </select>
+        <Select value={pick} onChange={setPick} aria-label="Wall off" className="grow" placeholder="Wall off someone..." options={addable.map((p) => ({ value: p.id, label: `${p.name} (${p.email})` }))} />
         <input value={reason} onChange={(e) => setReason(e.target.value)} placeholder="Reason (e.g. conflict: worked for the other side)" aria-label="Wall reason" maxLength={300} className="grow-2" />
         <button className="btn" onClick={add} disabled={busy || !pick}>
           Add to wall
@@ -229,7 +137,7 @@ export function FileUnderMatter({ vaultId, matter }: { vaultId: string; matter: 
   const [value, setValue] = useState(matter?.id ?? "");
   const { busy, error, run } = useAction();
   const save = () =>
-    run(async () => {
+    void run(async () => {
       await api(`/api/vaults/${vaultId}/matter`, { method: "PUT", body: { matterId: value || null } });
       setOpen(false);
     });
@@ -239,19 +147,23 @@ export function FileUnderMatter({ vaultId, matter }: { vaultId: string; matter: 
         <Briefcase size={15} /> {matter ? "Change matter" : "File under matter"}
       </button>
       {open && (
-        <Modal title="File under matter" onClose={() => setOpen(false)}>
-          {error && <div className="alert error">{error}</div>}
-          <MatterSelect id="vault-move-matter" value={value} onChange={setValue} />
-          <p className="muted small">Threads about this Vault move with it. A matter&apos;s ethical wall applies to everything filed under it.</p>
-          <div className="modal-actions">
-            <button type="button" className="btn secondary" onClick={() => setOpen(false)}>
-              Cancel
-            </button>
-            <button className="btn" onClick={save} disabled={busy}>
-              {busy ? "Saving..." : "Save"}
-            </button>
-          </div>
-        </Modal>
+        <Wizard
+          title="File under matter"
+          finish="Save"
+          finishing="Saving..."
+          busy={busy}
+          error={error}
+          onFinish={save}
+          onClose={() => setOpen(false)}
+          steps={[
+            {
+              name: "Matter",
+              title: "Which matter is this Vault for?",
+              hint: "Threads about this Vault move with it. A matter's ethical wall applies to everything filed under it.",
+              body: <MatterSelect id="vault-move-matter" value={value} onChange={setValue} />,
+            },
+          ]}
+        />
       )}
     </>
   );
@@ -260,26 +172,49 @@ export function FileUnderMatter({ vaultId, matter }: { vaultId: string; matter: 
 /** Admin switch for legal hold on a matter. */
 export function HoldButton({ matterId, hold }: { matterId: string; hold: boolean }) {
   const { busy, error, run } = useAction();
-  const toggle = () => {
-    if (hold) {
-      if (!window.confirm("Lift the legal hold? Files and threads in this matter can be deleted again.")) return;
-      run(async () => {
-        await api(`/api/matters/${matterId}/hold`, { method: "PUT", body: { on: false } });
-      });
-      return;
-    }
-    const reason = window.prompt("Why is this matter on hold? (for example, the case or request)", "");
-    if (reason === null) return;
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const set = (on: boolean) =>
     run(async () => {
-      await api(`/api/matters/${matterId}/hold`, { method: "PUT", body: { on: true, reason } });
+      await api(`/api/matters/${matterId}/hold`, { method: "PUT", body: { on, reason: on ? reason : undefined } });
+      setOpen(false);
     });
+  const click = async () => {
+    if (!hold) setOpen(true);
+    else if (await confirmBox("Lift the legal hold? Files and threads in this matter can be deleted again.", "Lift hold")) await set(false);
   };
   return (
     <>
-      <button className="btn secondary" onClick={toggle} disabled={busy} data-testid="hold-button">
+      <button className="btn secondary" onClick={click} disabled={busy} data-testid="hold-button">
         <ShieldAlert size={15} /> {hold ? "Lift legal hold" : "Legal hold"}
       </button>
-      {error && <span className="small error-text">{error}</span>}
+      {error && !open && <span className="small error-text">{error}</span>}
+      {open && (
+        <Wizard
+          title="Legal hold"
+          finish="Start legal hold"
+          finishing="Saving..."
+          busy={busy}
+          error={error}
+          onFinish={() => void set(true)}
+          onClose={() => setOpen(false)}
+          steps={[
+            {
+              name: "Reason",
+              title: "Why is this matter on hold?",
+              hint: "While the hold is on, nothing in the matter can be deleted, by people or by retention rules.",
+              body: (
+                <div className="field">
+                  <label htmlFor="hold-reason">
+                    Reason <span className="muted">(optional)</span>
+                  </label>
+                  <input id="hold-reason" type="text" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={300} placeholder="e.g. the case or request behind it" autoComplete="off" />
+                </div>
+              ),
+            },
+          ]}
+        />
+      )}
     </>
   );
 }

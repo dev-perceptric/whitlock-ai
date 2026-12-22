@@ -693,3 +693,42 @@ test("a closed matter's case cannot be edited, wherever its Vault is filed", opt
   await inA((db) => db.query("UPDATE matters SET status = 'closed' WHERE id = $1", [matter]));
   await fails(inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, matter, { state: "Ohio" })), BAD_REQUEST);
 });
+
+test("opening a matter saves its team and case details in one go, or saves nothing", opts, async () => {
+  const { openMatter } = await import("../lib/open-matter");
+  const id = await inA((db) =>
+    openMatter(db, orgA, lee, {
+      name: "Ortiz v. Vale Transit",
+      number: "2026-0142",
+      client: "Rosa Ortiz",
+      kind: "injury",
+      members: [{ userId: sam, role: "member" }, { userId: lee, role: "member" }],
+      injury: { incident: "Hit at a crosswalk", incident_date: "2025-03-14", state: "Oregon", policy_limit: "$100,000", sol_date: "2027-03-14" },
+    }),
+  );
+  await inA(async (db) => {
+    const team = await lib.matters.matterTeam(db, id);
+    assert.deepEqual(new Map(team.map((m) => [m.user_id, m.role])), new Map([[lee, "lead"], [sam, "member"]]), "the person who opens it stays its lead");
+    const c = await lib.injury.getInjuryCase(db, id);
+    assert.equal(c?.state, "Oregon");
+    assert.equal(c?.policy_limit, "100000.00");
+    assert.equal(c?.sol_date, "2027-03-14");
+    assert.ok(c?.vault_id, "the case has a Vault for its records");
+    assert.equal((await lib.matters.getMatter(db, id))?.client_side, "plaintiff");
+  });
+
+  const count = () => inA(async (db) => (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM matters")).rows[0].n);
+  const before = await count();
+  await fails(inA((db) => openMatter(db, orgA, lee, { name: "Bad date", kind: "injury", injury: { sol_date: "someday" } })), BAD_REQUEST);
+  await fails(inA((db) => openMatter(db, orgA, lee, { name: "Stranger", members: [{ userId: outsider, role: "member" }] })), BAD_REQUEST);
+  assert.equal(await count(), before, "a refused matter leaves nothing behind");
+});
+
+test("a general matter keeps the side that was typed and ignores case details", opts, async () => {
+  const { openMatter } = await import("../lib/open-matter");
+  const id = await inA((db) => openMatter(db, orgA, lee, { name: "Acme / Beta merger", client_side: "buyer", injury: { state: "Oregon" } }));
+  await inA(async (db) => {
+    assert.equal((await lib.matters.getMatter(db, id))?.client_side, "buyer");
+    assert.equal(await lib.injury.getInjuryCase(db, id), null);
+  });
+});

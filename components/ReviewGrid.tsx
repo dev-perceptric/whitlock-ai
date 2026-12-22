@@ -30,6 +30,7 @@ import { KIND_LABEL, KINDS, type ColumnKind } from "@/lib/presets";
 import { EmptyState } from "./EmptyState";
 import { FileIcon } from "./FileIcon";
 import { AskTable, AssignSelect, CellTeamPanel, TeamProgress, type Assignment, type Member, type TeamComment } from "./ReviewTeam";
+import { confirmBox } from "./Confirm";
 
 type Column = { id: string; label: string; question: string; kind: string };
 type Doc = { id: string; filename: string; status: string; doc_type: string };
@@ -204,7 +205,7 @@ export function ReviewGrid({
   }, [busy, tableId, router]);
 
   async function removeColumn(id: string) {
-    if (!window.confirm("Delete this column and its answers?")) return;
+    if (!(await confirmBox("Delete this column and its answers?", "Delete"))) return;
     try {
       await api(`/api/review-columns/${id}`, { method: "DELETE" });
       if (open?.col === id) setOpen(null);
