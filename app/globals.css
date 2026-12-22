@@ -140,7 +140,7 @@ svg { flex-shrink: 0; }
 
 /* ---------- Forms ---------- */
 label { display: block; font-size: 13px; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; }
-input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], input[type="date"], textarea, select {
+input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="number"], input[type="date"], input:not([type]), textarea, select {
   width: 100%; font: inherit; color: var(--ink); background: #fff;
   border: 1px solid var(--line-2); border-radius: 8px; padding: 8px 11px; height: 38px;
 }
@@ -529,6 +529,7 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
 .wall-note { display: flex; gap: 8px; align-items: flex-start; background: var(--red-soft); color: var(--ink-2); border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 12px; }
 .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
 .matter-search { margin-bottom: 16px; }
+.matter-search select, .fact-filters select { width: auto; max-width: 100%; }
 .grow { flex: 1; }
 .matter-line { display: flex; gap: 8px; align-items: center; padding: 6px 0; border-bottom: 1px solid var(--line); }
 .matter-line:last-child { border-bottom: 0; }
