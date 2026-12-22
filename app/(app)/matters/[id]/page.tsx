@@ -7,6 +7,8 @@ import { isAdmin, requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
 import { isWalled, logWallBlock } from "@/lib/access";
 import { canLead, getMatter, matterTeam, matterWalls, matterWork } from "@/lib/matters";
+import { ExportPanel } from "@/components/DataControls";
+import { listExports } from "@/lib/data-controls";
 import { NewVault } from "@/components/NewVault";
 import { HoldButton, MatterStatusButton, TeamEditor, WallEditor } from "@/components/Matters";
 import { NewSpace } from "@/components/Spaces";
@@ -72,6 +74,7 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
   });
   if (!data) notFound();
   const { matter, lead, team, walls, work, spaces, people, everyone } = data;
+  const exports = lead ? await listExports(ctx.org.id, { matterId: matter.id, userId: ctx.user.id }) : [];
   const open = matter.status === "open";
   const records = data.injury.view?.canEdit ? data.injury.view.records : null;
   const readingNote = records && records.unread > 0 && !records.running ? await vaultReadingNote(ctx.org.id, records.vaultId) : "";
@@ -227,6 +230,13 @@ export default async function MatterPage({ params }: { params: Promise<{ id: str
           <TeamEditor matterId={matter.id} team={team} people={people} canEdit={lead && open} />
         </div>
       </div>
+
+      {lead && (
+        <div className="card" id="export">
+          <h2>Export</h2>
+          <ExportPanel initial={JSON.parse(JSON.stringify(exports))} api={`/api/matters/${matter.id}/exports`} matter />
+        </div>
+      )}
 
       {admin && (
         <div className="card">

@@ -13,11 +13,13 @@ import { InviteForm, ResendInvite, SecurityForm, SignOutMember } from "@/compone
 import { SourceSettings } from "@/components/SourceSettings";
 import { caseLawConfigured } from "@/lib/courtlistener";
 import { DeleteButton } from "@/components/forms";
+import { LeftBehind, RemoveMember } from "@/components/Handover";
+import { leftBehind, memberWork } from "@/lib/handover";
 import { RenameFirm } from "@/components/RenameFirm";
 import { initials } from "@/lib/initials";
 import { usageByPerson, usageSummary } from "@/lib/usage";
 import { closingInfo, listExports, retentionView } from "@/lib/data-controls";
-import { CloseFirm, ExportPanel, RetentionForm } from "@/components/DataControls";
+import { CheckExport, CloseFirm, ExportPanel, RetentionForm } from "@/components/DataControls";
 import { storageKind } from "@/lib/storage";
 import { browserUploadsCheck } from "@/lib/health";
 import { ConnectedAccounts } from "@/components/Connectors";
@@ -37,6 +39,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const ctx = await requireOrgPage();
   const admin = isAdmin(ctx.role);
   const members = await listMembers(ctx.org.id);
+  const colleagues = members.map((m) => ({ id: m.user_id, name: m.name, email: m.email }));
+  const work = new Map(admin ? await Promise.all(members.map(async (m) => [m.user_id, await memberWork(ctx.org.id, m.user_id)] as const)) : []);
+  const left = admin ? await leftBehind(ctx.org.id) : [];
   const invites = admin ? await listInvites(ctx.org.id) : [];
   const security = admin ? await securitySettings(ctx.org.id) : null;
   const billing = admin ? await billingView(ctx.org.id, ctx.role === "owner", sp.billing === "done") : null;
@@ -164,17 +169,14 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <td className="num">
                   {admin && m.user_id !== ctx.user.id && <SignOutMember userId={m.user_id} name={m.name} />}
                   {admin && m.role !== "owner" && m.user_id !== ctx.user.id && (
-                    <DeleteButton
-                      url={`/api/org/members/${m.user_id}`}
-                      confirmText={`Remove ${m.name} from ${ctx.org.name}?`}
-                      label="Remove"
-                    />
+                    <RemoveMember who={{ id: m.user_id, name: m.name }} firm={ctx.org.name} work={work.get(m.user_id)!} people={colleagues.filter((p) => p.id !== m.user_id)} />
                   )}
                 </td>
               </tr>
             ))}
           </tbody>
         </table>
+        {admin && <LeftBehind left={left} people={colleagues} />}
         {admin && invites.length > 0 && (
           <>
             <h3 className="sub-head">Pending invites</h3>
@@ -291,6 +293,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
             <>
               <h3 className="sub-head">Export everything</h3>
               <ExportPanel initial={JSON.parse(JSON.stringify(exports))} />
+            </>
+          )}
+          <h3 className="sub-head">Check an export</h3>
+          <CheckExport />
+          {owner && (
+            <>
               <h3 className="sub-head">Close the firm</h3>
               <CloseFirm firmName={ctx.org.name} deleteAfter={closing ? closing.deleteAfter.toISOString() : null} />
             </>
