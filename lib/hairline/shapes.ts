@@ -1,4 +1,4 @@
-import { Cam, clamp, facing, fillet, fit, hull, open, poly, prism, proj, r2, ringAt, rings, rrect, run, seg, type Camera, type PrismPaths, type Projector, type Ring, type Sample, type Vec2, type Vec3 } from "./iso";
+import { Cam, clamp, facing, fillet, fit, hull, lerp, open, poly, prism, proj, r2, rad, ringAt, rings, rrect, run, seg, type Camera, type PrismPaths, type Projector, type Ring, type Sample, type Vec2, type Vec3 } from "./iso";
 import { spring, stepS, tdone, tset, tval, tween } from "./motion";
 import { disposer, mk, pointer, put, register, solid, type Disposer, type Solid, type Tour } from "./stage";
 
@@ -65,7 +65,7 @@ export const facingRight = (x: number, y = 0, z = 0): Place => (u, v, w) => [x +
 /** Something lying flat at height z. */
 export const flat = (z: number): Place => (u, v, w) => [u, v, z + w];
 
-const seen = (at: Place, u: number, v: number, w: number) => {
+export const seen = (at: Place, u: number, v: number, w: number) => {
   const o = at(0, 0, 0), n = at(u, v, w);
   return (n[0] - o[0]) * EYE[0] + (n[1] - o[1]) * EYE[1] + (n[2] - o[2]) * EYE[2] > 1e-6;
 };
@@ -129,7 +129,54 @@ export function putCutout(el: Cutout, c: ReturnType<typeof cutout>) {
   el.face.setAttribute("d", c.face);
 }
 
+/** A round outline on a plate. */
+export const round = (u: number, v: number, r: number): Ring => rrect(u - r, v - r, u + r, v + r, r, 9);
+/** A ring from points that are already smooth. */
+export const loop = (pts: Vec2[]): Ring => outline(pts, pts.map(() => 0));
+/** Points along an arc, in degrees; from a larger angle to a smaller one runs clockwise. */
+export const arc = (u: number, v: number, r: number, from: number, to: number, n = 14): Vec2[] =>
+  Array.from({ length: n + 1 }, (_, i) => { const a = rad(from + ((to - from) * i) / n); return [u + r * Math.cos(a), v + r * Math.sin(a)]; });
+
+/** A place that turns about a hinge running left to right: `deg` 0 lies flat toward the viewer, 90 stands up. */
+export const hinged = (x: number, y: number, z: number, deg: number): Place => {
+  const c = Math.cos(rad(deg)), s = Math.sin(rad(deg));
+  return (u, v, w) => [x + u, y + v * c - w * s, z + v * s + w * c];
+};
+/** The same place, turned within its own plane about (u0, v0), which becomes its origin. */
+export const turned = (at: Place, u0: number, v0: number, deg: number): Place => {
+  const c = Math.cos(rad(deg)), s = Math.sin(rad(deg));
+  return (u, v, w) => at(u0 + u * c - v * s, v0 + u * s + v * c, w);
+};
+
+/** An upright cylinder. */
+export function disc(s: Scene, parent: Element, x: number, y: number, z0: number, z1: number, r: number, bevel = 1): Solid {
+  const el = solid(parent);
+  put(el, prism(s.P, s.front, round(x, y, r), bevel ? round(x, y, r - bevel) : null, z0, z1));
+  return el;
+}
+/** A plate drawn once, in one call. */
+export function plateIn(s: Scene, parent: Element, at: Place, ring: Ring, inner: Ring | null, thick: number): Solid {
+  const el = solid(parent);
+  put(el, plate(s.P, at, ring, inner, thick));
+  return el;
+}
+/** A sheet of paper with lines of writing on it. */
+export function page(s: Scene, parent: Element, at: Place, w: number, h: number, lengths: number[], lead = 8): Solid {
+  const el = plateIn(s, parent, at, ...card(0, 0, w, h, 2.5, 1.2), 1.6);
+  mk("path", { class: "nf lo", d: writing(s.P, at, 8, h - 11, lengths, lead) }, el.g);
+  return el;
+}
+/** Outlines drawn on a plate's face. */
+export const marks = (P: Projector, at: Place, shapes: Ring[], w = 0) => shapes.map((r) => poly(onPlate(P, at, r, w))).join("");
+
 let clips = 0;
+/** The inside of an opening in a standing face: its edge, and the back wall seen through it. */
+export function recess(s: Scene, parent: Element, at: Place, ring: Ring, depth: number) {
+  const mouth = poly(onPlate(s.P, at, ring)), id = `whitlock-clip-${++clips}`;
+  mk("path", { d: mouth }, parent);
+  mk("path", { d: mouth }, mk("clipPath", { id }, parent));
+  mk("path", { class: "nf lo", d: poly(onPlate(s.P, at, ring, -depth)), "clip-path": `url(#${id})` }, parent);
+}
 /** The inside of an open box: its mouth, and the far edge of the floor seen through it. */
 export function hollow(s: Scene, parent: Element, x0: number, y0: number, x1: number, y1: number, floor: number, rim: number, r = 2) {
   const ring = rrect(x0, y0, x1, y1, r);
@@ -205,4 +252,17 @@ export function answerByPick(s: Scene, at: readonly Vec2[], stops: number[], cho
   let picked = -1;
   const pick = (i: number) => { if (i !== picked) choose((picked = i)); };
   return answer(s, [...stops.map((i) => at[i]), null], (p) => pick(nearest(at, p)), () => pick(-1));
+}
+
+const NEARBY = 130;
+/** A figure that answers how close the pointer is: `far` out of reach, `near` on its centre. */
+export function answerByNearing(s: Scene, centre: Vec2, far: number, near: number, rest: number, to: (v: number) => void): Figure {
+  return answer(s, [[centre[0] - NEARBY, centre[1]], centre, null], (p) => to(lerp(far, near, closeness(p, centre, NEARBY))), () => to(rest));
+}
+
+const SIDE = 60;
+/** A figure that follows the pointer from side to side. */
+export function answerAcross(s: Scene, left: number, right: number, rest: number, to: (v: number) => void): Figure {
+  const [x0, x1] = [CENTRE[0] - SIDE, CENTRE[0] + SIDE];
+  return answer(s, [[x0, CENTRE[1]], [x1, CENTRE[1]], null], (p) => to(lerp(left, right, clamp((p[0] - x0) / (x1 - x0), 0, 1))), () => to(rest));
 }

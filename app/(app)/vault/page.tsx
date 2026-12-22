@@ -1,8 +1,9 @@
 import { visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
-import { Archive } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { withOrg } from "@/lib/db";
+import { Drawing } from "@/components/Drawing";
+import { EmptyState } from "@/components/EmptyState";
 import { NewVault } from "@/components/NewVault";
 
 export const metadata = { title: "Vaults · Whitlock" };
@@ -32,19 +33,19 @@ export default async function VaultsPage() {
     <div className="page">
       <div className="topbar">
         <span className="spacer" />
-        <NewVault />
+        {vaults.length > 0 && <NewVault />}
       </div>
       <div className="title-row">
         <h1 className="title">Vaults</h1>
       </div>
       <p className="lede">Secure project spaces for a matter or deal. Upload files, ask questions across them, and build review tables.</p>
 
-      <div className="cards">
-        <NewVault tile />
+      {!vaults.length && <EmptyState figure="vaults" title="No Vaults yet" action={<NewVault />} />}
+      <div className="cards drawn">
         {vaults.map((v) => (
           <Link key={v.id} href={`/vault/${v.id}`} className="tile">
             <div className="tile-thumb">
-              <Archive size={30} strokeWidth={1.3} />
+              <Drawing figure="vaults" />
             </div>
             <div className="tile-body">
               <div className="tile-title">

@@ -15,33 +15,36 @@ export default async function MattersPage({ searchParams }: { searchParams: Prom
   const { q = "", status = "" } = await searchParams;
   const filter = status === "open" || status === "closed" ? status : "";
   const matters = await withOrg(ctx.org.id, (db) => listMatters(db, ctx.user.id, q, filter));
+  const bare = !matters.length && !q && !filter;
 
   return (
     <div className="page">
       <div className="topbar">
         <span className="spacer" />
-        <NewMatter />
+        {!bare && <NewMatter />}
       </div>
       <div className="title-row">
         <h1 className="title">Matters</h1>
       </div>
       <p className="lede">Each client case or deal. File Vaults, threads and workflow runs under a matter, set its team, and wall off people with a conflict.</p>
 
-      <form className="row matter-search">
-        <input name="q" defaultValue={q} placeholder="Search by name, number or client" aria-label="Search matters" className="grow" />
-        <select name="status" defaultValue={filter} aria-label="Status">
-          <option value="">All</option>
-          <option value="open">Open</option>
-          <option value="closed">Closed</option>
-        </select>
-        <button className="btn secondary" type="submit">
-          Search
-        </button>
-      </form>
+      {!bare && (
+        <form className="row matter-search">
+          <input name="q" defaultValue={q} placeholder="Search by name, number or client" aria-label="Search matters" className="grow" />
+          <select name="status" defaultValue={filter} aria-label="Status">
+            <option value="">All</option>
+            <option value="open">Open</option>
+            <option value="closed">Closed</option>
+          </select>
+          <button className="btn secondary" type="submit">
+            Search
+          </button>
+        </form>
+      )}
 
       {matters.length === 0 ? (
-        <EmptyState figure="matter" title={q || filter ? "No matters match" : "No matters yet"}>
-          Open a matter for each client case or deal.
+        <EmptyState figure="matter" title={bare ? "No matters yet" : "No matters match"} action={bare && <NewMatter />}>
+          {bare && "Open a matter for each client case or deal."}
         </EmptyState>
       ) : (
         <table className="dtable" data-testid="matters">

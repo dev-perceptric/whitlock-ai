@@ -7,7 +7,7 @@ import { api } from "@/lib/client";
 import { Modal } from "./Modal";
 import { MatterSelect } from "./MatterSelect";
 
-export function NewVault({ tile = false, matterId = "" }: { tile?: boolean; matterId?: string }) {
+export function NewVault({ matterId = "" }: { matterId?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -31,16 +31,9 @@ export function NewVault({ tile = false, matterId = "" }: { tile?: boolean; matt
 
   return (
     <>
-      {tile ? (
-        <button className="tile new" onClick={() => setOpen(true)}>
-          <Plus size={20} />
-          New Vault
-        </button>
-      ) : (
-        <button className="btn" onClick={() => setOpen(true)}>
-          <Plus size={16} /> New Vault
-        </button>
-      )}
+      <button className="btn" onClick={() => setOpen(true)}>
+        <Plus size={16} /> New Vault
+      </button>
       {open && (
         <Modal title="New Vault" onClose={() => setOpen(false)}>
           <form onSubmit={create}>

@@ -58,8 +58,8 @@ export default async function ReviewIndex() {
         </div>
       )}
       {tables.length === 0 ? (
-        <EmptyState figure="table" title="No review tables yet">
-          Open a <Link href="/vault">Vault</Link> and choose New → New review table.
+        <EmptyState figure="table" title="No review tables yet" action={<Link className="btn" href="/vault">Go to Vaults</Link>}>
+          Open a Vault and choose New → New review table.
         </EmptyState>
       ) : (
         <table className="dtable">

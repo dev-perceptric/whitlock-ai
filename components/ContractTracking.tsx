@@ -14,6 +14,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/client";
+import { Drawing } from "./Drawing";
 import { EmptyState } from "./EmptyState";
 import { useAction } from "./Matters";
 
@@ -365,7 +366,8 @@ export function CalendarLink({ on }: { on: boolean }) {
     setCopied(true);
   };
   return (
-    <div className="card" data-testid="calendar-card">
+    <div className="card drawn-card" data-testid="calendar-card">
+      <Drawing figure="phone" />
       <h2>Calendar link</h2>
       <p className="small muted">
         Add these dates to Outlook, Google Calendar or Apple Calendar. The link
@@ -443,7 +445,8 @@ export function RegWatchCard({ watches }: { watches: Watch[] }) {
         void (await api(`/api/reg-watches/${id}`, { method: "DELETE" })),
     );
   return (
-    <div className="card" id="watch" data-testid="watch-card">
+    <div className="card drawn-card" id="watch" data-testid="watch-card">
+      <Drawing figure="court" />
       <div className="card-head">
         <h2>Regulation watch</h2>
         {watches.length > 0 && (
