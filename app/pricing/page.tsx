@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { Archive, Check, Coins, FileText, HardDrive, MessageSquare, Table2, Workflow, type LucideIcon } from "lucide-react";
 import { PublicShell } from "@/components/PublicShell";
 import { FEATURE_LABEL, PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/lib/plans";
+import { onApp } from "@/lib/site";
 
 export const metadata = { title: "Pricing · Whitlock" };
 
@@ -55,9 +55,9 @@ export default function PricingPage() {
                   </li>
                 ))}
               </ul>
-              <Link className="btn" href="/signup">
+              <a className="btn" href={onApp("/signup")}>
                 Start free trial
-              </Link>
+              </a>
             </div>
           );
         })}

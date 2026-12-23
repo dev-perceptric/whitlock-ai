@@ -1,7 +1,6 @@
 "use client";
 
 import { Pause, Play } from "lucide-react";
-import Link from "next/link";
 import { useRef, useState, type KeyboardEvent } from "react";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { FEATURES } from "./cast";
@@ -15,7 +14,7 @@ const STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -
  * The top of the homepage. Four people are the tabs: the chosen one's bench comes to life, ends the headline and opens a panel.
  * The strip of tape under them is the clock. When it has been pulled all the way out, the next person starts.
  */
-export function Stage() {
+export function Stage({ signup }: { signup: string }) {
   const [on, setOn] = useState(0);
   const [playing, setPlaying] = useState(true);
   const top = useRef<HTMLElement>(null);
@@ -55,7 +54,7 @@ export function Stage() {
         Whitlock is an AI workspace for law firms. It reads your case files and drafts the paperwork, and it shows you the page behind each answer.
       </p>
       <div className="h-cta">
-        <Link href="/signup" className="h-btn">Start free trial</Link>
+        <a href={signup} className="h-btn">Start free trial</a>
         <span>{TRIAL_DAYS} days free. No card needed.</span>
       </div>
 

@@ -106,7 +106,8 @@ db/migrations/  SQL schema with RLS
 
 ## Deploy (OVH)
 
-Whitlock runs on the shared OVH server (149.56.19.140) at **app.askwhitlock.com**, next to RiseLocale.
+Whitlock runs on the shared OVH server (149.56.19.140) next to RiseLocale. The homepage and public pages are at
+**askwhitlock.com**, and the app is at **app.askwhitlock.com**. `lib/site.ts` decides which address shows what.
 Every push to `main` deploys it (`.github/workflows/deploy.yml`).
 
 | File | What it does |
@@ -123,7 +124,8 @@ Database passwords are made on the server in `deploy/secrets.env` and never leav
 One-time setup:
 
 1. Add the repo secret `OVH_SSH_KEY`: the same deploy key the RiseLocale repo uses.
-2. Add a DNS A record: `app.askwhitlock.com` to `149.56.19.140`.
+2. Add DNS A records for `askwhitlock.com`, `www.askwhitlock.com` and `app.askwhitlock.com`, all to `149.56.19.140`. Do this before
+   the first deploy, because the certificates need the addresses to work.
 3. To turn on AI, put `ANTHROPIC_API_KEY=...` in `/docker/whitlock/deploy/app.env` on the server, then deploy again.
 
 ## Limits in this version

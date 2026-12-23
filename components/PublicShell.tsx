@@ -1,19 +1,20 @@
 import Link from "next/link";
+import { onApp, onSite } from "@/lib/site";
 
 /** Header and footer for public pages: pricing, terms, privacy. */
 export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="public">
       <header className="public-head">
-        <Link href="/" className="brand">
+        <a href={onSite("/")} className="brand">
           Whitlock
-        </Link>
+        </a>
         <nav>
           <Link href="/pricing">Pricing</Link>
-          <Link href="/login">Sign in</Link>
-          <Link href="/signup" className="btn sm">
+          <a href={onApp("/login")}>Sign in</a>
+          <a href={onApp("/signup")} className="btn sm">
             Start free trial
-          </Link>
+          </a>
         </nav>
       </header>
       <main className="public-main">{children}</main>
