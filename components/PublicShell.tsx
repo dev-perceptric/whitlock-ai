@@ -5,7 +5,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="public">
       <header className="public-head">
-        <Link href="/pricing" className="brand">
+        <Link href="/" className="brand">
           Whitlock
         </Link>
         <nav>
