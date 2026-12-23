@@ -26,6 +26,7 @@ class FakeElement {
     e.parent = this; this.childNodes.push(e);
     return e;
   }
+  remove() { if (this.parent) this.parent.childNodes = this.parent.childNodes.filter((c) => c !== this); this.parent = null; }
   replaceChildren() { this.childNodes = []; }
   addEventListener(type: string, fn: Listener) { (this.listeners.get(type) ?? this.listeners.set(type, new Set()).get(type)!).add(fn); }
   removeEventListener(type: string, fn: Listener) { this.listeners.get(type)?.delete(fn); }
