@@ -1,10 +1,13 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { buildCsp, cspHeaderName } from "./lib/csp";
+import { otherAddress } from "./lib/site";
 
 const NONCE_BYTES = 16;
 
-/** Give each page request a fresh nonce and a Content Security Policy that uses it. */
+/** Send people to the right address, then give each page request a fresh nonce and a Content Security Policy that uses it. */
 export function proxy(request: NextRequest) {
+  const elsewhere = otherAddress(request.headers.get("host") ?? "", request.nextUrl.pathname, request.nextUrl.search);
+  if (elsewhere) return NextResponse.redirect(elsewhere);
   const nonce = Buffer.from(crypto.getRandomValues(new Uint8Array(NONCE_BYTES))).toString("base64");
   const policy = buildCsp(nonce, request.nextUrl.pathname, process.env.NODE_ENV === "development");
   // Next.js reads the nonce from this request header and adds it to its own scripts.

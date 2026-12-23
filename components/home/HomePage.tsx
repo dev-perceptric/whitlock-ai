@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import Link from "next/link";
 import { Drawing } from "@/components/Drawing";
 import { PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/lib/plans";
+import { onApp } from "@/lib/site";
 import { TEMPLATES } from "@/lib/templates";
 import { Encore } from "./Encore";
 import "./home.css";
@@ -56,12 +57,12 @@ export function HomePage() {
           <a href="#jobs">Workflows</a>
           <a href="#safety">Security</a>
           <a href="#price">Pricing</a>
-          <Link href="/login">Sign in</Link>
-          <Link href="/signup" className="h-btn small">Start free trial</Link>
+          <a href={onApp("/login")}>Sign in</a>
+          <a href={onApp("/signup")} className="h-btn small">Start free trial</a>
         </nav>
       </header>
       <main>
-        <Stage />
+        <Stage signup={onApp("/signup")} />
 
         <section className="h-wrap" id="jobs">
           <h2>{TEMPLATES.length} jobs, ready to run</h2>
@@ -104,7 +105,7 @@ export function HomePage() {
               <p className="h-sub">
                 Try the {PLANS[TRIAL_PLAN].name} plan free for {TRIAL_DAYS} days. We don&rsquo;t ask for a card, so there&rsquo;s nothing to cancel.
               </p>
-              <Link href="/signup" className="h-btn">Start free trial</Link>
+              <a href={onApp("/signup")} className="h-btn">Start free trial</a>
             </div>
             <ul>
               {PLAN_ORDER.map((id) => (
@@ -131,7 +132,7 @@ export function HomePage() {
           </div>
         </section>
 
-        <Encore />
+        <Encore signup={onApp("/signup")} />
       </main>
       <footer className="h-foot">
         <div className="h-wrap">
@@ -141,7 +142,7 @@ export function HomePage() {
             <Link href="/trust">Security</Link>
             <Link href="/terms">Terms</Link>
             <Link href="/privacy">Privacy</Link>
-            <Link href="/login">Sign in</Link>
+            <a href={onApp("/login")}>Sign in</a>
           </nav>
           <p>
             The people in the photos are from two free photo libraries,{" "}

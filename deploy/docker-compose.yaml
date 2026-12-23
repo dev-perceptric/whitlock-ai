@@ -39,6 +39,7 @@ services:
       ANTHROPIC_MODEL: "${ANTHROPIC_MODEL:-}"
       ANTHROPIC_EFFORT: "${ANTHROPIC_EFFORT:-}"
       APP_URL: "https://${APP_HOST}"
+      SITE_URL: "https://${SITE_HOST}"
       AI_MONTHLY_TOKEN_LIMIT: "${AI_MONTHLY_TOKEN_LIMIT:-}"
       # Vault vector search (Voyage AI embeddings). Empty = word search only.
       VOYAGE_API_KEY: "${VOYAGE_API_KEY:-}"
@@ -102,6 +103,15 @@ services:
       traefik.http.routers.whitlock.entrypoints: "websecure"
       traefik.http.routers.whitlock.tls.certresolver: "letsencrypt"
       traefik.http.routers.whitlock.service: "whitlock"
+      # The main address and www each have their own certificate, so a DNS problem with one can't hold up the others.
+      traefik.http.routers.whitlock-site.rule: "Host(`${SITE_HOST}`)"
+      traefik.http.routers.whitlock-site.entrypoints: "websecure"
+      traefik.http.routers.whitlock-site.tls.certresolver: "letsencrypt"
+      traefik.http.routers.whitlock-site.service: "whitlock"
+      traefik.http.routers.whitlock-www.rule: "Host(`www.${SITE_HOST}`)"
+      traefik.http.routers.whitlock-www.entrypoints: "websecure"
+      traefik.http.routers.whitlock-www.tls.certresolver: "letsencrypt"
+      traefik.http.routers.whitlock-www.service: "whitlock"
 
   # Nightly database dump into the "backups" volume (see backup.sh and docs/OPERATIONS.md).
   backup:
