@@ -1,9 +1,9 @@
 import { reducedMotion, tdone, tset, tval, tween } from "../motion";
 import { disposer, mk, register } from "../stage";
 import { bench, FRAME, type Prop } from "./kit";
-import { books, contract, gap, hat, petition, tricycle } from "./objects";
+import { dominoes, records, search, table } from "./objects";
 
-export const PROPS = { contract, gap, books, hat, petition, tricycle } satisfies Record<string, Prop>;
+export const PROPS = { search, table, dominoes, records } satisfies Record<string, Prop>;
 export type PropName = keyof typeof PROPS;
 
 export type Actor = {

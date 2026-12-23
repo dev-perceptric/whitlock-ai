@@ -2,10 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import type { Actor } from "@/lib/hairline/props";
-import type { CastMember } from "./cast";
+import type { Feature } from "./cast";
 
 /** A real photo standing at a bench drawn in Hairline. The object on the bench does its job while `on`. */
-export function Person({ who, on }: { who: CastMember; on: boolean }) {
+export function Person({ who, on }: { who: Feature; on: boolean }) {
   const box = useRef<HTMLSpanElement>(null);
   const actor = useRef<Actor | null>(null);
   const wanted = useRef(on);

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { PROPS } from "../lib/hairline/props/index";
@@ -10,15 +10,14 @@ const credits = readFileSync(path.join(HOME, "photos", "CREDITS.md"), "utf8");
 /** The text values of one field in the cast list, in order. */
 const field = (name: string) => cast.split("\n").flatMap((l) => (l.startsWith(`    ${name}: `) ? [l.slice(name.length + 6, -1).replaceAll('"', "")] : []));
 
-test("each person has their own photo and their own object on the bench", () => {
+test("each feature has its own photo and its own object on the bench", () => {
   assert.deepEqual(field("prop").sort(), Object.keys(PROPS).sort());
   assert.equal(new Set(field("photo")).size, field("prop").length);
 });
 
-test("every photo is credited with the same link the page shows", () => {
-  const photos = field("photo"), links = field("photoHref");
-  photos.forEach((p, i) => {
-    const row = credits.split("\n").find((l) => l.startsWith(`| ${p}.webp |`));
-    assert.ok(row?.includes(links[i]), `${p} is credited with ${links[i]}`);
-  });
+test("every photo on the page is credited, and every credit is still used", () => {
+  const listed = credits.split("\n").flatMap((l) => (l.includes(".webp |") ? [l.slice(2, l.indexOf(".webp"))] : []));
+  const files = readdirSync(path.join(HOME, "photos")).flatMap((f) => (f.endsWith(".webp") ? [f.slice(0, -5)] : []));
+  assert.deepEqual(field("photo").sort(), listed.sort());
+  assert.deepEqual(files.sort(), listed.sort());
 });

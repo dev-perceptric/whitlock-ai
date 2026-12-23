@@ -4,11 +4,9 @@ import Link from "next/link";
 import { Drawing } from "@/components/Drawing";
 import { PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/lib/plans";
 import { TEMPLATES } from "@/lib/templates";
-import { CAST } from "./cast";
 import { Encore } from "./Encore";
 import "./home.css";
 import { Jobs } from "./Jobs";
-import { OnePage } from "./OnePage";
 import { Stage } from "./Stage";
 
 const besley = localFont({ src: "./fonts/besley.woff2", weight: "400 900", variable: "--besley", display: "swap" });
@@ -64,14 +62,6 @@ export function HomePage() {
       </header>
       <main>
         <Stage />
-
-        <section className="h-band">
-          <div className="h-wrap">
-            <h2>It all starts with one page</h2>
-            <p className="h-sub">Here&rsquo;s a made-up page from an emergency room. Pick a fact to see the words it came from.</p>
-            <OnePage />
-          </div>
-        </section>
 
         <section className="h-wrap" id="jobs">
           <h2>{TEMPLATES.length} jobs, ready to run</h2>
@@ -154,14 +144,9 @@ export function HomePage() {
             <Link href="/login">Sign in</Link>
           </nav>
           <p>
-            The people in these photos are from legal history. They have no connection with Whitlock. The photos come from the Library of Congress:{" "}
-            {CAST.map((c, i) => (
-              <span key={c.id}>
-                {i > 0 && ", "}
-                <a href={c.photoHref} target="_blank" rel="noreferrer">{c.short}</a>
-              </span>
-            ))}
-            .
+            The people in the photos are from two free photo libraries,{" "}
+            <a href="https://burst.shopify.com" target="_blank" rel="noreferrer">Burst</a> and{" "}
+            <a href="https://nappy.co" target="_blank" rel="noreferrer">Nappy</a>. They aren’t Whitlock customers.
           </p>
           <p>Whitlock is software, and it doesn&rsquo;t give legal advice. Please have a lawyer check its work.</p>
         </div>

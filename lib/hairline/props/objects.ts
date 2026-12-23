@@ -4,7 +4,7 @@ import {
   type Move, type Prop,
 } from "./kit";
 
-/** One object for each person in the homepage photos, doing its job on their bench. One part of each is pink. */
+/** One object for each feature on the homepage, at work on the bench in front of a photo. One part of each is pink. */
 
 const WAVE = 2.2;
 const range = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -14,40 +14,11 @@ const step = (act: number, i: number, n: number) => during(act, i / (n + 1.5), (
 const corners = (x0: number, z0: number, x1: number, z1: number, y = 0): Vec3[] => [[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]];
 const sheet = (m: Move, x0: number, z0: number, x1: number, z1: number, y = 0) => wrap(m, corners(x0, z0, x1, z1, y));
 
-/* ---------- Holmes: a contract is checked line by line, and one line is rewritten ---------- */
-
-const CLAUSES = 6, WRONG = 3;
-
-export const contract: Prop = (svg) => {
-  const m = chain(turn(-0.16), onBench(38, 0)), rowZ = (i: number) => 50 - i * 8.2;
-  part(svg, "paper").set(sheet(m, -23, 0, 23, 64));
-  const strip = part(svg, "tape");
-  strokes(svg)(line(m, [[-10, 0, 58], [10, 0, 58]]));
-  strokes(svg, "p-ghost")(...range(CLAUSES).map((i) => line(m, [[-10, 0, rowZ(i)], [i % 3 === 2 ? 10 : 18, 0, rowZ(i)]])));
-  const read = strokes(svg), marks = strokes(svg, "p-bold");
-  return ({ act }) => {
-    read(...range(CLAUSES).map((i) => {
-      const t = step(act, i, CLAUSES), end = i % 3 === 2 ? 10 : 18;
-      return t > 0 ? line(m, [[-10, 0, rowZ(i)], [lerp(-10, end, t), 0, rowZ(i)]]) : "";
-    }));
-    marks(...range(CLAUSES).map((i) => {
-      const z = rowZ(i);
-      if (step(act, i, CLAUSES) < 0.6) return "";
-      return i === WRONG
-        ? line(m, [[-19, 0, z + 2.2], [-14.6, 0, z - 2.2]]) + line(m, [[-19, 0, z - 2.2], [-14.6, 0, z + 2.2]])
-        : line(m, [[-19.4, 0, z], [-17.4, 0, z - 2.4], [-13.8, 0, z + 2.8]]);
-    }));
-    const t = during(act, 0.6, 0.85);
-    strip.show(t > 0.01);
-    strip.set(sheet(m, -21.5, rowZ(WRONG) - 3.6, lerp(-21, 21.5, t), rowZ(WRONG) + 3.6, 0.1));
-  };
-};
-
-/* ---------- Darrow: a glass moves along the file, stops at the gap, and the missing page drops in ---------- */
+/* ---------- Assistant: a glass moves along the file, stops at the gap, and the page you asked for drops in ---------- */
 
 const PAGES = 5, GAP = 3;
 
-export const gap: Prop = (svg) => {
+export const search: Prop = (svg) => {
   const slot = (i: number) => chain(turn(-0.5), onBench(-46 + i * 23, -3));
   const tall = (i: number) => 38 + ((i * 3) % 5);
   range(PAGES).filter((i) => i !== GAP).forEach((i) => {
@@ -71,17 +42,77 @@ export const gap: Prop = (svg) => {
   };
 };
 
-/* ---------- Brandeis: a tower of books presses into one ---------- */
+/* ---------- Review tables: a table fills in on a laptop, one file at a time ---------- */
+
+const ROWS = 5, COLS = 4, SCREEN = { half: 34, low: 4, high: 50 };
+
+export const table: Prop = (svg) => {
+  const m = chain(turn(-0.2), onBench(32, -2)), { half, low, high } = SCREEN;
+  part(svg, "ink").set(box(m, [-half - 3, -1.5, 1], [half + 3, 0, high + 3]));
+  part(svg, "paper").set(sheet(m, -half, low, half, high, 0.1));
+  part(svg, "paper").set(box(m, [-half - 6, 0, 0], [half + 6, 13, 2]));
+  const wide = (half * 2) / COLS, tall = (high - low) / (ROWS + 1);
+  const x = (c: number) => -half + c * wide, z = (r: number) => high - (r + 1) * tall;
+  const answers = part(svg, "tape");
+  strokes(svg, "p-soft")(
+    ...range(ROWS).map((r) => line(m, [[-half, 0.2, z(r)], [half, 0.2, z(r)]])),
+    ...range(COLS - 1).map((c) => line(m, [[x(c + 1), 0.2, low], [x(c + 1), 0.2, high]])),
+  );
+  strokes(svg, "p-bold")(...range(COLS).map((c) => line(m, [[x(c) + 3.5, 0.2, high - tall / 2], [x(c) + 11, 0.2, high - tall / 2]])));
+  const names = strokes(svg), words = strokes(svg);
+  names(...range(ROWS).map((r) => line(m, [[x(0) + 3.5, 0.2, z(r) - tall / 2], [x(0) + (r % 2 ? 10 : 13), 0.2, z(r) - tall / 2]])));
+  return ({ act }) => {
+    // The last column is the one you asked for, so it turns pink on the way down.
+    const down = during(act, 0.1, 0.95);
+    answers.show(down > 0.01);
+    answers.set(sheet(m, x(COLS - 1), lerp(z(0), low, down), half, z(0), 0.15));
+    words(...range(ROWS).flatMap((r) => range(COLS - 1).map((k) => {
+      const c = k + 1, start = (r * (COLS - 1) + k) / (ROWS * (COLS - 1) + 4), t = during(act, start, start + 0.2);
+      return t > 0 ? line(m, [[x(c) + 3.5, 0.3, z(r) - tall / 2], [x(c) + 3.5 + (6 + ((r * 5 + c * 3) % 5)) * t, 0.3, z(r) - tall / 2]]) : "";
+    })));
+  };
+};
+
+/* ---------- Workflows: one push sets off every step, and the last one finishes the page ---------- */
+
+const TILES = 6, APART = 16.5, TALL = 30, THICK = 3.4, LEANING = 1.05;
+
+export const dominoes: Prop = (svg) => {
+  const place = chain(turn(-0.22), onBench(-66, 1));
+  const page = part(svg, "paper"), done = part(svg, "tape"), lines = strokes(svg, "p-soft"), tick = strokes(svg, "p-bold");
+  // Drawn from the far end back, so each tile comes to rest on top of the one it knocked over.
+  const tiles = range(TILES).map((i) => ({ i, block: part(svg, "paper"), dot: strokes(svg, "p-bold") })).reverse();
+  return ({ act }) => {
+    tiles.forEach(({ i, block, dot }) => {
+      // Falling speeds up, the way things do.
+      const from = i * 0.12, t = Math.min(1, Math.max(0, (act - from) / 0.2));
+      const m = chain(lean(LEANING * t * t), shift(i * APART, 0, 0), place);
+      block.set(box(m, [-THICK, -9, 0], [0, 9, TALL]));
+      dot(line(m, [[-THICK, -4, TALL * 0.5], [-THICK, 4, TALL * 0.5]]));
+    });
+    const hit = during(act, 0.78, 0.9), hop = Math.sin(Math.PI * during(act, 0.78, 1)) * 4;
+    const m = chain(turn(-0.1), onBench(57, -3), shift(0, 0, hop));
+    page.show(hit < 0.5);
+    done.show(hit >= 0.5);
+    page.set(sheet(m, -14, 0, 14, 40));
+    done.set(sheet(m, -14, 0, 14, 40));
+    lines(...[34, 28].map((z, k) => line(m, [[-9, 0.1, z], [k ? 3 : 9, 0.1, z]])));
+    const t = during(act, 0.86, 1), a: Vec3 = [-7, 0.2, 14], b: Vec3 = [-2, 0.2, 8], c: Vec3 = [8, 0.2, 21];
+    tick(t <= 0 ? "" : line(m, t < 0.35 ? [a, mix(a, b, t / 0.35)] : [a, b, mix(b, c, (t - 0.35) / 0.65)]));
+  };
+};
+
+/* ---------- Injury cases: a tower of records presses into one bound file ---------- */
 
 const BOOKS = 8, LOOSE = 7.4;
 
-export const books: Prop = (svg) => {
-  const code = part(svg, "tape"), codeLines = strokes(svg), tower = range(BOOKS).map(() => ({ block: part(svg, "paper"), lines: strokes(svg, "p-soft") }));
+export const records: Prop = (svg) => {
+  const file = part(svg, "tape"), fileLines = strokes(svg), tower = range(BOOKS).map(() => ({ block: part(svg, "paper"), lines: strokes(svg, "p-soft") }));
   const place = chain(turn(-0.42), onBench(42, 0));
   return ({ act }) => {
     const lid = 7 + 15 * act;
-    code.set(box(place, [-17, -11, 0], [17, 11, lid]));
-    codeLines(
+    file.set(box(place, [-17, -11, 0], [17, 11, lid]));
+    fileLines(
       line(place, [[-17, 11, 2.5], [17, 11, 2.5]]), line(place, [[-17, 11, lid - 2.5], [17, 11, lid - 2.5]]),
       line(place, [[-17, 11, lid], [17, 11, lid], [17, -11, lid]]), line(place, [[17, 11, 0], [17, 11, lid]]),
     );
@@ -94,99 +125,5 @@ export const books: Prop = (svg) => {
       lines(left > 0.25 ? line(b, [[-w, 10, thick], [w, 10, thick], [w, -10, thick]]) + line(b, [[w, 10, 0], [w, 10, thick]]) + line(b, [[-w + 3, 10, thick * 0.5], [w - 3, 10, thick * 0.5]]) : "");
       z += thick;
     });
-  };
-};
-
-/* ---------- Lincoln: papers come up out of his hat ---------- */
-
-const FAN = [{ x: -9, tip: -0.4 }, { x: 9, tip: 0.4 }, { x: 0, tip: 0 }];
-const BRIM = 34, MOUTH = 14.5;
-
-export const hat: Prop = (svg) => {
-  const m = onBench(40, 0);
-  part(svg, "ink").set(spun(m, [[14.4, 0], [13.2, 12], [13.2, 22], [14.5, BRIM - 1]]));
-  strokes(svg, "p-on-ink")(band(m, 13.4, 26, 8, 172), band(m, 13.7, 29, 8, 172));
-  part(svg, "ink").set(spun(m, [[22, BRIM - 1], [22.5, BRIM]]));
-  strokes(svg, "p-on-ink")(band(m, MOUTH, BRIM, 180, 360));
-  const papers = FAN.map((_, i) => ({ page: part(svg, i === FAN.length - 1 ? "tape" : "paper"), text: strokes(svg) }));
-  // The near half of the brim goes on last, so the papers come out of the hat and never in front of it.
-  const arc = (r: number) => range(25).map((i): Vec2 => at(m([r * Math.cos((i / 24) * Math.PI), r * Math.sin((i / 24) * Math.PI), BRIM])));
-  part(svg, "ink").set([[...arc(22.5), ...arc(MOUTH).reverse()]]);
-  strokes(svg, "p-on-ink")(band(m, MOUTH, BRIM, 0, 180));
-  return ({ act, time }) => {
-    const bob = act * Math.sin(time * WAVE);
-    papers.forEach(({ page, text }, i) => {
-      const last = i === FAN.length - 1, out = during(act, i * 0.18, 0.55 + i * 0.2), f = FAN[i];
-      const spot = chain(lean(f.tip * out), shift(f.x * out * 0.7, last ? 3 : -2, BRIM + lerp(-26, last ? 1 : -4, out) + bob * (last ? 1 : 0.5)), m);
-      // At rest one corner shows, so you can see there is something in the hat.
-      const from = lerp(20, 0, out);
-      page.show(out > 0.01 || last);
-      page.set(sheet(spot, -9.5, out > 0 ? from : 20, 9.5, 31));
-      text(out > 0.3 ? [26, 21, 16, 11].map((z, k) => (z > from ? line(spot, [[-6, 0.1, z], [k % 2 ? 2 : 6, 0.1, z]]) : "")).join("") : "");
-    });
-  };
-};
-
-/* ---------- Langston: a petition comes off its roll while the pen writes it ---------- */
-
-const LINES = 8;
-
-export const petition: Prop = (svg) => {
-  const m = chain(turn(0.14), onBench(-38, 0));
-  const page = part(svg, "tape"), writing = strokes(svg), roll = part(svg, "tape"), curl = strokes(svg, "p-soft"), vane = part(svg, "paper"), quill = strokes(svg);
-  roll.set(limb(m, [[-22, 3, 4], [22, 3, 4]], [4, 4]));
-  curl(curve(m, (t) => [22 + 2.2 * (1 - t * 0.6) * Math.cos(t * 10), 3, 4 + 2.2 * (1 - t * 0.6) * Math.sin(t * 10)], 14));
-  return ({ act, time }) => {
-    const top = lerp(14, 65, during(act, 0, 0.55));
-    page.set(sheet(m, -20, 4, 20, top));
-    const ink = during(act, 0.16, 1) * LINES;
-    const z = (i: number) => top - 7 - i * 6.6, end = (i: number) => (i % 4 === 3 ? 4 : 15);
-    writing(...range(LINES).map((i) => {
-      const t = Math.min(1, Math.max(0, ink - i));
-      return t > 0 && z(i) > 9 ? line(m, [[-15, 0.1, z(i)], [lerp(-15, end(i), t), 0.1, z(i)]]) : "";
-    }));
-    const i = Math.min(LINES - 1, Math.floor(ink)), t = Math.min(1, ink - i), done = act >= 1;
-    const tip: Vec3 = act <= 0 ? [26, 6, 14] : [lerp(-15, end(i), t), 2, Math.max(z(i), 9)], sway = done ? Math.sin(time * WAVE) * 1.4 : Math.sin(ink * 18) * 1.6;
-    const away = mix(tip, [26, 6, 34], during(act, 0.94, 1)), tail: Vec3 = [away[0] + 13 + sway, away[1], away[2] + 27];
-    vane.set(limb(m, [mix(away, tail, 0.34), mix(away, tail, 0.7), tail], [1.4, 3.6, 0.8]));
-    quill(line(m, [away, tail]));
-  };
-};
-
-/* ---------- Lockwood: her tricycle rolls in with a bundle of petitions ---------- */
-
-const FRONT = { x: 33, r: 24 }, REAR = { x: -30, r: 14 }, SPOKES = 12, SPIN = 3.2;
-
-export const tricycle: Prop = (svg) => {
-  const wheel = () => ({ rim: strokes(svg, "p-rim"), spokes: strokes(svg, "p-soft"), hub: part(svg) });
-  const far = wheel(), frame = strokes(svg, "p-rim"), bundle = part(svg, "tape"), tied = strokes(svg), front = wheel(), bar = strokes(svg, "p-rim"), seat = part(svg, "ink"), near = wheel(), wind = strokes(svg, "p-soft");
-  const turnWheel = (w: ReturnType<typeof wheel>, m: Move, x: number, y: number, r: number, a: number) => {
-    const rim = (k: number) => curve(m, (t) => [x + k * Math.cos(t * Math.PI * 2), y, r + k * Math.sin(t * Math.PI * 2)], 36);
-    w.rim(rim(r - 0.5));
-    w.spokes(rim(r - 3), ...range(SPOKES).map((i) => {
-      const b = a + (i / SPOKES) * Math.PI * 2;
-      return line(m, [[x, y, r], [x + (r - 3) * Math.cos(b), y, r + (r - 3) * Math.sin(b)]]);
-    }));
-    w.hub.set(ball(m, [x, y, r], 1.8));
-  };
-  return ({ act, time }) => {
-    const roll = lerp(-34, 34, act), run = roll / 18 + time * SPIN, bob = act * Math.sin(time * 6) * 0.8;
-    const m = chain(sized(0.74), turn(-0.42), onBench(roll, -1));
-    const quick = -run * (FRONT.r / REAR.r), load = chain(shift(0, 0, bob), m);
-    turnWheel(far, m, REAR.x, -18, REAR.r, quick);
-    turnWheel(front, m, FRONT.x, 0, FRONT.r, -run);
-    turnWheel(near, m, REAR.x, 18, REAR.r, quick);
-    frame(line(m, [[REAR.x, -18, REAR.r], [REAR.x, 18, REAR.r]]), line(m, [[REAR.x, 0, REAR.r], [-4, 0, 30], [28, 0, 56]]), line(m, [[-8, 0, 29], [-10, 0, 47]]));
-    bar(line(m, [[FRONT.x, 5, FRONT.r], [27, 5, 58], [25, 0, 74]]), line(m, [[21, -13, 76], [25, 0, 74], [21, 13, 76]]));
-    seat.set(limb(m, [[-16, 0, 49], [-4, 0, 49]], [3.4, 2]));
-    bundle.set(box(load, [-47, -12, 29], [-22, 12, 52]));
-    tied(
-      line(load, [[-47, 12, 41], [-22, 12, 41], [-22, -12, 41]]), line(load, [[-35, 12, 29], [-35, 12, 52], [-35, -12, 52]]),
-      line(load, [[-22, 12, 29], [-22, 12, 52], [-22, -12, 52]]), line(load, [[-47, 12, 52], [-22, 12, 52]]),
-    );
-    wind(...range(3).map((i) => {
-      const t = (time * 0.9 + i / 3) % 1, x = roll - 38 - 16 * t, z = 14 + i * 9;
-      return time > 0 ? line(onBench(0), [[x, 0, z], [x - 8 * Math.sin(Math.PI * t), 0, z]]) : "";
-    }));
   };
 };

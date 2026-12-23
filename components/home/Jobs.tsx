@@ -6,7 +6,7 @@ import { PRACTICE_AREAS, TEMPLATES } from "@/lib/templates";
 import { figureFor } from "@/lib/workflow-figures";
 
 const ALL = "All";
-const FIRST = 8;
+const FIRST = 4;
 const AREAS = [ALL, ...PRACTICE_AREAS.filter((a) => TEMPLATES.some((t) => t.practiceArea === a))];
 
 /** The built-in workflows, four to a row, each with its own drawing. */
