@@ -17,7 +17,7 @@ import type { Extra } from "./extras";
 import type { PlatformContent } from "./pages";
 import "./platform.css";
 
-export const Cards = ({ items }: { items: PlatformItem[] }) => (
+const Cards = ({ items }: { items: PlatformItem[] }) => (
   <ul className="p-cards">
     {items.map((i) => (
       <li key={i.slug}><Link href={platformPath(i.slug)}><b>{i.name}</b><span>{i.line}</span></Link></li>

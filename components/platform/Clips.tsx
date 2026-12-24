@@ -11,5 +11,5 @@ export function Clips({ items }: { items: { clip: ClipName; title: string; text:
     const { shows, beats, Scene } = CLIPS[clip];
     return { shows, beats, Scene, title, text };
   }), [items]);
-  return <Scenes tiles={tiles} />;
+  return <div className="p-clips"><Scenes tiles={tiles} /></div>;
 }
