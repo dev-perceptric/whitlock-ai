@@ -41,3 +41,29 @@ test("the medical pages ask people not to use real records yet", () => {
   assert.ok(part(areas, "personal-injury").includes("care: NO_REAL_RECORDS"));
   assert.ok(part(areas, "personal-injury").includes("REAL_RECORDS,"));
 });
+
+const extras = read("extras.tsx");
+const names = (text: string, before: string) => text.split(before).slice(1).map((t) => t.slice(0, t.indexOf('"')));
+
+test("every page plays three different scenes", () => {
+  for (const text of all) {
+    const clips = names(text, 'clip: "');
+    assert.equal(clips.length, 3, field(text, "title"));
+    assert.equal(new Set(clips).size, 3, field(text, "title"));
+  }
+});
+
+test("every page has at least two things to try, and no photo shows up twice", () => {
+  const each = [...PLATFORM_ITEMS.map((i) => ({ slug: i.slug as string, file: pages })), ...AREA_ITEMS.map((i) => ({ slug: i.slug as string, file: areas }))];
+  const twice: string[] = [];
+  for (const { slug, file } of each) {
+    const page = part(file, slug);
+    const extra = part(extras, slug);
+    assert.ok(field(extra, "shows") && field(extra, "shows") !== "[],", slug);
+    const main = page.split("photo: { src: ")[1]?.split(",")[0];
+    const photos = [main, ...names(extra, 'photo: "'), ...names(extra, 'wide: "')];
+    assert.equal(photos.length, 5, slug);
+    if (new Set(photos).size < 5) twice.push(`${slug}: ${photos.join(" ")}`);
+  }
+  assert.deepEqual(twice, []);
+});

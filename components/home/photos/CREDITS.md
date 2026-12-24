@@ -18,3 +18,25 @@ The first four had their backgrounds removed, and the rest were only cropped. Th
 | meeting.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/women-go-over-reports | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
 | client.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/work-meeting | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
 | office.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/team-brainstorm-meeting-in-bright-sunny-office | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| lookout.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/happy-woman-looking-out-woman-from-highrise-office | See the photo page |
+| typing.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/happy-woman-on-computer | See the photo page |
+| listening.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/man-holding-pen-in-meeting | See the photo page |
+| calling.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/man-talking-on-cellphone | See the photo page |
+| stone.webp | Samantha Hurley | https://burst.shopify.com/stock-photos/photos/modern-man-in-blue-suit | See the photo page |
+| steps.webp | Samantha Hurley | https://burst.shopify.com/stock-photos/photos/modern-man-in-suit-and-glasses | See the photo page |
+| red.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/professional-man-smiling | See the photo page |
+| thinking.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/thinking-on-laptop | See the photo page |
+| desk.webp | Shopify Photos | https://burst.shopify.com/stock-photos/photos/business-woman-with-laptop | See the photo page |
+| laptops.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/tech-staff-at-table-working | See the photo page |
+| focus.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/man-in-video-meeting | See the photo page |
+| street.webp | Samantha Hurley | https://burst.shopify.com/stock-photos/photos/blue-formal-suit-urban-businessman | See the photo page |
+| plants.webp | Thom Bradley | https://burst.shopify.com/stock-photos/photos/dapper-store-owner-working-on-laptop | See the photo page |
+| handshake.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/business-women-handshake | See the photo page |
+| clipboard.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/business-woman-looking-at-man-with-clipboard | See the photo page |
+| welcome.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/she-got-the-job | See the photo page |
+| leaning.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/business-women-working | See the photo page |
+| three.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/three-business-women | See the photo page |
+| judge.webp | Shopify Partners | https://burst.shopify.com/stock-photos/photos/a-judge-reviewing-evidence-in-court | See the photo page |
+| doctor.webp | Shopify Partners | https://burst.shopify.com/stock-photos/photos/doctor-and-patient-in-a-doctor-s-office | See the photo page |
+| walking.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/business-people-walking-in-city | See the photo page |
+| pair.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/two-women-working-together-at-a-desk | See the photo page |

@@ -8,7 +8,10 @@ const RESET_MS = 500;
 const REST_MS = 1400;
 const LOOK_SHARE = 0.6;
 
-type CardProps = { tile: Tile; beat: number; moving: boolean; onSeen: (seen: boolean) => void; onPlay: () => void };
+/** What the player needs from a scene. A link is optional. */
+export type Playable = Omit<Tile, "link" | "to"> & Partial<Pick<Tile, "link" | "to">>;
+
+type CardProps = { tile: Playable; beat: number; moving: boolean; onSeen: (seen: boolean) => void; onPlay: () => void };
 
 function Card({ tile, beat, moving, onSeen, onPlay }: CardProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -33,21 +36,21 @@ function Card({ tile, beat, moving, onSeen, onPlay }: CardProps) {
       </div>
       <h3>{tile.title}</h3>
       <p>{tile.text}</p>
-      <a href={tile.to}>{tile.link}</a>
+      {tile.to && <a href={tile.to}>{tile.link}</a>}
     </li>
   );
 }
 
 /**
- * Six short scenes. One plays at a time and the rest hold their last frame, so there's one thing to watch.
+ * Short scenes in a row. One plays at a time and the rest hold their last frame, so there's one thing to watch.
  * When a scene ends, the next one on screen starts.
  */
-export function Tiles() {
+export function Scenes({ tiles }: { tiles: Playable[] }) {
   const [active, setActive] = useState(0);
-  const [beat, setBeat] = useState(TILES[0].beats.length);
+  const [beat, setBeat] = useState(tiles[0].beats.length);
   const [playing, setPlaying] = useState(false);
   const [seen, setSeen] = useState<boolean[]>([]);
-  const last = TILES[active].beats.length;
+  const last = tiles[active].beats.length;
 
   // The page arrives with every scene finished. People who ask for less motion keep it that way until they press play.
   useEffect(() => {
@@ -63,15 +66,15 @@ export function Tiles() {
 
   useEffect(() => {
     if (!playing || !seen.some(Boolean)) return;
-    const next = TILES.findIndex((_, i) => i > active && seen[i]);
+    const next = tiles.findIndex((_, i) => i > active && seen[i]);
     const go = () => start(next >= 0 ? next : seen.findIndex(Boolean));
     if (!seen[active]) {
       const t = setTimeout(go, RESET_MS);
       return () => clearTimeout(t);
     }
-    const t = setTimeout(() => (beat < last ? setBeat(beat + 1) : go()), beat < last ? TILES[active].beats[beat] : REST_MS);
+    const t = setTimeout(() => (beat < last ? setBeat(beat + 1) : go()), beat < last ? tiles[active].beats[beat] : REST_MS);
     return () => clearTimeout(t);
-  }, [playing, seen, active, beat, last, start]);
+  }, [playing, seen, active, beat, last, start, tiles]);
 
   const press = (i: number) => {
     if (i === active && playing) return setPlaying(false);
@@ -80,21 +83,28 @@ export function Tiles() {
   };
 
   return (
+    <ul className="k-tiles">
+      {tiles.map((t, i) => (
+        <Card
+          key={t.title}
+          tile={t}
+          beat={i === active ? beat : t.beats.length}
+          moving={i === active && playing}
+          onSeen={(on) => setSeen((all) => tiles.map((_, k) => (k === i ? on : Boolean(all[k]))))}
+          onPlay={() => press(i)}
+        />
+      ))}
+    </ul>
+  );
+}
+
+/** The homepage's six scenes. */
+export function Tiles() {
+  return (
     <section className="h-wrap k-wrap" id="what">
       <h2>Six things you can hand to Whitlock</h2>
       <p className="h-sub">Here&rsquo;s each one in a few seconds. The files, people and cases are made up. Pick one to see the full example further down.</p>
-      <ul className="k-tiles">
-        {TILES.map((t, i) => (
-          <Card
-            key={t.title}
-            tile={t}
-            beat={i === active ? beat : t.beats.length}
-            moving={i === active && playing}
-            onSeen={(on) => setSeen((all) => TILES.map((_, k) => (k === i ? on : Boolean(all[k]))))}
-            onPlay={() => press(i)}
-          />
-        ))}
-      </ul>
+      <Scenes tiles={TILES} />
     </section>
   );
 }

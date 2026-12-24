@@ -10,5 +10,5 @@ export const generateMetadata = (): Metadata => ({
 });
 
 export default function PlatformOverview() {
-  return <PlatformPage page={OVERVIEW} />;
+  return <PlatformPage page={OVERVIEW} slug="overview" />;
 }

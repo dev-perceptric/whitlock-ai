@@ -1,7 +1,10 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import { Guide } from "@/components/home/demos/Guide";
+import { Encore } from "@/components/home/Encore";
 import { HOME_CLASS } from "@/components/home/fonts";
+import { GALLERY } from "@/components/home/gallery";
 import "@/components/home/home.css";
 import { Photo } from "@/components/home/Photo";
 import { SiteFoot } from "@/components/home/SiteFoot";
@@ -11,6 +14,8 @@ import { PLATFORM_GROUPS, PLATFORM_ITEMS, platformPath, type PlatformItem } from
 import type { AreaItem } from "@/lib/practice-areas";
 import { onApp } from "@/lib/site";
 import { AreaJobs } from "./AreaJobs";
+import { Clips } from "./Clips";
+import { EXTRAS } from "./extras";
 import type { PlatformContent } from "./pages";
 import "./platform.css";
 
@@ -23,8 +28,11 @@ const Cards = ({ items }: { items: PlatformItem[] }) => (
 );
 
 /** One Platform page, or a practice area's page when it has an `area`. Without a `name` it's the overview, which lists every tool. */
-export function PlatformPage({ page, name, area }: { page: PlatformContent; name?: string; area?: AreaItem }) {
-  const { second } = page;
+export function PlatformPage({ page, slug, name, area }: { page: PlatformContent; slug: keyof typeof EXTRAS; name?: string; area?: AreaItem }) {
+  const { shows, people, wide } = EXTRAS[slug];
+  const demos = page.second ? [page.second, ...shows] : shows;
+  const clips = page.points.flatMap(({ clip, title, text }) => (clip ? [{ clip, title, text }] : []));
+  const rest = page.points.filter((p) => !p.clip);
   const related = PLATFORM_ITEMS.filter((i) => page.related.includes(i.slug));
   return (
     <div className={HOME_CLASS}>
@@ -57,16 +65,26 @@ export function PlatformPage({ page, name, area }: { page: PlatformContent; name
 
         <section className="h-wrap p-points">
           <h2>{page.pointsTitle}</h2>
-          <dl>{page.points.map((p) => <div key={p.title}><dt>{p.title}</dt><dd>{p.text}</dd></div>)}</dl>
+          <Clips items={clips} />
+          {rest.length > 0 && <dl>{rest.map((p) => <div key={p.title}><dt>{p.title}</dt><dd>{p.text}</dd></div>)}</dl>}
         </section>
 
-        {second && (
-          <section className="h-wrap p-second">
-            <h2>{second.title}</h2>
-            <p className="h-sub">{second.text}</p>
-            {"more" in second ? second.more : <Guide moves={second.moves}>{second.demo}</Guide>}
+        <div className="p-wide" style={{ "--down": `${GALLERY[wide].down}%` } as CSSProperties}><Photo src={GALLERY[wide].src} alt={GALLERY[wide].alt} /></div>
+
+        {demos.map((d) => (
+          <section key={d.title} className="h-wrap p-second">
+            <h2>{d.title}</h2>
+            <p className="h-sub">{d.text}</p>
+            {"more" in d ? d.more : <Guide moves={d.moves}>{d.demo}</Guide>}
           </section>
-        )}
+        ))}
+
+        <section className="h-wrap p-people">
+          <h2>Who it helps</h2>
+          <ul>
+            {people.map((p) => <li key={p.role}><div><Photo src={GALLERY[p.photo].src} alt={GALLERY[p.photo].alt} /></div><h3>{p.role}</h3><p>{p.text}</p></li>)}
+          </ul>
+        </section>
 
         <section className="h-wrap h-day p-day">
           <Photo src={page.photo.src} alt={page.photo.alt} />
@@ -97,11 +115,11 @@ export function PlatformPage({ page, name, area }: { page: PlatformContent; name
           </section>
         )}
 
-        <section className="h-encore p-end">
-          <h2>Try it on the sample files</h2>
-          <p>A new account comes with three made-up contracts and a finished review table, so you can look around before you add anything. We’d love to show you around.</p>
-          <a href={onApp("/signup")} className="h-btn">Start free trial</a>
-        </section>
+        <Encore
+          signup={onApp("/signup")}
+          title="Try it on the sample files"
+          text="A new account comes with three made-up contracts and a finished review table, so you can look around before you add anything. We’d love to show you around."
+        />
       </main>
       <SiteFoot />
     </div>

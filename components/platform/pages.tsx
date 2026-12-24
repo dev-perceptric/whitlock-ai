@@ -24,8 +24,11 @@ import { TEMPLATES } from "@/lib/templates";
 import { DemandDemo } from "./demos/DemandDemo";
 import { MatrixDemo } from "./demos/MatrixDemo";
 import { SpecialsDemo } from "./demos/SpecialsDemo";
+import type { ClipName } from "./scenes";
 
 type Item = { title: string; text: string };
+/** A point with a `clip` plays as a short scene. The rest are text. */
+type Point = Item & { clip?: ClipName };
 type Demo = { demo: ReactNode; moves: Move[] };
 
 export type PlatformContent = Demo & {
@@ -37,7 +40,7 @@ export type PlatformContent = Demo & {
   /** Something people need to know before they rely on this. */
   care?: string;
   pointsTitle: string;
-  points: Item[];
+  points: Point[];
   /** A second thing to try. `demo` plays by itself, and `more` is any other part. */
   second?: { title: string; text: string } & (Demo | { more: ReactNode });
   stepsTitle: string;
@@ -71,9 +74,9 @@ export const OVERVIEW: PlatformContent = {
   ],
   pointsTitle: "Made so you can check its work",
   points: [
-    { title: "Sources you can open", text: "Answers link to the page they came from, because a claim you can’t trace isn’t much use in a legal file." },
-    { title: "Doubts out in the open", text: "In an injury case, when Whitlock can’t match a date, an amount or a quote to the page, it marks the fact “Check this”, so you know where to look first." },
-    { title: "Walls around each matter", text: "An ethical wall keeps people with a conflict away from a case. Yours can block anyone, admins included." },
+    { clip: "ask", title: "Sources you can open", text: "Answers link to the page they came from, because a claim you can’t trace isn’t much use in a legal file." },
+      { clip: "duplicate", title: "Doubts out in the open", text: "When a bill looks like a repeat or a fact doesn’t match its page, Whitlock points it out and leaves the call to you." },
+    { clip: "wall", title: "Walls around each matter", text: "An ethical wall keeps people with a conflict away from a case. Yours can block anyone, admins included." },
   ],
   stepsTitle: "How a matter moves through Whitlock",
   steps: [
@@ -105,11 +108,11 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     ],
     pointsTitle: "Answers you can stand behind",
     points: [
-      { title: "Open the exact words", text: "Pick a source number and the file opens at its page with the words marked, so you don’t have to hunt for them." },
+      { clip: "ask", title: "Open the exact words", text: "Pick a source number and the file opens at its page with the words marked, so you don’t have to hunt for them." },
       { title: "See which quotes need a look", text: "If Whitlock quotes something it can’t find in the file, it flags the quote. You’ll know before you rely on it." },
-      { title: "Ask about one part", text: "Pick any words in an answer and ask about just those. It’s handy when one line matters more than the rest." },
+      { clip: "table", title: "Ask every file at once", text: "Put one question to the whole Vault, and see each file’s answer side by side in the chat." },
       { title: "Look beyond the file", text: "Threads can also search the web, SEC filings, EU law, and the US Code and federal regulations. Whitlock is told to keep client names and private facts out of those searches, and an admin can turn any of them off." },
-      { title: "Find out who knew what, and when", text: "Whitlock can pull people, dates and events into a facts table. Then you can ask who knew something, and it points to the earliest file that shows it." },
+      { clip: "timeline", title: "Find out who knew what, and when", text: "Whitlock can pull people, dates and events into a facts table. Then you can ask who knew something, and it points to the earliest file that shows it." },
       { title: "Keep a thread to yourself", text: "Your threads are private until you share them. A colleague can read a shared one only if they’re allowed to see the files behind it." },
     ],
     stepsTitle: "From a folder of files to an answer",
@@ -142,11 +145,11 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     ],
     pointsTitle: "Built for a team that has to check it",
     points: [
-      { title: "Ask up to 20 questions", text: "Each one becomes a column. If you’re not sure how to word it, Whitlock can write the question for you." },
+      { clip: "abstract", title: "Ask up to 20 questions", text: "Each one becomes a column. If you’re not sure how to word it, Whitlock can write the question for you." },
       { title: "Choose the kind of answer", text: "Ask for a date, an amount, a yes or no, the exact words, or a pick from your own list. That keeps a column easy to sort through." },
-      { title: "Share out the reading", text: "Assign files to colleagues, leave comments, and mark each file verified or flagged, so everyone can see what’s left." },
+      { clip: "verify", title: "Share out the reading", text: "Assign files to colleagues, leave comments, and mark each file verified or flagged, so everyone can see what’s left." },
       { title: "Correct it by hand", text: "Change an answer yourself and your version is kept, even if the table runs again." },
-      { title: "Ask the table a question", text: "Once it’s filled in, you can ask about the whole table, such as which contracts have no cap." },
+      { clip: "table", title: "Ask the table a question", text: "Once it’s filled in, you can ask about the whole table, such as which contracts have no cap." },
       { title: "Take it into Excel", text: "The Excel file has a sheet of answers and a sheet of sources, so the quotes and pages travel with it. CSV works too." },
     ],
     stepsTitle: "Set up a review in a few minutes",
@@ -181,11 +184,11 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     pointsTitle: "From first draft to something you’d sign",
     points: [
       { title: "Type right on the draft", text: "Your changes save on their own. The original answer stays in the thread, so you can always go back to it." },
-      { title: "Lay it out for court", text: "Choose standard court paper or California’s 28 numbered lines. Whitlock leaves the date and signature blank for you." },
+      { clip: "draft", title: "Lay it out for court", text: "Choose standard court paper or California’s 28 numbered lines. Whitlock leaves the date and signature blank for you." },
       { title: "Reuse your best clauses", text: "Save a clause from any file to your firm’s library, with notes on when to use it. In Word, Whitlock fits the party names to the document you have open." },
-      { title: "Get suggested edits", text: "Ask for changes to a contract and download them as tracked changes. You decide on each one." },
+      { clip: "redline", title: "Get suggested edits", text: "Ask for changes to a contract and download them as tracked changes. You decide on each one." },
       { title: "Draft a set of deal papers", text: "From a term sheet, Whitlock drafts a purchase agreement, disclosure schedules, an officer’s certificate and a board consent. It then lists any draft where the names or defined terms don’t match." },
-      { title: "Track what closing needs", text: "A closing checklist lists what a purchase agreement asks for, who’s responsible and which section says so." },
+      { clip: "closing", title: "Track what closing needs", text: "A closing checklist lists what a purchase agreement asks for, who’s responsible and which section says so." },
     ],
     second: {
       title: "Check the cases you cite",
@@ -226,9 +229,9 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     ],
     pointsTitle: "Your firm’s way of working, saved",
     points: [
-      { title: "See every step", text: "Each step is written in plain English, so you can read exactly what Whitlock is asked to do and change it." },
-      { title: "Describe one, and get a start", text: "Tell Whitlock about the job, and it sets up the steps for you to look over. Nothing is saved until you say so." },
-      { title: "Share it with the firm", text: "Workflows are shared across your firm, so a good one helps more than the person who made it." },
+      { clip: "depo", title: "See every step", text: "Each step is written in plain English, so you can read exactly what Whitlock is asked to do and change it." },
+      { clip: "build", title: "Describe one, and get a start", text: "Tell Whitlock about the job, and it sets up the steps for you to look over. Save it when you’re happy, and the whole firm can use it." },
+      { clip: "consent", title: "Read a whole Vault", text: "Some workflows go through every file in a matter. The change of control check does, then puts what it finds in one table." },
     ],
     second: {
       title: `Pick your practice area to see all ${TEMPLATES.length}`,
@@ -264,16 +267,16 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     ],
     pointsTitle: "A first pass, right in the document",
     points: [
-      { title: "Real tracked changes", text: "Each edit goes in as a tracked change with its reason in a comment, so the other side sees the redline they’re used to." },
+      { clip: "redline", title: "Real tracked changes", text: "Each edit goes in as a tracked change with its reason in a comment, so the other side sees the redline they’re used to." },
       { title: "Three checks in one review", text: "Whitlock compares the contract with your playbook, looks for risky terms and proofreads it. You get one list, with the most important points first." },
       { title: "Your playbook, applied", text: "A playbook is your firm’s list of terms you accept. Import the guide you already have, and a rule Whitlock couldn’t check is marked as not checked." },
-      { title: "Clauses at your cursor", text: "Ask for a new clause or pull one from your library, and insert it where you’re typing." },
+      { clip: "email", title: "Email saved with the matter", text: "Save a message from Outlook to its matter, and each attachment becomes its own file next to it." },
       { title: "Answers beside the page", text: "Ask about the words you’ve selected or the whole document, and search a Vault at the same time." },
-      { title: "The same matter walls", text: "Files behind an ethical wall stay hidden in Word and Outlook too." },
+      { clip: "wall", title: "The same matter walls", text: "Files behind an ethical wall stay hidden in Word and Outlook too." },
     ],
     second: {
       title: "File and answer email in Outlook",
-      text: "Save a message to its matter, and each attachment becomes its own file. Then ask about the thread, or start from a drafted reply.",
+      text: "Save the message, ask about the thread, or start from a drafted reply. Whitlock reads the email you have open, and you press send.",
       demo: <OutlookDemo />,
       moves: [
         { say: "Save it", click: ".o-go" },
@@ -312,10 +315,10 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     ],
     pointsTitle: "More than a list of dates",
     points: [
-      { title: "Gaps in care", text: "Whitlock lists breaks of more than 30 days between visits after the injury. It’s better to hear about those early, before an adjuster asks." },
-      { title: "Records that never arrived", text: "It looks for clues, such as a referral nobody followed up, a scan with no result, or page numbers that skip." },
+      { clip: "gap", title: "Gaps in care", text: "Whitlock lists breaks of more than 30 days between visits after the injury. It’s better to hear about those early, before an adjuster asks." },
+      { clip: "missing", title: "Records that never arrived", text: "It looks for clues, such as a referral nobody followed up, a scan with no result, or page numbers that skip." },
       { title: "Letters asking for them", text: "Whitlock writes one request per provider and keeps track of what’s late. You read each letter and send it yourself." },
-      { title: "Doubtful facts, marked", text: "When a quote, date or amount doesn’t match the page, the fact is marked “Check this” until someone looks at it." },
+      { clip: "check", title: "Doubtful facts, marked", text: "When a quote, date or amount doesn’t match the page, the fact is marked “Check this” until someone looks at it." },
       { title: "Your corrections, kept", text: "Facts you add or change stay put when a file is read again." },
       { title: "Limitations dates in view", text: "Enter the date yourself, since the rules differ by state and claim. Whitlock reminds the matter’s team 180, 90, 30 and 7 days before." },
     ],
@@ -349,11 +352,11 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     ],
     pointsTitle: "A total you can explain",
     points: [
-      { title: "Possible duplicates, marked", text: "Bills with the same provider, date and amount get a mark. They keep counting until you decide, so nothing drops out without you knowing." },
+      { clip: "duplicate", title: "Possible duplicates, marked", text: "Bills with the same provider, date and amount get a mark. They keep counting until you decide, so nothing drops out without you knowing." },
       { title: "Totals that hide among charges", text: "If a bill equals the charges next to it, it may be their total. Whitlock marks it “Check this” so it isn’t counted twice by accident." },
       { title: "Bills with no visit", text: "Whitlock also lists a visit with no bill, or a bill with no record of the visit. Either one could mean a record is missing." },
-      { title: "The same number in the letter", text: "The table of bills in the demand letter is worked out from these figures. If a bill changes later, redraft that section to bring it up to date." },
-      { title: "Amounts you can trace", text: "Open any charge to see the bill it came from, with the words marked on the page." },
+      { clip: "demand", title: "The same number in the letter", text: "The table of bills in the demand letter is worked out from these figures. If a bill changes later, redraft that section to bring it up to date." },
+      { clip: "check", title: "Amounts you can trace", text: "Open any charge to see the bill it came from, with the words marked on the page." },
       { title: "Paid and balance, if you need them", text: "The Medical bills summary workflow makes a table with billed, paid and balance columns from the bills you give it." },
     ],
     stepsTitle: "Get to a total you trust",
@@ -387,10 +390,10 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     pointsTitle: "A draft that shows its work",
     points: [
       { title: "Five sections to work through", text: "The letter covers liability, treatment, medical specials, pain and suffering, and the demand. Taking one at a time makes a long letter easier to check." },
-      { title: "Sources beside the text", text: "Pick a citation to see the quote on its page. If the file has changed since, you’ll still see the words as they were cited." },
-      { title: "Blanks you can’t miss", text: "When the file doesn’t say something, the draft leaves a note such as [CONFIRM: wage loss] for you to fill in." },
+      { clip: "demand", title: "Sources beside the text", text: "Pick a citation to see the quote on its page. If the file has changed since, you’ll still see the words as they were cited." },
+      { clip: "confirm", title: "Blanks you can’t miss", text: "When the file doesn’t say something, the draft leaves a note such as [CONFIRM: wage loss] for you to fill in." },
       { title: "Your tone", text: "Ask for a more persuasive or a shorter version, or describe the change in your own words. Undo brings the last one back." },
-      { title: "A check before it goes", text: "“Check before sending” lists what still needs a look, so a loose end is easier to catch." },
+      { clip: "check", title: "A check before it goes", text: "“Check before sending” lists what still needs a look, so a loose end is easier to catch." },
       { title: "Two ways to download", text: "Take the letter with citations and a list of sources for your file, or as a plain copy to send." },
     ],
     stepsTitle: "From the file to a finished letter",
