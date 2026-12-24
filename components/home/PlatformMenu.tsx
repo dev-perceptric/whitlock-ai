@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PLATFORM_GROUPS, platformPath } from "@/lib/platform";
 import { AREA_ITEMS, AREAS_PATH, areaPath } from "@/lib/practice-areas";
+import { USES_PATH } from "@/lib/use-cases";
 
 /** The Platform menu in the header. On a phone it also holds the links there's no room for. */
 export function PlatformMenu({ login }: { login: string }) {
@@ -63,6 +64,7 @@ export function PlatformMenu({ login }: { login: string }) {
         <div className="m-more">
           <Link href="/platform" onClick={close}>See the whole platform</Link>
           <Link href={AREAS_PATH} onClick={close}>See all practice areas</Link>
+          <Link href={USES_PATH} onClick={close}>See all use cases</Link>
           <Link href="/trust" onClick={close}>Confidentiality and ethical walls</Link>
           <Link href="/pricing" onClick={close} className="m-phone">Pricing</Link>
           <a href={login} className="m-phone">Sign in</a>
