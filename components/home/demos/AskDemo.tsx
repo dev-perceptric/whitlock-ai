@@ -1,28 +1,51 @@
 "use client";
 
-import { Archive, ArrowUp, CalendarDays, FileText, FolderOpen, MessageSquare, Plus, Table2, Workflow, type LucideIcon } from "lucide-react";
+import { Archive, ArrowUp, CalendarDays, FileText, FolderOpen, Plus, Table2, Workflow, type LucideIcon } from "lucide-react";
 import { useState } from "react";
 import { SAMPLE_COLUMNS, SAMPLE_FILES } from "@/lib/sample-data";
+import { Photo } from "../Photo";
+import maya from "../photos/face-maya.webp";
 
 // The app as people find it on day one: these are the contracts and answers in the sample Vault of every new account.
 
 const FILES = ["Software services agreement", "Office lease", "Supply agreement"];
-const SIDE: { icon: LucideIcon; name: string }[] = [
+const SIDE: { icon: LucideIcon; name: string; on?: boolean }[] = [
   { icon: Plus, name: "New thread" },
   { icon: FolderOpen, name: "Matters" },
   { icon: Workflow, name: "Workflows" },
-  { icon: Archive, name: "Vaults" },
+  { icon: Archive, name: "Vaults", on: true },
   { icon: Table2, name: "Review tables" },
   { icon: CalendarDays, name: "Key dates" },
 ];
 const QUESTIONS = [
-  { column: "Termination for convenience", ask: "Which contracts can our client end early?", lead: "Two of the three contracts let your client end them early:" },
-  { column: "Liability cap", ask: "Is liability capped, and at how much?", lead: "Liability is limited in all three contracts:" },
-  { column: "Governing law", ask: "Which state’s law applies to each one?", lead: "Each contract follows a different state’s law:" },
+  {
+    column: "Termination for convenience",
+    ask: "Which contracts can our client end early?",
+    lead: "Two of the three contracts let your client end them early:",
+    note: "If the goal is to cut costs soon, the software agreement is the fastest to end.",
+  },
+  {
+    column: "Term",
+    ask: "How long does each contract run?",
+    lead: "The terms run from two to ten years:",
+    note: "Only the software agreement renews on its own, so its notice date is the one to watch.",
+  },
+  {
+    column: "Liability cap",
+    ask: "Is liability capped, and at how much?",
+    lead: "Liability is limited in all three contracts:",
+    note: "The supply agreement is the only one with a fixed dollar amount.",
+  },
+  {
+    column: "Governing law",
+    ask: "Which state’s law applies to each one?",
+    lead: "Each contract follows a different state’s law:",
+    note: "A dispute that touches all three could bring in three sets of rules.",
+  },
 ].map((q) => ({ ...q, answers: SAMPLE_COLUMNS.find((c) => c.label === q.column)?.answers ?? [] }));
 
-/** The paragraphs of a sample contract, without its title and the line that names the parties. */
-const clauses = (file: number) => SAMPLE_FILES[file].text.split("\n\n").slice(2);
+/** The title, the parties and the clauses of a sample contract. */
+const paragraphs = (file: number) => SAMPLE_FILES[file].text.split("\n\n");
 
 function Clause({ text, quote }: { text: string; quote: string }) {
   const at = text.indexOf(quote);
@@ -40,23 +63,29 @@ function Clause({ text, quote }: { text: string; quote: string }) {
 export function AskDemo() {
   const [q, setQ] = useState(0);
   const [file, setFile] = useState(0);
-  const { ask, lead, answers } = QUESTIONS[q];
+  const { ask, lead, note, answers } = QUESTIONS[q];
+  const [title, ...rest] = paragraphs(file);
   const pick = (i: number) => {
     setQ(i);
     setFile(0);
   };
   return (
     <div className="a-app" role="group" aria-label="Try Whitlock with three sample contracts">
-      <div className="a-side" aria-hidden="true">
+      <div className="a-side">
         <b>Whitlock</b>
-        {SIDE.map(({ icon: Icon, name }) => (
-          <span key={name}><Icon size={15} /> {name}</span>
+        <div aria-hidden="true">
+          {SIDE.map(({ icon: Icon, name, on }) => (
+            <span key={name} data-on={on || undefined}><Icon size={15} /> {name}</span>
+          ))}
+        </div>
+        <small>Files in this Vault</small>
+        {FILES.map((f, i) => (
+          <button key={f} type="button" aria-pressed={i === file} onClick={() => setFile(i)}><FileText size={15} aria-hidden /> <span>{f}</span></button>
         ))}
-        <small>Recent</small>
-        <span data-on><MessageSquare size={15} /> Sample contracts</span>
+        <div className="a-me" aria-hidden="true"><Photo src={maya} alt="" /><span>Maya Torres<small>Associate</small></span></div>
       </div>
       <div className="a-thread">
-        <div className="a-bar"><b>Sample contracts</b><span>3 files</span></div>
+        <div className="a-bar"><b>Sample contracts</b><span>3 files read</span></div>
         <div className="a-talk" key={q} aria-live="polite">
           <p className="a-ask">{ask}</p>
           <div className="a-answer">
@@ -71,10 +100,11 @@ export function AskDemo() {
                 </li>
               ))}
             </ul>
+            <p>{note}</p>
           </div>
         </div>
         <div className="a-next">
-          <span>Try another question</span>
+          <span>Ask something else</span>
           {QUESTIONS.map((x, i) => i !== q && (
             <button key={x.ask} type="button" onClick={() => pick(i)}>{x.ask}<ArrowUp size={15} aria-hidden /></button>
           ))}
@@ -83,7 +113,8 @@ export function AskDemo() {
       <div className="a-doc">
         <div className="a-bar"><FileText size={15} aria-hidden /><b>{FILES[file]}</b><span>page 1</span></div>
         <div className="a-page" key={`${q}-${file}`}>
-          {clauses(file).map((c) => <Clause key={c} text={c} quote={answers[file]?.quote ?? ""} />)}
+          <b>{title}</b>
+          {rest.map((c) => <Clause key={c} text={c} quote={answers[file]?.quote ?? ""} />)}
         </div>
       </div>
     </div>
