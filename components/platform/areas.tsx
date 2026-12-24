@@ -9,6 +9,7 @@ import drafting from "@/components/home/photos/drafting.webp";
 import meeting from "@/components/home/photos/meeting.webp";
 import office from "@/components/home/photos/office.webp";
 import type { AreaSlug } from "@/lib/practice-areas";
+import { AreaDemo } from "./demos/AreaDemo";
 import { NO_REAL_RECORDS, REAL_RECORDS, SCANS, type PlatformContent } from "./pages";
 
 const ACCIDENT: Job = {
@@ -285,4 +286,52 @@ export const AREA_CONTENT: Record<AreaSlug, PlatformContent> = {
     ],
     related: ["practice-workflows", "document-review-matrix", "redlining-and-matter-email"],
   },
+};
+
+/** The page that leads to all of them. */
+export const AREAS_OVERVIEW: PlatformContent = {
+  title: "AI for law firms by practice area · Whitlock",
+  description: "See how Whitlock helps with personal injury, litigation, corporate, real estate and employment work, with workflows ready to run in each.",
+  h1: "AI that knows what your kind of file needs",
+  lede: "A lease and a deposition call for different questions. Whitlock comes with workflows for five practice areas, so you can start from steps that already fit the work and change them as you like.",
+  demo: (
+    <AreaDemo
+      jobs={[
+        { area: "Personal Injury", job: ACCIDENT },
+        { area: "Litigation", job: CHRONOLOGY },
+        { area: "Corporate", job: CONSENTS },
+        { area: "Real Estate", job: RENEWALS },
+        { area: "Employment", job: SEVERANCE },
+      ]}
+    />
+  ),
+  moves: [
+    { say: "Pick an area", click: ".q-pick button:nth-of-type(2)", hold: 1200 },
+    { say: "Run it on a file", click: ".f-run", hold: 900 },
+    { say: "Find the conflicts", click: ".f-tabs button:nth-of-type(2)", after: ".f-out[data-on]", hold: 2800 },
+    { say: "Try another area", click: ".q-pick button:nth-of-type(4)", hold: 1200 },
+    { say: "Run that one", click: ".f-run", hold: 4200 },
+  ],
+  pointsTitle: "The same good habits in every area",
+  points: [
+    { clip: "depo", title: "Findings with a place to look", text: "Each point comes with its page, line or section, so you can read the words yourself before you rely on them." },
+    { clip: "reminder", title: "Dates that stay in view", text: "Track signed contracts and leases in a Vault, and the matter’s team hears about key dates 90, 30 and 7 days ahead." },
+    { clip: "wall", title: "Files kept inside the matter", text: "You choose who can open each one. An ethical wall can block anyone with a conflict, and that includes admins." },
+  ],
+  stepsTitle: "Start with one job",
+  steps: [
+    { title: "Pick work you do every week", text: "You already know what a good result looks like, so it’s easy to judge the first draft." },
+    { title: "Run it on a file you know", text: "Choose one you’ve finished. You’ll soon see what Whitlock catches, and what it still needs from you." },
+    { title: "Change the steps", text: "They’re written in plain English. Add the questions your firm always asks, and take out the ones it doesn’t." },
+    { title: "Share it", text: "Your version is there for everyone at the firm, so the next person starts from it." },
+  ],
+  photo: { src: meeting, alt: "Two colleagues going over papers at a meeting table" },
+  faq: [
+    { q: "What if my practice area isn’t here?", a: "You can still use the rest of Whitlock, such as asking your files a question, review tables and drafting. We don’t have ready-made workflows for areas like family law, probate, bankruptcy or immigration, but you can build your own by describing the job." },
+    { q: "Do I pay more for each practice area?", a: "No. The ready-made workflows for every area come with a new account, on every plan." },
+    { q: "Does it know the law in my state?", a: "Please don’t count on it for that. Whitlock works from the files you give it, and the points of law it raises are there for you to check." },
+    LIMITS,
+    REAL_RECORDS,
+  ],
+  related: ["practice-workflows", "matter-intelligence", "document-review-matrix"],
 };

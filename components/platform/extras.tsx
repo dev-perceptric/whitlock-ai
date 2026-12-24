@@ -69,7 +69,18 @@ const CLOSING: Show = {
   ],
 };
 
-export const EXTRAS: Record<PlatformSlug | AreaSlug | "overview", Extra> = {
+const BUILD: Show = {
+  title: "Build one from a sentence",
+  text: "Describe the job the way you’d brief a colleague. Then look over the steps, add your own and save it.",
+  demo: <BuildDemo />,
+  moves: [
+    { say: "Describe the job", click: ".b-go", hold: 900 },
+    { say: "Add your own step", click: ".b-add", after: ".b-steps[data-on]", hold: 2600 },
+    { say: "Save it", click: ".b-save", hold: 2800 },
+  ],
+};
+
+export const EXTRAS: Record<PlatformSlug | AreaSlug | "overview" | "areas", Extra> = {
   overview: {
     shows: [
       {
@@ -132,18 +143,7 @@ export const EXTRAS: Record<PlatformSlug | AreaSlug | "overview", Extra> = {
   },
 
   "practice-workflows": {
-    shows: [
-      {
-        title: "Build one from a sentence",
-        text: "Describe the job the way you’d brief a colleague. Then look over the steps, add your own and save it.",
-        demo: <BuildDemo />,
-        moves: [
-          { say: "Describe the job", click: ".b-go", hold: 900 },
-          { say: "Add your own step", click: ".b-add", after: ".b-steps[data-on]", hold: 2600 },
-          { say: "Save it", click: ".b-save", hold: 2800 },
-        ],
-      },
-    ],
+    shows: [BUILD],
     people: [
       { role: "The person who’s great at it", text: "Write down how you review an NDA once, and let the rest of the firm start from your steps.", photo: "lookout" },
       { role: "The person learning", text: "See each step and what came out of it, which is a kinder way to learn than a finished memo.", photo: "red" },
@@ -297,5 +297,15 @@ export const EXTRAS: Record<PlatformSlug | AreaSlug | "overview", Extra> = {
       { role: "HR and in-house teams", text: "Find the handbook policy that applies, and see where the wording has fallen behind.", photo: "answering" },
     ],
     wide: "welcome",
+  },
+
+  areas: {
+    shows: [{ ...BUILD, title: "Don’t see your kind of work? Describe it", text: "You can build a workflow for any job your firm repeats. Say what you’d like done, look over the steps, then save it." }],
+    people: [
+      { role: "Firms with a mix of work", text: "Run a lease in the morning and a deposition after lunch, without learning a new tool for each one.", photo: "partner" },
+      { role: "Practice group leads", text: "Change the ready-made steps to match how your group works, so everyone starts from the same version.", photo: "paralegal" },
+      { role: "Lawyers new to an area", text: "Read the steps before you run them. They’re a handy list of what to look for in that kind of file.", photo: "typing" },
+    ],
+    wide: "leaning",
   },
 };

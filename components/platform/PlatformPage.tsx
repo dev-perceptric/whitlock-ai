@@ -11,8 +11,9 @@ import { SiteFoot } from "@/components/home/SiteFoot";
 import { SiteHead } from "@/components/home/SiteHead";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { PLATFORM_GROUPS, PLATFORM_ITEMS, platformPath, type PlatformItem } from "@/lib/platform";
-import type { AreaItem } from "@/lib/practice-areas";
+import { AREA_ITEMS, AREAS_PATH, areaPath, type AreaItem } from "@/lib/practice-areas";
 import { onApp } from "@/lib/site";
+import { AreaCards } from "./AreaCards";
 import { AreaJobs } from "./AreaJobs";
 import { Clips } from "./Clips";
 import { EXTRAS } from "./extras";
@@ -39,7 +40,7 @@ export function PlatformPage({ page, slug, name, area }: { page: PlatformContent
       <SiteHead />
       <main>
         <section className="h-top">
-          {name && <p className="p-crumb">{area ? <Link href={platformPath("practice-workflows")}>Practice Workflows</Link> : <Link href="/platform">Platform</Link>} <span aria-hidden="true">/</span> <span>{name}</span></p>}
+          {name && <p className="p-crumb">{area ? <Link href={AREAS_PATH}>Practice Areas</Link> : <Link href="/platform">Platform</Link>} <span aria-hidden="true">/</span> <span>{name}</span></p>}
           <h1>{page.h1}</h1>
           <p className="h-lede">{page.lede}</p>
           <div className="h-cta">
@@ -61,6 +62,7 @@ export function PlatformPage({ page, slug, name, area }: { page: PlatformContent
           </section>
         )}
 
+        {slug === "areas" && <AreaCards />}
         {area && <AreaJobs area={area.area} />}
 
         <section className="h-wrap p-points">
@@ -112,6 +114,7 @@ export function PlatformPage({ page, slug, name, area }: { page: PlatformContent
           <section className="h-wrap">
             <h2>Works well with</h2>
             <div className="p-related"><Cards items={related} /></div>
+            {area && <p className="p-others">Other practice areas: {AREA_ITEMS.filter((a) => a.slug !== area.slug).map((a) => <Link key={a.slug} href={areaPath(a.slug)}>{a.name}</Link>)}</p>}
           </section>
         )}
 

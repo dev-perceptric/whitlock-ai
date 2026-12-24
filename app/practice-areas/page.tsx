@@ -1,7 +1,15 @@
-import { redirect } from "next/navigation";
-import { platformPath } from "@/lib/platform";
+import type { Metadata } from "next";
+import { AREAS_OVERVIEW } from "@/components/platform/areas";
+import { PlatformPage } from "@/components/platform/PlatformPage";
+import { AREAS_PATH } from "@/lib/practice-areas";
+import { onSite } from "@/lib/site";
 
-/** The Practice Workflows page already lists every area, so a shortened address goes there. */
+export const generateMetadata = (): Metadata => ({
+  title: AREAS_OVERVIEW.title,
+  description: AREAS_OVERVIEW.description,
+  alternates: { canonical: onSite(AREAS_PATH) },
+});
+
 export default function PracticeAreas() {
-  redirect(platformPath("practice-workflows"));
+  return <PlatformPage page={AREAS_OVERVIEW} slug="areas" name="Practice Areas" />;
 }

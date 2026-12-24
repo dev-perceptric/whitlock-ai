@@ -7,15 +7,11 @@ import { AREA_ITEMS, areaPath } from "@/lib/practice-areas";
 import { TEMPLATES, type PracticeArea } from "@/lib/templates";
 import { figureFor } from "@/lib/workflow-figures";
 
-/** Who each group of workflows is for, in the order the homepage shows them. */
-const TEAMS: { area: PracticeArea; line: string }[] = [
-  { area: "Corporate", line: "Review NDAs and purchase agreements, and compare drafts clause by clause." },
-  { area: "Real estate", line: "Pull key terms and renewal dates out of your leases." },
-  { area: "Litigation", line: "Summarize depositions, build a chronology and draft discovery responses." },
-  { area: "Employment", line: "Check agreements, severance offers and handbook policies." },
-  { area: "Personal injury", line: "Turn records and bills into a timeline and a demand letter. Please use made-up records for now." },
-  { area: "General", line: "Write the client a clear update from a file and your notes." },
-];
+/** The groups of workflows, in the order the homepage shows them. General has no page of its own, so its line is here. */
+const TEAMS: { area: PracticeArea; line: string }[] = (["Corporate", "Real estate", "Litigation", "Employment", "Personal injury", "General"] as const).map((area) => ({
+  area,
+  line: AREA_ITEMS.find((a) => a.area === area)?.line ?? "Write the client a clear update from a file and your notes.",
+}));
 
 /** The built-in workflows, by the kind of firm they help. */
 export function Jobs() {

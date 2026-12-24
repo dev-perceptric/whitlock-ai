@@ -67,3 +67,8 @@ test("every page has at least two things to try, and no photo shows up twice", (
   }
   assert.deepEqual(twice, []);
 });
+
+test("the practice-areas page shows a sample job for every area", () => {
+  const hub = areas.split("AREAS_OVERVIEW")[1];
+  assert.deepEqual(names(hub, '{ area: "'), AREA_ITEMS.map((a) => a.name));
+});

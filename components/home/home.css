@@ -646,6 +646,5 @@ main > .h-wrap, .h-band { padding-top: 112px; padding-bottom: 112px; }
 .m-panel > div:nth-child(1) { grid-row: span 2; }
 .home .h-head .m-areas ul { display: flex; flex-wrap: wrap; gap: 0 4px; }
 .home .h-head .m-areas li a { font-weight: 600; }
-.h-foot-areas span { color: #b9b5ac; font-size: 15px; }
 .home .h-jobs-more { margin-top: 20px; font-weight: 600; }
 .h-jobs-more a { text-decoration: underline; text-decoration-color: var(--tape); text-decoration-thickness: 2px; text-underline-offset: 5px; }
