@@ -61,9 +61,9 @@ export default function TrustPage() {
             {SUBPROCESSORS.map((s) => (
               <tr key={s.name}>
                 <td>{s.name}</td>
-                <td>{s.purpose}</td>
-                <td className="dim">{s.data}</td>
-                <td className="dim">{s.location}</td>
+                <td data-label="What for">{s.purpose}</td>
+                <td className="dim" data-label="Data">{s.data}</td>
+                <td className="dim" data-label="Where">{s.location}</td>
               </tr>
             ))}
           </tbody>
