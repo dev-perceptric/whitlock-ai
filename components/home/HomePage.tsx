@@ -1,22 +1,36 @@
 import { ChevronDown } from "lucide-react";
 import localFont from "next/font/local";
 import Link from "next/link";
-import { Drawing } from "@/components/Drawing";
 import { PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/lib/plans";
 import { onApp } from "@/lib/site";
 import { TEMPLATES } from "@/lib/templates";
 import { Encore } from "./Encore";
+import { FirstDay } from "./FirstDay";
 import "./home.css";
 import { Jobs } from "./Jobs";
-import { Stage } from "./Stage";
+import { AskDemo } from "./demos/AskDemo";
+import { Guide, type Move } from "./demos/Guide";
+import { People } from "./People";
+import { Photo } from "./Photo";
+import meeting from "./photos/meeting.webp";
+import { Shows } from "./Shows";
+import { Tiles } from "./Tiles";
 
 const besley = localFont({ src: "./fonts/besley.woff2", weight: "400 900", variable: "--besley", display: "swap" });
 const publicSans = localFont({ src: "./fonts/public-sans.woff2", weight: "100 900", variable: "--public-sans", display: "swap" });
 
+const ASK_MOVES: Move[] = [
+  { say: "Ask a question", click: ".a-next button:nth-of-type(1)", hold: 3400 },
+  { say: "Open a source", click: ".a-answer li:nth-child(2) button", hold: 2800 },
+  { say: "Ask another", click: ".a-next button:nth-of-type(2)", hold: 4000 },
+];
+
 const PROMISES = [
-  { title: "Your files don’t train AI", text: "Whitlock uses Anthropic’s AI, and your content isn’t used to train their models." },
+  { title: "Your files don’t train AI", text: "Whitlock uses Anthropic’s AI, and your content isn’t used to train their models. Your firm can bring its own Anthropic key too." },
   { title: "Each firm is kept apart", text: "The database itself separates one firm’s files from another’s, and we test that on every change." },
   { title: "You decide who sees a matter", text: "An ethical wall keeps people with a conflict away from a case. Yours can block anyone, admins included." },
+  { title: "You can see what happened", text: "Every sign-in, file action and share goes in a log you can search and export. We keep it for at least seven years." },
+  { title: "Sign-in your IT team will like", text: "Turn on two-step sign-in, or have everyone use the firm’s own Google, Microsoft or single sign-on account." },
   { title: "You can always leave", text: "Export everything whenever you like. If you close your account, your data is deleted after 30 days." },
 ];
 
@@ -54,39 +68,41 @@ export function HomePage() {
       <header className="h-head">
         <Link href="/" className="h-brand">Whitlock</Link>
         <nav aria-label="Main">
-          <a href="#jobs">Workflows</a>
+          <a href="#what">What it does</a>
           <a href="#safety">Security</a>
+          <a href="#jobs">Workflows</a>
           <a href="#price">Pricing</a>
           <a href={onApp("/login")}>Sign in</a>
           <a href={onApp("/signup")} className="h-btn small">Start free trial</a>
         </nav>
       </header>
       <main>
-        <Stage signup={onApp("/signup")} />
-
-        <section className="h-wrap" id="jobs">
-          <h2>{TEMPLATES.length} jobs, ready to run</h2>
-          <p className="h-sub">A workflow is a set of steps Whitlock runs on your files. Start with one of these and change it to suit your firm, or build your own.</p>
-          <Jobs />
+        <section className="h-top">
+          <h1>AI for law firms that reads your files and drafts your documents</h1>
+          <p className="h-lede">
+            Ask questions about a case, compare contracts, mark up drafts in Word and write demand letters. Answers link to the page they came from, so you can check them.
+          </p>
+          <div className="h-cta">
+            <a href={onApp("/signup")} className="h-btn">Start free trial</a>
+            <span>{TRIAL_DAYS} days free. No card needed.</span>
+          </div>
+          <div id="ask" /><Guide moves={ASK_MOVES}><AskDemo /></Guide>
+          <p className="h-note">This is the sample you&rsquo;ll find in a new account. Click inside it to try it yourself.</p>
         </section>
 
-        <section className="h-wrap h-where">
-          <div>
-            <Drawing figure="clause" />
-            <h2>Stay in Word</h2>
-            <p>Ask about the clause you&rsquo;ve selected, or describe a change. Edits go in as tracked changes, so you can accept or reject each one.</p>
-          </div>
-          <div>
-            <Drawing figure="mail" />
-            <h2>Stay in Outlook</h2>
-            <p>Save an email and its attachments to the right matter, or get a first draft of your reply. You press send.</p>
-          </div>
-        </section>
+        <Tiles />
+
+        <Shows />
+
+        <People />
+
+        <FirstDay />
 
         <section className="h-wrap h-safe" id="safety">
           <div>
             <h2>Your clients trust you with their files. Here&rsquo;s how we look after them</h2>
             <p className="h-sub">The full list, with the companies we work with, is on our <Link href="/trust">security page</Link>.</p>
+            <Photo src={meeting} alt="Two colleagues going over papers at a meeting table" />
           </div>
           <dl>
             {PROMISES.map((p) => (
@@ -96,6 +112,12 @@ export function HomePage() {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section className="h-wrap" id="jobs">
+          <h2>{TEMPLATES.length} workflows for the work you do most</h2>
+          <p className="h-sub">A workflow is a set of steps Whitlock runs on your files. Pick your kind of work, then change a workflow to suit your firm or build your own.</p>
+          <Jobs />
         </section>
 
         <section className="h-band" id="price">
