@@ -213,7 +213,7 @@ main > .h-wrap, .h-band { padding-top: 112px; padding-bottom: 112px; }
 .home .d-did button { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--pen); text-decoration: underline; }
 
 /* workflow */
-.home .f-run { display: inline-flex; align-items: center; gap: 7px; min-height: 42px; margin-left: auto; padding: 0 15px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; font-size: 16px; font-weight: 600; }
+.home .f-run { flex: none; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; min-height: 42px; margin-left: auto; padding: 0 15px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; font-size: 16px; font-weight: 600; }
 .f-demo ol { margin: 0; padding: 10px 24px; list-style: none; }
 .f-demo ol li { display: flex; align-items: center; gap: 14px; min-height: 52px; font-weight: 500; }
 .f-demo ol i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--stone); font: 600 15px/1 var(--public-sans), sans-serif; }
@@ -643,3 +643,8 @@ main > .h-wrap, .h-band { padding-top: 112px; padding-bottom: 112px; }
   .home .m-open { font-size: 14px; }
   .home .h-head .h-btn.small { padding-inline: 9px; font-size: 14px; }
 }
+.m-panel > div:nth-child(1) { grid-row: span 2; }
+.home .h-head .m-areas ul { display: flex; flex-wrap: wrap; gap: 0 4px; }
+.home .h-head .m-areas li a { font-weight: 600; }
+.home .h-jobs-more { margin-top: 20px; font-weight: 600; }
+.h-jobs-more a { text-decoration: underline; text-decoration-color: var(--tape); text-decoration-thickness: 2px; text-underline-offset: 5px; }

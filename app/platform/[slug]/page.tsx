@@ -17,5 +17,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PlatformFeature({ params }: Props) {
   const item = platformItem((await params).slug);
   if (!item) notFound();
-  return <PlatformPage page={CONTENT[item.slug]} name={item.name} />;
+  return <PlatformPage page={CONTENT[item.slug]} slug={item.slug} name={item.name} />;
 }
