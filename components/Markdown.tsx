@@ -57,8 +57,9 @@ function renderBlocks(text: string, cite?: CiteRenderer): ReactNode[] {
     }
     if (/^\s*\d+[.)]\s+/.test(line)) {
       const items: string[] = [];
+      const start = Number.parseInt(line, 10);
       while (i < lines.length && /^\s*\d+[.)]\s+/.test(lines[i])) items.push(lines[i++].replace(/^\s*\d+[.)]\s+/, ""));
-      out.push(<ol key={k()}>{items.map((t, j) => <li key={j}>{inline(t, cite)}</li>)}</ol>);
+      out.push(<ol key={k()} start={start}>{items.map((t, j) => <li key={j}>{inline(t, cite)}</li>)}</ol>);
       continue;
     }
     const para: string[] = [];
@@ -97,12 +98,12 @@ function inline(text: string, cite?: CiteRenderer): ReactNode[] {
   return parts.map((part, idx) => {
     const key = `i${idx}`;
     if (!part) return null;
-    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={key}>{part.slice(2, -2)}</strong>;
+    if (part.startsWith("**") && part.endsWith("**") && part.length > 4) return <strong key={key}>{inline(part.slice(2, -2), cite)}</strong>;
     if (part.startsWith("`") && part.endsWith("`") && part.length > 2) return <code key={key}>{part.slice(1, -1)}</code>;
     const c = /^\[(\d{1,3})\]$/.exec(part);
     if (c) return cite ? cite(Number(c[1]), key) : <span key={key}>{part}</span>;
     if ((part.startsWith("*") && part.endsWith("*")) || (part.startsWith("_") && part.endsWith("_"))) {
-      if (part.length > 2) return <em key={key}>{part.slice(1, -1)}</em>;
+      if (part.length > 2) return <em key={key}>{inline(part.slice(1, -1), cite)}</em>;
     }
     return <span key={key}>{part}</span>;
   });

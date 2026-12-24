@@ -56,14 +56,13 @@ export type Source = {
   quote?: string;
 };
 export type AgentStep = { kind: string; text: string; detail?: string };
-export type Message = { id: string; role: "user" | "assistant"; content: string; sources: Source[]; steps: AgentStep[]; notes?: AnswerNotes; mode: Mode };
+export type Message = { id: string; role: "user" | "assistant"; content: string; edited?: string | null; sources: Source[]; steps: AgentStep[]; notes?: AnswerNotes; mode: Mode };
 type LiveStep = { text: string; detail?: string; done: boolean };
 type Pending = { question: string; about: About; steps: LiveStep[]; text: string };
 type FirstMessage = { message: string; mode: Mode; sources?: OutsideSources; speed?: Speed; plan?: boolean; files?: ChatFile[] };
 /** What a question brings along: files, and the part of an answer it is about. */
 type About = { files?: ChatFile[]; quote?: string };
 const POLL_MS = 2500;
-type Draft = { title: string; markdown: string };
 type Retry = { question: string; mode: Mode; sources?: OutsideSources; speed?: Speed; about?: About };
 
 type Props = {
@@ -97,7 +96,6 @@ type Props = {
 
 const QUOTE_CHARS = 400;
 const COPIED_MS = 1500;
-const DRAFT_TITLE_CHARS = 60;
 
 const STEP_ICONS: Record<string, typeof Globe> = { web: Globe, filing: Landmark, case: SOURCE_ICONS.caselaw, eulaw: SOURCE_ICONS.eulaw, statute: SOURCE_ICONS.statutes, app: Plug, clause: BookMarked, playbook: BookCheck, edits: PenLine };
 
@@ -117,7 +115,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   const [panel, setPanel] = useState(!!chat.vault_id || initialPlans.some((p) => planActive(p.status)));
   const [doc, setDoc] = useState<DocTarget | null>(null);
   const [steps, setSteps] = useState<{ list: Source[]; at: number } | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
+  const [draft, setDraft] = useState<string | null>(null);
   const [quote, setQuote] = useState("");
   const [menu, setMenu] = useState(false);
   const [copied, setCopied] = useState("");
@@ -262,7 +260,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
         setMessages((m) => [
           ...m,
           ...asked,
-          { id: `a-${Date.now()}`, role: "assistant", content: ev.content, sources: ev.sources, steps: ev.steps, notes: ev.notes, mode },
+          { id: ev.id, role: "assistant", content: ev.content, sources: ev.sources, steps: ev.steps, notes: ev.notes, mode },
         ]);
         setPending(null);
       }
@@ -364,9 +362,16 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
 
   function openDraft(m: Message) {
     setDoc(null);
-    setDraft({ title: draftTitle(m.content, chat.title), markdown: m.content });
+    setDraft(m.id);
   }
 
+  /** Keep the person's version on the page and on the server. The answer in the thread stays as it was. */
+  async function saveEdit(id: string, edited: string | null) {
+    setMessages((all) => all.map((m) => (m.id === id ? { ...m, edited } : m)));
+    await api(`/api/chats/${chat.id}/messages/${id}`, { method: "PATCH", body: { edited } });
+  }
+
+  const drafted = messages.find((m) => m.id === draft);
   // Every cited source in the thread, once per file or link.
   const allSources = Array.from(
     new Map(messages.flatMap((m) => m.sources).map((s) => [s.url ?? s.documentId, s])).values(),
@@ -494,10 +499,10 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                       {copied === m.id ? <Check size={15} /> : <Copy size={15} />}
                     </button>
                     <button className="btn ghost sm" onClick={() => openDraft(m)} title="Open as a document">
-                      <PenLine size={14} /> {m.mode === "draft" ? "Open draft" : "Open as document"}
+                      <PenLine size={14} /> {openLabel(m)}
                     </button>
                     {chat.matter_id && m.mode === "draft" && !readOnly && <AddToSpace matterId={chat.matter_id} kind="draft" id={m.id} small />}
-                    {allowed.caselaw && m.mode === "draft" && <CitationCheck text={m.content} small />}
+                    {allowed.caselaw && m.mode === "draft" && <CitationCheck text={m.edited ?? m.content} small />}
                     <TranslateText text={m.content} small />
                   </div>
                 </div>
@@ -576,7 +581,17 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
 
       {!readOnly && <AskAbout onAsk={(t) => setQuote(t.slice(0, MAX_QUOTE_CHARS))} />}
       {doc && <DocPanel target={doc} onClose={() => setDoc(null)} steps={steps ? { at: steps.at, total: steps.list.length, go: (by) => openSource(steps.list[steps.at + by], steps.list) } : undefined} />}
-      {draft && <DraftPanel draft={draft} vaultId={canSave ? chat.vault_id : null} onClose={() => setDraft(null)} />}
+      {drafted && (
+        <DraftPanel
+          key={drafted.id}
+          original={drafted.content}
+          edited={drafted.edited ?? null}
+          name={chat.title}
+          save={readOnly ? null : (text) => saveEdit(drafted.id, text)}
+          vaultId={canSave ? chat.vault_id : null}
+          onClose={() => setDraft(null)}
+        />
+      )}
       {!doc && !draft && panel && (
         <aside className="rpanel">
           {plans.length > 0 && <TaskNotes plan={plans[plans.length - 1]} usage={usage} />}
@@ -699,7 +714,7 @@ type StreamEvent =
   | { type: "step"; step: AgentStep }
   | { type: "delta"; text: string }
   | { type: "retract" }
-  | { type: "done"; content: string; sources: Source[]; steps: AgentStep[]; notes?: AnswerNotes }
+  | { type: "done"; id: string; content: string; sources: Source[]; steps: AgentStep[]; notes?: AnswerNotes }
   | { type: "title"; title: string }
   | { type: "error"; error: string };
 
@@ -731,12 +746,9 @@ function sourceLabel(on: OutsideSources, allowed: OutsideSources): string {
   return names.length ? names.join(", ") : "Nothing else";
 }
 
-// A Markdown heading line. In "# Mutual NDA\n..." it captures "Mutual NDA"; rejects "Text # not a heading".
-// Test: https://regex101.com/?flavor=javascript&flags=m&regex=%5E%23%7B1%2C3%7D%5Cs%2B%28.%2B%29%24&testString=%23%20Mutual%20NDA%0AText%20%23%20not%20a%20heading
-const HEADING_RE = /^#{1,3}\s+(.+)$/m;
-
-function draftTitle(markdown: string, fallback: string): string {
-  return (markdown.match(HEADING_RE)?.[1] ?? fallback).trim().slice(0, DRAFT_TITLE_CHARS);
+function openLabel(m: Message): string {
+  if (typeof m.edited === "string") return "Open your edited version";
+  return m.mode === "draft" ? "Open draft" : "Open as document";
 }
 
 function StepList({ steps }: { steps: AgentStep[] }) {

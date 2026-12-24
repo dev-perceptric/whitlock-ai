@@ -26,7 +26,7 @@ const LINE_240THS = 276; // 1.15 line spacing
 const PERCENT = 100;
 const CELL_MARGINS = { top: 60, bottom: 60, left: 100, right: 100 };
 
-type Line =
+export type Line =
   | { kind: "heading"; level: number; text: string }
   | { kind: "bullet"; text: string }
   | { kind: "number"; label: string; text: string }
@@ -100,16 +100,16 @@ function citedRuns(text: string, style: RunStyle): TextRun[] {
 }
 
 /** Text with its bold and italic marks applied. Citation marks are dropped, unless "cited" asks to keep them, raised. */
-function runs(text: string, base: RunStyle = {}, cited = false): TextRun[] {
+export function runs(text: string, base: RunStyle = {}, cited = false): TextRun[] {
   const make = (t: string, style: RunStyle) => (cited ? citedRuns(t, style) : [new TextRun({ text: t, ...style })]);
   return (cited ? text : text.replace(CITE_RE, ""))
     .split(EMPHASIS_RE)
     .filter(Boolean)
     .flatMap((part) => {
       const bold = part.length > BOLD_MARK.length * 2 && part.startsWith(BOLD_MARK) && part.endsWith(BOLD_MARK);
-      if (bold) return make(part.slice(BOLD_MARK.length, -BOLD_MARK.length), { bold: true, italics: base.italics });
+      if (bold) return runs(part.slice(BOLD_MARK.length, -BOLD_MARK.length), { bold: true, italics: base.italics }, cited);
       const italic = ITALIC_MARKS.some((m) => part.length > m.length * 2 && part.startsWith(m) && part.endsWith(m));
-      if (italic) return make(part.slice(1, -1), { italics: true, bold: base.bold });
+      if (italic) return runs(part.slice(1, -1), { italics: true, bold: base.bold }, cited);
       return make(part, base);
     });
 }
@@ -149,7 +149,7 @@ function toParagraph(line: Line, cited = false): Paragraph | null {
   return build(line, cited);
 }
 
-const linesOf = (markdown: string) => markdown.replace(CRLF_RE, "\n").split("\n").map(classify);
+export const linesOf = (markdown: string) => markdown.replace(CRLF_RE, "\n").split("\n").map(classify);
 
 /** Build a .docx from Markdown. */
 export async function markdownToDocx(markdown: string, title: string): Promise<Buffer> {

@@ -1551,3 +1551,29 @@ label.pos > svg { margin-top: 0; }
   .public-title { font-size: 32px; line-height: 1.15; }
   .public-foot { padding: 18px; }
 }
+
+/* Court format */
+.court-gap { height: 18px; }
+.court-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+
+/* Editing a draft */
+.draft-bar { position: sticky; top: -22px; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; max-width: 720px; min-height: 44px; margin: 0 auto 10px; padding: 6px 8px; background: #fff; border: 1px solid var(--line); border-radius: 8px; }
+.draft-tools { display: flex; align-items: center; gap: 2px; }
+.draft-text { min-height: 320px; outline: none; white-space: pre-wrap; overflow-wrap: break-word; font-variant-ligatures: none; }
+.draft-paper:has(.draft-text:focus-visible) { border-color: var(--line-2); }
+.draft-text > :first-child { margin-top: 0; }
+.draft-text li > p, .draft-text :is(td, th) > p { margin: 0; }
+.draft-text blockquote { margin: 0 0 0.8em; padding-left: 14px; border-left: 2px solid var(--line-2); }
+.draft-text hr { border: 0; border-top: 1px solid var(--line-2); margin: 18px 0; }
+.draft-text hr.ProseMirror-selectednode { border-top-color: var(--ink); }
+.draft-text :is(td, th) { position: relative; }
+.draft-text .selectedCell { background: var(--bg-3); }
+.ProseMirror-separator { display: none !important; }
+.ProseMirror-gapcursor { position: relative; }
+.ProseMirror-gapcursor::after { content: ""; position: absolute; top: -2px; width: 20px; border-top: 1px solid var(--ink); }
+@media (max-width: 760px) {
+  .draftview .docview-head { flex-wrap: wrap; }
+  .draftview .docview-body { padding: 14px; }
+  .draft-bar { top: -14px; }
+  .draft-paper { padding: 28px 22px; }
+}
