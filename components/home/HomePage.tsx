@@ -19,10 +19,9 @@ const besley = localFont({ src: "./fonts/besley.woff2", weight: "400 900", varia
 const publicSans = localFont({ src: "./fonts/public-sans.woff2", weight: "100 900", variable: "--public-sans", display: "swap" });
 
 const ASK_MOVES: Move[] = [
-  { say: "Ask a question", click: ".a-next button:nth-of-type(1)", hold: 3600 },
-  { say: "Open a source", click: ".a-answer li:nth-child(2) button", hold: 2400 },
-  { say: "Read the exact words", click: ".a-answer li:nth-child(3) button", hold: 2400 },
-  { say: "Ask another", click: ".a-next button:nth-of-type(3)", hold: 4200 },
+  { say: "Ask a question", click: ".a-next button:nth-of-type(1)", hold: 3400 },
+  { say: "Open a source", click: ".a-answer li:nth-child(2) button", hold: 2800 },
+  { say: "Ask another", click: ".a-next button:nth-of-type(2)", hold: 4000 },
 ];
 
 const PROMISES = [
