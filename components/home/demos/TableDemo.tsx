@@ -1,8 +1,9 @@
 "use client";
 
-import { Check, Download, FileText, Plus } from "lucide-react";
-import { useState } from "react";
+import { ArrowUp, FileText } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Source } from "./Source";
+import { Typed } from "./Typed";
 import { useSteps } from "./useSteps";
 
 type Cell = { answer: string; page: number; quote: string };
@@ -30,53 +31,82 @@ const LEASES: Lease[] = [
     heat: { answer: "Landlord", page: 17, quote: "Landlord is responsible for heating, cooling and plumbing." },
   },
 ];
-const ASKS = [
-  { key: "leave", text: "Can the landlord end it early?" },
-  { key: "heat", text: "Who pays for heating repairs?" },
-] as const;
+type Ask = { key: "leave" | "heat"; ask: string; column: string; reply: string };
+const ASKS: Ask[] = [
+  { key: "leave", ask: "Compare these leases in a table. Can the landlord end each one early?", column: "Early exit", reply: "Yes, in three of the four leases." },
+  { key: "heat", ask: "Who pays for heating repairs?", column: "Heating repairs", reply: "The tenant pays all of it at Harbor St and shares it at Dock Ln." },
+];
 
-/** Ask one question and every lease answers it. Open an answer for its quote, then mark it verified. */
-export function TableDemo() {
-  const [ask, setAsk] = useState(0);
-  const [open, setOpen] = useState(0);
-  const [verified, setVerified] = useState<Record<string, boolean>>({});
-  const [saved, setSaved] = useState(false);
-  const { box, step, done, restart } = useSteps(LEASES.length);
-  const { key, text } = ASKS[ask];
-  const lease = LEASES[open];
-  const id = `${key}-${open}`;
-  const add = (i: number) => {
-    setAsk(i);
-    setOpen(0);
-    restart();
-  };
+type Pick = { turn: number; row: number };
+type TurnProps = { turn: number; picked: Pick; onPick: (p: Pick) => void; onDone: () => void };
+
+/** One question and its answer: the question types itself, then the table fills in a lease at a time. */
+function Turn({ turn, picked, onPick, onDone }: TurnProps) {
+  const { key, ask, column, reply } = ASKS[turn];
+  const { box, step, going, done, restart } = useSteps(LEASES.length + 1, false);
+  const start = useCallback(restart, []); // eslint-disable-line react-hooks/exhaustive-deps -- restart only sets state
+  useEffect(() => {
+    if (going && done) onDone();
+  }, [going, done, onDone]);
   return (
-    <div className="w-win t-demo" ref={box} role="group" aria-label="Example review table with made-up leases">
-      <div className="t-asks">
-        {ASKS.map((a, i) => (
-          <button key={a.key} type="button" aria-pressed={i === ask} onClick={() => add(i)}><Plus size={15} aria-hidden />{a.text}</button>
-        ))}
-        <button type="button" className="t-export" aria-pressed={saved} onClick={() => setSaved(true)}>{saved ? <Check size={16} aria-hidden /> : <Download size={16} aria-hidden />} {saved ? "Saved to Excel" : "Excel"}</button>
-      </div>
-      <div className="t-split">
-        <table>
-          <thead><tr><th>Lease</th><th>Ends</th><th>{text}</th></tr></thead>
-          <tbody>
-            {LEASES.map((l, i) => (
-              <tr key={l.file} data-on={(done && i === open) || undefined}>
-                <td><FileText size={16} aria-hidden /> {l.file}</td>
-                <td>{l.ends}</td>
-                <td>
-                  {i < step ? <button key={key} type="button" aria-pressed={done && i === open} onClick={() => setOpen(i)}>{l[key].answer}{verified[`${key}-${i}`] && <Check size={17} aria-label="Verified" />}</button> : <span className="t-wait">Reading...</span>}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <div className="t-open" data-on={done || undefined} inert={!done}>
-          <Source file={lease.file} page={lease[key].page} quote={lease[key].quote} />
-          <button type="button" aria-pressed={Boolean(verified[id])} onClick={() => setVerified({ ...verified, [id]: !verified[id] })}><Check size={16} aria-hidden /> {verified[id] ? "Verified" : "Mark verified"}</button>
+    <div className="t-turn" ref={box} data-done={(going && done) || undefined}>
+      <p className="a-ask"><Typed text={ask} onDone={start} /></p>
+      {going && step === 0 && <p className="r-wait">Reading 4 leases...</p>}
+      {going && step > 0 && (
+        <div className="t-reply">
+          <p>{reply}</p>
+          <table>
+            <thead><tr><th>Lease</th><th>Ends</th><th>{column}</th></tr></thead>
+            <tbody>
+              {LEASES.slice(0, step).map((l, i) => {
+                const on = picked.turn === turn && picked.row === i;
+                return (
+                  <tr key={l.file} data-on={on || undefined}>
+                    <td>{l.file}</td>
+                    <td>{l.ends}</td>
+                    <td><button type="button" aria-pressed={on} onClick={() => onPick({ turn, row: i })}>{l[key].answer} <i aria-label={`Source ${i + 1}`}>{i + 1}</i></button></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Four leases compared in a chat. Each answer has a source to open, and a follow-up works the same way. */
+export function TableDemo() {
+  const [turns, setTurns] = useState(0);
+  const [answered, setAnswered] = useState(0);
+  const [picked, setPicked] = useState<Pick | null>(null);
+  const talk = useRef<HTMLDivElement>(null);
+  const finish = useCallback(() => setAnswered(turns), [turns]);
+  const next = ASKS[turns];
+  const cell = picked && LEASES[picked.row][ASKS[picked.turn].key];
+
+  // A follow-up goes to the top of the chat, with its answer under it, the way it does in the app.
+  useEffect(() => {
+    const last = talk.current?.lastElementChild as HTMLElement | null;
+    if (turns > 1 && last) talk.current?.scrollTo({ top: last.offsetTop - 24, behavior: "smooth" });
+  }, [turns]);
+
+  return (
+    <div className="w-win t-demo" role="group" aria-label="Example chat about four made-up leases">
+      <div className="r-chat">
+        <div className="a-bar"><FileText size={16} aria-hidden /><b>Harbor leases</b><span>4 files</span></div>
+        <div className="r-talk" ref={talk}>
+          {!turns && <p className="r-hello">Ask about all four leases at once.</p>}
+          {ASKS.slice(0, turns).map((a, i) => <Turn key={a.key} turn={i} picked={picked ?? { turn: -1, row: -1 }} onPick={setPicked} onDone={finish} />)}
+        </div>
+        <div className="r-send">
+          <p data-empty={!next || answered < turns || undefined}>{next && answered === turns ? next.ask : "Ask a follow-up..."}</p>
+          <button type="button" className="r-up" aria-label="Send" disabled={!next || answered < turns} onClick={() => setTurns(turns + 1)}><ArrowUp size={18} aria-hidden /></button>
+        </div>
+      </div>
+      <div className="t-open" aria-live="polite">
+        {cell && picked ? <Source file={LEASES[picked.row].file} page={cell.page} quote={cell.quote} /> : <p className="r-hello">Open a source to see the words in the lease.</p>}
       </div>
     </div>
   );

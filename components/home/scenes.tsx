@@ -55,8 +55,9 @@ const LEASES = [
 function TableScene({ beat }: SceneProps) {
   return (
     <div className="k-table">
+      <p className="k-bubble" data-on>Which leases can end early?</p>
       <table>
-        <thead><tr><th>Lease</th><th>Ends</th><th>Can the landlord end it early?</th></tr></thead>
+        <thead><tr><th>Lease</th><th>Ends</th><th>Early exit</th></tr></thead>
         <tbody>
           {LEASES.map((l, i) => (
             <tr key={l.name} data-pick={(i === 2 && beat >= 5) || undefined}>
@@ -164,11 +165,11 @@ export const TILES: Tile[] = [
     Scene: RedlineScene,
   },
   {
-    title: "Review tables",
-    text: "Ask one question and get an answer from every file, side by side. Open any answer to see its quote and page, then mark it verified or take the table into Excel.",
+    title: "Answers from every file",
+    text: "Ask one question in the chat and get an answer from each file, side by side. For a bigger set, build a review table that your team can check and take into Excel.",
     link: "Compare four leases",
     to: "#compare",
-    shows: "A table fills in with the end date and early exit terms of four leases, then opens the quote behind one answer.",
+    shows: "A question in the chat fills in a table with the end date and early exit terms of four leases, then opens the quote behind one answer.",
     beats: [700, 600, 600, 600, 900],
     Scene: TableScene,
   },
