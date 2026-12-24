@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CONTENT } from "@/components/platform/pages";
+import { EXTRAS } from "@/components/platform/extras";
 import { PlatformPage } from "@/components/platform/PlatformPage";
 import { platformItem, platformPath } from "@/lib/platform";
 import { onSite } from "@/lib/site";
@@ -17,5 +18,5 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PlatformFeature({ params }: Props) {
   const item = platformItem((await params).slug);
   if (!item) notFound();
-  return <PlatformPage page={CONTENT[item.slug]} slug={item.slug} name={item.name} />;
+  return <PlatformPage page={CONTENT[item.slug]} extra={EXTRAS[item.slug]} name={item.name} />;
 }

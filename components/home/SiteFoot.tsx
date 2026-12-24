@@ -2,6 +2,7 @@ import Link from "next/link";
 import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
 import { AREA_ITEMS, AREAS_PATH, areaPath } from "@/lib/practice-areas";
 import { onApp } from "@/lib/site";
+import { casePath, USE_ITEMS, USES_PATH } from "@/lib/use-cases";
 
 /** The footer on the homepage and the Platform pages. */
 export function SiteFoot() {
@@ -23,6 +24,10 @@ export function SiteFoot() {
         <nav aria-label="Practice areas" className="h-foot-areas">
           <Link href={AREAS_PATH}>Practice areas</Link>
           {AREA_ITEMS.map((a) => <Link key={a.slug} href={areaPath(a.slug)}>{a.name}</Link>)}
+        </nav>
+        <nav aria-label="Use cases" className="h-foot-areas">
+          <Link href={USES_PATH}>Use cases</Link>
+          {USE_ITEMS.map((i) => <Link key={i.slug} href={casePath(i.slug)}>{i.name}</Link>)}
         </nav>
         <p>
           The people in the photos are from two free photo libraries,{" "}

@@ -249,6 +249,58 @@ function FlagsScene({ beat }: SceneProps) {
   );
 }
 
+function ConflictScene({ beat }: SceneProps) {
+  return (
+    <div className="v-flow">
+      <div className="k-sheet" data-on><span><FileText size={14} /> Repair log, page 2</span><p><mark {...from(beat, 2)}>Jan 8.</mark> Driver reports soft brakes.</p></div>
+      <div className="k-sheet" {...from(beat, 1)}><span><FileText size={14} /> Deposition, 23:4</span><p>A. I told them on <mark {...from(beat, 2)}>the tenth.</mark></p></div>
+      <ul className="v-list"><Row beat={beat} at={3} name="Brakes reported" end="Jan 8 or Jan 10" tone="look" until="..." /></ul>
+      <p className="k-chip" {...from(beat, 4)}><Table2 size={15} /> On the conflicts list</p>
+    </div>
+  );
+}
+
+const ANSWER = "Overbroad in time. We’ll produce the truck’s repair records from 2024 on, and we’re holding back older ones.";
+
+function ObjectionScene({ beat }: SceneProps) {
+  return (
+    <div className="v-flow">
+      <div className="k-sheet" data-on><span>Request 4</span><p>All documents about <mark {...from(beat, 1)}>any vehicle you have ever owned.</mark></p></div>
+      <ul className="v-list"><Row beat={beat} at={1} name="Overbroad" end="Suggested" tone="look" until="..." /></ul>
+      <div className="k-sheet v-letter" {...from(beat, 2)}><span>Draft response</span><p>{beat === 2 ? <Typed text={ANSWER} /> : ANSWER} {beat >= 3 && <b>[CONFIRM: dates]</b>}</p></div>
+    </div>
+  );
+}
+
+function TermsScene({ beat }: SceneProps) {
+  return (
+    <div className="v-flow">
+      <div className="k-sheet" data-on><span><FileText size={14} /> Purchase agreement, 68 pages</span><p>Buyer shall pay <mark {...from(beat, 1)}>$4,200,000 at Closing</mark>, less <mark {...from(beat, 2)}>$420,000 held in escrow for 18 months.</mark></p></div>
+      <ul className="v-list">
+        <Row beat={beat} at={1} name="Price" end="$4.2 million" until="" />
+        <Row beat={beat} at={2} name="Escrow" end="10%, 18 months" until="" />
+        <Row beat={beat} at={3} name="Cap on claims" end="10% of price" until="" />
+        <Row beat={beat} at={4} name="Basket" end="Not stated" tone="look" until="" />
+      </ul>
+    </div>
+  );
+}
+
+function RiskScene({ beat }: SceneProps) {
+  return (
+    <div className="v-flow">
+      <p className="v-label">Orbit data room, by risk</p>
+      <ul className="v-list">
+        <Row beat={beat} at={1} name="License ends on a sale" end="High" tone="stop" until="Reading" />
+        <Row beat={beat} at={1} name="Guaranty never released" end="High" tone="stop" until="Reading" />
+        <Row beat={beat} at={2} name="Supply contract unsigned" end="Medium" tone="look" until="Reading" />
+        <Row beat={beat} at={3} name="Logo renewal due" end="Low" tone="good" until="Reading" />
+      </ul>
+      <div className="k-card" {...from(beat, 4)}><span>Seems to be missing</span><b>The 2025 insurance certificates</b></div>
+    </div>
+  );
+}
+
 const [ask, redline, table, draft, depo, demand] = TILES;
 
 /** Every short scene the Platform and practice-area pages can play. The first six come from the homepage. */
@@ -270,6 +322,10 @@ export const CLIPS = {
   gap: { shows: "Visits fill in by date, and a 41 day gap between two of them is pointed out.", beats: [600, 600, 600, 900, 900], Scene: GapScene },
   check: { shows: "A bill amount is marked Check this, compared with the statement and corrected.", beats: [900, 1300, 1300], Scene: CheckScene },
   flags: { shows: "Terms in an employment agreement are read for one state, and two are marked to verify.", beats: [800, 700, 700, 900], Scene: FlagsScene },
+  conflict: { shows: "A repair log and a deposition give different dates, and the pair goes on a conflicts list.", beats: [800, 900, 800, 800], Scene: ConflictScene },
+  objection: { shows: "A broad request gets a suggested objection and a typed draft response, with a note to confirm dates.", beats: [900, 900, 3000], Scene: ObjectionScene },
+  terms: { shows: "Price and escrow are picked out of a purchase agreement and listed. The basket isn’t stated.", beats: [700, 900, 800, 800], Scene: TermsScene },
+  risk: { shows: "Issues from a data room are rated high, medium or low, and a missing document is named.", beats: [700, 700, 700, 900], Scene: RiskScene },
 } satisfies Record<string, Clip>;
 
 export type ClipName = keyof typeof CLIPS;

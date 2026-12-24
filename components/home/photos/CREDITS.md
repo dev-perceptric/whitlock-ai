@@ -40,3 +40,8 @@ The first four had their backgrounds removed, and the rest were only cropped. Th
 | doctor.webp | Shopify Partners | https://burst.shopify.com/stock-photos/photos/doctor-and-patient-in-a-doctors-office | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
 | walking.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/business-people-walking-in-city | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
 | pair.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/two-women-working-together-at-a-desk | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| phone.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/young-woman-checking-her-phone | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| home.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/woman-works-on-computer-at-home | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| formal.webp | Shopify Photos | https://burst.shopify.com/stock-photos/photos/man-in-formalwear | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| portrait.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/professional-man-portrait | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| smiling.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/professional-smiling-woman | https://burst.shopify.com/licenses/shopify-some-rights-reserved |

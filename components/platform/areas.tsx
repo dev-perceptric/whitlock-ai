@@ -22,7 +22,7 @@ const ACCIDENT: Job = {
   ],
 };
 
-const CHRONOLOGY: Job = {
+export const CHRONOLOGY: Job = {
   file: "Marsh case files",
   steps: ["Events by document", "Chronology"],
   result: [
@@ -31,7 +31,7 @@ const CHRONOLOGY: Job = {
   ],
 };
 
-const CONSENTS: Job = {
+export const CONSENTS: Job = {
   file: "Orbit data room",
   steps: ["Clause search", "Consent table"],
   result: [
@@ -49,7 +49,7 @@ const RENEWALS: Job = {
   ],
 };
 
-const AGREEMENT: Job = {
+export const AGREEMENT: Job = {
   file: "Employment agreement: Cole",
   steps: ["Key terms", "Enforceability flags"],
   result: [
@@ -58,7 +58,7 @@ const AGREEMENT: Job = {
   ],
 };
 
-const SEVERANCE: Job = {
+export const SEVERANCE: Job = {
   file: "Severance offer: Cole",
   steps: ["Terms and red flags", "Reply to employer"],
   result: [
@@ -68,12 +68,12 @@ const SEVERANCE: Job = {
 };
 
 /** Run the workflow, then open each part of the result. */
-const runMoves = (...tabs: string[]): Move[] => [
+export const runMoves = (...tabs: string[]): Move[] => [
   { say: "Run it on a file", click: ".f-run", hold: 900 },
   ...tabs.map((say, i) => ({ say, click: `.f-tabs button:nth-of-type(${i + 1})`, after: ".f-out[data-on]", hold: 2800 })),
 ];
 
-const LIMITS = {
+export const LIMITS = {
   q: "How many files can one workflow read?",
   a: "It depends on how long they are, because there’s a limit on how much text fits in one run. If you reach it, Whitlock asks you to choose fewer files. For a big set, a review table is usually the better fit, because it reads each file on its own.",
 };

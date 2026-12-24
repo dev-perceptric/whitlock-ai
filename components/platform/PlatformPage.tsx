@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Guide } from "@/components/home/demos/Guide";
 import { Encore } from "@/components/home/Encore";
 import { HOME_CLASS } from "@/components/home/fonts";
@@ -10,13 +10,10 @@ import { Photo } from "@/components/home/Photo";
 import { SiteFoot } from "@/components/home/SiteFoot";
 import { SiteHead } from "@/components/home/SiteHead";
 import { TRIAL_DAYS } from "@/lib/plans";
-import { PLATFORM_GROUPS, PLATFORM_ITEMS, platformPath, type PlatformItem } from "@/lib/platform";
-import { AREA_ITEMS, AREAS_PATH, areaPath, type AreaItem } from "@/lib/practice-areas";
+import { PLATFORM_ITEMS, platformPath, type PlatformItem } from "@/lib/platform";
 import { onApp } from "@/lib/site";
-import { AreaCards } from "./AreaCards";
-import { AreaJobs } from "./AreaJobs";
 import { Clips } from "./Clips";
-import { EXTRAS } from "./extras";
+import type { Extra } from "./extras";
 import type { PlatformContent } from "./pages";
 import "./platform.css";
 
@@ -28,9 +25,22 @@ const Cards = ({ items }: { items: PlatformItem[] }) => (
   </ul>
 );
 
-/** One Platform page, or a practice area's page when it has an `area`. Without a `name` it's the overview, which lists every tool. */
-export function PlatformPage({ page, slug, name, area }: { page: PlatformContent; slug: keyof typeof EXTRAS; name?: string; area?: AreaItem }) {
-  const { shows, people, wide } = EXTRAS[slug];
+type PageProps = {
+  page: PlatformContent;
+  extra: Extra;
+  /** The page's name in the trail at the top, and the page it sits under. */
+  name?: string;
+  up?: { name: string; href: string };
+  /** What comes right after the first demo, and under "Works well with". */
+  top?: ReactNode;
+  more?: ReactNode;
+  /** The line under the first demo. */
+  note?: string;
+};
+
+/** The layout shared by the Platform, practice-area and use-case pages. */
+export function PlatformPage({ page, extra, name, up = { name: "Platform", href: "/platform" }, top, more, note = "This is a small working copy, and everything in it is made up. Click inside it to try it yourself." }: PageProps) {
+  const { shows, people, wide } = extra;
   const demos = page.second ? [page.second, ...shows] : shows;
   const clips = page.points.flatMap(({ clip, title, text }) => (clip ? [{ clip, title, text }] : []));
   const rest = page.points.filter((p) => !p.clip);
@@ -40,7 +50,7 @@ export function PlatformPage({ page, slug, name, area }: { page: PlatformContent
       <SiteHead />
       <main>
         <section className="h-top">
-          {name && <p className="p-crumb">{area ? <Link href={AREAS_PATH}>Practice Areas</Link> : <Link href="/platform">Platform</Link>} <span aria-hidden="true">/</span> <span>{name}</span></p>}
+          {name && <p className="p-crumb"><Link href={up.href}>{up.name}</Link> <span aria-hidden="true">/</span> <span>{name}</span></p>}
           <h1>{page.h1}</h1>
           <p className="h-lede">{page.lede}</p>
           <div className="h-cta">
@@ -49,21 +59,10 @@ export function PlatformPage({ page, slug, name, area }: { page: PlatformContent
           </div>
           {page.care && <p className="p-care">{page.care}</p>}
           <Guide moves={page.moves}>{page.demo}</Guide>
-          <p className="h-note">This is a small working copy, and everything in it is made up. Click inside it to try it yourself.</p>
+          <p className="h-note">{note}</p>
         </section>
 
-        {!name && (
-          <section className="h-wrap" style={{ paddingBottom: 0 }}>
-            <h2>Pick the job you want help with</h2>
-            <div style={{ marginTop: 40 }}>
-              {PLATFORM_GROUPS.map((g) => <div key={g.name} className="p-group"><h3>{g.name}</h3><Cards items={g.items} /></div>)}
-            </div>
-            <p className="h-sub">Looking for how we keep client files safe? It’s all on our <Link href="/trust">security page</Link>.</p>
-          </section>
-        )}
-
-        {slug === "areas" && <AreaCards />}
-        {area && <AreaJobs area={area.area} />}
+        {top}
 
         <section className="h-wrap p-points">
           <h2>{page.pointsTitle}</h2>
@@ -114,7 +113,7 @@ export function PlatformPage({ page, slug, name, area }: { page: PlatformContent
           <section className="h-wrap">
             <h2>Works well with</h2>
             <div className="p-related"><Cards items={related} /></div>
-            {area && <p className="p-others">Other practice areas: {AREA_ITEMS.filter((a) => a.slug !== area.slug).map((a) => <Link key={a.slug} href={areaPath(a.slug)}>{a.name}</Link>)}</p>}
+            {more}
           </section>
         )}
 

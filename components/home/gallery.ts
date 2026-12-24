@@ -10,7 +10,9 @@ import desk from "./photos/desk.webp";
 import doctor from "./photos/doctor.webp";
 import drafting from "./photos/drafting.webp";
 import focus from "./photos/focus.webp";
+import formal from "./photos/formal.webp";
 import handshake from "./photos/handshake.webp";
+import home from "./photos/home.webp";
 import judge from "./photos/judge.webp";
 import laptops from "./photos/laptops.webp";
 import leaning from "./photos/leaning.webp";
@@ -21,8 +23,11 @@ import office from "./photos/office.webp";
 import pair from "./photos/pair.webp";
 import paralegal from "./photos/paralegal.webp";
 import partner from "./photos/partner.webp";
+import phone from "./photos/phone.webp";
 import plants from "./photos/plants.webp";
+import portrait from "./photos/portrait.webp";
 import red from "./photos/red.webp";
+import smiling from "./photos/smiling.webp";
 import steps from "./photos/steps.webp";
 import stone from "./photos/stone.webp";
 import street from "./photos/street.webp";
@@ -48,7 +53,9 @@ export const GALLERY = {
   doctor: photo(doctor, "A doctor listening to a patient in a gown", 45),
   drafting: photo(drafting, "A lawyer in a striped blazer working on a laptop"),
   focus: photo(focus, "A man in a dark shirt reading closely at his laptop"),
+  formal: photo(formal, "A man in a dark suit and tie sitting on a sofa"),
   handshake: photo(handshake, "Two women in blazers shaking hands"),
+  home: photo(home, "A woman working on a laptop on a sofa at home"),
   judge: photo(judge, "A judge reading a document at the bench", 75),
   laptops: photo(laptops, "A woman in glasses working on a laptop at a shared table"),
   leaning: photo(leaning, "Two colleagues looking at a laptop together"),
@@ -59,8 +66,11 @@ export const GALLERY = {
   pair: photo(pair, "Two women talking over a laptop and coffee", 15),
   paralegal: photo(paralegal, "A woman with glasses and a cream jacket in front of a whiteboard"),
   partner: photo(partner, "A smiling man in a blue suit and orange tie"),
+  phone: photo(phone, "A woman in a bright scarf looking at her phone"),
   plants: photo(plants, "A bearded man in a tan blazer working at a white desk"),
+  portrait: photo(portrait, "A man in a patterned shirt looking at the camera"),
   red: photo(red, "A smiling man in a red shirt with his arms folded"),
+  smiling: photo(smiling, "A smiling woman in a grey blazer sitting in a chair"),
   steps: photo(steps, "A man in a blue suit sitting on stone steps"),
   stone: photo(stone, "A man in glasses and a blue suit in front of a stone wall"),
   street: photo(street, "A man in a blue suit walking down a city street"),

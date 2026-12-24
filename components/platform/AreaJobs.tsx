@@ -1,5 +1,7 @@
+import Link from "next/link";
 import { Drawing } from "@/components/Drawing";
 import { DEFAULT_INPUTS, INPUT_TYPE_LABEL, TEMPLATES, type PracticeArea, type WorkflowInput } from "@/lib/templates";
+import { casePath, caseOf } from "@/lib/use-cases";
 import { figureFor } from "@/lib/workflow-figures";
 
 const needs = (inputs: WorkflowInput[]) => (inputs.length ? inputs : DEFAULT_INPUTS).map((i) => ({ label: i.label, how: INPUT_TYPE_LABEL[i.type].replace(/^./, (c) => c.toLowerCase()) }));
@@ -12,11 +14,13 @@ export function AreaJobs({ area }: { area: PracticeArea }) {
       <h2>{jobs.length} workflows, ready to run</h2>
       <p className="h-sub">Every new firm gets these. You can read the steps, change them, and check the first draft that comes back.</p>
       <ul className="h-jobs">
-        {jobs.map((t) => (
+        {jobs.map((t) => {
+          const page = caseOf(t.name);
+          return (
           <li key={t.name}>
             <Drawing figure={figureFor(t.name)} />
             <div>
-              <h3>{t.name}</h3>
+              <h3>{page ? <Link href={casePath(page.slug)}>{t.name}</Link> : t.name}</h3>
               <p>{t.description}</p>
               <dl>
                 <dt>You give it</dt>
@@ -26,7 +30,8 @@ export function AreaJobs({ area }: { area: PracticeArea }) {
               </dl>
             </div>
           </li>
-        ))}
+          );
+        })}
       </ul>
     </section>
   );
