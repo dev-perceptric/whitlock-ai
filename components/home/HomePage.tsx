@@ -1,15 +1,14 @@
 import { ChevronDown } from "lucide-react";
 import localFont from "next/font/local";
 import Link from "next/link";
-import { Drawing } from "@/components/Drawing";
 import { PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/lib/plans";
 import { onApp } from "@/lib/site";
 import { TEMPLATES } from "@/lib/templates";
 import { Encore } from "./Encore";
 import "./home.css";
 import { Jobs } from "./Jobs";
-import { Proof } from "./Proof";
-import { Stage } from "./Stage";
+import { AskDemo } from "./demos/AskDemo";
+import { Shows } from "./Shows";
 
 const besley = localFont({ src: "./fonts/besley.woff2", weight: "400 900", variable: "--besley", display: "swap" });
 const publicSans = localFont({ src: "./fonts/public-sans.woff2", weight: "100 900", variable: "--public-sans", display: "swap" });
@@ -55,7 +54,7 @@ export function HomePage() {
       <header className="h-head">
         <Link href="/" className="h-brand">Whitlock</Link>
         <nav aria-label="Main">
-          <a href="#check">Accuracy</a>
+          <a href="#what">What it does</a>
           <a href="#safety">Security</a>
           <a href="#jobs">Workflows</a>
           <a href="#price">Pricing</a>
@@ -64,9 +63,20 @@ export function HomePage() {
         </nav>
       </header>
       <main>
-        <Stage signup={onApp("/signup")} />
+        <section className="h-top">
+          <h1>AI for law firms that reads your files and drafts your documents</h1>
+          <p className="h-lede">
+            Ask questions about a case, compare contracts, mark up drafts in Word and write demand letters. Answers link to the page they came from, so you can check them.
+          </p>
+          <div className="h-cta">
+            <a href={onApp("/signup")} className="h-btn">Start free trial</a>
+            <span>{TRIAL_DAYS} days free. No card needed.</span>
+          </div>
+          <AskDemo />
+          <p className="h-note">This is the sample you&rsquo;ll find in a new account. Pick a source number to see the words behind an answer.</p>
+        </section>
 
-        <Proof />
+        <Shows />
 
         <section className="h-wrap h-safe" id="safety">
           <div>
@@ -87,19 +97,6 @@ export function HomePage() {
           <h2>{TEMPLATES.length} workflows for the work you do most</h2>
           <p className="h-sub">A workflow is a set of steps Whitlock runs on your files. Pick your kind of work, then change a workflow to suit your firm or build your own.</p>
           <Jobs />
-        </section>
-
-        <section className="h-wrap h-where">
-          <div>
-            <Drawing figure="clause" />
-            <h2>Stay in Word</h2>
-            <p>Ask about the clause you&rsquo;ve selected, or describe a change. Edits go in as tracked changes, so you can accept or reject each one.</p>
-          </div>
-          <div>
-            <Drawing figure="mail" />
-            <h2>Stay in Outlook</h2>
-            <p>Save an email and its attachments to the right matter, or get a first draft of your reply. You press send.</p>
-          </div>
         </section>
 
         <section className="h-band" id="price">
