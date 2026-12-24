@@ -14,6 +14,7 @@ import { People } from "./People";
 import { Photo } from "./Photo";
 import meeting from "./photos/meeting.webp";
 import { Shows } from "./Shows";
+import { Tiles } from "./Tiles";
 
 const besley = localFont({ src: "./fonts/besley.woff2", weight: "400 900", variable: "--besley", display: "swap" });
 const publicSans = localFont({ src: "./fonts/public-sans.woff2", weight: "100 900", variable: "--public-sans", display: "swap" });
@@ -85,9 +86,11 @@ export function HomePage() {
             <a href={onApp("/signup")} className="h-btn">Start free trial</a>
             <span>{TRIAL_DAYS} days free. No card needed.</span>
           </div>
-          <Guide moves={ASK_MOVES}><AskDemo /></Guide>
+          <div id="ask" /><Guide moves={ASK_MOVES}><AskDemo /></Guide>
           <p className="h-note">This is the sample you&rsquo;ll find in a new account. Click inside it to try it yourself.</p>
         </section>
+
+        <Tiles />
 
         <Shows />
 

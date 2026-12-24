@@ -2,6 +2,7 @@ import type { StaticImageData } from "next/image";
 import type { ReactNode } from "react";
 import { TEMPLATES } from "@/lib/templates";
 import { CheckDemo } from "./demos/CheckDemo";
+import { DraftDemo } from "./demos/DraftDemo";
 import { Guide, type Move } from "./demos/Guide";
 import { HandOverDemo } from "./demos/HandOverDemo";
 import { InjuryDemo } from "./demos/InjuryDemo";
@@ -82,6 +83,24 @@ const SHOWS: Show[] = [
     ],
   },
   {
+    id: "drafts",
+    look: "tall ink",
+    title: "Edit a draft, then lay it out for court",
+    text: "Open any answer as a document and type on it. Your changes save on their own, and the original stays in the chat in case you want it back.",
+    points: [
+      "Choose standard court paper or California’s 28 numbered lines.",
+      "Follow-up questions use the version you edited.",
+    ],
+    care: "Local rules vary, so please check them before you file.",
+    demo: <DraftDemo />,
+    moves: [
+      { say: "Fix the wording", click: ".q-fix[aria-pressed='false']", hold: 2600 },
+      { say: "Add a caption", click: ".q-bar div button:nth-of-type(2)", hold: 2600 },
+      { say: "Try California", click: ".q-bar div button:nth-of-type(3)", hold: 3000 },
+      { say: "Take it into Word", click: ".q-go" },
+    ],
+  },
+  {
     id: "depositions",
     look: "side stone",
     title: "Summarize depositions and draft documents",
@@ -148,9 +167,9 @@ const SHOWS: Show[] = [
 /** What Whitlock does, one job to a card, each with a small working copy of that part of the app. */
 export function Shows() {
   return (
-    <section className="h-wrap h-shows" id="what">
-      <h2>What you can do with Whitlock</h2>
-      <p className="h-sub">Each example plays by itself. Click inside one to try it. The files, people and cases are made up.</p>
+    <section className="h-wrap h-shows" id="examples">
+      <h2>Try each one yourself</h2>
+      <p className="h-sub">These are small working copies of the app. Each one plays by itself, and you can click inside to take over.</p>
       <div>
         {SHOWS.map((s) => (
           <article key={s.id} id={s.id} className={`h-show ${s.look}`} data-photo={s.photo ? true : undefined}>
