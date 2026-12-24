@@ -9,6 +9,7 @@ import { FirstDay } from "./FirstDay";
 import "./home.css";
 import { Jobs } from "./Jobs";
 import { AskDemo } from "./demos/AskDemo";
+import { Guide, type Move } from "./demos/Guide";
 import { People } from "./People";
 import { Photo } from "./Photo";
 import meeting from "./photos/meeting.webp";
@@ -16,6 +17,13 @@ import { Shows } from "./Shows";
 
 const besley = localFont({ src: "./fonts/besley.woff2", weight: "400 900", variable: "--besley", display: "swap" });
 const publicSans = localFont({ src: "./fonts/public-sans.woff2", weight: "100 900", variable: "--public-sans", display: "swap" });
+
+const ASK_MOVES: Move[] = [
+  { say: "Ask a question", click: ".a-next button:nth-of-type(1)", hold: 3600 },
+  { say: "Open a source", click: ".a-answer li:nth-child(2) button", hold: 2400 },
+  { say: "Read the exact words", click: ".a-answer li:nth-child(3) button", hold: 2400 },
+  { say: "Ask another", click: ".a-next button:nth-of-type(3)", hold: 4200 },
+];
 
 const PROMISES = [
   { title: "Your files don’t train AI", text: "Whitlock uses Anthropic’s AI, and your content isn’t used to train their models. Your firm can bring its own Anthropic key too." },
@@ -78,8 +86,8 @@ export function HomePage() {
             <a href={onApp("/signup")} className="h-btn">Start free trial</a>
             <span>{TRIAL_DAYS} days free. No card needed.</span>
           </div>
-          <AskDemo />
-          <p className="h-note">This is the sample you&rsquo;ll find in a new account. Pick a source number to see the words behind an answer.</p>
+          <Guide moves={ASK_MOVES}><AskDemo /></Guide>
+          <p className="h-note">This is the sample you&rsquo;ll find in a new account. Click inside it to try it yourself.</p>
         </section>
 
         <Shows />

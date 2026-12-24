@@ -5,6 +5,7 @@ import { useState } from "react";
 import { SAMPLE_COLUMNS, SAMPLE_FILES } from "@/lib/sample-data";
 import { Photo } from "../Photo";
 import maya from "../photos/face-maya.webp";
+import { Typed } from "./Typed";
 
 // The app as people find it on day one: these are the contracts and answers in the sample Vault of every new account.
 
@@ -63,9 +64,12 @@ function Clause({ text, quote }: { text: string; quote: string }) {
 export function AskDemo() {
   const [q, setQ] = useState(0);
   const [file, setFile] = useState(0);
+  // The first question is there when the page opens. Later ones type themselves out.
+  const [fresh, setFresh] = useState(false);
   const { ask, lead, note, answers } = QUESTIONS[q];
   const [title, ...rest] = paragraphs(file);
   const pick = (i: number) => {
+    setFresh(true);
     setQ(i);
     setFile(0);
   };
@@ -86,8 +90,9 @@ export function AskDemo() {
       </div>
       <div className="a-thread">
         <div className="a-bar"><b>Sample contracts</b><span>3 files read</span></div>
-        <div className="a-talk" key={q} aria-live="polite">
-          <p className="a-ask">{ask}</p>
+        <div className="a-talk" key={q} data-fresh={fresh || undefined} aria-live="polite">
+          <p className="a-ask">{fresh ? <Typed text={ask} /> : ask}</p>
+          {fresh && <p className="a-reading" aria-hidden="true">Reading 3 files...</p>}
           <div className="a-answer">
             <p>{lead}</p>
             <ul>

@@ -2,6 +2,8 @@ import type { StaticImageData } from "next/image";
 import type { ReactNode } from "react";
 import { TEMPLATES } from "@/lib/templates";
 import { CheckDemo } from "./demos/CheckDemo";
+import { Guide, type Move } from "./demos/Guide";
+import { HandOverDemo } from "./demos/HandOverDemo";
 import { InjuryDemo } from "./demos/InjuryDemo";
 import { OutlookDemo } from "./demos/OutlookDemo";
 import { TableDemo } from "./demos/TableDemo";
@@ -23,9 +25,30 @@ type Show = {
   care?: string;
   photo?: { src: StaticImageData; alt: string };
   demo: ReactNode;
+  /** What the demo does by itself, in order. */
+  moves: Move[];
 };
 
 const SHOWS: Show[] = [
+  {
+    id: "hand-over",
+    look: "tall ink",
+    title: "Hand over a contract, get a redline back",
+    text: "Attach a file and say what you need. Whitlock reads it, checks it against your firm’s playbook and suggests the fixes. A playbook is your list of terms you accept and terms you don’t.",
+    points: [
+      "Take or leave each fix, then download a Word file with tracked changes.",
+      "Pick any words in an answer to ask about just that part.",
+      "If a quote isn’t word for word in the file, Whitlock warns you.",
+    ],
+    demo: <HandOverDemo />,
+    moves: [
+      { say: "Attach the contract", click: ".r-attach", hold: 1500 },
+      { say: "Say what you need", click: ".r-up", hold: 3200 },
+      { say: "Pick the fixes", click: ".r-rule:nth-of-type(3) button[aria-pressed='false']", after: ".r-reply", hold: 1700 },
+      { say: "Ask about one part", click: ".r-about", hold: 5200 },
+      { say: "Download the redline", click: ".r-go", hold: 4200 },
+    ],
+  },
   {
     id: "compare",
     look: "tall stone",
@@ -37,6 +60,13 @@ const SHOWS: Show[] = [
       "Take the finished table into Excel for your client.",
     ],
     demo: <TableDemo />,
+    moves: [
+      { say: "Add a question", click: ".t-asks > button:nth-of-type(2)", hold: 900 },
+      { say: "Open an answer", click: ".t-demo tbody tr:nth-child(3) td button", after: ".t-open[data-on]" },
+      { say: "Flag it", click: ".t-open button:nth-of-type(2)", hold: 1400 },
+      { say: "Show what’s flagged", click: ".t-asks > div button:nth-of-type(2)" },
+      { say: "Export to Excel", click: ".t-export" },
+    ],
   },
   {
     id: "word",
@@ -49,10 +79,16 @@ const SHOWS: Show[] = [
     ],
     photo: { src: drafting, alt: "A lawyer in a striped blazer working on a laptop" },
     demo: <WordDemo />,
+    moves: [
+      { say: "Find the clause", click: ".d-issue:nth-child(2) .d-find" },
+      { say: "Apply a fix", click: ".d-issue:nth-child(2) .d-yes", hold: 2600 },
+      { say: "Skip one", click: ".d-issue:nth-child(3) .d-do button:nth-of-type(2)", hold: 1500 },
+      { say: "Apply the rest", click: ".d-all", hold: 3000 },
+    ],
   },
   {
     id: "depositions",
-    look: "side ink",
+    look: "side stone",
     title: "Summarize depositions and draft documents",
     text: `A workflow is a set of steps Whitlock runs on your file to give you a first draft. There are ${TEMPLATES.length} ready to use, from NDA reviews to discovery responses.`,
     points: [
@@ -61,6 +97,12 @@ const SHOWS: Show[] = [
       "Download the result as a Word file.",
     ],
     demo: <WorkflowDemo />,
+    moves: [
+      { say: "Run it on a file", click: ".f-run", hold: 900 },
+      { say: "Read the topics", click: ".f-tabs button:nth-of-type(1)", after: ".f-out[data-on]", hold: 2600 },
+      { say: "See the admissions", click: ".f-tabs button:nth-of-type(2)", hold: 2800 },
+      { say: "Plan the follow-ups", click: ".f-tabs button:nth-of-type(3)", hold: 2800 },
+    ],
   },
   {
     id: "injury",
@@ -74,15 +116,29 @@ const SHOWS: Show[] = [
     care: "Please use made-up records for now. We’re still putting the medical privacy agreements in place.",
     photo: { src: client, alt: "A lawyer smiling across the table at two clients" },
     demo: <InjuryDemo />,
+    moves: [
+      { say: "Open a visit", click: ".i-rows > div:nth-child(3) button" },
+      { say: "Add up the bills", click: ".i-tabs button:nth-of-type(2)" },
+      { say: "Find missing records", click: ".i-tabs button:nth-of-type(3)", hold: 2600 },
+      { say: "Draft the letter", click: ".i-tabs button:nth-of-type(4)", hold: 2600 },
+      { say: "Check a source", click: ".i-cite:nth-of-type(4)", hold: 2600 },
+      { say: "Approve it", click: ".i-letter section button:not(.i-cite)" },
+    ],
   },
   {
     id: "citations",
-    look: "side stone",
+    look: "side ink",
     title: "Check the cases you cite",
     text: "Whitlock looks up each case in your brief. It warns you when a case can’t be found, when the name is wrong, or when the case doesn’t back up your sentence.",
     points: [],
     photo: { src: citing, alt: "A smiling lawyer in a navy suit outside an office building" },
     demo: <CheckDemo />,
+    moves: [
+      { say: "A case that fits", click: ".c-demo li:nth-child(1) button" },
+      { say: "One that half fits", click: ".c-demo li:nth-child(2) button", hold: 2800 },
+      { say: "A wrong name", click: ".c-demo li:nth-child(3) button", hold: 2800 },
+      { say: "One that isn’t there", click: ".c-demo li:nth-child(4) button", hold: 2800 },
+    ],
   },
   {
     id: "email",
@@ -92,6 +148,12 @@ const SHOWS: Show[] = [
     points: [],
     photo: { src: answering, alt: "A woman in a red top reading email on her laptop" },
     demo: <OutlookDemo />,
+    moves: [
+      { say: "Save it", click: ".o-go" },
+      { say: "Ask about it", click: ".o-tabs button:nth-of-type(2)", hold: 2800 },
+      { say: "Draft a reply", click: ".o-tabs button:nth-of-type(3)", hold: 2800 },
+      { say: "Review the lease", click: ".o-tabs button:nth-of-type(4)", hold: 2800 },
+    ],
   },
 ];
 
@@ -100,7 +162,7 @@ export function Shows() {
   return (
     <section className="h-wrap h-shows" id="what">
       <h2>What you can do with Whitlock</h2>
-      <p className="h-sub">Try the buttons in each example. The files, people and cases are made up.</p>
+      <p className="h-sub">Each example plays by itself. Click inside one to try it. The files, people and cases are made up.</p>
       <div>
         {SHOWS.map((s) => (
           <article key={s.id} id={s.id} className={`h-show ${s.look}`} data-photo={s.photo ? true : undefined}>
@@ -111,7 +173,7 @@ export function Shows() {
               {s.care && <p className="h-care">{s.care}</p>}
             </div>
             {s.photo && <Photo src={s.photo.src} alt={s.photo.alt} className="h-shot" />}
-            <div className="h-try">{s.demo}</div>
+            <div className="h-try"><Guide moves={s.moves}>{s.demo}</Guide></div>
           </article>
         ))}
       </div>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FileText, Flag, Plus, Table2 } from "lucide-react";
+import { Check, Download, FileText, Flag, Plus, Table2 } from "lucide-react";
 import type { StaticImageData } from "next/image";
 import { useState } from "react";
 import { Photo } from "../Photo";
@@ -61,6 +61,7 @@ export function TableDemo() {
   const [open, setOpen] = useState(0);
   const [marks, setMarks] = useState<Record<string, Mark | undefined>>({ "88 Mill Rd.pdf": "verified" });
   const [filter, setFilter] = useState<(typeof FILTERS)[number]>("all");
+  const [saved, setSaved] = useState(false);
   const { box, step, done, restart } = useSteps(LEASES.length);
   const { key, text } = ASKS[ask];
   const lease = LEASES[open];
@@ -74,7 +75,7 @@ export function TableDemo() {
   const mark = (m: Mark) => setMarks({ ...marks, [lease.file]: marks[lease.file] === m ? undefined : m });
   return (
     <div className="w-win t-demo" ref={box} role="group" aria-label="Example review table with made-up leases">
-      <div className="a-bar"><Table2 size={15} aria-hidden /><b>Lease review</b><span>{LEASES.length} files</span></div>
+      <div className="a-bar"><Table2 size={15} aria-hidden /><b>Lease review</b><span>{LEASES.length} files</span><button type="button" className="t-export" aria-pressed={saved} onClick={() => setSaved(true)}>{saved ? <Check size={15} aria-hidden /> : <Download size={15} aria-hidden />} {saved ? "Lease review.xlsx" : "Excel"}</button></div>
       <div className="t-asks">
         <span>Add a column</span>
         {ASKS.map((a, i) => (

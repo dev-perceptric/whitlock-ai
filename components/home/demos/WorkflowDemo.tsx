@@ -1,6 +1,6 @@
 "use client";
 
-import { Check, FileText, Loader, RotateCcw } from "lucide-react";
+import { Check, FileText, Loader, Play, RotateCcw } from "lucide-react";
 import { useState } from "react";
 import { useSteps } from "./useSteps";
 
@@ -39,7 +39,7 @@ const RESULT = [
 
 /** A deposition summary running from start to finish, and what comes back. */
 export function WorkflowDemo() {
-  const { box, step, done, restart } = useSteps(STEPS.length + 1);
+  const { box, step, going, done, restart } = useSteps(STEPS.length * 2, false);
   const [tab, setTab] = useState(0);
   const again = () => {
     setTab(0);
@@ -47,11 +47,11 @@ export function WorkflowDemo() {
   };
   return (
     <div className="w-win f-demo" ref={box} role="group" aria-label="Example workflow run on a made-up deposition">
-      <div className="a-bar"><b>Deposition summary</b><span>{done ? "Done" : "Running..."}</span></div>
+      <div className="a-bar"><b>Deposition summary</b><span>{done ? "Done" : going ? "Running..." : "2 steps"}</span><button type="button" className="f-run" disabled={going && !done} onClick={again}>{going || done ? <RotateCcw size={14} aria-hidden /> : <Play size={14} aria-hidden />} {going || done ? "Run again" : "Run"}</button></div>
       <p className="f-file"><FileText size={15} aria-hidden /> Deposition of T. Marsh.pdf <span>212 pages</span></p>
       <ol>
         {STEPS.map((s, i) => {
-          const state = step > i + 1 || done ? "done" : step > i ? "now" : "next";
+          const state = step >= (i + 1) * 2 || done ? "done" : going && step >= i * 2 ? "now" : "next";
           return (
             <li key={s.name} data-state={state}>
               <i>{state === "done" ? <Check size={14} aria-hidden /> : state === "now" ? <Loader size={14} aria-hidden /> : i + 1}</i>
@@ -63,7 +63,6 @@ export function WorkflowDemo() {
       <div className="f-out" data-on={done || undefined} inert={!done}>
         <div className="f-tabs">
           {RESULT.map((r, i) => <button key={r.name} type="button" aria-pressed={i === tab} onClick={() => setTab(i)}>{r.name}</button>)}
-          <button type="button" className="f-again" onClick={again}><RotateCcw size={14} aria-hidden /> Run again</button>
         </div>
         <dl key={tab}>
           {RESULT[tab].rows.map(([what, text, at]) => (
