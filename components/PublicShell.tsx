@@ -10,6 +10,7 @@ export function PublicShell({ children }: { children: React.ReactNode }) {
           Whitlock
         </a>
         <nav>
+          <a href={onSite("/platform")}>Platform</a>
           <Link href="/pricing">Pricing</Link>
           <a href={onApp("/login")}>Sign in</a>
           <a href={onApp("/signup")} className="btn sm">
