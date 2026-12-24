@@ -11,8 +11,8 @@ export function Encore({ signup }: { signup: string }) {
   const seen = useSeen(box, 0.45);
   return (
     <section className="h-encore" ref={box}>
-      <h2>Try it on one file.</h2>
-      <p>You have a full caseload, so try handing some of it over. Start with one made-up case and see what comes back.</p>
+      <h2>Your first files are ready</h2>
+      <p>A new account comes with three made-up contracts and a finished review table. Open one, click an answer and see the page behind it. We’d love to show you around.</p>
       <a href={signup} className="h-btn">Start free trial</a>
       <div className="h-bow">
         {FEATURES.map((c) => <Person key={c.id} who={c} on={seen} />)}

@@ -20,15 +20,15 @@ const Bar = ({ icon, title, note }: { icon: ReactNode; title: string; note: stri
 function Ask() {
   return (
     <>
-      <Bar icon={<Search size={15} />} title="Reyes v. Coastal Freight" note="4 files" />
-      <Row i={0} className="d-ask">When did Ms. Reyes first report back pain?</Row>
+      <Bar icon={<Search size={15} />} title="Mill Road leases" note="6 files" />
+      <Row i={0} className="d-ask">Who pays if the roof leaks?</Row>
       <Row i={2} className="d-answer">
-        At the emergency room, on the day of the crash. She rated it 7 out of 10. <span className="d-cite">1</span>
+        The landlord does, unless the tenant caused the damage. <span className="d-cite">1</span>
       </Row>
       <Row i={4} className="d-source">
-        <span className="d-file"><FileText size={14} /> Harbor ER records.pdf, page 2</span>
+        <span className="d-file"><FileText size={14} /> 88 Mill Rd.pdf, page 11</span>
         <p>
-          Restrained driver, rear-ended at a red light. <mark>Reports low back pain, 7 out of 10, since the collision this morning.</mark> No loss of consciousness.
+          Tenant shall keep the interior in good repair. <mark>Landlord shall repair the roof, outer walls and foundation at its own cost,</mark> except for damage caused by Tenant.
         </p>
       </Row>
     </>
@@ -116,7 +116,7 @@ function Injury() {
 }
 
 export const DEMOS: Record<FeatureId, { label: string; view: () => ReactNode }> = {
-  assistant: { label: "A question about back pain, the answer, and the page of the record it came from with the words highlighted.", view: Ask },
+  assistant: { label: "A question about who pays for a leaking roof, the answer, and the page of the lease it came from with the words highlighted.", view: Ask },
   tables: { label: "A table of leases with the end date of each one, and whether the landlord can leave early, with page numbers.", view: Tables },
   workflows: { label: "An NDA review with two finished steps, key terms and risks, and a suggested edit to section 6.", view: Steps },
   injury: { label: "A timeline of three medical visits with costs and a gap of 41 days, then notes that the request letters and the demand letter are drafted.", view: Injury },

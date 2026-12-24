@@ -8,6 +8,7 @@ import { TEMPLATES } from "@/lib/templates";
 import { Encore } from "./Encore";
 import "./home.css";
 import { Jobs } from "./Jobs";
+import { Proof } from "./Proof";
 import { Stage } from "./Stage";
 
 const besley = localFont({ src: "./fonts/besley.woff2", weight: "400 900", variable: "--besley", display: "swap" });
@@ -54,8 +55,9 @@ export function HomePage() {
       <header className="h-head">
         <Link href="/" className="h-brand">Whitlock</Link>
         <nav aria-label="Main">
-          <a href="#jobs">Workflows</a>
+          <a href="#check">Accuracy</a>
           <a href="#safety">Security</a>
+          <a href="#jobs">Workflows</a>
           <a href="#price">Pricing</a>
           <a href={onApp("/login")}>Sign in</a>
           <a href={onApp("/signup")} className="h-btn small">Start free trial</a>
@@ -64,24 +66,7 @@ export function HomePage() {
       <main>
         <Stage signup={onApp("/signup")} />
 
-        <section className="h-wrap" id="jobs">
-          <h2>{TEMPLATES.length} jobs, ready to run</h2>
-          <p className="h-sub">A workflow is a set of steps Whitlock runs on your files. Start with one of these and change it to suit your firm, or build your own.</p>
-          <Jobs />
-        </section>
-
-        <section className="h-wrap h-where">
-          <div>
-            <Drawing figure="clause" />
-            <h2>Stay in Word</h2>
-            <p>Ask about the clause you&rsquo;ve selected, or describe a change. Edits go in as tracked changes, so you can accept or reject each one.</p>
-          </div>
-          <div>
-            <Drawing figure="mail" />
-            <h2>Stay in Outlook</h2>
-            <p>Save an email and its attachments to the right matter, or get a first draft of your reply. You press send.</p>
-          </div>
-        </section>
+        <Proof />
 
         <section className="h-wrap h-safe" id="safety">
           <div>
@@ -96,6 +81,25 @@ export function HomePage() {
               </div>
             ))}
           </dl>
+        </section>
+
+        <section className="h-wrap" id="jobs">
+          <h2>{TEMPLATES.length} workflows for the work you do most</h2>
+          <p className="h-sub">A workflow is a set of steps Whitlock runs on your files. Pick your kind of work, then change a workflow to suit your firm or build your own.</p>
+          <Jobs />
+        </section>
+
+        <section className="h-wrap h-where">
+          <div>
+            <Drawing figure="clause" />
+            <h2>Stay in Word</h2>
+            <p>Ask about the clause you&rsquo;ve selected, or describe a change. Edits go in as tracked changes, so you can accept or reject each one.</p>
+          </div>
+          <div>
+            <Drawing figure="mail" />
+            <h2>Stay in Outlook</h2>
+            <p>Save an email and its attachments to the right matter, or get a first draft of your reply. You press send.</p>
+          </div>
         </section>
 
         <section className="h-band" id="price">

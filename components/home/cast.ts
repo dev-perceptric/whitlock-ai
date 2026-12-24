@@ -19,6 +19,8 @@ export type Feature = {
   phrase: string;
   title: string;
   text: string;
+  /** Something the reader should know before they try it. */
+  care?: string;
 };
 
 export const FEATURES: Feature[] = [
@@ -30,7 +32,7 @@ export const FEATURES: Feature[] = [
     job: "Answers with the page",
     phrase: "page that proves it",
     title: "Ask a question and see the page",
-    text: "Put your files in a Vault, which is a private folder for your matter, and ask anything in plain English. Answers link to the page they came from, so you can check them before you rely on them.",
+    text: "Put your files in a Vault, which is a private folder for your matter, and ask in plain English. Whitlock answers and opens the page it read.",
   },
   {
     id: "tables",
@@ -40,7 +42,7 @@ export const FEATURES: Feature[] = [
     job: "Compares every file",
     phrase: "table of answers",
     title: "Ask every file the same question",
-    text: "Say you have 40 leases and need to know which ones let the landlord walk away. Add that question as a column, and Whitlock reads each lease and fills in the table. You can open the quote behind an answer, or take the whole table into Excel.",
+    text: "Say you have 40 leases and need to know which ones let the landlord walk away. Add that question as a column, and Whitlock fills in the table. You can take it into Excel too.",
   },
   {
     id: "workflows",
@@ -50,7 +52,7 @@ export const FEATURES: Feature[] = [
     job: "Runs the steps for you",
     phrase: "first draft",
     title: "Set up the steps once, then reuse them",
-    text: `Some jobs go the same way each time, like checking an NDA or summarizing a deposition. A workflow saves those steps, so you can run them again on the next file. Start with one of the ${TEMPLATES.length} we made, or build your own.`,
+    text: `Some jobs go the same way each time, like checking an NDA. A workflow saves the steps, so you can run them again on the next file. Start with one of our ${TEMPLATES.length}, or build your own.`,
   },
   {
     id: "injury",
@@ -60,6 +62,7 @@ export const FEATURES: Feature[] = [
     job: "Turns records into a demand",
     phrase: "demand letter",
     title: "From medical records to a demand letter",
-    text: "Whitlock sorts the records and bills into one timeline. It also points out what never arrived, and drafts the letters to ask for it. When your file is ready, it drafts the demand letter from those facts and shows its sources.",
+    text: "Whitlock sorts records and bills into one timeline and points out what never arrived. When your file is ready, it drafts the demand letter and shows its sources.",
+    care: "Please use made-up records for now. We’re still putting the medical privacy agreements in place.",
   },
 ];
