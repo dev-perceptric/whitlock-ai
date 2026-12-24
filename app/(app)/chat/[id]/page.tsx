@@ -64,7 +64,7 @@ export default async function ThreadPage({ params }: { params: Promise<{ id: str
         owner_name: owner?.name,
         matter_id: data.chat.matter_id,
       }}
-      messages={data.messages.map((m) => ({ id: m.id, role: m.role, content: m.content, sources: m.sources, steps: m.steps, notes: m.notes, mode: m.mode }))}
+      messages={data.messages.map((m) => ({ id: m.id, role: m.role, content: m.content, edited: m.edited, sources: m.sources, steps: m.steps, notes: m.notes, mode: m.mode }))}
     />
   );
 }

@@ -92,7 +92,7 @@ export function AddToSpace({ matterId, kind, id, small = false }: { matterId: st
           {error && <div className="alert error">{error}</div>}
           {done && (
             <div className="alert">
-              <Check size={15} /> Shared in {done}.
+              <Check size={15} /> Shared in {done}.{kind === "draft" && " People there see this version until you share it again."}
             </div>
           )}
           {!done && spaces.length === 0 && <p className="muted small">This matter has no Spaces yet. Create one from the matter page.</p>}
