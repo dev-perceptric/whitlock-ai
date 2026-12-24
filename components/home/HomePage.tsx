@@ -1,11 +1,11 @@
 import { ChevronDown } from "lucide-react";
-import localFont from "next/font/local";
 import Link from "next/link";
 import { PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/lib/plans";
 import { onApp } from "@/lib/site";
 import { TEMPLATES } from "@/lib/templates";
 import { Encore } from "./Encore";
 import { FirstDay } from "./FirstDay";
+import { HOME_CLASS } from "./fonts";
 import "./home.css";
 import { Jobs } from "./Jobs";
 import { AskDemo } from "./demos/AskDemo";
@@ -14,10 +14,9 @@ import { People } from "./People";
 import { Photo } from "./Photo";
 import meeting from "./photos/meeting.webp";
 import { Shows } from "./Shows";
+import { SiteFoot } from "./SiteFoot";
+import { SiteHead } from "./SiteHead";
 import { Tiles } from "./Tiles";
-
-const besley = localFont({ src: "./fonts/besley.woff2", weight: "400 900", variable: "--besley", display: "swap" });
-const publicSans = localFont({ src: "./fonts/public-sans.woff2", weight: "100 900", variable: "--public-sans", display: "swap" });
 
 const ASK_MOVES: Move[] = [
   { say: "Ask a question", click: ".a-next button:nth-of-type(1)", hold: 3400 },
@@ -64,18 +63,8 @@ const FAQ = [
 /** The front page, for people who aren’t signed in. */
 export function HomePage() {
   return (
-    <div className={`home ${besley.variable} ${publicSans.variable}`}>
-      <header className="h-head">
-        <Link href="/" className="h-brand">Whitlock</Link>
-        <nav aria-label="Main">
-          <a href="#what">What it does</a>
-          <a href="#safety">Security</a>
-          <a href="#jobs">Workflows</a>
-          <a href="#price">Pricing</a>
-          <a href={onApp("/login")}>Sign in</a>
-          <a href={onApp("/signup")} className="h-btn small">Start free trial</a>
-        </nav>
-      </header>
+    <div className={HOME_CLASS}>
+      <SiteHead home />
       <main>
         <section className="h-top">
           <h1>AI for law firms that reads your files and drafts your documents</h1>
@@ -156,24 +145,7 @@ export function HomePage() {
 
         <Encore signup={onApp("/signup")} />
       </main>
-      <footer className="h-foot">
-        <div className="h-wrap">
-          <nav aria-label="More">
-            <Link href="/" className="h-brand">Whitlock</Link>
-            <Link href="/pricing">Pricing</Link>
-            <Link href="/trust">Security</Link>
-            <Link href="/terms">Terms</Link>
-            <Link href="/privacy">Privacy</Link>
-            <a href={onApp("/login")}>Sign in</a>
-          </nav>
-          <p>
-            The people in the photos are from two free photo libraries,{" "}
-            <a href="https://burst.shopify.com" target="_blank" rel="noreferrer">Burst</a> and{" "}
-            <a href="https://nappy.co" target="_blank" rel="noreferrer">Nappy</a>. They aren’t Whitlock customers.
-          </p>
-          <p>Whitlock is software, and it doesn&rsquo;t give legal advice. Please have a lawyer check its work.</p>
-        </div>
-      </footer>
+      <SiteFoot />
     </div>
   );
 }

@@ -1,0 +1,31 @@
+import Link from "next/link";
+import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
+import { onApp } from "@/lib/site";
+
+/** The footer on the homepage and the Platform pages. */
+export function SiteFoot() {
+  return (
+    <footer className="h-foot">
+      <div className="h-wrap">
+        <nav aria-label="More">
+          <Link href="/" className="h-brand">Whitlock</Link>
+          <Link href="/pricing">Pricing</Link>
+          <Link href="/trust">Security</Link>
+          <Link href="/terms">Terms</Link>
+          <Link href="/privacy">Privacy</Link>
+          <a href={onApp("/login")}>Sign in</a>
+        </nav>
+        <nav aria-label="Platform" className="h-foot-platform">
+          <Link href="/platform">Platform</Link>
+          {PLATFORM_ITEMS.map((i) => <Link key={i.slug} href={platformPath(i.slug)}>{i.name}</Link>)}
+        </nav>
+        <p>
+          The people in the photos are from two free photo libraries,{" "}
+          <a href="https://burst.shopify.com" target="_blank" rel="noreferrer">Burst</a> and{" "}
+          <a href="https://nappy.co" target="_blank" rel="noreferrer">Nappy</a>. They aren’t Whitlock customers.
+        </p>
+        <p>Whitlock is software, and it doesn&rsquo;t give legal advice. Please have a lawyer check its work.</p>
+      </div>
+    </footer>
+  );
+}
