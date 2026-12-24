@@ -1,6 +1,8 @@
 import { canEditVault } from "@/lib/access";
 import { isUuid, withOrg } from "@/lib/db";
-import { DOCX_MIME, markdownToDocx, safeFilename } from "@/lib/docx";
+import { draftDocx } from "@/lib/court-docx";
+import { readCourt } from "@/lib/court-paper";
+import { DOCX_MIME, safeFilename } from "@/lib/docx";
 import { json, NOT_FOUND, notFound, readJson, route, str, UNPROCESSABLE } from "@/lib/http";
 import { ingestFile } from "@/lib/vaults";
 
@@ -13,7 +15,7 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   const body = await readJson(req);
   const title = str(body.title, "Title", MAX_TITLE, false) || "Draft";
   const markdown = str(body.markdown, "Draft", MAX_MARKDOWN);
-  const data = await markdownToDocx(markdown, title);
+  const data = await draftDocx(markdown, title, readCourt(body.court));
   const file = new File([new Uint8Array(data)], safeFilename(title, ".docx"), { type: DOCX_MIME });
   const result = await ingestFile(ctx.org.id, ctx.user.id, id, file);
   if (!result.ok) return json({ error: result.error ?? "Could not save the draft." }, result.documentId ? UNPROCESSABLE : NOT_FOUND);

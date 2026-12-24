@@ -26,7 +26,7 @@ const LINE_240THS = 276; // 1.15 line spacing
 const PERCENT = 100;
 const CELL_MARGINS = { top: 60, bottom: 60, left: 100, right: 100 };
 
-type Line =
+export type Line =
   | { kind: "heading"; level: number; text: string }
   | { kind: "bullet"; text: string }
   | { kind: "number"; label: string; text: string }
@@ -100,7 +100,7 @@ function citedRuns(text: string, style: RunStyle): TextRun[] {
 }
 
 /** Text with its bold and italic marks applied. Citation marks are dropped, unless "cited" asks to keep them, raised. */
-function runs(text: string, base: RunStyle = {}, cited = false): TextRun[] {
+export function runs(text: string, base: RunStyle = {}, cited = false): TextRun[] {
   const make = (t: string, style: RunStyle) => (cited ? citedRuns(t, style) : [new TextRun({ text: t, ...style })]);
   return (cited ? text : text.replace(CITE_RE, ""))
     .split(EMPHASIS_RE)
@@ -149,7 +149,7 @@ function toParagraph(line: Line, cited = false): Paragraph | null {
   return build(line, cited);
 }
 
-const linesOf = (markdown: string) => markdown.replace(CRLF_RE, "\n").split("\n").map(classify);
+export const linesOf = (markdown: string) => markdown.replace(CRLF_RE, "\n").split("\n").map(classify);
 
 /** Build a .docx from Markdown. */
 export async function markdownToDocx(markdown: string, title: string): Promise<Buffer> {
