@@ -32,6 +32,17 @@ Three tools for deal work: a clause library, a closing checklist and a document 
 - Drafting needs edit access to the Vault. It runs in the background, and the person gets a
   notification when the drafts are ready.
 
+## Editing a draft
+
+- Any answer in your own thread opens as a document you can type in ("Open draft" or "Open as
+  document"). Changes save on their own. People you share the thread with can read it.
+- The answer in the thread is never changed. Your version is kept next to it (`messages.edited`), and
+  "Original" goes back to the answer as written.
+- Copy, Word files, Save to Vault and follow-up questions all use your version.
+- A draft shared in a Space stays as it was when you shared it. Share it again to update it.
+- `lib/draft-doc.ts` turns Markdown into the editor's document and back. If you teach
+  `components/Markdown.tsx` or `lib/docx.ts` something new, add it there too.
+
 ## Court format
 
 - On any draft in a thread, and on a finished workflow run, "Court format" asks for the court, the

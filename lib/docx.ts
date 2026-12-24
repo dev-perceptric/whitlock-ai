@@ -107,9 +107,9 @@ export function runs(text: string, base: RunStyle = {}, cited = false): TextRun[
     .filter(Boolean)
     .flatMap((part) => {
       const bold = part.length > BOLD_MARK.length * 2 && part.startsWith(BOLD_MARK) && part.endsWith(BOLD_MARK);
-      if (bold) return make(part.slice(BOLD_MARK.length, -BOLD_MARK.length), { bold: true, italics: base.italics });
+      if (bold) return runs(part.slice(BOLD_MARK.length, -BOLD_MARK.length), { bold: true, italics: base.italics }, cited);
       const italic = ITALIC_MARKS.some((m) => part.length > m.length * 2 && part.startsWith(m) && part.endsWith(m));
-      if (italic) return make(part.slice(1, -1), { italics: true, bold: base.bold });
+      if (italic) return runs(part.slice(1, -1), { italics: true, bold: base.bold }, cited);
       return make(part, base);
     });
 }

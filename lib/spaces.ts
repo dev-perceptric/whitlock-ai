@@ -236,7 +236,7 @@ async function shareableChat(db: Db, userId: string, chatId: string, matterId: s
   return c;
 }
 
-type AddPlan = { column: "document_id" | "chat_id" | "message_id"; label: string };
+type AddPlan = { column: "document_id" | "chat_id" | "message_id"; label: string; content?: string };
 
 const ADDERS: Record<ItemKind, (db: Db, userId: string, id: string, matterId: string) => Promise<AddPlan>> = {
   document: async (db, userId, id, matterId) => {
@@ -251,11 +251,11 @@ const ADDERS: Record<ItemKind, (db: Db, userId: string, id: string, matterId: st
   },
   draft: async (db, userId, id, matterId) => {
     const r = isUuid(id)
-      ? await db.query<{ chat_id: string }>("SELECT chat_id FROM messages WHERE id = $1 AND role = 'assistant' AND mode = 'draft'", [id])
+      ? await db.query<{ chat_id: string; text: string }>("SELECT chat_id, COALESCE(edited, content) AS text FROM messages WHERE id = $1 AND role = 'assistant' AND mode = 'draft'", [id])
       : null;
     if (!r?.rows.length) throw notFound("Draft");
     const c = await shareableChat(db, userId, r.rows[0].chat_id, matterId);
-    return { column: "message_id", label: `Draft in ${c.title}` };
+    return { column: "message_id", label: `Draft in ${c.title}`, content: r.rows[0].text };
   },
 };
 
@@ -263,11 +263,16 @@ const ADDERS: Record<ItemKind, (db: Db, userId: string, id: string, matterId: st
 export async function addItem(db: Db, orgId: string, userId: string, space: SpaceRow, kind: ItemKind, id: string): Promise<string> {
   const plan = await ADDERS[kind](db, userId, id, space.matter_id);
   const r = await db.query<{ id: string }>(
-    `INSERT INTO space_items (org_id, space_id, kind, ${plan.column}, added_by) VALUES ($1, $2, $3, $4, $5)
+    `INSERT INTO space_items (org_id, space_id, kind, ${plan.column}, added_by, content) VALUES ($1, $2, $3, $4, $5, $6)
      ON CONFLICT DO NOTHING RETURNING id`,
-    [orgId, space.id, kind, id, userId],
+    [orgId, space.id, kind, id, userId, plan.content ?? null],
   );
   if (r.rows.length) await logActivity(db, orgId, space.id, { userId }, `${kind}.shared`, plan.label);
+  // Sharing a draft again brings the copy in the Space up to date.
+  else if (plan.content !== undefined) {
+    const u = await db.query("UPDATE space_items SET content = $3 WHERE space_id = $1 AND message_id = $2 AND content IS DISTINCT FROM $3 RETURNING 1", [space.id, id, plan.content]);
+    if (u.rows.length) await logActivity(db, orgId, space.id, { userId }, "draft.shared", plan.label);
+  }
   return r.rows[0]?.id ?? "";
 }
 
@@ -299,7 +304,7 @@ export async function spaceItems(db: Db, spaceId: string) {
     [spaceId],
   );
   const drafts = await db.query<SharedDraft>(
-    `SELECT i.id AS item_id, m.id, c.title, m.content
+    `SELECT i.id AS item_id, m.id, c.title, COALESCE(i.content, m.content) AS content
        FROM space_items i JOIN messages m ON m.id = i.message_id JOIN chats c ON c.id = m.chat_id
       WHERE i.space_id = $1 ORDER BY i.created_at`,
     [spaceId],
@@ -323,7 +328,7 @@ export async function guestDocument(db: Db, spaceId: string, documentId: string)
 export async function guestDraft(db: Db, spaceId: string, messageId: string) {
   if (!isUuid(messageId)) return null;
   const r = await db.query<{ title: string; content: string }>(
-    `SELECT c.title, m.content FROM space_items i JOIN messages m ON m.id = i.message_id JOIN chats c ON c.id = m.chat_id
+    `SELECT c.title, COALESCE(i.content, m.content) AS content FROM space_items i JOIN messages m ON m.id = i.message_id JOIN chats c ON c.id = m.chat_id
       WHERE i.space_id = $1 AND i.message_id = $2`,
     [spaceId, messageId],
   );

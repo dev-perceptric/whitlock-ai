@@ -8,7 +8,7 @@ import { isRunning } from "@/lib/chat-runs";
 export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
   const data = await getSharedChat(ctx.org.id, ctx.user.id, id);
   if (!data) throw notFound("Chat");
-  return json({ running: isRunning(id), messages: data.messages.map((m) => ({ id: m.id, role: m.role, content: m.content, sources: m.sources, steps: m.steps, notes: m.notes, mode: m.mode })) });
+  return json({ running: isRunning(id), messages: data.messages.map((m) => ({ id: m.id, role: m.role, content: m.content, edited: m.edited, sources: m.sources, steps: m.steps, notes: m.notes, mode: m.mode })) });
 });
 
 export const DELETE = route<{ id: string }>(async (_req, ctx, { id }) => {

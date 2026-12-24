@@ -64,6 +64,8 @@ export type MessageRow = {
   id: string;
   role: "user" | "assistant";
   content: string;
+  /** The person's own version of the answer, from the document panel. */
+  edited: string | null;
   sources: Source[];
   steps: AgentStep[];
   notes: AnswerNotes;
@@ -80,7 +82,7 @@ async function loadChat(db: Db, chatId: string): Promise<{ chat: ChatRow; messag
   );
   if (!c.rows.length) return null;
   const m = await db.query<MessageRow>(
-    "SELECT id, role, content, sources, steps, notes, mode, created_at FROM messages WHERE chat_id = $1 ORDER BY created_at, id",
+    "SELECT id, role, content, edited, sources, steps, notes, mode, created_at FROM messages WHERE chat_id = $1 ORDER BY created_at, id",
     [chatId],
   );
   return { chat: c.rows[0], messages: m.rows };
@@ -132,6 +134,18 @@ export async function renameChat(orgId: string, userId: string, chatId: string, 
   });
 }
 
+/** Save the person's own version of an answer, or go back to the answer as written (null). Only the thread's owner can. */
+export async function saveDraft(orgId: string, userId: string, chatId: string, messageId: string, text: string | null): Promise<void> {
+  const data = await getChat(orgId, userId, chatId);
+  const message = data?.messages.find((m) => m.id === messageId && m.role === "assistant");
+  if (!data || !message) throw notFound("Draft");
+  await withOrg(orgId, async (db) => {
+    await db.query("UPDATE messages SET edited = $2 WHERE id = $1", [messageId, text]);
+    // Saving happens every few seconds, so the log notes the first edit and going back, not each save.
+    if ((message.edited === null) !== (text === null)) await audit(db, orgId, userId, text === null ? "draft.restored" : "draft.edited", data.chat.title, { chatId, messageId });
+  });
+}
+
 export async function createChat(orgId: string, userId: string, vaultId: string | null, firstMessage: string, sources: ChatSources) {
   const title = cleanTitle(firstMessage);
   return withOrg(orgId, async (db) => {
@@ -153,7 +167,7 @@ export type ChatEvent =
   | { type: "step"; step: AgentStep }
   | { type: "delta"; text: string }
   | { type: "retract" }
-  | { type: "done"; content: string; sources: Source[]; steps: AgentStep[]; notes: AnswerNotes }
+  | { type: "done"; id: string; content: string; sources: Source[]; steps: AgentStep[]; notes: AnswerNotes }
   | { type: "title"; title: string }
   | { type: "error"; error: string };
 
@@ -225,7 +239,7 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
   const last = data.messages.at(-1);
   const again = last?.role === "user" && last.content === text;
   const before = again ? data.messages.slice(0, -1) : data.messages;
-  const { history: recent, sources: earlier } = carrySources(before.slice(-HISTORY_TURNS).map((m) => ({ ...m, content: m.role === "user" ? askText(m.content, m.notes) : m.content + cardNote(m.notes.cards) })));
+  const { history: recent, sources: earlier } = carrySources(before.slice(-HISTORY_TURNS).map((m) => ({ ...m, content: m.role === "user" ? askText(m.content, m.notes) : (m.edited ?? m.content) + cardNote(m.notes.cards) })));
   // The API needs the history to start with a user turn.
   const firstUser = recent.findIndex((t) => t.role === "user");
   // An answer stopped before its first word is empty, and the API refuses empty turns.
@@ -264,9 +278,9 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
     ...(result.choices?.length && { choices: result.choices }),
   };
 
-  await withOrg(orgId, async (db) => {
-    await db.query(
-      "INSERT INTO messages (org_id, chat_id, role, content, sources, steps, mode, notes) VALUES ($1, $2, 'assistant', $3, $4, $5, $6, $7)",
+  const id = await withOrg(orgId, async (db) => {
+    const r = await db.query<{ id: string }>(
+      "INSERT INTO messages (org_id, chat_id, role, content, sources, steps, mode, notes) VALUES ($1, $2, 'assistant', $3, $4, $5, $6, $7) RETURNING id",
       [orgId, chatId, content, JSON.stringify(usedSources), JSON.stringify(result.steps), mode, JSON.stringify(notes)],
     );
     await db.query("UPDATE chats SET updated_at = now() WHERE id = $1", [chatId]);
@@ -279,8 +293,9 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
       ...sources,
       sources: usedSources.length,
     });
+    return r.rows[0].id;
   });
-  emit({ type: "done", content, sources: usedSources, steps: result.steps, notes });
+  emit({ type: "done", id, content, sources: usedSources, steps: result.steps, notes });
 }
 
 /** One search, one answer. Used for small Vaults and plain chats. */

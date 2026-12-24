@@ -1,25 +1,59 @@
 "use client";
 
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useState } from "react";
-import { Archive, Check, Copy, Download, FileText, Landmark, X } from "lucide-react";
+import { Archive, Check, Copy, Download, FileText, Landmark, RotateCcw, X } from "lucide-react";
 import { api, downloadPost } from "@/lib/client";
 import { PAPER_LABEL, type Court } from "@/lib/court-paper";
+import { draftTitle } from "@/lib/draft-doc";
+import { confirmBox } from "./Confirm";
 import { CourtWizard } from "./CourtWizard";
 import { Markdown } from "./Markdown";
+import { useAutosave, type SaveState } from "./useAutosave";
 
-type Draft = { title: string; markdown: string };
+const DraftEditor = dynamic(() => import("./DraftEditor").then((m) => m.DraftEditor), { ssr: false, loading: () => <div className="muted small">Opening the document...</div> });
+
+type Props = {
+  original: string;
+  /** The person's own version, if they have changed it. */
+  edited: string | null;
+  /** Used as the file's name when the draft has no heading. */
+  name: string;
+  /** Saves the person's version, or goes back to the original (null). Leave it out for people who can only read. */
+  save: ((text: string | null) => Promise<unknown>) | null;
+  vaultId: string | null;
+  onClose: () => void;
+};
 
 const COPIED_MS = 1500;
+const STATE_LABEL: Record<SaveState, string> = { idle: "", saving: "Saving...", saved: "Saved", failed: "Not saved yet." };
 
-/** Side panel that shows an answer as a document, with Word download and Save to Vault. */
-export function DraftPanel({ draft, vaultId, onClose }: { draft: Draft; vaultId: string | null; onClose: () => void }) {
+/** Side panel that opens an answer as a document to edit, with Word download and Save to Vault. */
+export function DraftPanel({ original, edited, name, save: saveText, vaultId, onClose }: Props) {
+  const [text, setText] = useState(edited);
+  const [opened, setOpened] = useState(0);
+  const autosave = useAutosave<string | null>(saveText ?? (async () => undefined));
+  const markdown = text ?? original;
+  const draft = { title: draftTitle(markdown, name), markdown };
   const [busy, setBusy] = useState("");
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState<{ documentId: string; filename: string } | null>(null);
   const [error, setError] = useState("");
   const [court, setCourt] = useState<Court | null>(null);
   const [asking, setAsking] = useState(false);
+
+  function change(next: string | null) {
+    setText(next);
+    setSaved(null);
+    autosave.change(next);
+  }
+
+  async function restore() {
+    if (!(await confirmBox("Go back to the original? Your changes to this document will be deleted.", "Go back"))) return;
+    change(null);
+    setOpened((n) => n + 1);
+  }
 
   async function download(layout: Court | null) {
     setBusy("word");
@@ -112,9 +146,27 @@ export function DraftPanel({ draft, vaultId, onClose }: { draft: Draft; vaultId:
             Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
           </div>
         )}
-        <div className="draft-paper">
-          <Markdown text={draft.markdown} />
-        </div>
+        {saveText ? (
+          <DraftEditor key={opened} markdown={markdown} onChange={change}>
+            <span className="small muted" role="status" data-testid="draft-state">
+              {STATE_LABEL[autosave.state]}
+            </span>
+            {autosave.state === "failed" && (
+              <button className="btn ghost sm" onClick={autosave.retry}>
+                Try again
+              </button>
+            )}
+            {text !== null && (
+              <button className="btn ghost sm" onClick={restore} title="Go back to Whitlock's original">
+                <RotateCcw size={14} /> Original
+              </button>
+            )}
+          </DraftEditor>
+        ) : (
+          <div className="draft-paper">
+            <Markdown text={draft.markdown} />
+          </div>
+        )}
       </div>
       {asking && <CourtWizard title={draft.title} start={court} busy={busy === "word"} error={error} onFinish={(c) => void download(c)} onClose={() => { setAsking(false); setError(""); }} />}
     </div>

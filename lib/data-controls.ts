@@ -268,8 +268,8 @@ async function threadFiles(db: Db, reach: Reach): Promise<{ path: string; text: 
       ORDER BY c.created_at`,
     reachIds(reach),
   );
-  const messages = await db.query<{ chat_id: string; role: string; content: string; created_at: Date }>(
-    "SELECT chat_id, role, content, created_at FROM messages WHERE chat_id = ANY($1::uuid[]) ORDER BY created_at",
+  const messages = await db.query<{ chat_id: string; role: string; content: string; edited: string | null; created_at: Date }>(
+    "SELECT chat_id, role, content, edited, created_at FROM messages WHERE chat_id = ANY($1::uuid[]) ORDER BY created_at",
     [chats.rows.map((c) => c.id)],
   );
   const byChat = Map.groupBy(messages.rows, (m) => m.chat_id);
@@ -280,7 +280,7 @@ async function threadFiles(db: Db, reach: Reach): Promise<{ path: string; text: 
       "",
       `Started by ${c.author ?? "a former member"} on ${c.created_at.toISOString()}`,
       "",
-      ...(byChat.get(c.id) ?? []).flatMap((m) => [`## ${m.role === "user" ? "Question" : "Answer"} (${m.created_at.toISOString()})`, "", m.content, ""]),
+      ...(byChat.get(c.id) ?? []).flatMap((m) => [`## ${m.role === "user" ? "Question" : "Answer"} (${m.created_at.toISOString()})`, "", m.content, "", ...(m.edited === null ? [] : ["### Edited version", "", m.edited, ""])]),
     ].join("\n"),
   }));
 }
