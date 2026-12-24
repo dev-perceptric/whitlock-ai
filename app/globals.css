@@ -1551,3 +1551,7 @@ label.pos > svg { margin-top: 0; }
   .public-title { font-size: 32px; line-height: 1.15; }
   .public-foot { padding: 18px; }
 }
+
+/* Court format */
+.court-gap { height: 18px; }
+.court-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }

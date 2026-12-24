@@ -31,3 +31,18 @@ Three tools for deal work: a clause library, a closing checklist and a document 
   does not, so it can be fixed before it goes out.
 - Drafting needs edit access to the Vault. It runs in the background, and the person gets a
   notification when the drafts are ready.
+
+## Court format
+
+- On any draft in a thread, and on a finished workflow run, "Court format" asks for the court, the
+  case, the paper and the signer, then builds a Word file laid out for filing.
+- **Standard court paper:** caption, 12 point double-spaced text, 1 inch margins, page numbers and a
+  signature block. It covers Federal Rules of Civil Procedure 10(a) and 11(a). Local rules can ask
+  for more, such as a cover page or 14 point type.
+- **California pleading paper:** 28 numbered lines for California state courts, from California Rules
+  of Court 2.104 to 2.111. Every line of type is exactly 24 points tall with no space between lines,
+  so keep that spacing when you change `lib/court-docx.ts`.
+- The date and signature are always left blank. Source marks like [2] are left out.
+- The signer's details are kept in that person's browser (`wl-court-signer`). Case details aren't.
+- Not covered yet: federal courts in California, tables of contents and authorities, certificates of
+  service, and word limits.

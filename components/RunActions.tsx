@@ -2,8 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FileDown, RotateCcw } from "lucide-react";
+import { FileDown, Landmark, RotateCcw } from "lucide-react";
 import { api, downloadPost } from "@/lib/client";
+import type { Court } from "@/lib/court-paper";
+import { CourtWizard } from "./CourtWizard";
 
 export type RunState = "running" | "done" | "failed" | "stalled";
 
@@ -34,6 +36,9 @@ export function RunActions({
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [asking, setAsking] = useState(false);
+  const [building, setBuilding] = useState(false);
+  const [court, setCourt] = useState<Court | null>(null);
   const canRetry = state === "failed" || state === "stalled";
 
   async function retry() {
@@ -58,14 +63,35 @@ export function RunActions({
     }
   }
 
+  /** One part of the run, laid out for a court. */
+  async function file(layout: Court, part: number) {
+    setError("");
+    setBuilding(true);
+    setCourt(layout);
+    try {
+      await downloadPost("/api/docx", { title: layout.title, markdown: outputs[part].output, court: layout }, `${layout.title}.docx`);
+      setAsking(false);
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBuilding(false);
+    }
+  }
+
   return (
     <>
-      {error && <span className="error-text">{error}</span>}
+      {error && !asking && <span className="error-text">{error}</span>}
       {outputs.length > 0 && (
-        <button type="button" className="btn secondary" onClick={word}>
-          <FileDown size={15} /> Download Word
-        </button>
+        <>
+          <button type="button" className="btn secondary" onClick={() => setAsking(true)} data-testid="court-format">
+            <Landmark size={15} /> Court format
+          </button>
+          <button type="button" className="btn secondary" onClick={word}>
+            <FileDown size={15} /> Download Word
+          </button>
+        </>
       )}
+      {asking && <CourtWizard title={title} start={court} parts={outputs} busy={building} error={error} onFinish={(c, part) => void file(c, part)} onClose={() => { setAsking(false); setError(""); }} />}
       {canRetry && (
         <button type="button" className="btn" onClick={retry} disabled={busy}>
           <RotateCcw size={15} /> {busy ? "Starting..." : "Retry"}

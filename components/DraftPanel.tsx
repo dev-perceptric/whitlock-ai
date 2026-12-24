@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { Archive, Check, Copy, Download, FileText, X } from "lucide-react";
+import { Archive, Check, Copy, Download, FileText, Landmark, X } from "lucide-react";
 import { api, downloadPost } from "@/lib/client";
+import { PAPER_LABEL, type Court } from "@/lib/court-paper";
+import { CourtWizard } from "./CourtWizard";
 import { Markdown } from "./Markdown";
 
 type Draft = { title: string; markdown: string };
@@ -16,12 +18,17 @@ export function DraftPanel({ draft, vaultId, onClose }: { draft: Draft; vaultId:
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState<{ documentId: string; filename: string } | null>(null);
   const [error, setError] = useState("");
+  const [court, setCourt] = useState<Court | null>(null);
+  const [asking, setAsking] = useState(false);
 
-  async function download() {
+  async function download(layout: Court | null) {
     setBusy("word");
     setError("");
     try {
-      await downloadPost("/api/docx", draft, `${draft.title}.docx`);
+      await downloadPost("/api/docx", { ...draft, court: layout }, `${draft.title}.docx`);
+      if (layout !== court) setSaved(null);
+      setCourt(layout);
+      setAsking(false);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -34,7 +41,7 @@ export function DraftPanel({ draft, vaultId, onClose }: { draft: Draft; vaultId:
     setBusy("save");
     setError("");
     try {
-      setSaved(await api<{ documentId: string; filename: string }>(`/api/vaults/${vaultId}/drafts`, { body: draft }));
+      setSaved(await api<{ documentId: string; filename: string }>(`/api/vaults/${vaultId}/drafts`, { body: { ...draft, court } }));
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -70,7 +77,7 @@ export function DraftPanel({ draft, vaultId, onClose }: { draft: Draft; vaultId:
               <Archive size={14} /> {saveLabel}
             </button>
           )}
-          <button className="btn sm" onClick={download} disabled={!!busy}>
+          <button className="btn sm" onClick={() => download(court)} disabled={!!busy}>
             <Download size={14} /> {busy === "word" ? "Building..." : "Download Word"}
           </button>
           <button className="icon-btn" onClick={onClose} aria-label="Close">
@@ -79,7 +86,27 @@ export function DraftPanel({ draft, vaultId, onClose }: { draft: Draft; vaultId:
         </div>
       </div>
       <div className="docview-body">
-        {error && <div className="alert error">{error}</div>}
+        {error && !asking && <div className="alert error">{error}</div>}
+        <div className="alert info court-note" data-testid="court-note">
+          <span>{court ? `Word files from this draft use ${PAPER_LABEL[court.paper].replace("Standard", "standard")}.` : "Filing this with a court?"}</span>
+          <span className="draft-actions">
+            {court && (
+              <button
+                className="btn ghost sm"
+                disabled={!!busy}
+                onClick={() => {
+                  setCourt(null);
+                  setSaved(null);
+                }}
+              >
+                Use a plain layout
+              </button>
+            )}
+            <button className="btn secondary sm" onClick={() => setAsking(true)} disabled={!!busy} data-testid="court-format">
+              <Landmark size={14} /> {court ? "Edit" : "Court format"}
+            </button>
+          </span>
+        </div>
         {saved && vaultId && (
           <div className="alert success">
             Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
@@ -89,6 +116,7 @@ export function DraftPanel({ draft, vaultId, onClose }: { draft: Draft; vaultId:
           <Markdown text={draft.markdown} />
         </div>
       </div>
+      {asking && <CourtWizard title={draft.title} start={court} busy={busy === "word"} error={error} onFinish={(c) => void download(c)} onClose={() => { setAsking(false); setError(""); }} />}
     </div>
   );
 }
