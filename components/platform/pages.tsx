@@ -47,12 +47,12 @@ export type PlatformContent = Demo & {
   related: PlatformSlug[];
 };
 
-const NO_REAL_RECORDS = "Please use made-up records for now. We’re still putting the medical privacy agreements in place.";
-const REAL_RECORDS = {
+export const NO_REAL_RECORDS = "Please use made-up records for now. We’re still putting the medical privacy agreements in place.";
+export const REAL_RECORDS = {
   q: "Can I use it with real medical records?",
   a: "Please hold off for now. We’re still putting the medical privacy agreements in place. Until they’re ready, it’s best to try Whitlock with made-up records, or with ones that have the patient’s details taken out.",
 };
-const SCANS = {
+export const SCANS = {
   q: "Can it read scanned pages?",
   a: "Scanned pages need to have text on them, so run those through text recognition (often called OCR) first. That way, nothing in the file gets missed.",
 };

@@ -4,6 +4,7 @@ import { ChevronDown } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { PLATFORM_GROUPS, platformPath } from "@/lib/platform";
+import { AREA_ITEMS, areaPath } from "@/lib/practice-areas";
 
 /** The Platform menu in the header. On a phone it also holds the links there's no room for. */
 export function PlatformMenu({ login }: { login: string }) {
@@ -53,6 +54,12 @@ export function PlatformMenu({ login }: { login: string }) {
             </ul>
           </div>
         ))}
+        <div className="m-areas">
+          <p>By practice area</p>
+          <ul>
+            {AREA_ITEMS.map((a) => <li key={a.slug}><Link href={areaPath(a.slug)} onClick={close}>{a.name}</Link></li>)}
+          </ul>
+        </div>
         <div className="m-more">
           <Link href="/platform" onClick={close}>See the whole platform</Link>
           <Link href="/trust" onClick={close}>Confidentiality and ethical walls</Link>

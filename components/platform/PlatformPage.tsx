@@ -8,7 +8,9 @@ import { SiteFoot } from "@/components/home/SiteFoot";
 import { SiteHead } from "@/components/home/SiteHead";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { PLATFORM_GROUPS, PLATFORM_ITEMS, platformPath, type PlatformItem } from "@/lib/platform";
+import type { AreaItem } from "@/lib/practice-areas";
 import { onApp } from "@/lib/site";
+import { AreaJobs } from "./AreaJobs";
 import type { PlatformContent } from "./pages";
 import "./platform.css";
 
@@ -20,8 +22,8 @@ const Cards = ({ items }: { items: PlatformItem[] }) => (
   </ul>
 );
 
-/** One Platform page. Without a `name` it's the overview, which lists every tool. */
-export function PlatformPage({ page, name }: { page: PlatformContent; name?: string }) {
+/** One Platform page, or a practice area's page when it has an `area`. Without a `name` it's the overview, which lists every tool. */
+export function PlatformPage({ page, name, area }: { page: PlatformContent; name?: string; area?: AreaItem }) {
   const { second } = page;
   const related = PLATFORM_ITEMS.filter((i) => page.related.includes(i.slug));
   return (
@@ -29,7 +31,7 @@ export function PlatformPage({ page, name }: { page: PlatformContent; name?: str
       <SiteHead />
       <main>
         <section className="h-top">
-          {name && <p className="p-crumb"><Link href="/platform">Platform</Link> <span aria-hidden="true">/</span> <span>{name}</span></p>}
+          {name && <p className="p-crumb">{area ? <Link href={platformPath("practice-workflows")}>Practice Workflows</Link> : <Link href="/platform">Platform</Link>} <span aria-hidden="true">/</span> <span>{name}</span></p>}
           <h1>{page.h1}</h1>
           <p className="h-lede">{page.lede}</p>
           <div className="h-cta">
@@ -50,6 +52,8 @@ export function PlatformPage({ page, name }: { page: PlatformContent; name?: str
             <p className="h-sub">Looking for how we keep client files safe? It’s all on our <Link href="/trust">security page</Link>.</p>
           </section>
         )}
+
+        {area && <AreaJobs area={area.area} />}
 
         <section className="h-wrap p-points">
           <h2>{page.pointsTitle}</h2>

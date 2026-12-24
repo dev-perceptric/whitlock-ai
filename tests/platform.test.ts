@@ -3,21 +3,33 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { PLATFORM_ITEMS } from "../lib/platform";
+import { AREA_ITEMS } from "../lib/practice-areas";
+import { PRACTICE_AREAS, TEMPLATES } from "../lib/templates";
 
-const pages = readFileSync(path.join(import.meta.dirname, "..", "components", "platform", "pages.tsx"), "utf8");
-const section = (slug: string) => pages.split(`\n  "${slug}": {`)[1]?.split("\n  },\n")[0] ?? "";
+const read = (name: string) => readFileSync(path.join(import.meta.dirname, "..", "components", "platform", name), "utf8");
+const pages = read("pages.tsx");
+const areas = read("areas.tsx");
+/** One page's part of a file. Its key has quotes only when the name needs them. */
+const part = (file: string, slug: string) => (file.split(`\n  "${slug}": {`)[1] ?? file.split(`\n  ${slug}: {`)[1])?.split("\n  },\n")[0] ?? "";
+const section = (slug: string) => part(pages, slug);
+const all = [...PLATFORM_ITEMS.map((i) => section(i.slug)), ...AREA_ITEMS.map((i) => part(areas, i.slug))];
 const field = (text: string, name: string) => text.split(`\n    ${name}: `)[1]?.split("\n")[0] ?? "";
 
-test("every platform page has its own title, description and headline", () => {
+test("every platform and practice-area page has its own title, description and headline", () => {
   for (const name of ["title", "description", "h1"]) {
-    const all = PLATFORM_ITEMS.map((i) => field(section(i.slug), name));
-    assert.ok(all.every(Boolean), name);
-    assert.equal(new Set(all).size, PLATFORM_ITEMS.length, name);
+    const values = all.map((text) => field(text, name));
+    assert.ok(values.every(Boolean), name);
+    assert.equal(new Set(values).size, all.length, name);
   }
 });
 
 test("a page never lists itself as related", () => {
   for (const { slug } of PLATFORM_ITEMS) assert.ok(!field(section(slug), "related").includes(`"${slug}"`), slug);
+});
+
+test("every practice area with workflows has a page, apart from General", () => {
+  assert.deepEqual(AREA_ITEMS.map((i) => i.area).sort(), PRACTICE_AREAS.filter((a) => a !== "General").sort());
+  for (const { area } of AREA_ITEMS) assert.ok(TEMPLATES.some((t) => t.practiceArea === area), area);
 });
 
 // Take this out when the medical privacy agreements are in place, along with the same note on the homepage.
@@ -26,4 +38,6 @@ test("the medical pages ask people not to use real records yet", () => {
     assert.ok(section(slug).includes("care: NO_REAL_RECORDS"), slug);
     assert.ok(section(slug).includes("REAL_RECORDS,"), slug);
   }
+  assert.ok(part(areas, "personal-injury").includes("care: NO_REAL_RECORDS"));
+  assert.ok(part(areas, "personal-injury").includes("REAL_RECORDS,"));
 });

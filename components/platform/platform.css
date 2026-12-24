@@ -80,3 +80,14 @@
   .p-day > img { min-height: 0; }
   .home .p-end { padding: 64px 20px 72px; }
 }
+
+/* a practice area's workflows */
+.home .p-jobs { padding-bottom: 0; }
+.p-jobs .h-jobs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 56px; margin-top: 36px !important; border-top: 1.5px solid var(--rule); }
+.p-jobs .h-jobs li, .p-jobs .h-jobs li:first-child, .p-jobs .h-jobs li:last-child { grid-template-columns: 112px 1fr; align-items: start; padding: 26px 0; border-bottom: 1.5px solid var(--rule); }
+.p-jobs dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin-top: 14px !important; font-size: 16px; line-height: 1.45; }
+.p-jobs dt { color: var(--soft); white-space: nowrap; }
+.p-jobs dd span { display: block; font-weight: 600; }
+.p-jobs dd i { color: var(--soft); font-style: normal; font-weight: 400; }
+@media (max-width: 860px) { .p-jobs .h-jobs { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .p-jobs .h-jobs li, .p-jobs .h-jobs li:first-child, .p-jobs .h-jobs li:last-child { grid-template-columns: 76px 1fr; } .p-jobs dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .p-jobs dd + dt { margin-top: 8px; } }
