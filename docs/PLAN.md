@@ -14,7 +14,7 @@
 ## Choices made
 
 - **Own document store.** Paperless-ngx is built for one household or office, with no firms inside it. Whitlock keeps files and text in its own tables so every row carries `org_id`.
-- **Mike as a reference.** Mike is AGPL and built for one firm. Whitlock borrows ideas (review tables, cited answers) and has its own code.
+- **Mike as a reference.** Mike is built for one firm. Its official code is now MIT (see `THIRD_PARTY_NOTICES.md`). Whitlock borrows ideas (review tables, cited answers) and has its own code.
 - **One model call per cell or step.** Simple to reason about and easy to retry.
 - **Postgres for everything.** Full-text search instead of a vector database for now.
 

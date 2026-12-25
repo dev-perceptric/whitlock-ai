@@ -11,6 +11,16 @@ COPY . .
 ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
+# Loads the case library (docs/CASE-LIBRARY.md). Built only when a load is started: the app's own build skips it.
+# lbzip2 unpacks the court files with every core it is given.
+FROM node:22-slim AS cases
+RUN apt-get update && apt-get install -y --no-install-recommends lbzip2 && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=build /app/.next/standalone/node_modules ./node_modules
+COPY --from=build /app/scripts ./scripts
+USER node
+ENTRYPOINT ["node", "scripts/load-cases.ts"]
+
 FROM node:22-alpine
 WORKDIR /app
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0 STORAGE_DIR=/data/storage

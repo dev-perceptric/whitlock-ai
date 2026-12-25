@@ -67,7 +67,7 @@ export function CitationCheck({ documentId, text, small = false }: { documentId?
       </button>
       {open && (
         <Panel title="Citation check" onClose={() => setOpen(false)} wide>
-          <p className="muted small">Each case citation is looked up in CourtListener. Whitlock checks that the case exists and that its name matches the text.</p>
+          <p className="muted small">Each case citation is looked up in Whitlock’s case library and CourtListener. Whitlock checks that the case exists and that its name matches the text.</p>
           {error && <div className="alert error">{error}</div>}
           {busy && (
             <div className="muted small row">

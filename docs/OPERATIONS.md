@@ -89,6 +89,9 @@ docker compose -p whitlock exec -T db psql -U postgres -c "ALTER DATABASE whitlo
 
 Row-Level Security settings are part of the dump, so firms stay apart after a restore.
 
+The rows of the case library are not in the dump, because they are public and can be loaded again. After a
+restore, start "Load case library" once more (`docs/CASE-LIBRARY.md`).
+
 ## Background jobs
 
 Workflow runs, review table fills, OCR, connector sync and backup copies run as jobs in the `jobs` table.

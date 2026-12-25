@@ -13,6 +13,7 @@ import { billingView } from "@/lib/billing-view";
 import { InviteForm, ResendInvite, SecurityForm, SignOutMember } from "@/components/MemberAdmin";
 import { SourceSettings } from "@/components/SourceSettings";
 import { caseLawConfigured } from "@/lib/courtlistener";
+import { coverage, libraryNote } from "@/lib/case-library";
 import { DeleteButton } from "@/components/forms";
 import { LeftBehind, RemoveMember } from "@/components/Handover";
 import { leftBehind, memberWork } from "@/lib/handover";
@@ -58,6 +59,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const retention = admin ? await retentionView(ctx.org.id) : null;
   const exports = owner ? await listExports(ctx.org.id) : [];
   const closing = owner ? await closingInfo(ctx.org.id) : null;
+  const cases = await coverage();
   const browserUploads = admin ? await browserUploadsCheck() : null;
   const mode = await firmAiMode(ctx.org.id);
   const ownAi = await firmAiView(ctx.org.id);
@@ -227,7 +229,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <SourceSettings
           initial={sources}
           canChange={admin}
-          notReady={caseLawConfigured() ? [] : [{ key: "caselaw", text: "Not set up on this server yet. It needs a free CourtListener token (COURTLISTENER_TOKEN)." }]}
+          notReady={caseLawConfigured() || cases.length ? [] : [{ key: "caselaw", text: "Not set up on this server yet. It needs the case library or a CourtListener token (COURTLISTENER_TOKEN)." }]}
+          notes={cases.length ? [{ key: "caselaw", text: libraryNote(cases) }] : []}
         />
       </div>
       {admin && (

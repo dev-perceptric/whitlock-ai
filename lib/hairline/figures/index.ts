@@ -31,8 +31,11 @@ import { playbook } from "./playbook";
 import { prompt } from "./prompt";
 import { pulse } from "./pulse";
 import { puzzle } from "./puzzle";
+import { repayments } from "./repayments";
 import { scales } from "./scales";
 import { severed } from "./severed";
+import { shares } from "./shares";
+import { shield } from "./shield";
 import { sorter } from "./sorter";
 import { stamp } from "./stamp";
 import { switches } from "./switches";
@@ -76,8 +79,11 @@ export const FIGURES = {
   prompt,
   pulse,
   puzzle,
+  repayments,
   scales,
   severed,
+  shares,
+  shield,
   sorter,
   stamp,
   switches,

@@ -27,7 +27,7 @@ import {
 import { guardUsage, trackUsage } from "./usage";
 import { inReachSql, searchChunks } from "./vaults";
 import { readFiling, searchFilings, urlForFilingId } from "./edgar";
-import { readOpinion, searchCases } from "./courtlistener";
+import { findCases, readCase } from "./case-law";
 import { readEuLaw, searchEuLaw } from "./eulaw";
 import { readSection, searchStatutes } from "./govinfo";
 import type { OutsideSources } from "./sources";
@@ -158,6 +158,7 @@ const SearchCasesInput = z.object({
   court: z.string().optional().describe("CourtListener court ids separated by spaces, like 'scotus ca2 nyappdiv del'."),
   after: z.string().optional().describe("Earliest decision date, YYYY-MM-DD."),
   before: z.string().optional().describe("Latest decision date, YYYY-MM-DD."),
+  newest: z.boolean().optional().describe("True when recent decisions or courts outside the library matter, like a question about state law. Uses a limited daily allowance, so leave it out otherwise."),
 });
 const ReadOpinionInput = z.object({
   opinion_id: z.string().describe("The opinion_id from a search_case_law result."),
@@ -380,13 +381,13 @@ const readFilingTool = defineTool({
 
 const searchCaseLaw = defineTool({
   name: "search_case_law",
-  description: "Search US court opinions (CourtListener). Returns cases with court, date, citation and an opinion_id to read.",
+  description: "Search US court opinions. Returns cases with court, date, citation and an opinion_id to read, and says which courts were searched.",
   schema: SearchCasesInput,
   run: async (input) => {
-    const hits = await searchCases(input.query, { court: input.court, after: input.after, before: input.before });
+    const { hits, note } = await findCases(input.query, { court: input.court, after: input.after, before: input.before, newest: input.newest });
     const lines = hits.map((h) => `- opinion_id: ${h.opinionId} | ${h.name}${h.citation ? `, ${h.citation}` : ""} | ${h.court} | decided ${h.date}\n  ${h.snippet}`);
     return {
-      content: lines.length ? `Cases:\n${lines.join("\n")}` : "No cases matched. Try fewer or different words.",
+      content: [lines.length ? `Cases:\n${lines.join("\n")}` : "No cases matched. Try fewer or different words.", note].filter(Boolean).join("\n\n"),
       step: { kind: "case", text: `Searched case law for "${short(input.query)}"`, detail: `${hits.length} cases` },
     };
   },
@@ -397,7 +398,7 @@ const readOpinionTool = defineTool({
   description: "Read the text of one court opinion from search_case_law. Long opinions are cut off; each part is a source number.",
   schema: ReadOpinionInput,
   run: async (input, ctx) => {
-    const o = await readOpinion(input.opinion_id.trim());
+    const o = await readCase(input.opinion_id.trim());
     const chunks = splitText(o.text.slice(0, OPINION_CHARS), FILING_PAGE_CHARS);
     const parts = chunks.map((chunk, i) => {
       const s = { documentId: "", vaultId: "", filename: o.name, page: i + 1, text: chunk, kind: "case" as const, url: o.url };

@@ -141,8 +141,9 @@ export async function seedWorkflows(db: Db, orgId: string, userId: string | null
  * copies of the first four get a practice area. The flag is claimed in one UPDATE.
  */
 export async function ensureGallery(orgId: string): Promise<void> {
+  await addAgreementReviews(orgId);
   const claimed = await query(
-    `UPDATE organizations SET settings = settings || '{"gallery": true}'::jsonb
+    `UPDATE organizations SET settings = settings || '{"gallery": true, "agreements": true}'::jsonb
       WHERE id = $1 AND NOT (settings ? 'gallery') RETURNING id`,
     [orgId],
   );
@@ -156,6 +157,24 @@ export async function ensureGallery(orgId: string): Promise<void> {
       ),
     );
     await insertTemplates(db, orgId, null, names);
+  });
+}
+
+/** Starter workflows added in December 2026. */
+const AGREEMENT_REVIEWS = new Set(["Credit agreement review", "Guarantee review", "Shareholder agreement review"]);
+
+/** Firms made before the three agreement reviews get them once. One they delete later stays deleted. */
+async function addAgreementReviews(orgId: string): Promise<void> {
+  const claimed = await query(
+    `UPDATE organizations SET settings = settings || '{"agreements": true}'::jsonb
+      WHERE id = $1 AND settings ? 'gallery' AND NOT (settings ? 'agreements') RETURNING id`,
+    [orgId],
+  );
+  if (!claimed.length) return;
+  await withOrg(orgId, async (db) => {
+    const have = await db.query<{ name: string }>("SELECT name FROM workflows WHERE NOT draft");
+    const skip = [...TEMPLATES.filter((t) => !AGREEMENT_REVIEWS.has(t.name)).map((t) => t.name), ...have.rows.map((r) => r.name)];
+    await insertTemplates(db, orgId, null, new Set(skip));
   });
 }
 

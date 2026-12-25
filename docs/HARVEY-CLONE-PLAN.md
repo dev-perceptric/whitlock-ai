@@ -20,7 +20,7 @@ Sources: Harvey's public help center and product pages, your Harvey screenshots,
 
 ## 2. What Mike has that we can learn from
 
-Mike is AGPL, so we read it for ideas and write our own code.
+Mike's official code (github.com/open-legal-products/mike) is now under the MIT license, so parts can be reused with its notice kept (`THIRD_PARTY_NOTICES.md`). Older copies, such as ninjahawk/mike, are still AGPL: read those for ideas only.
 
 - Sidebar: Assistant, Projects, Tabular Review, Workflows.
 - Chat tools the AI can call: list, read and search documents, read table cells, list and read workflows, generate a Word file, edit a Word file with tracked changes.

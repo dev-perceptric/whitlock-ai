@@ -113,6 +113,24 @@ services:
       traefik.http.routers.whitlock-www.tls.certresolver: "letsencrypt"
       traefik.http.routers.whitlock-www.service: "whitlock"
 
+  # Loads US court opinions into the database (docs/CASE-LIBRARY.md). Started by hand from
+  # GitHub Actions, "Load case library"; a normal deploy leaves it alone. The limits keep the app quick.
+  cases:
+    profiles: ["cases"]
+    build:
+      context: ..
+      target: cases
+    image: whitlock-cases:latest
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: "postgres://whitlock_app:${APP_DB_PASSWORD}@db:5432/whitlock"
+    cpus: "${CASES_CPUS:-2}"
+    mem_limit: 3g
+    networks:
+      - web
+
   # Nightly database dump into the "backups" volume (see backup.sh and docs/OPERATIONS.md).
   backup:
     image: postgres:16-alpine
