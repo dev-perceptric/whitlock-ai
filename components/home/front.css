@@ -15,10 +15,16 @@
 
 .f-film { max-width: 1240px; margin: 0 auto; padding-inline: 32px; }
 .home.front .f-film { padding-top: clamp(40px, 4.5vw, 64px); }
-.f-film video { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 20px; background: var(--pen); }
+.f-film video { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 20px; background: var(--stone); }
+.f-screen { position: relative; overflow: hidden; border-radius: 20px; }
+.home .f-play { position: absolute; right: 28px; bottom: 28px; display: grid; place-items: center; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; background: var(--pen); color: #fff; cursor: pointer; transition: transform .16s var(--ease-out); }
+/* the whole picture starts the video */
+.f-play::before { content: ""; position: absolute; inset: -100vw; }
+.f-play:active { transform: scale(0.96); }
+.f-play svg { width: 34px; margin-left: 4px; fill: currentColor; }
 .f-film ol { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
-.home .f-film button { width: 100%; min-height: 48px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--stone); font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color .15s ease, transform .16s var(--ease-out); }
-.f-film button:active { transform: scale(0.97); }
+.home .f-film ol button { width: 100%; min-height: 48px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--stone); font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color .15s ease, transform .16s var(--ease-out); }
+.f-film ol button:active { transform: scale(0.97); }
 .f-film b { margin-right: 8px; color: #a82850; }
 .home .f-film [aria-current] { background: var(--tape); }
 .f-film [aria-current] b { color: inherit; }
@@ -70,7 +76,7 @@
 .home .f-pink { border-color: var(--tape); background: var(--tape); color: var(--pen) !important; }
 
 @media (hover: hover) and (pointer: fine) {
-  .home .f-film button:hover { background: #e9e7e3; }
+  .home .f-film ol button:hover { background: #e9e7e3; }
   .home .f-film [aria-current]:hover, .home .f-pink:hover { background: #ffa6be; }
   .home .f-go .f-chip:hover { background: var(--tape-2); }
 }
@@ -87,9 +93,11 @@
 }
 @media (max-width: 720px) {
   .f-top, .f-film { padding-inline: 20px; }
-  .f-film video { border-radius: 12px; }
+  .f-film video, .f-screen { border-radius: 12px; }
+  .home .f-play { right: 6px; bottom: 5px; width: 44px; height: 44px; }
+  .f-play svg { width: 18px; margin-left: 2px; }
   .f-film ol { grid-template-columns: repeat(2, 1fr); }
-  .home .f-film button { padding: 8px 12px; text-align: left; }
+  .home .f-film ol button { padding: 8px 12px; text-align: left; }
 }
 @media (max-width: 620px) {
   .f-top div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -111,4 +119,4 @@
   .f-close .h-wrap > div { grid-column: 1 / -1; order: -1; margin-bottom: 26px; }
 }
 @media (max-width: 350px) { .f-top div { grid-template-columns: minmax(0, 1fr); } }
-@media (prefers-reduced-motion: reduce) { .home .f-film button, .f-faq summary svg { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .home :is(.f-film ol button, .f-play), .f-faq summary svg { transition: none; } }

@@ -7,11 +7,11 @@ const VIDEO_ID = "demo-video";
 /** Where each part of the video starts, in seconds. */
 const STEPS = [
   { at: 0, name: "Add files" },
-  { at: 4.6, name: "Ask" },
-  { at: 10.6, name: "See the source" },
-  { at: 19.8, name: "Compare" },
-  { at: 27.4, name: "Check" },
-  { at: 34.4, name: "Get reminders" },
+  { at: 3.6, name: "Ask" },
+  { at: 9.2, name: "See the source" },
+  { at: 16.4, name: "Compare" },
+  { at: 21.8, name: "Review" },
+  { at: 27.4, name: "Key dates" },
 ];
 /** Each part fades in, so a jump lands just after its start. */
 const FADE = 0.4;
@@ -42,32 +42,49 @@ export function WatchButton() {
 export function Film() {
   const video = useRef<HTMLVideoElement>(null);
   const [step, setStep] = useState(-1);
+  // The browser's controls darken the picture, so they wait until the video has started.
+  const [started, setStarted] = useState(false);
   const follow = () => {
     const now = video.current?.currentTime ?? 0;
     setStep(now > 0 ? STEPS.filter((s) => s.at <= now).length - 1 : -1);
   };
   const jump = (at: number) => {
     if (!video.current) return;
-    video.current.currentTime = at + FADE;
+    video.current.currentTime = at && at + FADE;
     play(video.current);
+  };
+  const start = () => {
+    // The button goes away, so the keyboard moves to the video.
+    video.current?.focus({ preventScroll: true });
+    setStarted(true);
+    jump(0);
   };
   return (
     <section className="f-film" aria-label="Product demo">
-      <video
-        id={VIDEO_ID}
-        ref={video}
-        controls
-        playsInline
-        preload="metadata"
-        poster={poster.src}
-        width={1600}
-        height={1000}
-        aria-label="Whitlock product demonstration, without sound. Captions name each step."
-        onTimeUpdate={follow}
-        onSeeked={follow}
-      >
-        <source src="/home/whitlock-demo.mp4" type="video/mp4" />
-      </video>
+      <div className="f-screen">
+        <video
+          id={VIDEO_ID}
+          ref={video}
+          controls={started}
+          tabIndex={started ? undefined : -1}
+          playsInline
+          preload="metadata"
+          poster={poster.src}
+          width={1600}
+          height={1000}
+          aria-label="Whitlock product demonstration, without sound. Captions name each step."
+          onPlay={() => setStarted(true)}
+          onTimeUpdate={follow}
+          onSeeked={follow}
+        >
+          <source src="/home/whitlock-demo.mp4" type="video/mp4" />
+        </video>
+        {!started && (
+          <button type="button" className="f-play" aria-label="Play the product demo" onClick={start}>
+            <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9-5.5z" /></svg>
+          </button>
+        )}
+      </div>
       <ol>
         {STEPS.map((s, i) => (
           <li key={s.name}>
