@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { WorksWith } from "@/components/demo/WorksWith";
 import { Drawing } from "@/components/Drawing";
 import { OVERVIEW } from "@/components/platform/pages";
 import { Process } from "@/components/platform/Process";
@@ -58,6 +59,8 @@ export function HomePage() {
         <Film />
 
         <Features />
+
+        <WorksWith />
 
         <section className="h-wrap p-how">
           <h2>How Whitlock works</h2>

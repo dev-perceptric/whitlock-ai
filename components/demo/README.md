@@ -1,0 +1,1 @@
+Screens from the Whitlock app, with made-up files. `name-1.webp` is the first step of a demo in `components/demo/demos.ts`, and `name-1-phone.webp` is the same step on a phone. The Word and Outlook ones show the add-in beside the document or email it works on. The video and its cover in `public/home` show the same files.

@@ -15,19 +15,21 @@
 
 .f-film { max-width: 1240px; margin: 0 auto; padding-inline: 32px; }
 .home.front .f-film { padding-top: clamp(40px, 4.5vw, 64px); }
-.f-film video { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; border-radius: 20px; background: var(--stone); }
-.f-screen { position: relative; overflow: hidden; border-radius: 20px; }
-.home .f-play { position: absolute; right: 28px; bottom: 28px; display: grid; place-items: center; width: 84px; height: 84px; padding: 0; border: 0; border-radius: 50%; background: var(--pen); color: #fff; cursor: pointer; transition: transform .16s var(--ease-out); }
+/* The window and its buttons fit on a laptop screen together. */
+.f-screen, .f-film ol { width: min(100%, 1040px, max(800px, (100svh - 170px) * 1.6)); }
+.f-screen { position: relative; margin-inline: auto; aspect-ratio: 8 / 5; border-radius: 14px; background: #fff; box-shadow: 0 0 0 1px rgba(26, 25, 23, .14), 0 30px 60px -28px rgba(26, 25, 23, .45); overflow: hidden; }
+.f-film :is(video, picture, img) { display: block; width: 100%; height: 100%; }
+.f-film picture { position: absolute; inset: 0; }
+.home .f-play { position: absolute; left: calc(50% - 38px); top: calc(50% - 38px); display: grid; place-items: center; width: 76px; height: 76px; padding: 0; border: 0; border-radius: 50%; background: var(--pen); color: #fff; cursor: pointer; transition: transform .16s var(--ease-out); }
 /* the whole picture starts the video */
 .f-play::before { content: ""; position: absolute; inset: -100vw; }
 .f-play:active { transform: scale(0.96); }
 .f-play svg { width: 34px; margin-left: 4px; fill: currentColor; }
-.f-film ol { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; margin: 14px 0 0; padding: 0; list-style: none; }
-.home .f-film ol button { width: 100%; min-height: 48px; padding: 8px 10px; border: 0; border-radius: 10px; background: var(--stone); font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color .15s ease, transform .16s var(--ease-out); }
+.f-film ol { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; margin: 18px auto 0; padding: 0; list-style: none; }
+.home .f-film ol button { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; min-height: 52px; padding: 8px 10px; line-height: 1.25; border: 0; border-radius: 10px; background: var(--stone); font-size: 16px; font-weight: 500; cursor: pointer; transition: background-color .15s ease, transform .16s var(--ease-out); }
 .f-film ol button:active { transform: scale(0.97); }
-.f-film b { margin-right: 8px; color: #a82850; }
+.f-film li svg { flex: none; }
 .home .f-film [aria-current] { background: var(--tape); }
-.f-film [aria-current] b { color: inherit; }
 
 .f-features .f-line { margin-bottom: 32px; }
 .f-line { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; }
@@ -84,7 +86,6 @@
   .f-safe .h-wrap { grid-template-columns: minmax(0, 1fr); gap: 44px; }
   .f-close .h-wrap { grid-template-columns: 160px 1fr 160px; gap: 24px; }
 }
-@media (max-width: 1000px) { .f-film ol { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 860px) {
   .f-work ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .f-faq { grid-template-columns: minmax(0, 1fr); }
@@ -93,11 +94,10 @@
 }
 @media (max-width: 720px) {
   .f-top, .f-film { padding-inline: 20px; }
-  .f-film video, .f-screen { border-radius: 12px; }
-  .home .f-play { right: 6px; bottom: 5px; width: 44px; height: 44px; }
-  .f-play svg { width: 18px; margin-left: 2px; }
-  .f-film ol { grid-template-columns: repeat(2, 1fr); }
-  .home .f-film ol button { padding: 8px 12px; text-align: left; }
+  .f-screen { width: min(100%, 340px); aspect-ratio: 39 / 62; border-radius: 22px; }
+  .f-film ol { width: 100%; }
+  .f-film ol { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .home .f-film ol button { flex-direction: column; gap: 5px; min-height: 72px; }
 }
 @media (max-width: 620px) {
   .f-top div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

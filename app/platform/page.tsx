@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { DemoPicker } from "@/components/demo/AppDemo";
+import { PAGE_DEMO } from "@/components/demo/demos";
+import { PAGE_ICON } from "@/components/demo/icons";
 import { Drawing } from "@/components/Drawing";
+import { WorksWith } from "@/components/demo/WorksWith";
 import { EXTRAS } from "@/components/platform/extras";
 import { OVERVIEW } from "@/components/platform/pages";
 import { PlatformPage } from "@/components/platform/PlatformPage";
-import { SAMPLES } from "@/components/platform/samples";
-import { ValuePicker } from "@/components/platform/ValueDemo";
 import { PLATFORM_GROUPS, PLATFORM_ITEMS, platformPath } from "@/lib/platform";
 import { onSite } from "@/lib/site";
 
@@ -27,8 +29,8 @@ const tools = (
   </section>
 );
 
-const pictures = <ValuePicker label="Feature" items={PLATFORM_ITEMS.map((i) => ({ name: i.name, sample: SAMPLES[i.slug] }))} />;
+const demos = <DemoPicker label="Feature" items={PLATFORM_ITEMS.map((i) => ({ name: i.name, icon: PAGE_ICON[i.slug], demo: PAGE_DEMO[i.slug] }))} />;
 
 export default function PlatformOverview() {
-  return <PlatformPage page={OVERVIEW} demo={pictures} extra={EXTRAS.overview} top={tools} />;
+  return <PlatformPage page={OVERVIEW} demo={demos} extra={EXTRAS.overview} top={<>{tools}<WorksWith /></>} />;
 }

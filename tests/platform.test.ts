@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { MORE_SAMPLES, SAMPLES, type Sample } from "../components/platform/samples";
+import { DEMOS, PAGE_DEMO, type Step } from "../components/demo/demos";
+import { POINTS } from "../components/demo/points";
 import { PLATFORM_ITEMS } from "../lib/platform";
 import { AREA_ITEMS } from "../lib/practice-areas";
 import { USE_ITEMS } from "../lib/use-cases";
@@ -84,21 +85,24 @@ test("practice-area and use-case pages stay short", () => {
   }
 });
 
-// The picture has to make sense at a glance, so it holds very few words.
-test("every picture has few words", () => {
-  const pictures: [string, Sample][] = [...Object.entries(SAMPLES), ...Object.entries(MORE_SAMPLES)];
-  assert.ok(pictures.length >= PLATFORM_ITEMS.length + AREA_ITEMS.length + USE_ITEMS.length);
-  for (const [name, { to, rows, docs, heads }] of pictures) {
-    assert.ok(to.length <= 36, to);
-    for (const r of rows) {
-      assert.ok(r.seen.split(" ").length <= 6, r.seen);
-      assert.ok(r.says.length <= 36, r.says);
-      assert.ok((r.fix ?? "").length <= 30, r.fix);
-      assert.ok(!(r.fix && r.mark), r.says);
-      assert.equal(Boolean(r.cells), Boolean(heads), name);
-    }
-    if (docs) assert.equal(new Set(docs).size, 3, name);
+test("every demo has its pictures, and labels short enough for a phone", () => {
+  for (const [name, steps] of Object.entries(DEMOS) as [keyof typeof DEMOS, Step[]][]) {
+    assert.ok(steps.length === 2 || steps.length === 3, name);
+    assert.equal(POINTS[name].length, steps.length, name);
+    steps.forEach(({ label, alt }, i) => {
+      assert.ok(label.length <= 24, label);
+      assert.ok(alt.length >= 20, alt);
+      for (const end of ["", "-phone"]) assert.ok(existsSync(path.join(import.meta.dirname, "..", "public", "demo", `${name}-${i + 1}${end}.webp`)), `${name}-${i + 1}${end}`);
+    });
   }
+  for (const { slug } of [...PLATFORM_ITEMS, ...AREA_ITEMS, ...USE_ITEMS]) assert.ok(PAGE_DEMO[slug] in DEMOS, slug);
+});
+
+test("the pictures and videos load from the main address, without a visit to the app", () => {
+  const matcher = readFileSync(path.join(import.meta.dirname, "..", "proxy.ts"), "utf8").match(/source: "([^"]+)"/)?.[1] ?? "";
+  const pages = new RegExp(`^${matcher.replaceAll("\\\\", "\\")}$`);
+  assert.ok(pages.test("/pricing"));
+  for (const file of ["/demo/search-1.webp", "/demo/search-1-phone.webp", "/home/app-demo.webp", "/home/app-demo.mp4"]) assert.ok(!pages.test(file), file);
 });
 
 test("each use case has a real workflow behind it", () => {
@@ -128,9 +132,10 @@ test("titles and descriptions fit in a search result", () => {
   }
 });
 
-// These pages speak formally: no contractions, and no notes about the samples.
+// These pages speak formally: no contractions, and no notes about the made-up files.
 test("the public pages keep a professional tone", () => {
-  const texts = [pages, areas, extras, cases, read("samples.ts")].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care|says|to|from|size|fix): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
+  const texts = [pages, areas, extras, cases, read("../demo/demos.ts"), read("../demo/WorksWith.tsx")].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
+  texts.push(...Object.values(DEMOS).flat().flatMap((s) => [s.label, s.alt]));
   assert.ok(texts.length > 300, String(texts.length));
   const off = texts.filter((t) => /\b\w+(?:n’t|’(?:ll|re|ve|d|m))\b|\b(?:it|that|there|what|here|who|let)’s\b|made[- ]up|!/i.test(t));
   assert.deepEqual(off, []);
