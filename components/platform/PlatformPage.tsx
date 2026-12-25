@@ -91,7 +91,7 @@ export function PlatformPage({ page, demo, extra, name, top }: PageProps) {
         ))}
 
         <section className="h-wrap p-people">
-          <h2>Built for legal teams</h2>
+          <h2>Whitlock for legal teams</h2>
           <ul>
             {people.map((p) => <li key={p.role}><div><Photo src={GALLERY[p.photo].src} alt={GALLERY[p.photo].alt} /></div><h3>{p.role}</h3><p>{p.text}</p></li>)}
           </ul>
@@ -109,7 +109,7 @@ export function PlatformPage({ page, demo, extra, name, top }: PageProps) {
           </section>
         )}
 
-        <Closing title="See Whitlock in action" />
+        <Closing title="Try Whitlock at your firm" />
       </main>
       <SiteFoot />
     </div>

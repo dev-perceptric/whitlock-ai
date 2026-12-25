@@ -43,7 +43,7 @@ export const OVERVIEW: PlatformContent = {
   title: "Features: AI for legal research, review and drafting · Whitlock",
   description: "Whitlock helps law firms search matter files, compare contracts, draft documents and work in Word and Outlook, with sources for verification.",
   h1: "One workspace for legal work",
-  lede: "Search your files, compare contracts and prepare drafts in one place.",
+  lede: "Whitlock brings search, contract review and drafting into one place, with sources that your lawyers can verify.",
   outcome: "answer",
   how: [
     { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
@@ -52,8 +52,8 @@ export const OVERVIEW: PlatformContent = {
   ],
   pointsTitle: "Designed for verification and control",
   points: [
-    { clip: "ask", title: "Linked sources", text: "Chat answers and review tables link to the supporting passage, so lawyers can verify each point." },
-    { clip: "duplicate", title: "Items flagged for review", text: "Whitlock identifies possible duplicates and unsupported facts, and leaves the decision to your team." },
+    { clip: "ask", title: "Linked sources", text: "Chat answers and review tables link to the supporting passage, so a lawyer can confirm each point at its source." },
+    { clip: "duplicate", title: "Items flagged for review", text: "Whitlock marks possible duplicates and unsupported facts. The decision stays with your team." },
     { clip: "wall", title: "Ethical walls", text: "Restrict access to a matter for any member of the firm, including administrators." },
   ],
   faq: [
@@ -68,8 +68,8 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
   "matter-intelligence": {
     title: "AI search across your matter files · Whitlock",
     description: "Ask questions across case files and contracts. Whitlock answers from your documents and links each citation to the supporting passage.",
-    h1: "Find answers across your matter files",
-    lede: "Ask a question in plain English. Whitlock answers from your documents and links each point to its source.",
+    h1: "Search across your matter files",
+    lede: "Ask a question as you would ask a colleague. Whitlock answers from your documents and links each point to its source.",
     outcome: "answer",
     how: [
       { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
@@ -80,8 +80,8 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     points: [
       { clip: "ask", title: "Source citations", text: "Select a citation to open the document at the cited page, with the relevant passage highlighted." },
       { clip: "table", title: "Search across documents", text: "Put one question to an entire Vault and compare the answer from each document side by side." },
-      { clip: "timeline", title: "Facts and chronology", text: "Extract people, dates and events, and identify the earliest document that shows who knew what." },
-      { figure: "lens", title: "Quote verification", text: "Whitlock flags any quotation it cannot locate in the file, so it can be reviewed before use." },
+      { clip: "timeline", title: "Facts and chronology", text: "Establish the people, dates and events, and find the earliest document that shows who knew what." },
+      { figure: "lens", title: "Quote verification", text: "A quotation that Whitlock cannot locate in the file is flagged, so your team can review it before use." },
       { figure: "court", title: "Public legal sources", text: "Extend a search to the web, SEC filings, EU law, the US Code and federal regulations. Administrators control which sources are available." },
       { figure: "padlock", title: "Private by default", text: "Threads remain private until shared. Colleagues can open a shared thread only if they have access to the underlying files." },
     ],
@@ -98,7 +98,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI contract comparison and review tables · Whitlock",
     description: "Review contracts and leases at scale. Whitlock extracts the answer, quote and page from each document into one table, ready to export to Excel.",
     h1: "Compare contracts in a single table",
-    lede: "Ask the same questions of every contract and see the answers, with their sources, in one table.",
+    lede: "Put the same questions to every contract. Each answer is recorded with its quote and page, ready for a lawyer to verify.",
     outcome: "table",
     how: [
       { title: "Set up the table", text: "Select the documents and define up to 20 questions." },
@@ -108,7 +108,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     pointsTitle: "Structured review for legal teams",
     points: [
       { clip: "abstract", title: "Up to 20 questions per table", text: "Each question becomes a column. Whitlock can help draft the wording of a question." },
-      { clip: "verify", title: "Team review", text: "Assign documents to colleagues, add comments, and mark each document as verified or flagged." },
+      { clip: "verify", title: "Team review", text: "Divide the documents among colleagues, add comments, and mark each document as verified or flagged." },
       { clip: "table", title: "Analysis across the table", text: "Ask questions about the completed table, such as which contracts have no liability cap." },
       { figure: "switches", title: "Defined answer types", text: "Specify a date, an amount, a yes or no, an exact quote, or a choice from your own list." },
       { figure: "clause", title: "Manual corrections", text: "Edit any answer directly. Your version is retained if the table is run again." },
@@ -125,8 +125,8 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
   "work-product-drafting": {
     title: "AI legal drafting and court formatting · Whitlock",
     description: "Prepare first drafts from your matter files, check case citations, format documents for court and download them for Word.",
-    h1: "Prepare legal documents from your matter files",
-    lede: "Turn the facts in a matter into a first draft, then format it for court or download it for Word.",
+    h1: "Draft legal documents from your matter files",
+    lede: "Whitlock prepares a first draft from the facts in your matter. Your lawyers revise it, then format it for court or download it for Word.",
     care: "Local court rules vary. Confirm the applicable requirements before filing.",
     outcome: "letter",
     how: [
@@ -137,7 +137,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     pointsTitle: "From first draft to final document",
     points: [
       { clip: "draft", title: "Court formatting", text: "Apply standard court paper or California’s 28-line format. The date and signature are left blank for completion." },
-      { clip: "redline", title: "Suggested edits", text: "Request revisions to a contract and download them as tracked changes. Each edit remains your decision." },
+      { clip: "redline", title: "Suggested edits", text: "Request revisions to a contract and download them as tracked changes. Every edit remains your decision." },
       { clip: "closing", title: "Closing checklists", text: "Generate a checklist of the items a purchase agreement requires, with the responsible party and section reference." },
       { figure: "format", title: "Direct editing", text: "Edit the draft on the page. Changes are saved automatically, and the original answer remains in the thread." },
       { figure: "playbook", title: "Clause library", text: "Store approved clauses with guidance on their use, and insert them in Word with the correct party names." },
@@ -154,8 +154,8 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
   "practice-workflows": {
     title: `${TEMPLATES.length} legal workflows for law firms · Whitlock`,
     description: `Run ${TEMPLATES.length} ready-made legal workflows, from NDA review to deposition summaries, or create workflows that follow your firm’s own process.`,
-    h1: "Standardize the work your firm repeats",
-    lede: `Whitlock includes ${TEMPLATES.length} ready-made workflows. Each one can be adapted to the way your firm works.`,
+    h1: "Workflows for recurring legal work",
+    lede: `Whitlock includes ${TEMPLATES.length} ready-made workflows. Adapt each one to your firm’s method, then apply the same steps each time.`,
     outcome: "list",
     how: [
       { title: "Choose a workflow", text: "Select a ready-made workflow, or create one by describing the task." },
@@ -164,7 +164,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     ],
     pointsTitle: "Your firm’s process, applied consistently",
     points: [
-      { clip: "depo", title: "Transparent steps", text: "Every step is written in plain English, so you can review and edit the instructions Whitlock follows." },
+      { clip: "depo", title: "Transparent steps", text: "Every step is written in plain English. You can read, review and edit the instructions Whitlock follows." },
       { clip: "build", title: "Custom workflows", text: "Describe a task and Whitlock proposes the steps. Review them, make changes and save the workflow for your firm." },
       { clip: "consent", title: "Analysis across a Vault", text: "Selected workflows read every document in a matter and present the findings in a single table." },
     ],
@@ -185,7 +185,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI contract review in Word and Outlook · Whitlock",
     description: "Review contracts against your firm’s playbook in Microsoft Word, apply edits as tracked changes, and save email to the matter from Outlook.",
     h1: "Review contracts against your firm’s standards",
-    lede: "Whitlock finds the clauses that differ from your standards and suggests new wording, directly in Word.",
+    lede: "Your firm sets the standard. Whitlock finds the clauses that depart from it and suggests new wording, directly in Word.",
     outcome: "redline",
     how: [
       { title: "Open the contract", text: "Open the agreement in Microsoft Word and start a review." },
@@ -194,7 +194,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     ],
     pointsTitle: "Contract review where you already work",
     points: [
-      { clip: "redline", title: "Tracked changes", text: "Each edit is inserted as a tracked change, with the reason recorded in a comment." },
+      { clip: "redline", title: "Tracked changes", text: "Each edit is inserted as a tracked change, with the reason for it recorded in a comment." },
       { clip: "email", title: "Matter email", text: "Save a message from Outlook to its matter. Each attachment is stored as a separate file." },
       { clip: "wall", title: "Consistent access controls", text: "Files restricted by an ethical wall remain hidden in Word and Outlook." },
       { figure: "handbook", title: "Firm playbooks", text: "A playbook sets out the terms your firm accepts. Import an existing guide, and Whitlock reports any rule it could not check." },
@@ -213,7 +213,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI medical chronologies for personal injury firms · Whitlock",
     description: "Organize medical records into a dated chronology with the provider, quote and page for each visit, and identify gaps in care and missing records.",
     h1: "Build medical chronologies from the records",
-    lede: "Whitlock puts visits, injuries and bills in date order and shows the page behind each one.",
+    lede: "Whitlock puts visits, injuries and bills in date order, with the source page behind each one.",
     care: NO_REAL_RECORDS,
     outcome: "timeline",
     how: [
@@ -243,7 +243,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI medical billing summaries for injury claims · Whitlock",
     description: "Total medical bills by provider for a personal injury claim. Whitlock flags possible duplicates and links each amount to its source bill.",
     h1: "Summarize medical bills by provider",
-    lede: "Whitlock adds up the charges for each provider and links every amount to its bill.",
+    lede: "Whitlock adds up the charges for each provider and links every amount to its bill, so your team can support the total.",
     care: NO_REAL_RECORDS,
     outcome: "bills",
     how: [
@@ -272,7 +272,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI demand letters for personal injury firms · Whitlock",
     description: "Draft personal injury demand letters section by section from the case record, with citations to the supporting documents and a final review.",
     h1: "Draft demand letters from the case record",
-    lede: "Whitlock drafts each section from the case file. Your team reviews, edits and approves the letter.",
+    lede: "Whitlock drafts each section from the case file and cites the supporting records. Your team reviews, edits and approves the letter.",
     care: NO_REAL_RECORDS,
     outcome: "letter",
     how: [

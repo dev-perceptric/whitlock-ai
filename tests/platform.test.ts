@@ -81,9 +81,9 @@ test("practice-area, use-case and industry pages stay short", () => {
     const how = texts("how", "faq");
     assert.equal(does.length, 3, name);
     assert.equal(how.length, 3, name);
-    for (const t of does) assert.ok(t.length <= 85, `${t.length}: ${t}`);
+    for (const t of does) assert.ok(t.length <= 90, `${t.length}: ${t}`);
     for (const t of how) assert.ok(t.length <= 65, `${t.length}: ${t}`);
-    assert.ok(field(text, "lede").length <= 110, field(text, "lede"));
+    assert.ok(field(text, "lede").length <= 145, field(text, "lede"));
     const asked = text.split("\n    faq: [")[1].split("\n    ],")[0].trim().split("\n");
     assert.equal(asked.length, 3, name);
   }

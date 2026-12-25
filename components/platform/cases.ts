@@ -6,11 +6,11 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI NDA review for law firms and legal teams · Whitlock",
     description: "Whitlock reads an NDA, explains the risks and suggests better wording that you can apply in Word.",
     h1: "NDA review",
-    lede: "Whitlock reads the NDA, explains the risks and suggests better wording.",
+    lede: "Whitlock reads the NDA, explains why each risk matters and suggests wording that you can apply in Word.",
     does: [
-      { clip: "redline", title: "Fix the risky terms", text: "Each risk is explained, with suggested wording you can apply in Word." },
+      { clip: "redline", title: "Review the risky terms", text: "Each risk is explained, with suggested wording you can apply in Word." },
       { clip: "verify", title: "Compare many NDAs", text: "See how the terms differ across all your NDAs in one table." },
-      { clip: "build", title: "Use your own standards", text: "Save your firm’s review steps and use them for each new NDA." },
+      { clip: "build", title: "Use your own standards", text: "Save your firm’s review steps and apply them to each new NDA." },
     ],
     outcome: "redline",
     how: [
@@ -30,10 +30,10 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI purchase agreement review for buyers · Whitlock",
     description: "Whitlock summarizes a purchase agreement and lists the main issues for the buyer, with suggested changes.",
     h1: "Purchase agreement review",
-    lede: "Whitlock summarizes the deal and lists the main issues for the buyer, with suggested changes.",
+    lede: "Whitlock summarizes the deal and sets out the main issues for the buyer, the most important first, with suggested changes.",
     does: [
       { clip: "terms", title: "See the deal in one table", text: "Price, escrow and closing conditions, each with its section." },
-      { clip: "redline", title: "Negotiate with ready edits", text: "Apply suggested changes in Word, with the reason beside each one." },
+      { clip: "redline", title: "Suggest changes in Word", text: "Apply suggested changes in Word, with the reason beside each one." },
       { clip: "closing", title: "Track what is left to close", text: "Keep consents, certificates and payments on one checklist." },
     ],
     outcome: "list",
@@ -54,7 +54,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI change-of-control review for M&A · Whitlock",
     description: "Whitlock reads the contracts in a deal and shows which ones need consent before closing.",
     h1: "Change-of-control review",
-    lede: "Whitlock reads the contracts in a deal and shows which ones need consent before closing.",
+    lede: "Whitlock reads the contracts in a deal and shows which ones need consent before closing, with the clause behind each result.",
     does: [
       { clip: "consent", title: "Find who must consent", text: "Each contract is marked as consent needed, not needed or unclear." },
       { clip: "closing", title: "Track each consent", text: "Record when each consent is requested and received." },
@@ -78,7 +78,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI due diligence review for law firms · Whitlock",
     description: "Whitlock reads a data room, ranks the issues by risk and lists the documents that appear to be missing.",
     h1: "Due diligence",
-    lede: "Whitlock reads the data room, ranks the issues by risk and lists what appears to be missing.",
+    lede: "Whitlock reads the data room, ranks the issues by risk and lists what appears to be missing, so your team knows where to begin.",
     does: [
       { clip: "risk", title: "Rank the issues by risk", text: "See the most serious issues first, each with a suggested action." },
       { clip: "consent", title: "Find required consents", text: "See which contracts need consent before the deal can close." },
@@ -102,7 +102,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI deposition summaries with page and line · Whitlock",
     description: "Whitlock summarizes a deposition by topic and lists the key admissions, with page and line references.",
     h1: "Deposition summaries",
-    lede: "Whitlock summarizes the testimony by topic and lists the key admissions, with page and line.",
+    lede: "Whitlock summarizes the testimony by topic and lists the key admissions, with the page and line for a lawyer to check.",
     does: [
       { clip: "depo", title: "Find the key admissions", text: "Read each one in the witness’s own words, with its page and line." },
       { clip: "conflict", title: "Find conflicting accounts", text: "Compare the testimony with the other documents in the case." },
@@ -126,7 +126,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI case chronologies for litigation · Whitlock",
     description: "Whitlock puts the events from all your case documents in one timeline and shows where the documents disagree.",
     h1: "Case chronologies",
-    lede: "Whitlock puts the events from your case documents in one timeline and shows where they disagree.",
+    lede: "Whitlock sets the events from your case documents in one timeline and shows where the documents disagree.",
     does: [
       { clip: "timeline", title: "See events in order", text: "Emails, reports and testimony are combined in one timeline." },
       { clip: "conflict", title: "See where documents disagree", text: "Conflicting dates and accounts are listed for you to resolve." },
@@ -150,7 +150,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI discovery responses and objections · Whitlock",
     description: "Whitlock drafts a response to each discovery request, suggests objections and marks what the client must confirm.",
     h1: "Discovery responses",
-    lede: "Whitlock drafts a response to each request, suggests objections and marks what the client must confirm.",
+    lede: "Whitlock drafts a response to each request, suggests objections and marks what the client must confirm. The lawyer decides what to serve.",
     does: [
       { clip: "objection", title: "Draft every response", text: "Each request gets a draft, with suggested objections and the reasons for them." },
       { clip: "draft", title: "Format it for court", text: "Get a Word document in court format. You add the date and signature." },
@@ -174,7 +174,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI lease abstraction for commercial leases · Whitlock",
     description: "Whitlock summarizes a commercial lease on one page, including rent, key dates, repairs and unusual clauses.",
     h1: "Lease abstracts",
-    lede: "Whitlock summarizes a commercial lease on one page, including rent, key dates and unusual clauses.",
+    lede: "Whitlock summarizes a commercial lease on one page, including rent, key dates and unusual clauses, with section numbers for reference.",
     does: [
       { clip: "abstract", title: "See the key terms", text: "Rent, options and repairs, each with its section in the lease." },
       { clip: "reminder", title: "Get date reminders", text: "Your team is reminded before renewal and notice dates." },
@@ -198,7 +198,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI employment agreement review by state · Whitlock",
     description: "Whitlock reviews an employment agreement, marks terms that may not be enforceable in the state and suggests changes.",
     h1: "Employment agreement review",
-    lede: "Whitlock marks the terms that may not be enforceable where the employee works and suggests changes.",
+    lede: "Whitlock marks the terms that may not be enforceable where the employee works and suggests changes for a lawyer to confirm.",
     does: [
       { clip: "flags", title: "Check the terms by state", text: "Tell Whitlock where the employee works, and it marks terms of concern." },
       { clip: "redline", title: "Suggest better wording", text: "Apply the changes you accept in Word as tracked changes." },
@@ -222,7 +222,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     title: "AI severance agreement review · Whitlock",
     description: "Whitlock reviews a severance offer, lists the main concerns for the employee and drafts a reply to the employer.",
     h1: "Severance agreement review",
-    lede: "Whitlock reviews the offer, lists the main concerns for the employee and drafts the reply.",
+    lede: "Whitlock reviews the offer, lists the main concerns for the employee and drafts a reply that you edit and send.",
     does: [
       { clip: "reply", title: "Draft the reply", text: "Start from a short email that asks for the most important changes." },
       { clip: "build", title: "Review for either side", text: "Change the steps to represent the employer and save that version." },
@@ -248,7 +248,7 @@ export const CASES_OVERVIEW: Brief = {
   title: "AI use cases for law firms · Whitlock",
   description: "See how Whitlock handles NDA review, due diligence, deposition summaries, discovery responses, leases and more.",
   h1: "Use cases for legal teams",
-  lede: "Choose a task to see how Whitlock helps with it.",
+  lede: "Choose a task to see what Whitlock prepares, and what your lawyers review.",
   outcome: "table",
   how: [
     { title: "Add your documents", text: "Upload the files for the matter." },

@@ -12,16 +12,16 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryBrief> = {
     title: "AI for energy lawyers · Whitlock",
     description: "Whitlock helps energy lawyers compare land leases, follow new federal rules and keep track of notice dates.",
     h1: "AI for energy lawyers",
-    lede: "Whitlock compares land leases, follows new federal rules and reminds your team of key dates.",
+    lede: "Whitlock compares land leases site by site, follows new federal rules and reminds your team before key dates.",
     does: [
       { clip: "land", title: "Compare land leases", text: "See the rent, term and removal duties of every site in one table." },
-      { clip: "rule-energy", title: "Follow new federal rules", text: "Choose a topic to see new rules each day and the contracts they may affect." },
-      { clip: "reminder", title: "Track notice dates", text: "Your team is reminded before the key dates in the contracts you track." },
+      { clip: "rule-energy", title: "Follow new federal rules", text: "Choose a topic. Whitlock checks for new rules daily and lists contracts they may affect." },
+      { clip: "reminder", title: "Track notice dates", text: "Your team is reminded 90, 30 and 7 days before the dates in the contracts you track." },
     ],
     outcome: "table",
     how: [
       { title: "Add the leases", text: "Upload the agreements for each site." },
-      { title: "Whitlock reads them", text: "Rent, dates and duties are pulled out." },
+      { title: "Whitlock reads them", text: "Rent, dates and duties are identified." },
       { title: "Review the table", text: "Check each answer against its quote." },
     ],
     faq: [
@@ -37,12 +37,12 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryBrief> = {
     title: "AI for healthcare lawyers · Whitlock",
     description: "Whitlock helps healthcare lawyers compare privacy agreements, correct vendor contracts and follow new federal rules.",
     h1: "AI for healthcare lawyers",
-    lede: "Whitlock reviews vendor privacy agreements against your standards and suggests the changes.",
+    lede: "Whitlock reviews vendor privacy agreements against the standards you set and suggests the changes, clause by clause.",
     care: NO_REAL_RECORDS,
     does: [
       { clip: "breach", title: "Compare privacy agreements", text: "See how long each vendor has to report a data breach." },
-      { clip: "redline", title: "Correct vendor contracts", text: "Get suggested wording as tracked changes in Word." },
-      { clip: "rule-health", title: "Follow new federal rules", text: "Choose a topic to see new rules each day and the contracts they may affect." },
+      { clip: "redline", title: "Correct vendor contracts", text: "Suggested wording appears in Word as tracked changes, for you to accept or reject." },
+      { clip: "rule-health", title: "Follow new federal rules", text: "Choose a topic. Whitlock checks for new rules daily and lists contracts they may affect." },
     ],
     outcome: "redline",
     how: [
@@ -63,11 +63,11 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryBrief> = {
     title: "AI for financial services lawyers · Whitlock",
     description: "Whitlock helps financial services lawyers find loan limits, review consent terms and follow new federal rules.",
     h1: "AI for financial services lawyers",
-    lede: "Whitlock finds the limits, consents and default terms across your client’s loan agreements.",
+    lede: "Whitlock finds the limits, consents and default terms across your client’s loan agreements, with the wording behind each one.",
     does: [
-      { clip: "debt", title: "Find the limits in each loan", text: "Ask one question and see the answer for every loan agreement." },
+      { clip: "debt", title: "Find the limits in each loan", text: "Ask one question and read the answer for every loan agreement." },
       { clip: "consent", title: "Review consent terms", text: "See which contracts need consent before a sale or a change of control." },
-      { clip: "rule-finance", title: "Follow new federal rules", text: "Choose a topic to see new rules each day and the contracts they may affect." },
+      { clip: "rule-finance", title: "Follow new federal rules", text: "Choose a topic. Whitlock checks for new rules daily and lists contracts they may affect." },
     ],
     outcome: "answer",
     how: [
@@ -88,11 +88,11 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryBrief> = {
     title: "AI for technology lawyers · Whitlock",
     description: "Whitlock helps technology lawyers compare data and AI terms, review customer contracts and prepare for due diligence.",
     h1: "AI for technology lawyers",
-    lede: "Whitlock shows what each customer agreement says about data use, AI training and liability.",
+    lede: "Whitlock shows what each customer agreement says about data use, AI training and liability, with a quote to support each answer.",
     does: [
       { clip: "training", title: "Compare data and AI terms", text: "See which customers allow their data to be used to train AI models." },
-      { clip: "redline", title: "Review customer contracts", text: "Get suggested wording as tracked changes in Word." },
-      { clip: "risk", title: "Prepare for due diligence", text: "Find the issues in a set of contracts, ranked by risk." },
+      { clip: "redline", title: "Review customer contracts", text: "Suggested wording appears in Word as tracked changes, for you to accept or reject." },
+      { clip: "risk", title: "Prepare for due diligence", text: "See the issues in a set of contracts, with the most serious listed first." },
     ],
     outcome: "table",
     how: [
@@ -113,11 +113,11 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryBrief> = {
     title: "AI for manufacturing lawyers · Whitlock",
     description: "Whitlock helps manufacturing lawyers compare supplier prices, correct supply agreements and track renewal dates.",
     h1: "AI for manufacturing lawyers",
-    lede: "Whitlock reviews supply agreements for price, delivery and ownership terms, then suggests the changes.",
+    lede: "Whitlock reviews the price, delivery and ownership terms in supply agreements against your standards and suggests the changes.",
     does: [
       { clip: "price", title: "Compare supplier terms", text: "See which suppliers can raise their prices, and when." },
-      { clip: "redline", title: "Correct supply agreements", text: "Get suggested wording as tracked changes in Word." },
-      { clip: "reminder", title: "Track renewal dates", text: "Your team is reminded before the key dates in the contracts you track." },
+      { clip: "redline", title: "Correct supply agreements", text: "Suggested wording appears in Word as tracked changes, for you to accept or reject." },
+      { clip: "reminder", title: "Track renewal dates", text: "Your team is reminded 90, 30 and 7 days before the dates in the contracts you track." },
     ],
     outcome: "redline",
     how: [
@@ -138,16 +138,16 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryBrief> = {
     title: "AI for retail and consumer goods lawyers · Whitlock",
     description: "Whitlock helps retail lawyers track store lease dates, compare percentage rent and summarize new leases.",
     h1: "AI for retail and consumer goods lawyers",
-    lede: "Whitlock finds the notice and end dates in every store lease and reminds your team before each one.",
+    lede: "Whitlock finds the notice and end dates in every store lease, shows the wording behind them and reminds your team in advance.",
     does: [
-      { clip: "reminder", title: "Track every store lease", text: "Your team is reminded before the last day to give notice." },
+      { clip: "reminder", title: "Track every store lease", text: "Your team is reminded 90, 30 and 7 days before the last day to give notice." },
       { clip: "sales", title: "Compare percentage rent", text: "See which stores pay rent on sales, and above what amount." },
       { clip: "abstract", title: "Summarize a new lease", text: "See rent, options, repairs and unusual clauses on one page." },
     ],
     outcome: "list",
     how: [
       { title: "Add the store leases", text: "Upload each lease with its amendments." },
-      { title: "Whitlock reads them", text: "Notice and end dates are pulled out." },
+      { title: "Whitlock reads them", text: "Notice and end dates are identified." },
       { title: "Review the dates", text: "Check each date against the lease." },
     ],
     faq: [
@@ -163,8 +163,8 @@ export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryBrief> = {
 export const INDUSTRIES_OVERVIEW: Brief = {
   title: "AI for lawyers by industry · Whitlock",
   description: "See what Whitlock does for energy, healthcare, financial services, technology, manufacturing and retail lawyers.",
-  h1: "Built for the industries you advise",
-  lede: "Choose an industry to see how Whitlock reads its contracts.",
+  h1: "Whitlock by industry",
+  lede: "Every industry has its own contracts and its own risks. Choose one to see how Whitlock supports the lawyers who advise it.",
   outcome: "list",
   how: [
     { title: "Add your documents", text: "Upload the contracts for the matter." },

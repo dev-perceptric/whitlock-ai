@@ -1,7 +1,7 @@
 /* Pricing, security, terms and privacy. They share the homepage's look. */
 .home .s-main { padding-top: 56px; padding-bottom: 0; }
 .s-head { text-align: center; }
-.home .s-head p { max-width: 60ch; margin: 20px auto 0; color: var(--soft); font-size: 19px; text-wrap: pretty; }
+.home .s-head p { max-width: 60ch; margin: 20px auto 0; color: var(--soft); font-size: 19px; text-wrap: balance; }
 .s-head div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
 .s-head .h-btn { gap: 9px; }
 .s-main section { margin-top: clamp(72px, 7vw, 104px); }

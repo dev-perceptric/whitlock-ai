@@ -17,7 +17,7 @@ export const POINTS: Record<DemoName, { at?: Point; tap?: Point }[]> = {
   dates: [{}, {}],
   accident: [{ at: [81.7, 67.7], tap: [50, 58.2] }, {}],
   deposition: [{ at: [81.7, 67.7], tap: [50, 58.2] }, {}],
-  discovery: [{ at: [81.7, 83.1], tap: [48.2, 75] }, {}],
+  discovery: [{ at: [81.7, 83.1], tap: [50, 75] }, {}],
   abstract: [{ at: [81.7, 67.7], tap: [50, 58.3] }, {}],
   diligence: [{ at: [81.7, 77.8], tap: [52, 68.6] }, {}],
   timeline: [{ at: [29.3, 27.2], tap: [69.3, 50] }, { at: [36.1, 63.2], tap: [38, 50] }, {}],

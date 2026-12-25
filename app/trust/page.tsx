@@ -12,11 +12,11 @@ export const metadata: Metadata = {
 
 export default function TrustPage() {
   return (
-    <PublicShell last={<Closing title="See Whitlock in action" />}>
+    <PublicShell last={<Closing title="Try Whitlock at your firm" />}>
       <article data-testid="trust">
         <header className="s-head">
           <h1>Security and data protection</h1>
-          <p>Whitlock is designed to protect confidential client information. Review our security measures and download the documentation your firm requires.</p>
+          <p>Your clients trust you with confidential information, and Whitlock is designed to protect it. Review our security measures and download the documentation your firm requires.</p>
           <div>
             <a className="h-btn" href="/trust/dpa.docx" download data-testid="trust-dpa"><FileDown size={18} aria-hidden /> Data processing agreement</a>
             <a className="h-btn plain" href="/trust/questionnaire.csv" download data-testid="trust-questionnaire"><FileDown size={18} aria-hidden /> Security questionnaire</a>
@@ -32,7 +32,7 @@ export default function TrustPage() {
 
         <section>
           <h2>Subprocessors</h2>
-          <p className="h-sub">The following companies process data on behalf of Whitlock. We provide 30 days&rsquo; notice before adding a subprocessor.</p>
+          <p className="h-sub">These companies process data on behalf of Whitlock. We provide 30 days&rsquo; notice before adding another.</p>
           <table className="s-table" data-testid="subprocessors">
             <thead>
               <tr><th scope="col">Company</th><th scope="col">Purpose</th><th scope="col">Data</th><th scope="col">Location</th></tr>

@@ -26,10 +26,10 @@ const FAQ = [
 
 export default function PricingPage() {
   return (
-    <PublicShell last={<Closing title="See Whitlock in action" />}>
+    <PublicShell last={<Closing title="Try Whitlock at your firm" />}>
       <header className="s-head">
-        <h1>Plans for firms of every size</h1>
-        <p>Every plan includes the full Whitlock workspace. Plans differ in AI usage, storage, sign-in and administration.</p>
+        <h1>Plans and pricing</h1>
+        <p>Every plan includes the full Whitlock workspace. The difference lies in AI usage, storage, sign-in and administration.</p>
       </header>
       <Plans plans={PLAN_VIEWS} signup={onApp("/signup")} />
       <p className="s-small">Every plan begins with a {TRIAL_DAYS}-day free trial, with no credit card required. Prices are in US dollars and exclude tax.</p>

@@ -536,7 +536,7 @@ tr:hover .row-acts, .row-acts.show { opacity: 1; }
   .thread, .thread.with-panel, .thread.with-doc { grid-template-columns: 1fr; height: auto; }
   .thread-main, .rpanel, .docview { height: auto; }
   .wf-cards { grid-template-columns: 1fr; }
-  .run-grid, .rt-wrap.with-panel { grid-template-columns: 1fr; }
+  .run-grid, .rt-wrap.with-panel { grid-template-columns: minmax(0, 1fr); }
   .auth { grid-template-columns: 1fr; }
   .auth-art { display: none; }
 }
