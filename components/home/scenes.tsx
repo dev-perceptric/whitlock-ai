@@ -4,7 +4,7 @@ import { Typed } from "./demos/Typed";
 
 type SceneProps = { beat: number };
 /** `beats` is how long each step stays up, in milliseconds. A scene draws one more step than that: its last frame. */
-export type Tile = { title: string; text: string; link: string; to: string; shows: string; beats: number[]; Scene: (p: SceneProps) => ReactNode };
+export type Tile = { title: string; text: string; shows: string; beats: number[]; Scene: (p: SceneProps) => ReactNode };
 
 /** Marks a part of a scene as showing from this beat on. The styles do the moving. */
 const from = (beat: number, start: number) => ({ "data-on": beat >= start || undefined });
@@ -149,8 +149,6 @@ export const TILES: Tile[] = [
   {
     title: "Answers you can check",
     text: "Ask about your files the way you’d ask a colleague. Each answer links to the page it came from and highlights the words, so you can check it before you rely on it.",
-    link: "Try three sample contracts",
-    to: "#ask",
     shows: "A question about a lease renewal, the answer, and the lease page with the matching sentence highlighted.",
     beats: [700, 1300, 1700, 900],
     Scene: AskScene,
@@ -158,8 +156,6 @@ export const TILES: Tile[] = [
   {
     title: "Contract redlines",
     text: "Whitlock checks a contract against your playbook, which is your firm’s list of terms you accept. It suggests new wording, and the fixes you keep go into Word as tracked changes.",
-    link: "See a contract come back marked up",
-    to: "#hand-over",
     shows: "A three month liability cap is flagged against the firm’s playbook and changed to twelve months.",
     beats: [900, 1100, 1700, 1500],
     Scene: RedlineScene,
@@ -167,8 +163,6 @@ export const TILES: Tile[] = [
   {
     title: "Answers from every file",
     text: "Ask one question in the chat and get an answer from each file, side by side. For a bigger set, build a review table that your team can check and take into Excel.",
-    link: "Compare four leases",
-    to: "#compare",
     shows: "A question in the chat fills in a table with the end date and early exit terms of four leases, then opens the quote behind one answer.",
     beats: [700, 600, 600, 600, 900],
     Scene: TableScene,
@@ -176,8 +170,6 @@ export const TILES: Tile[] = [
   {
     title: "Drafts you can edit and file",
     text: "Fix the wording right on the page, and your changes save as you type. When it’s ready, add your court’s caption and layout, including California’s numbered pleading paper.",
-    link: "Edit a draft and format it",
-    to: "#drafts",
     shows: "A sentence is typed into a draft, then the draft turns into numbered California pleading paper.",
     beats: [900, 2100, 900, 700],
     Scene: DraftScene,
@@ -185,8 +177,6 @@ export const TILES: Tile[] = [
   {
     title: "Deposition summaries",
     text: "Turn a long transcript into admissions and follow-up questions. Page and line numbers sit next to the testimony, so you can find it again when you need it in a motion.",
-    link: "Run a summary",
-    to: "#depositions",
     shows: "A line of testimony is highlighted and listed as an admission with its page and line.",
     beats: [900, 1000, 1000, 1000],
     Scene: DepoScene,
@@ -194,8 +184,6 @@ export const TILES: Tile[] = [
   {
     title: "Demand letters",
     text: "Bring in records and bills, and Whitlock builds the timeline, adds up the costs and drafts the letter for you to approve. Please use made-up records for now.",
-    link: "Follow one injury case",
-    to: "#injury",
     shows: "Four medical bills add up to $10,150, and the total goes into a demand letter.",
     beats: [600, 600, 600, 600, 800, 1000],
     Scene: DemandScene,

@@ -1,149 +1,129 @@
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import Link from "next/link";
-import { PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/lib/plans";
+import { PLAN_ORDER, PLANS, TRIAL_DAYS, type PlanId } from "@/lib/plans";
 import { onApp } from "@/lib/site";
-import { TEMPLATES } from "@/lib/templates";
-import { Encore } from "./Encore";
-import { FirstDay } from "./FirstDay";
+import court from "./drawings/court.svg";
+import wall from "./drawings/wall.svg";
+import { Features } from "./Features";
+import { Film, WatchButton } from "./Film";
 import { HOME_CLASS } from "./fonts";
+import { GALLERY } from "./gallery";
 import "./home.css";
-import { Jobs } from "./Jobs";
-import { AskDemo } from "./demos/AskDemo";
-import { Guide, type Move } from "./demos/Guide";
-import { People } from "./People";
+import "./front.css";
 import { Photo } from "./Photo";
-import meeting from "./photos/meeting.webp";
-import { Shows } from "./Shows";
 import { SiteFoot } from "./SiteFoot";
 import { SiteHead } from "./SiteHead";
-import { Tiles } from "./Tiles";
-
-const ASK_MOVES: Move[] = [
-  { say: "Ask a question", click: ".a-next button:nth-of-type(1)", hold: 3400 },
-  { say: "Open a source", click: ".a-answer li:nth-child(2) button", hold: 2800 },
-  { say: "Ask another", click: ".a-next button:nth-of-type(2)", hold: 4000 },
-];
+import { Work } from "./Work";
 
 const PROMISES = [
-  { title: "Your files don’t train AI", text: "Whitlock uses Anthropic’s AI, and your content isn’t used to train their models. Your firm can bring its own Anthropic key too." },
-  { title: "Each firm is kept apart", text: "The database itself separates one firm’s files from another’s, and we test that on every change." },
-  { title: "You decide who sees a matter", text: "An ethical wall keeps people with a conflict away from a case. Yours can block anyone, admins included." },
-  { title: "You can see what happened", text: "Every sign-in, file action and share goes in a log you can search and export. We keep it for at least seven years." },
-  { title: "Sign-in your IT team will like", text: "Turn on two-step sign-in, or have everyone use the firm’s own Google, Microsoft or single sign-on account." },
-  { title: "You can always leave", text: "Export everything whenever you like. If you close your account, your data is deleted after 30 days." },
+  { title: "No training on your files", text: "Your content isn’t used to train Anthropic’s models." },
+  { title: "Your firm’s files are separate", text: "Other firms can’t see them. We test this on every change." },
+  { title: "Private matters", text: "Block anyone from a client’s files, admins included." },
+  { title: "A log of who did what", text: "Sign-ins, shares and downloads, kept for at least seven years." },
+  { title: "Your own sign-in", text: "Google or Microsoft on Team. SAML single sign-on on Firm." },
+  { title: "Take your files with you", text: "Export any time. Close your account and it’s deleted after 30 days." },
 ];
 
+const BASE = PLANS[PLAN_ORDER[0]];
+/** How much more AI a plan gives each person than the first plan does. */
+const times = (id: PlanId) => PLANS[id].tokensPerSeat / BASE.tokensPerSeat;
+const PLAN_NOTES: Record<PlanId, { who: string; also: string }> = {
+  starter: { who: "For a small team", also: "Review tables and the Word add-in" },
+  team: { who: "For a practice group", also: "Google and Microsoft sign-in" },
+  firm: { who: "For the whole firm", also: "SAML sign-on and user sync" },
+};
+
 const FAQ = [
-  {
-    q: "Can I use it with real medical records?",
-    a: "Please hold off for now. We’re still putting the medical privacy agreements in place. Until they’re ready, it’s best to try Whitlock with made-up records, or with ones that have the patient’s details taken out.",
-  },
-  {
-    q: "What if it gets something wrong?",
-    a: "It can, so we built it to be checked. Answers link to the page they came from. When Whitlock can’t match a date, an amount or a quote to the page, it marks the fact “Check this”. Please have a lawyer read anything before it goes out.",
-  },
-  {
-    q: "Is it only for injury cases?",
-    a: `No. Injury cases have the most tools today, and there are ${TEMPLATES.length} ready-made workflows that also cover contracts, leases, employment and litigation. You can build your own too.`,
-  },
-  {
-    q: "Which files can I add?",
-    a: "PDF, Word, Excel, PowerPoint and email files all work. Scanned pages need to have text on them, so run those through text recognition (often called OCR) first.",
-  },
-  {
-    q: "What happens when the trial ends?",
-    a: "You’re never charged by surprise, because we don’t ask for a card to start. Your files stay readable and downloadable, and you can pick a plan when you’re ready.",
-  },
-  {
-    q: "Does Whitlock give legal advice?",
-    a: "No. Whitlock is software, and it helps you prepare your work. The judgment stays with you.",
-  },
+  { q: "What if it gets something wrong?", a: "It can, so check it. Chat answers and review tables link to the words they came from. When Whitlock can’t match a fact to the page, it says “Check this”. Have a lawyer read anything before it goes out." },
+  { q: "Can I use real medical records?", a: "Please hold off for now. The medical privacy agreements aren’t in place yet, so use made-up records." },
+  { q: "Which files can I add?", a: "PDF, Word, Excel, PowerPoint and email. Scanned pages need text recognition first." },
+  { q: "What happens when the trial ends?", a: "There’s no card, so there’s no charge. You can still read and download your files." },
+  { q: "Does it give legal advice?", a: "No. Whitlock is software that helps you prepare. The judgment stays with you." },
 ];
 
 /** The front page, for people who aren’t signed in. */
 export function HomePage() {
+  const signup = onApp("/signup");
   return (
-    <div className={HOME_CLASS}>
+    <div className={`${HOME_CLASS} front`}>
       <SiteHead home />
       <main>
-        <section className="h-top">
-          <h1>AI for law firms that reads your files and drafts your documents</h1>
-          <p className="h-lede">
-            Ask questions about a case, compare contracts, mark up drafts in Word and write demand letters. Answers link to the page they came from, so you can check them.
-          </p>
-          <div className="h-cta">
-            <a href={onApp("/signup")} className="h-btn">Start free trial</a>
-            <span>{TRIAL_DAYS} days free. No card needed.</span>
-          </div>
-          <div id="ask" /><Guide moves={ASK_MOVES}><AskDemo /></Guide>
-          <p className="h-note">This is the sample you&rsquo;ll find in a new account. Click inside it to try it yourself.</p>
-        </section>
-
-        <Tiles />
-
-        <Shows />
-
-        <People />
-
-        <FirstDay />
-
-        <section className="h-wrap h-safe" id="safety">
+        <section className="f-top">
+          <h1>AI that reads your legal files</h1>
+          <p>Add your contracts or case files and ask a question. Whitlock answers, and shows you the sentence it used.</p>
           <div>
-            <h2>Your clients trust you with their files. Here&rsquo;s how we look after them</h2>
-            <p className="h-sub">The full list, with the companies we work with, is on our <Link href="/trust">security page</Link>.</p>
-            <Photo src={meeting} alt="Two colleagues going over papers at a meeting table" />
+            <a href={signup} className="h-btn">Start free trial</a>
+            <WatchButton />
           </div>
-          <dl>
-            {PROMISES.map((p) => (
-              <div key={p.title}>
-                <dt>{p.title}</dt>
-                <dd>{p.text}</dd>
-              </div>
-            ))}
-          </dl>
         </section>
 
-        <section className="h-wrap" id="jobs">
-          <h2>{TEMPLATES.length} workflows for the work you do most</h2>
-          <p className="h-sub">A workflow is a set of steps Whitlock runs on your files. Pick your kind of work, then change a workflow to suit your firm or build your own.</p>
-          <Jobs />
-        </section>
+        <Film />
 
-        <section className="h-band" id="price">
-          <div className="h-wrap h-price">
+        <Features />
+
+        <Work />
+
+        <section className="f-dark f-safe" id="safety">
+          <div className="h-wrap">
             <div>
-              <h2>From ${PLANS[PLAN_ORDER[0]].pricePerSeat} a month for each person</h2>
-              <p className="h-sub">
-                Try the {PLANS[TRIAL_PLAN].name} plan free for {TRIAL_DAYS} days. We don&rsquo;t ask for a card, so there&rsquo;s nothing to cancel.
-              </p>
-              <a href={onApp("/signup")} className="h-btn">Start free trial</a>
+              <h2>Your clients’ files stay yours</h2>
+              <Photo src={wall} alt="" />
+              <Link href="/trust" className="f-more">How we protect them</Link>
             </div>
-            <ul>
-              {PLAN_ORDER.map((id) => (
-                <li key={id}>
-                  <b>{PLANS[id].name}</b>
-                  <span>{PLANS[id].blurb}</span>
-                  <strong>${PLANS[id].pricePerSeat}</strong>
-                </li>
+            <dl>
+              {PROMISES.map((p) => (
+                <div key={p.title}>
+                  <dt>{p.title}</dt>
+                  <dd>{p.text}</dd>
+                </div>
               ))}
-              <li><Link href="/pricing">Compare the plans</Link></li>
-            </ul>
+            </dl>
           </div>
         </section>
 
-        <section className="h-wrap h-faq">
-          <h2>Good things to ask</h2>
+        <section className="h-wrap f-price" id="price">
+          <h2>Try it free for {TRIAL_DAYS} days</h2>
+          <p className="f-sub">No card needed. Prices are for each person, each month.</p>
+          <ul>
+            {PLAN_ORDER.map((id) => (
+              <li key={id}>
+                <h3>{PLANS[id].name}</h3>
+                <p>{PLAN_NOTES[id].who}</p>
+                <strong>${PLANS[id].pricePerSeat}</strong>
+                <ul>
+                  <li>{PLANS[id].storageGb.toLocaleString("en-US")} GB of files{id !== BASE.id && `, ${times(id)} times the AI use of ${BASE.name}`}</li>
+                  <li>{PLAN_NOTES[id].also}</li>
+                </ul>
+              </li>
+            ))}
+          </ul>
+          <Link href="/pricing" className="f-more">Compare the plans</Link>
+        </section>
+
+        <section className="h-wrap f-faq">
+          <Photo src={GALLERY.answering.src} alt={GALLERY.answering.alt} />
           <div>
-            {FAQ.map((f) => (
-              <details key={f.q}>
-                <summary>{f.q}<ChevronDown size={18} aria-hidden /></summary>
+            <h2>Common questions</h2>
+            {FAQ.map((f, i) => (
+              <details key={f.q} open={i === 0}>
+                <summary>{f.q}<Plus size={20} aria-hidden /></summary>
                 <p>{f.a}</p>
               </details>
             ))}
           </div>
         </section>
 
-        <Encore signup={onApp("/signup")} />
+        <section className="f-dark f-close">
+          <div className="h-wrap">
+            <Photo src={GALLERY.partner.src} alt={GALLERY.partner.alt} />
+            <div>
+              <Photo src={court} alt="" />
+              <h2>See what’s in your files</h2>
+              <a href={signup} className="h-btn f-pink">Start free trial</a>
+            </div>
+            <Photo src={GALLERY.associate.src} alt={GALLERY.associate.alt} />
+          </div>
+        </section>
       </main>
       <SiteFoot />
     </div>

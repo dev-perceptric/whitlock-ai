@@ -23,7 +23,7 @@ export const config = {
   // Pages only: skip API routes, Next.js files and static assets.
   matcher: [
     {
-      source: "/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|svg|ico|xml|txt)$).*)",
+      source: "/((?!api/|_next/static|_next/image|favicon.ico|.*\\.(?:png|jpg|svg|ico|xml|txt|mp4)$).*)",
       missing: [{ type: "header", key: "next-router-prefetch" }],
     },
   ],

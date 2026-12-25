@@ -2,16 +2,13 @@
 
 import { Pause, Play } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TILES, type Tile } from "./scenes";
+import type { Tile } from "./scenes";
 
 const RESET_MS = 500;
 const REST_MS = 1400;
 const LOOK_SHARE = 0.6;
 
-/** What the player needs from a scene. A link is optional. */
-export type Playable = Omit<Tile, "link" | "to"> & Partial<Pick<Tile, "link" | "to">>;
-
-type CardProps = { tile: Playable; beat: number; moving: boolean; onSeen: (seen: boolean) => void; onPlay: () => void };
+type CardProps = { tile: Tile; beat: number; moving: boolean; onSeen: (seen: boolean) => void; onPlay: () => void };
 
 function Card({ tile, beat, moving, onSeen, onPlay }: CardProps) {
   const box = useRef<HTMLDivElement>(null);
@@ -36,7 +33,6 @@ function Card({ tile, beat, moving, onSeen, onPlay }: CardProps) {
       </div>
       <h3>{tile.title}</h3>
       <p>{tile.text}</p>
-      {tile.to && <a href={tile.to}>{tile.link}</a>}
     </li>
   );
 }
@@ -45,7 +41,7 @@ function Card({ tile, beat, moving, onSeen, onPlay }: CardProps) {
  * Short scenes in a row. One plays at a time and the rest hold their last frame, so there's one thing to watch.
  * When a scene ends, the next one on screen starts.
  */
-export function Scenes({ tiles }: { tiles: Playable[] }) {
+export function Scenes({ tiles }: { tiles: Tile[] }) {
   const [active, setActive] = useState(0);
   const [beat, setBeat] = useState(tiles[0].beats.length);
   const [playing, setPlaying] = useState(false);
@@ -95,16 +91,5 @@ export function Scenes({ tiles }: { tiles: Playable[] }) {
         />
       ))}
     </ul>
-  );
-}
-
-/** The homepage's six scenes. */
-export function Tiles() {
-  return (
-    <section className="h-wrap k-wrap" id="what">
-      <h2>Six things you can hand to Whitlock</h2>
-      <p className="h-sub">Here&rsquo;s each one in a few seconds. The files, people and cases are made up. Pick one to see the full example further down.</p>
-      <Scenes tiles={TILES} />
-    </section>
   );
 }

@@ -684,7 +684,7 @@ export const CASES_OVERVIEW: PlatformContent = {
   ],
   photo: GALLERY.thinking,
   faq: [
-    { q: "What if my job isn’t on the list?", a: "There are more ready-made workflows on the Practice Workflows page. You can also describe a job in your own words, and Whitlock sets up the steps for you to look over." },
+    { q: "What if my job isn’t on the list?", a: "There are more ready-made workflows on the ready-made tasks page. You can also describe a job in your own words, and Whitlock sets up the steps for you to look over." },
     { q: "Do these cost extra?", a: "No. The workflows come with every plan. Plans differ in how much AI and storage you get." },
     { q: "Can I send the result straight to a client?", a: "Please don’t. It’s a first draft, and it can be wrong. A lawyer should check it against the document before it leaves the firm." },
     LIMITS,

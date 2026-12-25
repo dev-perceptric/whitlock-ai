@@ -14,7 +14,7 @@ export const SAMPLE_FILES: SampleFile[] = [
     text: [
       "SOFTWARE SERVICES AGREEMENT",
       "",
-      "This Software Services Agreement is made between Northwind Analytics, Inc. (\"Provider\") and Harbor Freight Partners LLC (\"Customer\").",
+      "This Software Services Agreement is made between Northwind Analytics, Inc. (\"Provider\") and Alder & Pine Foods LLC (\"Customer\").",
       "",
       "1. Term. This Agreement starts on the Effective Date and continues for an initial term of three (3) years. It then renews for one-year terms unless either party gives notice of non-renewal at least ninety (90) days before the end of the current term.",
       "",
@@ -32,7 +32,7 @@ export const SAMPLE_FILES: SampleFile[] = [
     text: [
       "OFFICE LEASE",
       "",
-      "This Lease is made between Granite Tower Owner LP (\"Landlord\") and Harbor Freight Partners LLC (\"Tenant\") for Suite 1400 at 200 Granite Street.",
+      "This Lease is made between Granite Tower Owner LP (\"Landlord\") and Alder & Pine Foods LLC (\"Tenant\") for Suite 1400 at 200 Granite Street.",
       "",
       "1. Term. The term of this Lease is ten (10) years starting on the Commencement Date.",
       "",
@@ -50,7 +50,7 @@ export const SAMPLE_FILES: SampleFile[] = [
     text: [
       "SUPPLY AGREEMENT",
       "",
-      "This Supply Agreement is made between Cobalt Components Ltd. (\"Supplier\") and Harbor Freight Partners LLC (\"Buyer\").",
+      "This Supply Agreement is made between Cobalt Components Ltd. (\"Supplier\") and Alder & Pine Foods LLC (\"Buyer\").",
       "",
       "1. Term. This Agreement has a term of two (2) years from the Effective Date.",
       "",
@@ -115,9 +115,9 @@ export const SAMPLE_QUESTION = "Which of these contracts can our client end earl
 
 /** The answer cites [1] to [3]: the termination clause of each file, in file order. */
 export const SAMPLE_ANSWER = [
-  "Two of the three contracts let Harbor Freight end them early:",
+  "Two of the three contracts let Alder & Pine end them early:",
   "",
-  "- **Software services agreement:** Harbor Freight can terminate for convenience on 60 days' written notice [1].",
+  "- **Software services agreement:** Alder & Pine can terminate for convenience on 60 days' written notice [1].",
   "- **Supply agreement:** either party can terminate for convenience on 120 days' written notice [3].",
   "- **Office lease:** no early exit. The tenant has no right to terminate early [2].",
   "",

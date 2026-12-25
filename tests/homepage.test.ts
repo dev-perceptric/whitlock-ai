@@ -29,7 +29,7 @@ test("every photo on the page is credited, and every credit is still used", () =
 
 test("every link inside the page goes to something on it", () => {
   const all = code.join("\n");
-  const links = [...between(all, 'href="#', '"'), ...between(all, 'to: "#', '"')];
+  const links = [...all.matchAll(/"#([a-z][a-z-]*)"/g)].map((m) => m[1]);
   const missing = links.filter((id) => !all.includes(`id="${id}"`) && !all.includes(`id: "${id}"`));
   assert.ok(links.length > 0);
   assert.deepEqual(missing, []);
