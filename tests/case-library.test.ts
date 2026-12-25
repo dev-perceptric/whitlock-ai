@@ -167,6 +167,7 @@ test("bulk files: a changed or cut-off file is an error, not missing cases", asy
 
 test("opinion text: tags go, paragraphs and symbols stay", () => {
   assert.equal(plainText("<p>Under &sect; 2 &amp; <em>Smith</em>,</p><p>a &lt; b &#8220;yes&#8221;.</p>"), "Under § 2 & Smith,\na < b “yes”.");
+  assert.equal(plainText("one <<b>script>two</script> three <scr"), "one two three", "no part of a broken tag is left");
   assert.equal(citationKey("93", "F. Supp. 2d", "1201"), "93|fsupp2d|1201");
   assert.deepEqual(courtsFrom("scotus, CA2 scotus"), ["scotus", "ca2"]);
   assert.equal(courtsFrom("").length, 14);

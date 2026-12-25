@@ -236,15 +236,25 @@ function entity(whole: string, name: string): string {
   return code > 0 && code <= MAX_CODE ? String.fromCodePoint(code) : whole;
 }
 
+/** Takes out every tag, again and again until none is left: removing one can join the halves of another. */
+function withoutTags(markup: string): string {
+  let text = markup;
+  let before: string;
+  do {
+    before = text;
+    // A tag, or one the text cuts off. Matches "<em>", "</a>" and "<scr" at the end; rejects "a < b".
+    // https://regex101.com/?regex=%3C%5B%5C%2F%21%3Fa-zA-Z%5D%5B%5E%3E%5D*%28%3F%3A%3E%7C%24%29&flags=g&testString=%3Cem%3E%0A%3C%2Fa%3E%0Aa%20%3C%20b
+    text = text.replace(/<[/!?a-zA-Z][^>]*(?:>|$)/g, "");
+  } while (text !== before);
+  return text;
+}
+
 /** The words of an opinion saved as HTML or XML. */
 export function plainText(markup: string): string {
-  return markup
-    // Tags that end a line. Matches "</p>" and "<br/>"; rejects "<em>".
-    // https://regex101.com/?regex=%3C%5C%2F%28%3F%3Ap%7Cdiv%7Ch%5B1-6%5D%7Cli%7Cblockquote%7Cauthor%7Cpre%7Ctr%29%3E%7C%3Cbr%5Cs*%5C%2F%3F%3E&flags=gi&testString=%3C%2Fp%3E%0A%3Cbr%2F%3E%0A%3Cem%3E
-    .replace(/<\/(?:p|div|h[1-6]|li|blockquote|author|pre|tr)>|<br\s*\/?>/gi, "\n")
-    // Any other tag. Matches "<em>" and "</a>"; rejects "a < b".
-    // https://regex101.com/?regex=%3C%5B%5C%2F%21%3Fa-zA-Z%5D%5B%5E%3E%5D*%3E&flags=g&testString=%3Cem%3E%0A%3C%2Fa%3E%0Aa%20%3C%20b
-    .replace(/<[/!?a-zA-Z][^>]*>/g, "")
+  // Tags that end a line. Matches "</p>" and "<br/>"; rejects "<em>".
+  // https://regex101.com/?regex=%3C%5C%2F%28%3F%3Ap%7Cdiv%7Ch%5B1-6%5D%7Cli%7Cblockquote%7Cauthor%7Cpre%7Ctr%29%3E%7C%3Cbr%5Cs*%5C%2F%3F%3E&flags=gi&testString=%3C%2Fp%3E%0A%3Cbr%2F%3E%0A%3Cem%3E
+  const lines = markup.replace(/<\/(?:p|div|h[1-6]|li|blockquote|author|pre|tr)>|<br\s*\/?>/gi, "\n");
+  return withoutTags(lines)
     // A character written as a code. Matches "&sect;" and "&#167;"; rejects "AT&T".
     // https://regex101.com/?regex=%26%28%23x%3F%5B0-9a-f%5D%2B%7C%5Ba-z%5D%2B%29%3B&flags=gi&testString=%26sect%3B%0A%26%23167%3B%0AAT%26T
     .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, entity)
