@@ -10,9 +10,22 @@ const SNIPPET_CHARS = 400;
 /** As much of an opinion as scripts/load-cases.ts makes searchable. */
 const HEADLINE_CHARS = 300_000;
 const SEARCH_MS = 12_000;
+/** Room to list every matching opinion. With Postgres's 4 MB a common word overflows it, and each opinion is read again: 15 s instead of 0.6 s. */
+const SEARCH_MEMORY = "64MB";
 /** A search ranks the matches other courts cite most and the newest ones, not every match. */
 const MOST_CITED = 1500;
 const NEWEST = 500;
+/** An exact phrase is checked by opening each opinion that has its words. The search stops at the counts above, or after this many. */
+const PHRASE_CHECKS = 60_000;
+const PHRASE_CHECKS_NEWEST = 20_000;
+/**
+ * What the index can answer alone: each phrase loosened to "all of these words", and words to leave out ignored.
+ * FULL_MATCH then applies the full search. With only words to leave out ('T' or ''), the search stays as it is.
+ * Matches the "<->" and "<2>" that hold a phrase together; rejects "&" and "|".
+ * https://regex101.com/?regex=%3C%28-%7C%5B0-9%5D%2B%29%3E&flags=g&testString=%27statut%27%20%3C2%3E%20%27limit%27
+ */
+const LOOSE = "CASE WHEN querytree(q) IN ('T', '') THEN q ELSE regexp_replace(querytree(q), '<(-|[0-9]+)>', '&', 'g')::tsquery END";
+const FULL_MATCH = "(SELECT o.words @@ q.q FROM case_library_opinions o, q WHERE o.id = f.id)";
 /**
  * How close the words are to each other, less for a long opinion, more for one that courts cite often.
  * The two numbers were picked by comparing results on 177,500 real opinions.
@@ -68,15 +81,16 @@ export type LibrarySearch = { courts: string[]; after?: string; before?: string 
 export async function searchLibrary(q: string, { courts, after, before }: LibrarySearch): Promise<CaseHit[]> {
   const rows = await withTx(async (db) => {
     await db.query(`SET LOCAL statement_timeout = ${SEARCH_MS}`);
+    await db.query(`SET LOCAL work_mem = '${SEARCH_MEMORY}'`);
     const res = await db.query<HitRow>(
-      `WITH q AS (SELECT websearch_to_tsquery('english', $1) AS q),
+      `WITH q AS (SELECT q, ${LOOSE} AS loose FROM websearch_to_tsquery('english', $1) AS q),
        found AS MATERIALIZED (
          SELECT o.id, o.cited_by, o.decided FROM case_library_opinions o, q
-          WHERE o.words @@ q.q AND o.court = ANY($2)
+          WHERE o.words @@ q.loose AND o.court = ANY($2)
             AND ($3::date IS NULL OR o.decided >= $3) AND ($4::date IS NULL OR o.decided <= $4)),
        pool AS (
-         (SELECT id FROM found ORDER BY cited_by DESC LIMIT ${MOST_CITED})
-         UNION (SELECT id FROM found ORDER BY decided DESC NULLS LAST LIMIT ${NEWEST})),
+         (SELECT id FROM (SELECT id FROM found ORDER BY cited_by DESC LIMIT ${PHRASE_CHECKS}) f WHERE ${FULL_MATCH} LIMIT ${MOST_CITED})
+         UNION (SELECT id FROM (SELECT id FROM found ORDER BY decided DESC NULLS LAST LIMIT ${PHRASE_CHECKS_NEWEST}) f WHERE ${FULL_MATCH} LIMIT ${NEWEST})),
        ranked AS (
          SELECT DISTINCT ON (o.cluster_id) o.id, o.cluster_id, ${isDissent} AS dissent,
                 ${SCORE} AS score

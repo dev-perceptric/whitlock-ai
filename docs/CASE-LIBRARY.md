@@ -15,10 +15,13 @@ courts of appeals. Cases that CourtListener hides from search engines for privac
 
 GitHub → Actions → **Load case library** → Run workflow.
 
+GitHub lists the workflow only while its file is on the repository's default branch. The same script also
+runs by hand on the server: `bash /docker/whitlock/deploy/cases.sh check`, `load` or `stop`.
+
 1. `check` shows the free disk space, what is loaded, and how a running load is doing. It changes nothing.
 2. `load` starts a load in its own container and returns. The load goes on for hours, uses up to 2
    processors and 3 GB of memory, and does not restart the app. The default courts
-   are about 1.6 million cases and take about 16 GB. It refuses to start with under 40 GB of free disk.
+   are about 1.6 million cases and take about 23 GB. It refuses to start with under 40 GB of free disk.
 3. `stop` ends a load. Whitlock keeps using what was loaded before. The next load starts over.
 
 Whitlock starts using a court only when the whole load is done, within five minutes. Load again after each new
