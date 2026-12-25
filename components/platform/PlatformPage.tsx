@@ -39,7 +39,7 @@ type PageProps = {
 };
 
 /** The layout shared by the Platform, practice-area and use-case pages. */
-export function PlatformPage({ page, extra, name, up = { name: "Platform", href: "/platform" }, top, more, note = "This is a small working copy, and everything in it is made up. Click inside it to try it yourself." }: PageProps) {
+export function PlatformPage({ page, extra, name, up = { name: "Features", href: "/platform" }, top, more, note = "This is a small working copy, and everything in it is made up. Click inside it to try it yourself." }: PageProps) {
   const { shows, people, wide } = extra;
   const demos = page.second ? [page.second, ...shows] : shows;
   const clips = page.points.flatMap(({ clip, title, text }) => (clip ? [{ clip, title, text }] : []));
@@ -97,7 +97,7 @@ export function PlatformPage({ page, extra, name, up = { name: "Platform", href:
 
         <section className="h-band">
           <div className="h-wrap h-faq">
-            <h2>Good things to ask</h2>
+            <h2>Common questions</h2>
             <div>
               {page.faq.map((f) => (
                 <details key={f.q}>

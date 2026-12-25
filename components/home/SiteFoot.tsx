@@ -9,26 +9,29 @@ export function SiteFoot() {
   return (
     <footer className="h-foot">
       <div className="h-wrap">
-        <nav aria-label="More">
-          <Link href="/" className="h-brand">Whitlock</Link>
-          <Link href="/pricing">Pricing</Link>
-          <Link href="/trust">Security</Link>
-          <Link href="/terms">Terms</Link>
-          <Link href="/privacy">Privacy</Link>
-          <a href={onApp("/login")}>Sign in</a>
-        </nav>
-        <nav aria-label="Platform" className="h-foot-platform">
-          <Link href="/platform">Platform</Link>
-          {PLATFORM_ITEMS.map((i) => <Link key={i.slug} href={platformPath(i.slug)}>{i.name}</Link>)}
-        </nav>
-        <nav aria-label="Practice areas" className="h-foot-areas">
-          <Link href={AREAS_PATH}>Practice areas</Link>
-          {AREA_ITEMS.map((a) => <Link key={a.slug} href={areaPath(a.slug)}>{a.name}</Link>)}
-        </nav>
-        <nav aria-label="Use cases" className="h-foot-areas">
-          <Link href={USES_PATH}>Use cases</Link>
-          {USE_ITEMS.map((i) => <Link key={i.slug} href={casePath(i.slug)}>{i.name}</Link>)}
-        </nav>
+        <Link href="/" className="h-brand">Whitlock</Link>
+        <div className="h-foot-cols">
+          <nav aria-label="Features">
+            <Link href="/platform">Features</Link>
+            {PLATFORM_ITEMS.map((i) => <Link key={i.slug} href={platformPath(i.slug)}>{i.name}</Link>)}
+          </nav>
+          <nav aria-label="Practice areas">
+            <Link href={AREAS_PATH}>Practice areas</Link>
+            {AREA_ITEMS.map((a) => <Link key={a.slug} href={areaPath(a.slug)}>{a.name}</Link>)}
+          </nav>
+          <nav aria-label="Use cases">
+            <Link href={USES_PATH}>Use cases</Link>
+            {USE_ITEMS.map((i) => <Link key={i.slug} href={casePath(i.slug)}>{i.name}</Link>)}
+          </nav>
+          <nav aria-label="More">
+            <b>More</b>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/trust">Security</Link>
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+            <a href={onApp("/login")}>Sign in</a>
+          </nav>
+        </div>
         <p>
           The people in the photos are from two free photo libraries,{" "}
           <a href="https://burst.shopify.com" target="_blank" rel="noreferrer">Burst</a> and{" "}

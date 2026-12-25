@@ -7,7 +7,7 @@ import { PLATFORM_GROUPS, platformPath } from "@/lib/platform";
 import { AREA_ITEMS, AREAS_PATH, areaPath } from "@/lib/practice-areas";
 import { USES_PATH } from "@/lib/use-cases";
 
-/** The Platform menu in the header. On a phone it also holds the links there's no room for. */
+/** The Features menu in the header. On a phone it also holds the links there's no room for. */
 export function PlatformMenu({ login }: { login: string }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function PlatformMenu({ login }: { login: string }) {
   return (
     <div className="m-box" ref={box}>
       <button ref={button} type="button" className="m-open" aria-expanded={open} aria-controls="platform-menu" onClick={() => setOpen(!open)}>
-        Platform <ChevronDown size={16} aria-hidden />
+        Features <ChevronDown size={16} aria-hidden />
       </button>
       <div className="m-panel" id="platform-menu" hidden={!open}>
         {PLATFORM_GROUPS.map((g) => (
@@ -62,7 +62,7 @@ export function PlatformMenu({ login }: { login: string }) {
           </ul>
         </div>
         <div className="m-more">
-          <Link href="/platform" onClick={close}>See the whole platform</Link>
+          <Link href="/platform" onClick={close}>See all features</Link>
           <Link href={AREAS_PATH} onClick={close}>See all practice areas</Link>
           <Link href={USES_PATH} onClick={close}>See all use cases</Link>
           <Link href="/trust" onClick={close}>Confidentiality and ethical walls</Link>

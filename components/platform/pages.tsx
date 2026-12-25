@@ -61,9 +61,9 @@ export const SCANS = {
 };
 
 export const OVERVIEW: PlatformContent = {
-  title: "The Whitlock platform: AI for law firms, from case file to first draft",
+  title: "Whitlock features: what the AI does for law firms",
   description: "See how Whitlock reads a matter’s files, compares them, drafts from them and works inside Word and Outlook, with links back to the page.",
-  h1: "The Whitlock platform, from case file to first draft",
+  h1: "Everything Whitlock can do",
   lede: "Bring a matter’s files together, ask what’s in them, and get a first draft you can check. Your files stay with the matter, so you don’t have to add them again for each job.",
   demo: <HandOverDemo />,
   moves: [
@@ -96,7 +96,7 @@ export const OVERVIEW: PlatformContent = {
 
 export const CONTENT: Record<PlatformSlug, PlatformContent> = {
   "matter-intelligence": {
-    title: "Matter Intelligence: ask your legal files a question · Whitlock",
+    title: "Ask your legal files a question · Whitlock",
     description: "Ask a case file or a stack of contracts a question in plain English. Whitlock answers with links to the file and page, so you can check it.",
     h1: "Ask your case file a question, and see the page behind the answer",
     lede: "Put a matter’s files in one place and ask the way you’d ask a colleague. Answers come with pin cites, which are links to the exact page, so checking one takes a click.",
@@ -132,7 +132,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
   },
 
   "document-review-matrix": {
-    title: "Document Review Matrix: compare contracts in one table · Whitlock",
+    title: "Compare contracts in one table with AI · Whitlock",
     description: "Ask the same question of every contract or lease and get one table back. Each cell shows the answer, the exact quote and the page. Export to Excel.",
     h1: "Ask every document the same question, and get one table back",
     lede: "Reading 40 leases for one clause takes days. Add your question as a column, and Whitlock reads each file and fills in the table, with the quote and page behind each answer.",
@@ -169,7 +169,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
   },
 
   "work-product-drafting": {
-    title: "Work Product Drafting: AI legal drafting from your files · Whitlock",
+    title: "AI legal drafting from your own files · Whitlock",
     description: "Turn an answer into a draft, edit it on the page, check the cases it cites and lay it out on standard or California court paper as a Word file.",
     h1: "Legal drafting that starts from your own files",
     lede: "A blank page is the slowest part. Open any answer as a document, fix the wording yourself, and lay it out for court when it’s ready.",
@@ -217,7 +217,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
   },
 
   "practice-workflows": {
-    title: `Practice Workflows: ${TEMPLATES.length} legal workflows ready to run · Whitlock`,
+    title: `${TEMPLATES.length} legal workflows, ready to run · Whitlock`,
     description: `Run ${TEMPLATES.length} ready-made legal workflows on your files, from NDA review to deposition summaries, or build your own by describing the job.`,
     h1: "Legal workflows for the jobs you do again and again",
     lede: `Some work follows the same steps each time. A workflow saves those steps, so you can run them on the next file. There are ${TEMPLATES.length} ready to use, and you can change any of them.`,
@@ -339,7 +339,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
   },
 
   "medical-specials": {
-    title: "Medical Specials: medical billing summaries for injury cases · Whitlock",
+    title: "Medical bills: billing summaries for injury cases · Whitlock",
     description: "Add up medical bills by provider for a personal injury claim. Whitlock marks possible duplicates and links each amount to the bill it came from.",
     h1: "Medical billing summaries for injury cases, added up by provider",
     lede: "“Specials” are the medical bills that go into a claim. Whitlock pulls each charge from the bills, adds them up by provider and links each amount to the bill behind it.",
@@ -376,7 +376,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
   },
 
   "settlement-demands": {
-    title: "Settlement Demands: demand letters drafted from the records · Whitlock",
+    title: "Demand letters drafted from the records · Whitlock",
     description: "Draft a personal injury demand letter from the case facts, one section at a time. Open the record behind a line, fill in the blanks and approve it.",
     h1: "Demand letters drafted from the records, with sources you can check",
     lede: "Whitlock drafts the letter one section at a time from your case details and the facts in the file. You check it, change it and approve it before anything goes out.",
