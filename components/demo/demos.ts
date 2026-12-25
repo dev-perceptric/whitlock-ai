@@ -1,3 +1,4 @@
+import type { IndustrySlug } from "@/lib/industries";
 import type { PlatformSlug } from "@/lib/platform";
 import type { AreaSlug } from "@/lib/practice-areas";
 import type { UseSlug } from "@/lib/use-cases";
@@ -122,12 +123,26 @@ export const DEMOS = {
     step("ScanText", "See what is missing", "Two sets of records that the file refers to but does not contain."),
     step("Send", "Request the records", "A request for the missing records from both providers."),
   ],
+  energy: table("Five solar land leases in a Vault.", "A review table that shows the removal bond, rent and end date of each land lease.", "The date a removal bond is due for Hollis Ranch, with the quote it comes from."),
+  healthcare: contract("business associate agreement", "Three clauses need a change."),
+  finance: [
+    step("MessageSquareText", "Ask a question", "A new thread in Whitlock that asks which loan agreements limit new debt, and what the limit is."),
+    step("Sparkles", "Get the answer", "The answer lists the limit in three loan agreements. Each line has a numbered source."),
+    step("FileSearch", "Check the source", "The Ashford Bank loan agreement open beside the answer, with the limit on debt highlighted."),
+  ],
+  technology: table("Five customer agreements in a Vault.", "A review table that shows whether each customer allows its data to train AI models, and the liability cap.", "The answer “Allowed” for one customer, with the quote it comes from."),
+  manufacturing: contract("parts supply agreement", "Three clauses need a change."),
+  retail: [
+    step("FolderOpen", "Add the store leases", "Four store leases in a Vault."),
+    step("FileText", "Read the dates", "The notice and end dates found in each lease, with the words they come from."),
+    step("AlarmClock", "See what is next", "Key dates for every store, in order, with the days left for each."),
+  ],
 } satisfies Record<string, Step[]>;
 
 export type DemoName = keyof typeof DEMOS;
 
 /** The demo at the top of each page. */
-export const PAGE_DEMO: Record<PlatformSlug | AreaSlug | UseSlug, DemoName> = {
+export const PAGE_DEMO: Record<PlatformSlug | AreaSlug | UseSlug | IndustrySlug, DemoName> = {
   "matter-intelligence": "search",
   "document-review-matrix": "tables",
   "work-product-drafting": "drafting",
@@ -153,4 +168,11 @@ export const PAGE_DEMO: Record<PlatformSlug | AreaSlug | UseSlug, DemoName> = {
   "lease-abstracts": "abstract",
   "employment-agreement-review": "employment",
   "severance-review": "severance",
+
+  energy: "energy",
+  healthcare: "healthcare",
+  "financial-services": "finance",
+  technology: "technology",
+  manufacturing: "manufacturing",
+  retail: "retail",
 };

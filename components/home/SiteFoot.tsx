@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { INDUSTRIES_PATH, INDUSTRY_ITEMS, industryPath } from "@/lib/industries";
 import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
 import { AREA_ITEMS, AREAS_PATH, areaPath } from "@/lib/practice-areas";
 import { onApp, onSite } from "@/lib/site";
@@ -22,6 +23,10 @@ export function SiteFoot() {
           <nav aria-label="Use cases">
             <Link href={USES_PATH}>Use cases</Link>
             {USE_ITEMS.map((i) => <Link key={i.slug} href={casePath(i.slug)}>{i.name}</Link>)}
+          </nav>
+          <nav aria-label="Industries">
+            <Link href={INDUSTRIES_PATH}>Industries</Link>
+            {INDUSTRY_ITEMS.map((i) => <Link key={i.slug} href={industryPath(i.slug)}>{i.name}</Link>)}
           </nav>
           <nav aria-label="More">
             <b>More</b>

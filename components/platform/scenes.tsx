@@ -301,6 +301,40 @@ function RiskScene({ beat }: SceneProps) {
   );
 }
 
+type Found = { name: string; end: string; tone: "good" | "look" | "stop" };
+
+/** Several contracts read for one term, and the words behind the answer that matters most. */
+const compare = (label: string, found: [Found, Found, Found], where: string, quote: string) =>
+  function CompareScene({ beat }: SceneProps) {
+    return (
+      <div className="v-flow">
+        <p className="v-label">{label}</p>
+        <ul className="v-list">
+          {found.map((f, i) => <Row key={f.name} beat={beat} at={i + 1} name={f.name} end={f.end} tone={f.tone} until="Reading" />)}
+        </ul>
+        <div className="k-card" {...from(beat, 4)}><span>{where}</span><p>&ldquo;{quote}&rdquo;</p></div>
+      </div>
+    );
+  };
+const COMPARE = [700, 700, 700, 900];
+
+/** A new federal rule on a topic, checked against three contracts. The middle one does not mention the topic. */
+const rule = (topic: string, names: [string, string, string]) => ({
+  shows: `A new federal rule on ${topic} is published, and two of three contracts are marked as possibly affected.`,
+  beats: [800, 900, 600, 900],
+  Scene: function RuleScene({ beat }: SceneProps) {
+    return (
+      <div className="v-flow">
+        <p className="v-label">Topic: {topic}</p>
+        <div className="k-card" {...from(beat, 1)}><span><Bell size={14} /> Federal Register, today</span><b>New rule on this topic</b></div>
+        <ul className="v-list">
+          {names.map((name, i) => <Row key={name} beat={beat} at={i + 2} name={name} end={i === 1 ? "No match" : "May be affected"} tone={i === 1 ? "good" : "look"} until="Checking" />)}
+        </ul>
+      </div>
+    );
+  },
+});
+
 const [ask, redline, table, draft, depo, demand] = SCENES;
 
 /** Every short scene the Platform, practice-area and use-case pages can play. */
@@ -326,6 +360,15 @@ export const CLIPS = {
   objection: { shows: "A broad request gets a suggested objection and a typed draft response, with a note to confirm dates.", beats: [900, 900, 3000], Scene: ObjectionScene },
   terms: { shows: "Price and escrow are picked out of a purchase agreement and listed. The basket is not stated.", beats: [700, 900, 800, 800], Scene: TermsScene },
   risk: { shows: "Issues from a data room are rated high, medium or low, and a missing document is named.", beats: [700, 700, 700, 900], Scene: RiskScene },
+  "rule-energy": rule("solar projects", ["Hollis Ranch", "Orbit supply", "Vega North"]),
+  "rule-health": rule("data privacy", ["Clearpath Billing", "Orbit supply", "Harbor Lab"]),
+  "rule-finance": rule("bank lending", ["Ashford Bank", "Orbit lease", "Tidewater"]),
+  land: { shows: "Three land leases are compared for who removes the equipment, and one is not stated.", beats: COMPARE, Scene: compare("Who removes the equipment?", [{ name: "Hollis Ranch", end: "Our client", tone: "good" }, { name: "Dry Creek", end: "Landowner", tone: "good" }, { name: "Sutter Mesa", end: "Not stated", tone: "look" }], "Hollis Ranch, section 4", "Lessee will remove all equipment within twelve months.") },
+  breach: { shows: "Three vendors are compared for how fast they must report a data breach, and one has sixty days.", beats: COMPARE, Scene: compare("Time to report a breach", [{ name: "Harbor Lab", end: "5 days", tone: "good" }, { name: "Clearpath Billing", end: "60 days", tone: "stop" }, { name: "Tern Records", end: "Not stated", tone: "look" }], "Clearpath Billing, section 2", "Vendor will report a breach within sixty days.") },
+  debt: { shows: "Three loan agreements are compared for their limit on new debt, and one has none.", beats: COMPARE, Scene: compare("Limit on new debt", [{ name: "Ashford Bank", end: "3.5 × EBITDA", tone: "look" }, { name: "Tidewater", end: "$2,000,000", tone: "look" }, { name: "Merritt Capital", end: "No limit", tone: "good" }], "Tidewater, section 2", "Borrower will not take on new debt above $2,000,000 without consent.") },
+  training: { shows: "Three customer agreements are compared for whether the customer’s data may train AI models.", beats: COMPARE, Scene: compare("Can the data train AI?", [{ name: "Beckett Airlines", end: "Allowed", tone: "good" }, { name: "Delmar Schools", end: "Consent first", tone: "look" }, { name: "Arden Health", end: "Not allowed", tone: "stop" }], "Delmar Schools, section 2", "Only with Customer’s written consent.") },
+  price: { shows: "Three supply agreements are compared for when prices can rise, and one supplier can do so at any time.", beats: COMPARE, Scene: compare("When can prices rise?", [{ name: "Orbit Components", end: "Once a year", tone: "good" }, { name: "Kessler Castings", end: "At any time", tone: "stop" }, { name: "Merrow Metals", end: "Fixed", tone: "good" }], "Kessler Castings, section 1", "Supplier may raise its prices at any time.") },
+  sales: { shows: "Three store leases are compared for rent based on sales, and one store pays none.", beats: COMPARE, Scene: compare("Rent based on sales", [{ name: "Lakefront Plaza", end: "6% over $1.5M", tone: "look" }, { name: "Orchard Street", end: "None", tone: "good" }, { name: "Maple Mall", end: "5% over $900K", tone: "look" }], "Lakefront Plaza, section 3", "Tenant will pay six percent of annual sales above $1,500,000.") },
 } satisfies Record<string, Clip>;
 
 export type ClipName = keyof typeof CLIPS;

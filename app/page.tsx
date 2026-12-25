@@ -6,8 +6,8 @@ import { getOrgContext } from "@/lib/auth";
 import { isSite } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "Whitlock: AI for law firms that reads your legal files",
-  description: "Add your contracts or case files and ask a question. Whitlock answers, and shows you the sentence it used. Watch the demo, or try it free for 14 days.",
+  title: "Whitlock: the AI workspace for law firms",
+  description: "Search matter files, compare contracts and prepare drafts, with answers your lawyers can verify at the source. Free for 14 days.",
 };
 
 /** People who are signed in go to their work. Everyone else gets the homepage, or the sign-in page if they came to the app's own address. */

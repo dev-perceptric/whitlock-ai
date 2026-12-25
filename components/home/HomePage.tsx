@@ -25,9 +25,9 @@ import { Work } from "./Work";
 
 const PROMISES: { title: string; text: string; figure: FigureName }[] = [
   { title: "No training on your content", figure: "prompt", text: "Your files and questions are not used to train AI models." },
-  { title: "Separate firm data", figure: "settle", text: "Each firm’s data is kept separate, with automated tests on every change." },
-  { title: "Ethical walls", figure: "padlock", text: "Restrict access to a matter for anyone in the firm, including administrators." },
-  { title: "Audit logs", figure: "transcript", text: "Sign-ins, shares and downloads are recorded and kept for at least seven years." },
+  { title: "Separate firm data", figure: "settle", text: "Each firm’s data is kept separate. Automated tests confirm it on every change to Whitlock." },
+  { title: "Ethical walls", figure: "padlock", text: "Close a matter to anyone in the firm, including administrators." },
+  { title: "Audit logs", figure: "transcript", text: "Sign-ins, shares and downloads are recorded, and the record is kept for at least seven years." },
   { title: "Firm sign-in", figure: "badge", text: "Google and Microsoft on every plan, and SAML single sign-on on Firm." },
   { title: "Control of your data", figure: "drawer", text: "Export your data at any time. It is deleted 30 days after a firm closes." },
 ];
@@ -48,8 +48,8 @@ export function HomePage() {
       <SiteHead home />
       <main>
         <section className="f-top">
-          <h1>AI that reads your legal files</h1>
-          <p>Whitlock helps law firms search documents, compare contracts and prepare drafts, with chat answers linked to their sources.</p>
+          <h1>The AI workspace for law firms</h1>
+          <p>Whitlock searches your files, compares your contracts and prepares your drafts. Chat answers link to the passages behind them, so your lawyers can verify the work before they rely on it.</p>
           <div>
             <a href={signup} className="h-btn">Start free trial</a>
             <WatchButton />
@@ -73,6 +73,7 @@ export function HomePage() {
           <div className="h-wrap">
             <div>
               <h2>Security for client information</h2>
+              <p className="f-word">Confidentiality is a professional duty. Whitlock is designed to help your firm keep it.</p>
               <Photo src={wall} alt="" />
               <Link href="/trust" className="f-more">Review our security measures</Link>
             </div>
@@ -88,7 +89,7 @@ export function HomePage() {
         </section>
 
         <section className="h-wrap f-price" id="price">
-          <h2>Plans for firms of every size</h2>
+          <h2>Plans and pricing</h2>
           <p className="f-sub">Prices are per person, per month. Every plan begins with a {TRIAL_DAYS}-day free trial, with no credit card required.</p>
           <Plans plans={PLAN_VIEWS} signup={signup} heading="h3" />
           <div className="q-both">
@@ -107,7 +108,7 @@ export function HomePage() {
           </div>
         </section>
 
-        <Closing title="See Whitlock in action" />
+        <Closing title="Try Whitlock at your firm" />
       </main>
       <SiteFoot />
     </div>

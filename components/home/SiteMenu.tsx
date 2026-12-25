@@ -6,11 +6,12 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { PAGE_ICON } from "@/components/demo/icons";
 import { Drawing } from "@/components/Drawing";
 import type { FigureName } from "@/lib/hairline/figures";
+import { INDUSTRIES_PATH, INDUSTRY_ITEMS, industryPath } from "@/lib/industries";
 import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
 import { AREA_ITEMS, areaPath, AREAS_PATH, type AreaSlug } from "@/lib/practice-areas";
 import { casePath, USE_ITEMS, USES_PATH } from "@/lib/use-cases";
 
-type Name = "Features" | "Practice areas" | "Use cases" | "Menu";
+type Name = "Features" | "Practice areas" | "Use cases" | "Industries" | "Menu";
 type Entry = { href: string; name: string; line: string; icon: LucideIcon; figure?: FigureName };
 
 const cases = (area: AreaSlug): Entry[] => USE_ITEMS.filter((u) => u.area === area).map((u) => ({ href: casePath(u.slug), name: u.name, line: u.line, icon: PAGE_ICON[u.slug] }));
@@ -37,9 +38,14 @@ const MENUS: { name: Exclude<Name, "Menu">; all: { href: string; name: string };
       [{ name: "Employment", items: cases("employment") }, { name: "Real estate", items: cases("real-estate") }],
     ],
   },
+  {
+    name: "Industries",
+    all: { href: INDUSTRIES_PATH, name: "View all industries" },
+    items: INDUSTRY_ITEMS.map((i) => ({ href: industryPath(i.slug), name: i.name, line: i.line, icon: PAGE_ICON[i.slug] })),
+  },
 ];
 
-/** The three menus in the header. A narrow screen has one Menu button that holds all of them, and the other links. */
+/** The four menus in the header. A narrow screen has one Menu button that holds all of them, and the other links. */
 export function SiteMenu({ links, login }: { links: { name: string; href: string }[]; login: string }) {
   const [open, setOpen] = useState<Name | null>(null);
   const box = useRef<HTMLDivElement>(null);

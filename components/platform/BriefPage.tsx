@@ -99,7 +99,7 @@ export function BriefPage({ page, demo, cards, up, next }: PageProps) {
           </div>
         </section>
 
-        <Closing title="See Whitlock in action" />
+        <Closing title="Try Whitlock at your firm" />
       </main>
       <SiteFoot />
     </div>

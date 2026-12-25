@@ -73,8 +73,10 @@
 .f-close .h-wrap { display: grid; grid-template-columns: 240px 1fr 240px; gap: 40px; }
 .f-close .h-wrap > img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 18px; object-fit: cover; }
 .f-close .h-wrap > img:last-child { align-self: end; }
+.home .f-close p { max-width: 30em; margin: 20px auto 32px; color: #cbc7c0; font-size: 18px; line-height: 1.5; text-wrap: balance; }
+.home .f-safe .f-word { max-width: 26em; margin-top: 18px; color: #cbc7c0; font-size: 18px; line-height: 1.5; }
 .f-close div img { display: block; width: 100%; max-width: 330px; height: auto; margin: 0 auto 34px; }
-.home .f-close h2 { max-width: 11ch; margin: 0 auto 32px; font-size: clamp(40px, 5vw, 68px); }
+.home .f-close h2 { max-width: 13ch; margin: 0 auto; font-size: clamp(40px, 5vw, 68px); }
 .home .f-pink { border-color: var(--tape); background: var(--tape); color: var(--pen) !important; }
 
 @media (hover: hover) and (pointer: fine) {
