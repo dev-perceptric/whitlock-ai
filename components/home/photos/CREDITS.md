@@ -41,3 +41,9 @@ The photos were only cropped. The people were not changed. They are from free ph
 | formal.webp | Shopify Photos | https://burst.shopify.com/stock-photos/photos/man-in-formalwear | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
 | portrait.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/professional-man-portrait | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
 | smiling.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/professional-smiling-woman | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| turbines.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/wind-power-generator-on-cloudy-day | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| clinic.webp | Shopify Partners | https://burst.shopify.com/stock-photos/photos/nurse-pushing-wheelchair | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| towers.webp | Mitul Shah | https://burst.shopify.com/stock-photos/photos/tall-business-towers | https://burst.shopify.com/licenses/creative-commons |
+| developers.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/programmers-reviewing-code-on-computer | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| plant.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/an-industrial-complex-underneath-a-grey-sky | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
+| store.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/portrait-of-store-owner-in-his-store | https://burst.shopify.com/licenses/shopify-some-rights-reserved |

@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { INDUSTRIES_PATH, INDUSTRY_ITEMS, industryPath } from "@/lib/industries";
 import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
 import { AREA_ITEMS, AREAS_PATH, areaPath } from "@/lib/practice-areas";
 import { onSite } from "@/lib/site";
@@ -9,5 +10,5 @@ export const dynamic = "force-dynamic";
 
 /** The public pages, for search engines. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["/", "/platform", ...PLATFORM_ITEMS.map((i) => platformPath(i.slug)), AREAS_PATH, ...AREA_ITEMS.map((i) => areaPath(i.slug)), USES_PATH, ...USE_ITEMS.map((i) => casePath(i.slug)), "/pricing", "/trust", "/terms", "/privacy"].map((path) => ({ url: onSite(path) }));
+  return ["/", "/platform", ...PLATFORM_ITEMS.map((i) => platformPath(i.slug)), AREAS_PATH, ...AREA_ITEMS.map((i) => areaPath(i.slug)), USES_PATH, ...USE_ITEMS.map((i) => casePath(i.slug)), INDUSTRIES_PATH, ...INDUSTRY_ITEMS.map((i) => industryPath(i.slug)), "/pricing", "/trust", "/terms", "/privacy"].map((path) => ({ url: onSite(path) }));
 }

@@ -114,16 +114,16 @@
 .home .p-areas { padding-bottom: 0; }
 .home .p-areas ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 48px 28px; margin-top: 40px; }
 .p-areas li { grid-column: span 2; }
-.p-areas li:nth-child(-n + 2) { grid-column: span 3; }
+.p-areas:not(.p-six) li:nth-child(-n + 2) { grid-column: span 3; }
 .p-areas a { display: block; text-decoration: none; }
 .p-areas a > div { overflow: hidden; border-radius: 18px; aspect-ratio: 3 / 2; background: var(--stone); }
-.p-areas li:nth-child(-n + 2) a > div { aspect-ratio: 16 / 9; }
+.p-areas:not(.p-six) li:nth-child(-n + 2) a > div { aspect-ratio: 16 / 9; }
 .p-areas img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% var(--down); transition: transform .6s var(--ease-out); }
 .p-areas h3 { margin-top: 20px; font: 500 27px/1.2 var(--slab); letter-spacing: -0.01em; }
 .p-areas p { margin-top: 8px !important; color: var(--soft); text-wrap: pretty; }
 @media (hover: hover) and (pointer: fine) { .p-areas a:hover img { transform: scale(1.04); } .p-areas a:hover h3 { text-decoration: underline; text-decoration-color: var(--tape); text-decoration-thickness: 3px; text-underline-offset: 6px; } }
 /* Results differ in length, so the box keeps room for the longest and the page below stays put. */
-@media (max-width: 860px) { .home .p-areas ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .p-areas li, .p-areas li:nth-child(-n + 2) { grid-column: span 1; } .p-areas li:nth-child(-n + 2) a > div { aspect-ratio: 3 / 2; } }
+@media (max-width: 860px) { .home .p-areas ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .p-areas li, .p-areas:not(.p-six) li:nth-child(-n + 2) { grid-column: span 1; } .p-areas:not(.p-six) li:nth-child(-n + 2) a > div { aspect-ratio: 3 / 2; } }
 @media (max-width: 720px) { .home .p-areas ul { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 28px; } }
 
 /* ---------- the use-case pages ---------- */
@@ -168,7 +168,7 @@
   .p-clips .k-tile:last-child:nth-child(odd) > h3 { grid-row: 2; }
   .p-clips .k-tile:last-child:nth-child(odd) > p { grid-row: 3; }
 }
-@media (min-width: 721px) and (max-width: 860px) { .p-areas li:first-child { grid-column: 1 / -1 !important; } .p-areas li:first-child a > div { aspect-ratio: 21 / 9 !important; } }
+@media (min-width: 721px) and (max-width: 860px) { .p-areas:not(.p-six) li:first-child { grid-column: 1 / -1 !important; } .p-areas:not(.p-six) li:first-child a > div { aspect-ratio: 21 / 9 !important; } }
 
 /* a practice-area or use-case page */
 .home .p-trio { margin-top: 40px !important; }

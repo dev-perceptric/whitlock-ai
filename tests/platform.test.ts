@@ -4,6 +4,7 @@ import path from "node:path";
 import { test } from "node:test";
 import { DEMOS, PAGE_DEMO, type Step } from "../components/demo/demos";
 import { POINTS } from "../components/demo/points";
+import { INDUSTRY_ITEMS } from "../lib/industries";
 import { PLATFORM_ITEMS } from "../lib/platform";
 import { AREA_ITEMS } from "../lib/practice-areas";
 import { USE_ITEMS } from "../lib/use-cases";
@@ -12,11 +13,12 @@ import { PRACTICE_AREAS, TEMPLATES } from "../lib/templates";
 const read = (name: string) => readFileSync(path.join(import.meta.dirname, "..", "components", "platform", name), "utf8");
 const pages = read("pages.tsx");
 const areas = read("areas.ts");
+const industries = read("industries.ts");
 const cases = read("cases.ts").split("CASE_CONTENT:")[1];
 /** One page's part of a file. Its key has quotes only when the name needs them. */
 const part = (file: string, slug: string) => (file.split(`\n  "${slug}": {`)[1] ?? file.split(`\n  ${slug}: {`)[1])?.split("\n  },\n")[0] ?? "";
 const section = (slug: string) => part(pages, slug);
-const all = [...PLATFORM_ITEMS.map((i) => section(i.slug)), ...AREA_ITEMS.map((i) => part(areas, i.slug)), ...USE_ITEMS.map((i) => part(cases, i.slug))];
+const all = [...PLATFORM_ITEMS.map((i) => section(i.slug)), ...AREA_ITEMS.map((i) => part(areas, i.slug)), ...USE_ITEMS.map((i) => part(cases, i.slug)), ...INDUSTRY_ITEMS.map((i) => part(industries, i.slug))];
 const field = (text: string, name: string) => text.split(`\n    ${name}: `)[1]?.split("\n")[0] ?? "";
 
 test("every page has its own title, description and headline", () => {
@@ -42,14 +44,16 @@ test("the medical pages ask people not to use real records yet", () => {
     assert.ok(section(slug).includes("care: NO_REAL_RECORDS"), slug);
     assert.ok(section(slug).includes("REAL_RECORDS,"), slug);
   }
-  assert.ok(part(areas, "personal-injury").includes("care: NO_REAL_RECORDS"));
-  assert.ok(part(areas, "personal-injury").includes("REAL_RECORDS,"));
+  for (const text of [part(areas, "personal-injury"), part(industries, "healthcare")]) {
+    assert.ok(text.includes("care: NO_REAL_RECORDS"));
+    assert.ok(text.includes("REAL_RECORDS,"));
+  }
 });
 
 const extras = read("extras.tsx");
 const names = (text: string, before: string) => text.split(before).slice(1).map((t) => t.slice(0, t.indexOf('"')));
 
-const briefs = [...AREA_ITEMS.map((i) => part(areas, i.slug)), ...USE_ITEMS.map((i) => part(cases, i.slug))];
+const briefs = [...AREA_ITEMS.map((i) => part(areas, i.slug)), ...USE_ITEMS.map((i) => part(cases, i.slug)), ...INDUSTRY_ITEMS.map((i) => part(industries, i.slug))];
 
 test("every page plays three different scenes", () => {
   for (const text of all) {
@@ -69,7 +73,7 @@ test("every Platform page has three different photos", () => {
 });
 
 // These pages only show the features that matter most. Details belong on the Platform pages.
-test("practice-area and use-case pages stay short", () => {
+test("practice-area, use-case and industry pages stay short", () => {
   for (const text of briefs) {
     const name = field(text, "title");
     const texts = (from: string, to: string) => [...text.split(`\n    ${from}: [`)[1].split(`\n    ${to}: `)[0].matchAll(/text: "([^"]*)"/g)].map((m) => m[1]);
@@ -95,7 +99,7 @@ test("every demo has its pictures, and labels short enough for a phone", () => {
       for (const end of ["", "-phone"]) assert.ok(existsSync(path.join(import.meta.dirname, "..", "public", "demo", `${name}-${i + 1}${end}.webp`)), `${name}-${i + 1}${end}`);
     });
   }
-  for (const { slug } of [...PLATFORM_ITEMS, ...AREA_ITEMS, ...USE_ITEMS]) assert.ok(PAGE_DEMO[slug] in DEMOS, slug);
+  for (const { slug } of [...PLATFORM_ITEMS, ...AREA_ITEMS, ...USE_ITEMS, ...INDUSTRY_ITEMS]) assert.ok(PAGE_DEMO[slug] in DEMOS, slug);
 });
 
 test("the pictures and videos load from the main address, without a visit to the app", () => {
@@ -117,9 +121,9 @@ test("a practice-area page always ends on a full row of links", () => {
   }
 });
 
-test("every practice area and use case is in the header menu", () => {
+test("every practice area, use case and industry is in the header menu", () => {
   const menu = readFileSync(path.join(import.meta.dirname, "..", "components", "home", "SiteMenu.tsx"), "utf8");
-  assert.ok(menu.includes("AREA_ITEMS.map") && menu.includes("USE_ITEMS.map"));
+  assert.ok(menu.includes("AREA_ITEMS.map") && menu.includes("USE_ITEMS.map") && menu.includes("INDUSTRY_ITEMS.map"));
   // The use-case menu is split by area, so an area with use cases needs a column.
   for (const area of new Set(USE_ITEMS.map((u) => u.area))) assert.ok(menu.includes(`cases("${area}")`), area);
 });
@@ -134,7 +138,7 @@ test("titles and descriptions fit in a search result", () => {
 
 // These pages speak formally: no contractions, and no notes about the made-up files.
 test("the public pages keep a professional tone", () => {
-  const texts = [pages, areas, extras, cases, read("../demo/demos.ts"), read("../demo/WorksWith.tsx")].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
+  const texts = [pages, areas, industries, extras, cases, read("../demo/demos.ts"), read("../demo/WorksWith.tsx")].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
   texts.push(...Object.values(DEMOS).flat().flatMap((s) => [s.label, s.alt]));
   assert.ok(texts.length > 300, String(texts.length));
   const off = texts.filter((t) => /\b\w+(?:n’t|’(?:ll|re|ve|d|m))\b|\b(?:it|that|there|what|here|who|let)’s\b|made[- ]up|!/i.test(t));
@@ -142,6 +146,6 @@ test("the public pages keep a professional tone", () => {
 });
 
 test("the two people in the closing section do not also appear higher up the page", () => {
-  const photos = names(extras + areas + read("cases.ts"), 'photo: "');
+  const photos = names(extras + areas + industries + read("cases.ts"), 'photo: "');
   assert.ok(!photos.includes("partner") && !photos.includes("associate"));
 });
