@@ -1,104 +1,19 @@
-import type { ReactNode } from "react";
-import { AskDemo } from "@/components/home/demos/AskDemo";
-import type { Move } from "@/components/home/demos/Guide";
-import { HandOverDemo } from "@/components/home/demos/HandOverDemo";
-import { InjuryDemo } from "@/components/home/demos/InjuryDemo";
-import { TableDemo } from "@/components/home/demos/TableDemo";
 import type { PhotoName } from "@/components/home/gallery";
 import type { PlatformSlug } from "@/lib/platform";
-import { BuildDemo } from "./demos/BuildDemo";
-import { ClosingDemo } from "./demos/ClosingDemo";
-import { KnewDemo } from "./demos/KnewDemo";
-import { MatrixDemo } from "./demos/MatrixDemo";
-import { RequestDemo } from "./demos/RequestDemo";
-import { SpecialsDemo } from "./demos/SpecialsDemo";
+import { MORE_SAMPLES, type Sample } from "./samples";
 
-export type Show = { title: string; text: string; demo: ReactNode; moves: Move[] };
+export type Show = { title: string; text: string; sample: Sample };
 export type Helped = { role: string; text: string; photo: PhotoName };
 export type Extra = {
-  /** More to try, after the page's own demos. */
+  /** More pictures, after the page's own. */
   shows: Show[];
   /** Who at the firm this helps. The photos are stock, so no one here is named or quoted. */
   people: [Helped, Helped, Helped];
 };
 
-const TABLE_MOVES: Move[] = [
-  { say: "Compare the leases", click: ".r-up", hold: 1500 },
-  { say: "Open a source", click: ".t-turn:nth-child(1) tbody tr:nth-child(3) button", after: ".t-turn:nth-child(1)[data-done]", hold: 2600 },
-  { say: "Ask a follow-up", click: ".r-up", hold: 1500 },
-  { say: "Verify the answer", click: ".t-turn:nth-child(2) tbody tr:nth-child(3) button", after: ".t-turn:nth-child(2)[data-done]", hold: 2600 },
-];
-
-const KNEW: Show = {
-  title: "Fact analysis",
-  text: "Establish who knew what, and when. Each answer includes a confidence level and the earliest supporting document.",
-  demo: <KnewDemo />,
-  moves: [
-    { say: "Ask a question", click: ".n-ask button:nth-of-type(1)", hold: 3400 },
-    { say: "Filter by person", click: ".n-who button:nth-of-type(1)", hold: 2200 },
-    { say: "Ask about a witness", click: ".n-ask button:nth-of-type(2)", hold: 3400 },
-  ],
-};
-
-const REQUEST: Show = {
-  title: "Record requests",
-  text: "Review the reason a record is listed, prepare the request letter and track the response through to receipt.",
-  demo: <RequestDemo />,
-  moves: [
-    { say: "Prepare the letter", click: ".j-next", hold: 2600 },
-    { say: "Mark as sent", click: ".j-next", hold: 2200 },
-    { say: "Select another record", click: ".i-miss button:nth-of-type(3)", hold: 2600 },
-    { say: "Prepare the next letter", click: ".j-next", hold: 2800 },
-  ],
-};
-
-const CLOSING: Show = {
-  title: "Closing management",
-  text: "Track each closing item, open the section that requires it and update its status.",
-  demo: <ClosingDemo />,
-  moves: [
-    { say: "Open an item", click: ".i-miss button:nth-of-type(2)", hold: 2600 },
-    { say: "Mark as complete", click: ".l-states button:nth-of-type(4)", hold: 2200 },
-    { say: "Review an open item", click: ".i-miss button:nth-of-type(3)", hold: 2600 },
-    { say: "Update the status", click: ".l-states button:nth-of-type(2)", hold: 2400 },
-  ],
-};
-
-const BUILD: Show = {
-  title: "Create a custom workflow",
-  text: "Describe the task in plain English, review the proposed steps, and save the workflow for your firm.",
-  demo: <BuildDemo />,
-  moves: [
-    { say: "Describe the task", click: ".b-go", hold: 900 },
-    { say: "Add a step", click: ".b-add", after: ".b-steps[data-on]", hold: 2600 },
-    { say: "Save the workflow", click: ".b-save", hold: 2800 },
-  ],
-};
-
 export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
   overview: {
-    shows: [
-      {
-        title: "Search matter files",
-        text: "Ask a question and open a citation to review the supporting passage.",
-        demo: <AskDemo />,
-        moves: [
-          { say: "Ask a question", click: ".a-next button:nth-of-type(1)", hold: 3400 },
-          { say: "Open a source", click: ".a-answer li:nth-child(2) button", hold: 2800 },
-          { say: "Ask a follow-up", click: ".a-next button:nth-of-type(2)", hold: 4000 },
-        ],
-      },
-      {
-        title: "Compare contracts",
-        text: "Each contract is a row and each question is a column. Select an answer to view the supporting quote.",
-        demo: <MatrixDemo />,
-        moves: [
-          { say: "Open an answer", click: ".x-demo tbody tr:nth-child(1) td:nth-of-type(2) button" },
-          { say: "Verify the row", click: ".x-ok", hold: 1700 },
-          { say: "Identify an exception", click: ".x-demo tbody tr:nth-child(3) td:nth-of-type(2) button", hold: 2600 },
-        ],
-      },
-    ],
+    shows: [],
     people: [
       { role: "Partners", text: "Review concise answers and open the supporting documents.", photo: "formal" },
       { role: "Associates", text: "Begin with a draft and focus on legal analysis.", photo: "typing" },
@@ -107,7 +22,9 @@ export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
   },
 
   "matter-intelligence": {
-    shows: [KNEW, { title: "Search across several documents", text: "One question returns an answer from each document, with a linked source.", demo: <TableDemo />, moves: TABLE_MOVES }],
+    shows: [
+      { title: "Trace who knew what", text: "See when each person learned a fact, with the document that shows it.", sample: MORE_SAMPLES.knew },
+    ],
     people: [
       { role: "Lawyers joining a matter", text: "Understand the facts, the parties and the open issues.", photo: "listening" },
       { role: "Partners", text: "Locate a clause during a client call and view it in context.", photo: "calling" },
@@ -116,7 +33,7 @@ export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
   },
 
   "document-review-matrix": {
-    shows: [{ title: "Tables in chat", text: "For smaller sets of documents, request a comparison directly in the chat.", demo: <TableDemo />, moves: TABLE_MOVES }],
+    shows: [],
     people: [
       { role: "Associates", text: "Prioritize unusual answers during due diligence.", photo: "focus" },
       { role: "Paralegals", text: "Verify assigned documents and monitor progress.", photo: "desk" },
@@ -125,7 +42,10 @@ export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
   },
 
   "work-product-drafting": {
-    shows: [CLOSING],
+    shows: [
+      { title: "Check case citations", text: "Whitlock looks up each case in a brief and marks the ones that need attention.", sample: MORE_SAMPLES.cites },
+      { title: "Manage the closing", text: "See what a purchase agreement requires, and what is still open.", sample: MORE_SAMPLES.closing },
+    ],
     people: [
       { role: "Associates", text: "Prepare a first draft early in the process.", photo: "plants" },
       { role: "Partners", text: "Revise the wording directly and retain the original.", photo: "steps" },
@@ -134,7 +54,9 @@ export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
   },
 
   "practice-workflows": {
-    shows: [BUILD],
+    shows: [
+      { title: "Create your own workflow", text: "Describe the task in plain English. Whitlock suggests the steps, and you save them for your firm.", sample: MORE_SAMPLES.build },
+    ],
     people: [
       { role: "Practice leads", text: "Record the firm’s preferred approach and share it.", photo: "lookout" },
       { role: "Junior lawyers", text: "Review each step and its result.", photo: "red" },
@@ -144,17 +66,7 @@ export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
 
   "redlining-and-matter-email": {
     shows: [
-      {
-        title: "Contract review in the browser",
-        text: "Attach a contract, select the edits you accept and download the redline for Word.",
-        demo: <HandOverDemo />,
-        moves: [
-          { say: "Attach a contract", click: ".r-attach", hold: 1500 },
-          { say: "Request a review", click: ".r-up", hold: 2600 },
-          { say: "Select the edits", click: ".r-rule:nth-of-type(2) button[aria-pressed='false']", after: ".r-reply", hold: 1700 },
-          { say: "Download the redline", click: ".r-go", hold: 3600 },
-        ],
-      },
+      { title: "Save email to the matter", text: "Save a message and its attachments to the matter, directly from Outlook.", sample: MORE_SAMPLES.email },
     ],
     people: [
       { role: "Contract lawyers", text: "Review issues beside the document, with reasons for each edit.", photo: "laptops" },
@@ -164,7 +76,9 @@ export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
   },
 
   "medical-chronologies": {
-    shows: [REQUEST],
+    shows: [
+      { title: "Find missing records", text: "Whitlock lists the records the file refers to but does not contain, and drafts the request letters.", sample: MORE_SAMPLES.records },
+    ],
     people: [
       { role: "Paralegals", text: "Begin with a dated list that includes page references.", photo: "laptops" },
       { role: "Case managers", text: "Monitor outstanding records by provider.", photo: "desk" },
@@ -173,18 +87,7 @@ export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
   },
 
   "medical-specials": {
-    shows: [
-      {
-        title: "Connected to the demand letter",
-        text: "The timeline, billing summary and demand letter draw on the same records, so the figures remain consistent.",
-        demo: <InjuryDemo />,
-        moves: [
-          { say: "Open a charge", click: ".i-rows button:nth-of-type(3)", hold: 2600 },
-          { say: "Read the demand", click: ".i-tabs button:nth-of-type(3)", hold: 2600 },
-          { say: "Open a source", click: ".i-cite:nth-of-type(3)", hold: 2800 },
-        ],
-      },
-    ],
+    shows: [],
     people: [
       { role: "Paralegals", text: "Total bills without entering each charge manually.", photo: "typing" },
       { role: "Lawyers", text: "Support every figure in the demand with a source.", photo: "stone" },
@@ -193,18 +96,7 @@ export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
   },
 
   "settlement-demands": {
-    shows: [
-      {
-        title: "Medical specials",
-        text: "Review the bills and resolve possible duplicates before preparing the specials section.",
-        demo: <SpecialsDemo />,
-        moves: [
-          { say: "Open a bill", click: ".i-rows li:nth-child(2) > button", hold: 2400 },
-          { say: "Review a duplicate", click: ".i-rows li:nth-child(3) > button", hold: 2600 },
-          { say: "Exclude it", click: ".y-out", hold: 3200 },
-        ],
-      },
-    ],
+    shows: [],
     people: [
       { role: "Injury lawyers", text: "Focus on strategy and valuation, with the facts organized.", photo: "citing" },
       { role: "Associates", text: "Draft, verify and submit each section for approval.", photo: "thinking" },

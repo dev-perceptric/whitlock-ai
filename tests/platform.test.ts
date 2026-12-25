@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
-import { SAMPLES } from "../components/platform/samples";
+import { MORE_SAMPLES, SAMPLES, type Sample } from "../components/platform/samples";
 import { PLATFORM_ITEMS } from "../lib/platform";
 import { AREA_ITEMS } from "../lib/practice-areas";
 import { USE_ITEMS } from "../lib/use-cases";
@@ -58,10 +58,9 @@ test("every page plays three different scenes", () => {
   }
 });
 
-test("every Platform page has at least two things to try, and three different photos", () => {
+test("every Platform page has three different photos", () => {
   for (const { slug } of PLATFORM_ITEMS) {
     const extra = part(extras, slug);
-    assert.ok(field(extra, "shows") && field(extra, "shows") !== "[],", slug);
     const photos = names(extra, 'photo: "');
     assert.equal(photos.length, 3, slug);
     assert.equal(new Set(photos).size, 3, `${slug}: ${photos.join(" ")}`);
@@ -86,17 +85,19 @@ test("practice-area and use-case pages stay short", () => {
 });
 
 // The picture has to make sense at a glance, so it holds very few words.
-test("every practice area and use case has a picture with few words", () => {
-  for (const { slug } of [...AREA_ITEMS, ...USE_ITEMS]) {
-    const { to, rows, docs } = SAMPLES[slug];
+test("every picture has few words", () => {
+  const pictures: [string, Sample][] = [...Object.entries(SAMPLES), ...Object.entries(MORE_SAMPLES)];
+  assert.ok(pictures.length >= PLATFORM_ITEMS.length + AREA_ITEMS.length + USE_ITEMS.length);
+  for (const [name, { to, rows, docs, heads }] of pictures) {
     assert.ok(to.length <= 36, to);
     for (const r of rows) {
       assert.ok(r.seen.split(" ").length <= 6, r.seen);
       assert.ok(r.says.length <= 36, r.says);
       assert.ok((r.fix ?? "").length <= 30, r.fix);
       assert.ok(!(r.fix && r.mark), r.says);
+      assert.equal(Boolean(r.cells), Boolean(heads), name);
     }
-    if (docs) assert.equal(new Set(docs).size, 3, slug);
+    if (docs) assert.equal(new Set(docs).size, 3, name);
   }
 });
 

@@ -23,20 +23,8 @@
 .home .f-film [aria-current] { background: var(--tape); }
 .f-film [aria-current] b { color: inherit; }
 
+.f-features .f-line { margin-bottom: 32px; }
 .f-line { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; }
-.f-features ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(48px, 5vw, 72px) clamp(20px, 2.4vw, 32px); margin-top: 36px; }
-.f-features li { position: relative; }
-.f-frame { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 18px; background: var(--stone); }
-.f-frame img { position: absolute; display: block; height: auto; }
-.f-frame .f-art { inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.f-screen { left: 7%; top: 9%; width: 86%; border-radius: 12px 12px 0 0; background: #fff; box-shadow: 0 0 0 1px rgb(26 25 23 / .08), 0 18px 44px rgb(26 25 23 / .3); }
-.f-slip { right: 3.5%; bottom: 6%; width: 54%; padding: 9px; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgb(26 25 23 / .08), 0 14px 34px rgb(26 25 23 / .32); }
-.f-features h3 { margin-top: 22px; font: 500 clamp(23px, 1.9vw, 27px)/1.2 var(--slab); }
-.f-features h3 a { text-decoration: none; }
-.f-features h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 18px; }
-.f-features h3 a:focus-visible { outline: 0; }
-.f-features h3 a:focus-visible::after { outline: 3px solid var(--pen); outline-offset: 4px; }
-.home .f-features li p { max-width: 33em; margin-top: 8px; color: #55524d; font-size: 18px; line-height: 1.5; text-wrap: pretty; }
 
 .f-work h2, .f-price { text-align: center; }
 .f-work ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 52px; }
@@ -84,7 +72,6 @@
 @media (hover: hover) and (pointer: fine) {
   .home .f-film button:hover { background: #e9e7e3; }
   .home .f-film [aria-current]:hover, .home .f-pink:hover { background: #ffa6be; }
-  .f-features li:hover h3 a { text-decoration: underline; text-decoration-color: var(--tape); text-decoration-thickness: 2px; text-underline-offset: 6px; }
   .home .f-go .f-chip:hover { background: var(--tape-2); }
 }
 @media (max-width: 1100px) {
@@ -103,7 +90,6 @@
   .f-film video { border-radius: 12px; }
   .f-film ol { grid-template-columns: repeat(2, 1fr); }
   .home .f-film button { padding: 8px 12px; text-align: left; }
-  .f-features ul { grid-template-columns: minmax(0, 1fr); gap: 44px; }
 }
 @media (max-width: 620px) {
   .f-top div { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

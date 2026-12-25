@@ -4,7 +4,9 @@ import { Drawing } from "@/components/Drawing";
 import { EXTRAS } from "@/components/platform/extras";
 import { OVERVIEW } from "@/components/platform/pages";
 import { PlatformPage } from "@/components/platform/PlatformPage";
-import { PLATFORM_GROUPS, platformPath } from "@/lib/platform";
+import { SAMPLES } from "@/components/platform/samples";
+import { ValuePicker } from "@/components/platform/ValueDemo";
+import { PLATFORM_GROUPS, PLATFORM_ITEMS, platformPath } from "@/lib/platform";
 import { onSite } from "@/lib/site";
 
 export const generateMetadata = (): Metadata => ({
@@ -25,6 +27,8 @@ const tools = (
   </section>
 );
 
+const pictures = <ValuePicker label="Feature" items={PLATFORM_ITEMS.map((i) => ({ name: i.name, sample: SAMPLES[i.slug] }))} />;
+
 export default function PlatformOverview() {
-  return <PlatformPage page={OVERVIEW} extra={EXTRAS.overview} top={tools} />;
+  return <PlatformPage page={OVERVIEW} demo={pictures} extra={EXTRAS.overview} top={tools} />;
 }
