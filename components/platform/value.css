@@ -23,7 +23,7 @@
 .w-demo :is(.w-seen, li) > i { display: grid; place-items: center; flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--pen); color: #fff; font: 600 15px/1 var(--public-sans), sans-serif; font-style: normal; }
 .w-demo .w-seen > i { position: absolute; left: -40px; top: -1px; }
 .w-many .w-seen > i { left: auto !important; right: -8px; top: -34px !important; }
-.w-scan { position: absolute; left: 0; right: 0; top: 0; height: 100%; border-bottom: 3px solid var(--tape); background: linear-gradient(transparent 70%, rgba(245, 143, 171, .22)); opacity: 0; pointer-events: none; }
+.w-scan { position: absolute; left: 0; right: 0; top: 0; height: 100%; border-bottom: 3px solid var(--tape); background: linear-gradient(transparent, rgba(245, 143, 171, .22)) no-repeat 0 100% / 100% 72px; opacity: 0; pointer-events: none; }
 
 /* what they mean */
 .w-out { background: var(--tape-2); }
@@ -49,14 +49,16 @@
 
 /* Whitlock reads down the page, marks a passage, and its meaning appears on the other side */
 @media (prefers-reduced-motion: no-preference) {
+  /* the line reaches each passage as it is marked. Several documents are read one after another. */
   .w-scan { animation: w-scan 3.4s linear .5s both; }
-  .w-seen mark { animation: w-mark .45s var(--ease-out) calc(var(--n) * 1s) both; }
-  .w-seen > i { animation: w-pop .35s var(--ease-out) calc(var(--n) * 1s + .1s) both; }
-  .w-out li { animation: w-land .55s var(--ease-out) calc(var(--n) * 1s + .3s) both; }
-  .w-out :is(em, .w-fix) { animation: w-pop .35s var(--ease-out) calc(var(--n) * 1s + .75s) both; }
+  .w-many .w-scan { animation-duration: 1.2s; animation-delay: calc(var(--n) * .9s); }
+  .w-seen mark { animation: w-mark .45s var(--ease-out) calc(var(--n) * .9s + .5s) both; }
+  .w-seen > i { animation: w-pop .35s var(--ease-out) calc(var(--n) * .9s + .6s) both; }
+  .w-out li { animation: w-land .55s var(--ease-out) calc(var(--n) * .9s + .8s) both; }
+  .w-out :is(em, .w-fix) { animation: w-pop .35s var(--ease-out) calc(var(--n) * .9s + 1.2s) both; }
   .w-demo[data-waiting] * { animation-play-state: paused; }
 }
-@keyframes w-scan { 0% { opacity: 0; transform: translateY(-100%); } 6%, 92% { opacity: 1; } 100% { opacity: 0; transform: none; } }
+@keyframes w-scan { 0% { opacity: 0; height: 0; } 6%, 92% { opacity: 1; } 100% { opacity: 0; height: 100%; } }
 @keyframes w-mark { from { background-size: 0 100%; } }
 @keyframes w-pop { from { opacity: 0; transform: scale(.7); } }
 @keyframes w-land { from { opacity: 0; transform: translateX(-48px); } }

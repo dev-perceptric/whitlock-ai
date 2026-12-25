@@ -16,7 +16,7 @@ const Found = ({ row, n }: { row: Row; n: number }) => (
 function Sheet({ rows, first = 1, name, lines }: { rows: Row[]; first?: number; name?: string; lines: number[] }) {
   let at = 0;
   return (
-    <div className="w-sheet">
+    <div className="w-sheet" style={{ "--n": first } as CSSProperties}>
       {name && <b>{name}</b>}
       {lines.map((w, i) => (w ? <u key={i} style={{ width: `${w}%` }} aria-hidden="true" /> : <Found key={i} row={rows[at]} n={first + at++} />))}
       <span className="w-scan" aria-hidden="true" />
