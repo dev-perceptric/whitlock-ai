@@ -5,16 +5,7 @@
 /* every part of a page keeps the same space above it, and the last one makes room for the closing */
 .home main > .h-wrap:not(.s-main) { padding-top: clamp(76px, 8vw, 120px); padding-bottom: 0; }
 .p-second .g-box { margin-top: 36px; background: #fff; }
-.p-points dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px 32px; margin-top: 56px !important; }
-.p-points dl > div { padding-top: 18px; border-top: 1px solid var(--rule); }
-.p-points dt { font-size: 19px; font-weight: 600; line-height: 1.35; }
-.p-points dd { margin-top: 6px !important; color: var(--soft); text-wrap: pretty; }
 .home .k-stage { border-radius: 18px; }
-.p-how ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; margin: 40px 0 0; padding: 0; list-style: none; }
-.p-how li { padding-top: 20px; border-top: 1px solid var(--rule); }
-.p-how i { display: grid; place-items: center; width: 34px; height: 34px; margin-bottom: 16px; border-radius: 50%; background: var(--tape-2); font-size: 16px; font-style: normal; font-weight: 600; }
-.p-how h3 { font-size: 19px; font-weight: 600; line-height: 1.35; }
-.home .p-how p { margin-top: 6px; color: var(--soft); text-wrap: pretty; }
 .p-people ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 40px !important; }
 .p-people li { overflow: hidden; padding-bottom: 24px; border-radius: 18px; background: var(--stone); }
 .p-people li > div { aspect-ratio: 4 / 3; overflow: hidden; }
@@ -69,8 +60,7 @@
 .home .z-letter > p { font: 400 19px/1.85 Georgia, "Times New Roman", serif; }
 
 @media (max-width: 1020px) {
-  .p-points dl, .p-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .p-how ol { gap: 24px; }
+  .p-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .z-split { grid-template-columns: 180px minmax(0, 1fr); }
   .z-split .i-source { grid-column: 1 / -1; border-left: 0; border-top: 1px solid var(--rule); }
 }
@@ -84,15 +74,13 @@
 }
 @media (max-width: 720px) {
   .p-crumb { justify-content: flex-start; }
-  .p-points dl, .p-cards, .p-how ol, .p-people ul { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 28px !important; }
+  .p-cards, .p-people ul { grid-template-columns: minmax(0, 1fr); gap: 24px; margin-top: 28px !important; }
   .p-people ul { gap: 10px; }
   .p-people li { display: grid; grid-template-columns: 116px minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; min-height: 128px; padding: 0; }
   .p-people li > div { grid-row: 1 / -1; aspect-ratio: auto; position: relative; }
   .p-people img { position: absolute; inset: 0; }
-  .p-people h3 { grid-row: 2; padding: 0 18px !important; font-size: 19px; }
-  .home .p-people li p { grid-row: 3; margin-top: 2px; padding: 0 18px; font-size: 16px; }
-  .p-how li { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 0 16px; }
-  .p-how li > i { grid-row: 1 / 3; margin: 0; }
+  .p-people h3 { grid-row: 2; padding: 14px 18px 0 !important; font-size: 19px; }
+  .home .p-people li p { grid-row: 3; margin-top: 2px; padding: 0 18px 14px; font-size: 16px; }
   .p-cards { gap: 12px; margin-top: 12px !important; }
 }
 
@@ -113,7 +101,7 @@
 /* gentle movement tied to the scroll. Browsers without it show everything in place. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
-    .p-points dl > div, .p-second > :is(h2, p), .p-people > h2, .p-how li, .p-cards li { animation: p-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
+    .p-drawn li, .p-second > :is(h2, p), .p-people > h2, .p-cards li { animation: p-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
   }
 }
 @keyframes p-settle { from { transform: scale(1.12); } }
@@ -365,5 +353,4 @@
   .p-clips .k-tile:last-child:nth-child(odd) > h3 { grid-row: 2; }
   .p-clips .k-tile:last-child:nth-child(odd) > p { grid-row: 3; }
 }
-@media (min-width: 721px) and (max-width: 1020px) { .p-points dl > div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 @media (min-width: 721px) and (max-width: 860px) { .p-areas li:first-child { grid-column: 1 / -1 !important; } .p-areas li:first-child a > div { aspect-ratio: 21 / 9 !important; } }

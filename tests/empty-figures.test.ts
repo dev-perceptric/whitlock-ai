@@ -12,6 +12,8 @@ const FRAME = { width: 400, height: 320 };
 const EDGE = 2;
 /** Fewer points than this and the drawing is blank or broken; the plainest one has about 80. */
 const MIN_POINTS = 50;
+/** A dial stays where it was turned. */
+const STAYS = new Set<FigureName>(["vault"]);
 const names = Object.keys(FIGURES) as FigureName[];
 
 for (const name of names) {
@@ -40,7 +42,7 @@ for (const name of names) {
     assert.notEqual(poses[2].text, poses[1].text, "it answers a second stop differently");
     dom.leave(stage);
     dom.settle();
-    assert.equal(dom.drawing(svg).text, poses[0].text, "it goes back to rest");
+    if (!STAYS.has(name)) assert.equal(dom.drawing(svg).text, poses[0].text, "it goes back to rest");
     figure.destroy();
     assert.equal(svg.childNodes.length, 0, "it takes its drawing away");
     assert.equal(dom.listening(stage), 0, "it stops listening");
@@ -51,8 +53,8 @@ for (const name of names) {
 
 test("every figure is used, and the old box is gone", () => {
   const used = new Set<string>([...Object.values(WORKFLOW_FIGURES), OWN_WORKFLOW]);
-  for (const root of ["app", "components"])
-    for (const file of readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".tsx"))) {
+  for (const root of ["app", "components", "lib"])
+    for (const file of readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f))) {
       const text = readFileSync(path.join(root, file), "utf8");
       if (file !== "EmptyState.tsx") assert.doesNotMatch(text, /className="empty"/, file);
       // figure="matter" and figure: "matter" match; figure={name} does not. https://regex101.com/?regex=figure%28%3F%3A%3D%7C%3A%20%29%22%28%5Cw%2B%29%22&flags=g&testString=%3CEmptyState%20figure%3D%22matter%22

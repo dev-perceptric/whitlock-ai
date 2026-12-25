@@ -242,6 +242,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Whitlock summarizes the key terms, identifies one-sided provisions and suggests revised wording, with a section reference for each finding.",
     demo: <ReadDemo doc={READ["nda-review"]} />,
     moves: readMoves("Review the duration", "View suggested wording", "Review the hiring clause"),
+    outcome: "redline",
     how: [
       { title: "Add the NDA", text: "Select a file from a Vault or paste the text." },
       { title: "Review the findings", text: "Read the key terms and the risks, rated and referenced by section." },
@@ -270,6 +271,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Whitlock presents the deal terms in one table and identifies the principal issues for the buyer, with section references and suggested changes.",
     demo: <ReadDemo doc={READ["purchase-agreement-review"]} />,
     moves: readMoves("Review the deductible", "View the suggested change", "Review the recovery limit"),
+    outcome: "list",
     how: [
       { title: "Add the agreement", text: "Select the draft from the Vault for the transaction." },
       { title: "Review the summary and issues", text: "Read the deal terms, followed by the buyer’s issues in order of importance." },
@@ -298,6 +300,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Whitlock reviews each contract for assignment and change-of-control provisions, quotes the clause and identifies where consent is required.",
     demo: <ReadDemo doc={READ["change-of-control-review"]} />,
     moves: readMoves("Review the unclear clause", "View the recommendation", "Review the lease"),
+    outcome: "table",
     how: [
       { title: "Add the contracts", text: "Place the contracts and their amendments in one Vault." },
       { title: "Review the classification", text: "Read the clause and the result for each contract." },
@@ -326,6 +329,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Set out the client’s priorities. Whitlock reviews the data room, ranks the issues by risk and identifies documents that appear to be missing.",
     demo: <ReadDemo doc={READ["diligence-issues-lists"]} />,
     moves: readMoves("Review the guaranty", "View the suggested action", "Review the unsigned contract"),
+    outcome: "list",
     how: [
       { title: "Add the data room", text: "Upload a folder or zip archive to a Vault for the transaction." },
       { title: "Set the priorities", text: "Describe the matters of greatest concern to the client." },
@@ -354,6 +358,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Whitlock organizes testimony by topic, preserves key admissions in the witness’s own words and provides page and line references.",
     demo: <ReadDemo doc={READ["deposition-digests"]} />,
     moves: readMoves("Review the speed admission", "View the follow-up", "Review an unclear answer"),
+    outcome: "answer",
     how: [
       { title: "Add the transcript", text: "Use a version that includes page and line numbers." },
       { title: "Review the summary", text: "Read the testimony by topic, followed by admissions and unclear answers." },
@@ -382,6 +387,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Whitlock extracts dated events from every document, records the source of each and identifies where the documents conflict.",
     demo: <ReadDemo doc={READ["case-chronologies"]} />,
     moves: readMoves("Review the second event", "View the people involved", "Review the crash"),
+    outcome: "timeline",
     how: [
       { title: "Add the documents", text: "Place emails, logs, reports and testimony in one Vault." },
       { title: "Resolve the conflicts", text: "Review the events that the documents record differently." },
@@ -410,6 +416,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Whitlock drafts a response to each request from the facts you provide, suggests applicable objections and identifies items for the client to confirm.",
     demo: <ReadDemo doc={READ["discovery-responses"]} />,
     moves: readMoves("Review Request 5", "View the draft response", "Review Request 7"),
+    outcome: "letter",
     how: [
       { title: "Add the requests", text: "Provide the requests and a summary of the client’s position." },
       { title: "Review each response", text: "Edit the drafts and remove objections that do not apply." },
@@ -438,6 +445,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Whitlock summarizes the principal terms of a commercial lease on one page, with a section reference for each.",
     demo: <ReadDemo doc={READ["lease-abstracts"]} />,
     moves: readMoves("Review the unusual clause", "View the client question", "Review the rent"),
+    outcome: "table",
     how: [
       { title: "Add the lease", text: "Include all amendments so that the abstract reflects current terms." },
       { title: "Review the abstract", text: "Confirm the financial terms and dates against the cited sections." },
@@ -466,6 +474,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Whitlock summarizes the key terms, identifies provisions that may not be enforceable where the employee works and marks points of law for verification.",
     demo: <ReadDemo doc={READ["employment-agreement-review"]} />,
     moves: readMoves("Review the ideas clause", "View suggested wording", "Review the arbitration clause"),
+    outcome: "redline",
     how: [
       { title: "Add the agreement", text: "Include any side letters that affect its terms." },
       { title: "Specify the location", text: "Enter the state or country in which the employee works." },
@@ -494,6 +503,7 @@ export const CASE_CONTENT: Record<UseSlug, PlatformContent> = {
     lede: "Whitlock summarizes the offer, identifies the principal concerns for the employee and drafts a reply requesting changes.",
     demo: <ReadDemo doc={READ["severance-review"]} />,
     moves: readMoves("Review the signing period", "View the draft reply", "Review the one-sided term"),
+    outcome: "letter",
     how: [
       { title: "Add the agreement", text: "Include any earlier agreement to which it refers." },
       { title: "Review the concerns", text: "Assess the payment, release, deadlines and restrictions." },
@@ -624,6 +634,12 @@ export const CASES_OVERVIEW: PlatformContent = {
     { say: "Review follow-ups", click: ".f-tabs button:nth-of-type(2)", after: ".f-out[data-on]", hold: 2800 },
     { say: "Select a lease", click: ".q-pick button:nth-of-type(5)", hold: 1200 },
     { say: "Review the abstract", click: ".f-run", hold: 4200 },
+  ],
+  outcome: "table",
+  how: [
+    { title: "Add the documents", text: "Place the documents for the matter in one Vault." },
+    { title: "Run the workflow", text: "Whitlock reads each document and applies the steps for the task." },
+    { title: "Review the work product", text: "Check the findings, make your edits and download the result." },
   ],
   pointsTitle: "A consistent process for every task",
   points: [

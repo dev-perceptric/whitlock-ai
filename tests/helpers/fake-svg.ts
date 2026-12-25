@@ -11,13 +11,15 @@ class FakeElement {
   childNodes: FakeElement[] = [];
   parent: FakeElement | null = null;
   listeners = new Map<string, Set<Listener>>();
-  classList = {
+  classList: { toggle(name: string, on: boolean): void; add(name: string): void; remove(name: string): void } = {
     toggle: (name: string, on: boolean) => {
       const names = new Set((this.attrs.get("class") ?? "").split(" ").filter(Boolean));
       if (on) names.add(name);
       else names.delete(name);
       this.attrs.set("class", [...names].sort().join(" "));
     },
+    add: (name: string) => this.classList.toggle(name, true),
+    remove: (name: string) => this.classList.toggle(name, false),
   };
   constructor(readonly tag: string) {}
   setAttribute(k: string, v: string) { this.attrs.set(k, String(v)); }
@@ -76,15 +78,17 @@ export function fakeDom() {
   });
   const fire = (stage: unknown, type: string, at: Point = [0, 0]) =>
     (stage as FakeElement).listeners.get(type)?.forEach((fn) => fn({ clientX: at[0], clientY: at[1], pointerType: "mouse" }));
+  const frame = () => {
+    clock += FRAME_MS;
+    const frames = queue;
+    queue = [];
+    frames.forEach((f) => f());
+  };
   return {
     stage: () => ({ stage: new FakeElement("div") as unknown as HTMLElement, svg: new FakeElement("svg") as unknown as SVGSVGElement }),
+    frame,
     settle() {
-      for (let i = 0; i < SETTLE_FRAMES && queue.length; i++) {
-        clock += FRAME_MS;
-        const frames = queue;
-        queue = [];
-        frames.forEach((f) => f());
-      }
+      for (let i = 0; i < SETTLE_FRAMES && queue.length; i++) frame();
       if (queue.length) throw new Error("the figure never comes to rest");
     },
     point: (stage: HTMLElement, at: Point) => fire(stage, "pointermove", at),

@@ -1,3 +1,4 @@
+import { LIBRARY } from "../library";
 import type { Mount } from "../shapes";
 import { badge } from "./badge";
 import { binder } from "./binder";
@@ -42,7 +43,7 @@ import { transcript } from "./transcript";
 import { vaults } from "./vaults";
 import { workflow } from "./workflow";
 
-/** Whitlock's own drawings: one for each kind of thing an empty screen will hold, and one for each workflow. */
+/** Whitlock's own drawings: one for each kind of thing an empty screen will hold, and one for each workflow. The last few are Hairline’s own. */
 export const FIGURES = {
   badge,
   binder,
@@ -86,5 +87,6 @@ export const FIGURES = {
   transcript,
   vaults,
   workflow,
+  ...LIBRARY,
 } satisfies Record<string, Mount>;
 export type FigureName = keyof typeof FIGURES;

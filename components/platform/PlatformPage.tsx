@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Drawing } from "@/components/Drawing";
 import { Closing } from "@/components/home/Closing";
 import { Guide } from "@/components/home/demos/Guide";
 import { Faq } from "@/components/home/Faq";
@@ -16,12 +17,13 @@ import { onApp } from "@/lib/site";
 import { Clips } from "./Clips";
 import type { Extra } from "./extras";
 import type { PlatformContent } from "./pages";
+import { Process } from "./Process";
 import "./platform.css";
 
 const Cards = ({ items }: { items: PlatformItem[] }) => (
   <ul className="p-cards">
     {items.map((i) => (
-      <li key={i.slug}><Link href={platformPath(i.slug)}><b>{i.name}</b><span>{i.line}</span></Link></li>
+      <li key={i.slug}><Link href={platformPath(i.slug)}><Drawing figure={i.figure} flush /><b>{i.name}</b><span>{i.line}</span></Link></li>
     ))}
   </ul>
 );
@@ -42,7 +44,7 @@ export function PlatformPage({ page, extra, name, up = { name: "Features", href:
   const { shows, people } = extra;
   const demos = page.second ? [page.second, ...shows] : shows;
   const clips = page.points.flatMap(({ clip, title, text }) => (clip ? [{ clip, title, text }] : []));
-  const rest = page.points.filter((p) => !p.clip);
+  const drawn = page.points.flatMap(({ figure, title, text }) => (figure ? [{ figure, title, text }] : []));
   const related = PLATFORM_ITEMS.filter((i) => page.related.includes(i.slug));
   return (
     <div className={HOME_CLASS}>
@@ -60,19 +62,17 @@ export function PlatformPage({ page, extra, name, up = { name: "Features", href:
           <Guide moves={page.moves}>{page.demo}</Guide>
         </section>
 
-        {page.how && (
-          <section className="h-wrap p-how">
-            <h2>How it works</h2>
-            <ol>{page.how.map((s, i) => <li key={s.title}><i>{i + 1}</i><h3>{s.title}</h3><p>{s.text}</p></li>)}</ol>
-          </section>
-        )}
+        <section className="h-wrap p-how">
+          <h2>How it works</h2>
+          <Process steps={page.how} outcome={page.outcome} />
+        </section>
 
         {top}
 
         <section className="h-wrap p-points">
           <h2>{page.pointsTitle}</h2>
           <Clips items={clips} />
-          {rest.length > 0 && <dl>{rest.map((p) => <div key={p.title}><dt>{p.title}</dt><dd>{p.text}</dd></div>)}</dl>}
+          {drawn.length > 0 && <ul className="p-drawn">{drawn.map((p) => <li key={p.title}><Drawing figure={p.figure} /><h3>{p.title}</h3><p>{p.text}</p></li>)}</ul>}
         </section>
 
         {demos.map((d) => (

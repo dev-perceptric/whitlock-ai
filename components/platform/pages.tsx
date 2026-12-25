@@ -14,11 +14,13 @@ import { TEMPLATES } from "@/lib/templates";
 import { DemandDemo } from "./demos/DemandDemo";
 import { MatrixDemo } from "./demos/MatrixDemo";
 import { SpecialsDemo } from "./demos/SpecialsDemo";
+import type { FigureName } from "@/lib/hairline/figures";
+import type { Outcome } from "@/lib/hairline/line";
 import type { ClipName } from "./scenes";
 
 type Item = { title: string; text: string };
-/** A point with a `clip` plays as a short scene. The rest are text. */
-type Point = Item & { clip?: ClipName };
+/** A point plays as a short scene, or has a line drawing beside its text. */
+type Point = Item & ({ clip: ClipName; figure?: never } | { figure: FigureName; clip?: never });
 type Demo = { demo: ReactNode; moves: Move[] };
 
 export type PlatformContent = Demo & {
@@ -31,8 +33,9 @@ export type PlatformContent = Demo & {
   care?: string;
   pointsTitle: string;
   points: Point[];
-  /** The job in three steps, from what goes in to what comes out. */
-  how?: [Item, Item, Item];
+  /** The job in three steps, and what the drawing of them ends in. */
+  how: [Item, Item, Item];
+  outcome: Outcome;
   /** A second demo. `demo` plays by itself, and `more` is any other part. */
   second?: Item & (Demo | { more: ReactNode });
   faq: { q: string; a: string }[];
@@ -61,6 +64,12 @@ export const OVERVIEW: PlatformContent = {
     { say: "Select the edits", click: ".r-rule:nth-of-type(2) button[aria-pressed='false']", after: ".r-reply", hold: 1700 },
     { say: "Download the redline", click: ".r-go", hold: 3600 },
   ],
+  outcome: "answer",
+  how: [
+    { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
+    { title: "Ask or run a workflow", text: "Whitlock reads the documents and identifies the relevant passages." },
+    { title: "Verify the result", text: "Open the sources, make your edits and download the finished work." },
+  ],
   pointsTitle: "Designed for verification and control",
   points: [
     { clip: "ask", title: "Linked sources", text: "Chat answers and review tables link to the supporting passage, so lawyers can verify each point." },
@@ -87,14 +96,20 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { say: "Open a source", click: ".a-answer li:nth-child(2) button", hold: 2800 },
       { say: "Ask a follow-up", click: ".a-next button:nth-of-type(2)", hold: 4000 },
     ],
+    outcome: "answer",
+    how: [
+      { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
+      { title: "Ask a question", text: "Whitlock searches the Vault and identifies the passages that address it." },
+      { title: "Verify the answer", text: "Open each citation and read the supporting passage before you rely on it." },
+    ],
     pointsTitle: "Answers supported by your documents",
     points: [
       { clip: "ask", title: "Source citations", text: "Select a citation to open the document at the cited page, with the relevant passage highlighted." },
       { clip: "table", title: "Search across documents", text: "Put one question to an entire Vault and compare the answer from each document side by side." },
       { clip: "timeline", title: "Facts and chronology", text: "Extract people, dates and events, and identify the earliest document that shows who knew what." },
-      { title: "Quote verification", text: "Whitlock flags any quotation it cannot locate in the file, so it can be reviewed before use." },
-      { title: "Public legal sources", text: "Extend a search to the web, SEC filings, EU law, the US Code and federal regulations. Administrators control which sources are available." },
-      { title: "Private by default", text: "Threads remain private until shared. Colleagues can open a shared thread only if they have access to the underlying files." },
+      { figure: "lens", title: "Quote verification", text: "Whitlock flags any quotation it cannot locate in the file, so it can be reviewed before use." },
+      { figure: "court", title: "Public legal sources", text: "Extend a search to the web, SEC filings, EU law, the US Code and federal regulations. Administrators control which sources are available." },
+      { figure: "padlock", title: "Private by default", text: "Threads remain private until shared. Colleagues can open a shared thread only if they have access to the underlying files." },
     ],
     faq: [
       { q: "What is a Vault?", a: "A Vault is a secure folder for a matter. It holds the matter’s files, and you decide who can open it." },
@@ -117,14 +132,20 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { say: "Identify an exception", click: ".x-demo tbody tr:nth-child(3) td:nth-of-type(2) button", hold: 2600 },
       { say: "Flag for review", click: ".x-flag", hold: 2600 },
     ],
+    outcome: "table",
+    how: [
+      { title: "Set up the table", text: "Select the documents and define up to 20 questions." },
+      { title: "Extract the answers", text: "Whitlock reads each document and records the answer, the quote and the page." },
+      { title: "Verify and export", text: "Mark each document as verified or flagged, then download the table for Excel." },
+    ],
     pointsTitle: "Structured review for legal teams",
     points: [
       { clip: "abstract", title: "Up to 20 questions per table", text: "Each question becomes a column. Whitlock can help draft the wording of a question." },
       { clip: "verify", title: "Team review", text: "Assign documents to colleagues, add comments, and mark each document as verified or flagged." },
       { clip: "table", title: "Analysis across the table", text: "Ask questions about the completed table, such as which contracts have no liability cap." },
-      { title: "Defined answer types", text: "Specify a date, an amount, a yes or no, an exact quote, or a choice from your own list." },
-      { title: "Manual corrections", text: "Edit any answer directly. Your version is retained if the table is run again." },
-      { title: "Export to Excel or CSV", text: "The Excel file includes a sheet of answers and a sheet of sources, with quotes and page references." },
+      { figure: "switches", title: "Defined answer types", text: "Specify a date, an amount, a yes or no, an exact quote, or a choice from your own list." },
+      { figure: "clause", title: "Manual corrections", text: "Edit any answer directly. Your version is retained if the table is run again." },
+      { figure: "table", title: "Export to Excel or CSV", text: "The Excel file includes a sheet of answers and a sheet of sources, with quotes and page references." },
     ],
     faq: [
       { q: "When should we use a review table?", a: "Review tables suit work in which many documents require the same analysis, such as due diligence, lease portfolios and vendor contracts." },
@@ -147,14 +168,20 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { say: "Apply California format", click: ".q-bar div button:nth-of-type(3)", hold: 3000 },
       { say: "Download for Word", click: ".q-go" },
     ],
+    outcome: "letter",
+    how: [
+      { title: "Start from your files", text: "Begin with an answer from the matter, or with a term sheet for a new transaction." },
+      { title: "Prepare the draft", text: "Whitlock drafts the document from those sources, and you revise it in the editor." },
+      { title: "Format and download", text: "Apply court formatting where it is required, then download the document for Word." },
+    ],
     pointsTitle: "From first draft to final document",
     points: [
       { clip: "draft", title: "Court formatting", text: "Apply standard court paper or California’s 28-line format. The date and signature are left blank for completion." },
       { clip: "redline", title: "Suggested edits", text: "Request revisions to a contract and download them as tracked changes. Each edit remains your decision." },
       { clip: "closing", title: "Closing checklists", text: "Generate a checklist of the items a purchase agreement requires, with the responsible party and section reference." },
-      { title: "Direct editing", text: "Edit the draft on the page. Changes are saved automatically, and the original answer remains in the thread." },
-      { title: "Clause library", text: "Store approved clauses with guidance on their use, and insert them in Word with the correct party names." },
-      { title: "Deal documents", text: "Draft a purchase agreement, disclosure schedules, an officer’s certificate and a board consent from a term sheet." },
+      { figure: "format", title: "Direct editing", text: "Edit the draft on the page. Changes are saved automatically, and the original answer remains in the thread." },
+      { figure: "playbook", title: "Clause library", text: "Store approved clauses with guidance on their use, and insert them in Word with the correct party names." },
+      { figure: "binder", title: "Deal documents", text: "Draft a purchase agreement, disclosure schedules, an officer’s certificate and a board consent from a term sheet." },
     ],
     second: {
       title: "Verify case citations",
@@ -184,6 +211,12 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { say: "Run the workflow", click: ".f-run", hold: 900 },
       { say: "Review admissions", click: ".f-tabs button:nth-of-type(1)", after: ".f-out[data-on]", hold: 2800 },
       { say: "Review follow-ups", click: ".f-tabs button:nth-of-type(2)", hold: 2800 },
+    ],
+    outcome: "list",
+    how: [
+      { title: "Choose a workflow", text: "Select a ready-made workflow, or create one by describing the task." },
+      { title: "Run the steps", text: "Whitlock applies each step to the document or Vault you select." },
+      { title: "Review the result", text: "Confirm the findings against their references before you use them." },
     ],
     pointsTitle: "Your firm’s process, applied consistently",
     points: [
@@ -215,14 +248,20 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { say: "Dismiss an edit", click: ".d-issue:nth-child(4) .d-do button:nth-of-type(2)", hold: 1700 },
       { say: "Complete the review", click: ".d-issue:nth-child(3) .d-yes", hold: 2800 },
     ],
+    outcome: "redline",
+    how: [
+      { title: "Open the contract", text: "Open the agreement in Microsoft Word and start a review." },
+      { title: "Compare with your playbook", text: "Whitlock identifies clauses that depart from the terms your firm accepts." },
+      { title: "Apply the edits", text: "Each edit you accept is inserted as a tracked change." },
+    ],
     pointsTitle: "Contract review where you already work",
     points: [
       { clip: "redline", title: "Tracked changes", text: "Each edit is inserted as a tracked change, with the reason recorded in a comment." },
       { clip: "email", title: "Matter email", text: "Save a message from Outlook to its matter. Each attachment is stored as a separate file." },
       { clip: "wall", title: "Consistent access controls", text: "Files restricted by an ethical wall remain hidden in Word and Outlook." },
-      { title: "Firm playbooks", text: "A playbook sets out the terms your firm accepts. Import an existing guide, and Whitlock reports any rule it could not check." },
-      { title: "Combined review", text: "One review covers playbook compliance, risk and proofreading, with issues listed in order of importance." },
-      { title: "Questions in context", text: "Ask about selected text or the full document, and search a Vault at the same time." },
+      { figure: "handbook", title: "Firm playbooks", text: "A playbook sets out the terms your firm accepts. Import an existing guide, and Whitlock reports any rule it could not check." },
+      { figure: "sieve", title: "Combined review", text: "One review covers playbook compliance, risk and proofreading, with issues listed in order of importance." },
+      { figure: "thread", title: "Questions in context", text: "Ask about selected text or the full document, and search a Vault at the same time." },
     ],
     second: {
       title: "Manage matter email in Outlook",
@@ -255,14 +294,20 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { say: "View missing records", click: ".i-tabs button:nth-of-type(2)", hold: 2600 },
       { say: "Check the reason", click: ".i-miss button:nth-of-type(2)", hold: 2800 },
     ],
+    outcome: "timeline",
+    how: [
+      { title: "Add the records", text: "Upload the medical records and bills for the case." },
+      { title: "Extract the visits", text: "Whitlock records the date, provider, quote and page for each visit." },
+      { title: "Review the chronology", text: "Check the flagged facts, gaps in care and records that appear to be missing." },
+    ],
     pointsTitle: "A complete view of treatment",
     points: [
       { clip: "gap", title: "Gaps in care", text: "Whitlock lists intervals of more than 30 days between visits after the date of injury." },
       { clip: "missing", title: "Missing records", text: "Referrals without a visit, scans without a result and skipped page numbers are listed for follow-up." },
       { clip: "check", title: "Facts flagged for review", text: "A quote, date or amount that does not match the source page is marked until a member of your team reviews it." },
-      { title: "Record requests", text: "Prepare a request letter for each provider and track outstanding responses. Your team reviews and sends each letter." },
-      { title: "Retained corrections", text: "Facts that you add or edit are preserved when a file is read again." },
-      { title: "Limitations reminders", text: "Enter the limitations date, and the matter team is reminded 180, 90, 30 and 7 days in advance." },
+      { figure: "sorter", title: "Record requests", text: "Prepare a request letter for each provider and track outstanding responses. Your team reviews and sends each letter." },
+      { figure: "folder", title: "Retained corrections", text: "Facts that you add or edit are preserved when a file is read again." },
+      { figure: "calendar", title: "Limitations reminders", text: "Enter the limitations date, and the matter team is reminded 180, 90, 30 and 7 days in advance." },
     ],
     faq: [
       REAL_RECORDS,
@@ -285,14 +330,20 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { say: "Review a duplicate", click: ".i-rows li:nth-child(3) > button", hold: 2600 },
       { say: "Exclude it", click: ".y-out", hold: 3200 },
     ],
+    outcome: "bills",
+    how: [
+      { title: "Add the bills", text: "Upload the bills from each provider." },
+      { title: "Extract each charge", text: "Whitlock reads the date, provider and amount, and flags possible duplicates." },
+      { title: "Confirm the total", text: "Decide which flagged bills to exclude, then use the total in the demand letter." },
+    ],
     pointsTitle: "Accurate, supportable totals",
     points: [
       { clip: "duplicate", title: "Duplicate detection", text: "Bills with the same provider, date and amount are flagged. They remain in the total until your team decides." },
       { clip: "check", title: "Traceable amounts", text: "Open any charge to view the original bill, with the relevant line highlighted." },
       { clip: "demand", title: "Consistent figures", text: "The specials table in the demand letter is calculated from the same bills." },
-      { title: "Subtotals identified", text: "A bill that equals the sum of adjacent charges is marked for review, which helps prevent double counting." },
-      { title: "Unmatched bills and visits", text: "Whitlock lists visits without a bill and bills without a corresponding visit record." },
-      { title: "Paid and outstanding amounts", text: "The Medical bills summary workflow produces a table of billed, paid and balance amounts." },
+      { figure: "coins", title: "Subtotals identified", text: "A bill that equals the sum of adjacent charges is marked for review, which helps prevent double counting." },
+      { figure: "puzzle", title: "Unmatched bills and visits", text: "Whitlock lists visits without a bill and bills without a corresponding visit record." },
+      { figure: "scales", title: "Paid and outstanding amounts", text: "The Medical bills summary workflow produces a table of billed, paid and balance amounts." },
     ],
     faq: [
       REAL_RECORDS,
@@ -314,14 +365,20 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { say: "Complete a detail", click: ".z-fill[aria-pressed='false']", hold: 2400 },
       { say: "Approve the section", click: ".x-ok", hold: 2800 },
     ],
+    outcome: "letter",
+    how: [
+      { title: "Start from the case record", text: "The letter draws on the facts, visits and bills already in the case." },
+      { title: "Draft each section", text: "Whitlock prepares five sections and cites the supporting records." },
+      { title: "Review and approve", text: "Complete the items marked [CONFIRM], approve each section and download the letter." },
+    ],
     pointsTitle: "A structured drafting process",
     points: [
       { clip: "demand", title: "Cited support", text: "Select a citation to view the quoted passage. The original wording is preserved if the file later changes." },
       { clip: "confirm", title: "Missing details identified", text: "Where the record is silent, the draft includes a note such as [CONFIRM: wage loss] for your team to complete." },
       { clip: "check", title: "Pre-send review", text: "A final check lists every item that still requires attention before the letter is sent." },
-      { title: "Five standard sections", text: "The letter covers liability, treatment, medical specials, pain and suffering, and the demand." },
-      { title: "Controlled revisions", text: "Request a shorter or more persuasive version, or describe a specific change. Any revision can be undone." },
-      { title: "Two download formats", text: "Download a cited version with a list of sources for your file, or a clean copy to send." },
+      { figure: "stack", title: "Five standard sections", text: "The letter covers liability, treatment, medical specials, pain and suffering, and the demand." },
+      { figure: "branches", title: "Controlled revisions", text: "Request a shorter or more persuasive version, or describe a specific change. Any revision can be undone." },
+      { figure: "severed", title: "Two download formats", text: "Download a cited version with a list of sources for your file, or a clean copy to send." },
     ],
     faq: [
       REAL_RECORDS,

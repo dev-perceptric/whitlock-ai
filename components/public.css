@@ -8,7 +8,7 @@
 
 /* plans */
 .s-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 52px !important; }
-.s-plans > li { display: grid; grid-template-rows: subgrid; grid-row: span 5; gap: 0; padding: 32px; border: 1px solid var(--rule); border-radius: 18px; }
+.s-plans > li { display: grid; grid-template-rows: subgrid; grid-row: span 6; gap: 0; padding: 32px; border: 1px solid var(--rule); border-radius: 18px; }
 .s-plans h2 { font: 600 21px/1.35 var(--public-sans), sans-serif; letter-spacing: 0; }
 .home .s-plans h2 + p { margin-top: 4px; color: var(--soft); }
 .s-plans strong { display: block; margin: 24px 0 24px; font: 500 60px/1 var(--slab); letter-spacing: -0.03em; font-variant-numeric: lining-nums; }

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Drawing } from "@/components/Drawing";
 import { EXTRAS } from "@/components/platform/extras";
 import { OVERVIEW } from "@/components/platform/pages";
 import { PlatformPage } from "@/components/platform/PlatformPage";
@@ -18,7 +19,7 @@ const tools = (
     <h2>Explore the features</h2>
     <ul className="p-cards p-tools">
       {PLATFORM_GROUPS.flatMap((g) => g.items.map((i) => (
-        <li key={i.slug}><Link href={platformPath(i.slug)}><i>{g.name}</i><b>{i.name}</b><span>{i.line}</span></Link></li>
+        <li key={i.slug}><Link href={platformPath(i.slug)}><Drawing figure={i.figure} flush /><i>{g.name}</i><b>{i.name}</b><span>{i.line}</span></Link></li>
       )))}
     </ul>
   </section>

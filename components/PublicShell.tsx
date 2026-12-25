@@ -4,6 +4,7 @@ import "./home/home.css";
 import "./home/front.css";
 import { SiteFoot } from "./home/SiteFoot";
 import { SiteHead } from "./home/SiteHead";
+import "./platform/process.css";
 import "./public.css";
 
 /** The page around pricing, security, terms and privacy. `last` goes below the main part, at full width. */

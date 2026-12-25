@@ -1,15 +1,19 @@
 import { Check } from "lucide-react";
 import type { Metadata } from "next";
+import { Drawing } from "@/components/Drawing";
 import { Closing } from "@/components/home/Closing";
 import { Faq } from "@/components/home/Faq";
 import { PublicShell } from "@/components/PublicShell";
-import { FEATURE_LABEL, PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/lib/plans";
+import type { FigureName } from "@/lib/hairline/figures";
+import { FEATURE_LABEL, PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN, type PlanId } from "@/lib/plans";
 import { onApp } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "Pricing · Whitlock",
   description: `Compare Whitlock plans for law firms. Every plan includes chat, Vaults, review tables, workflows and the Word add-in, with a ${TRIAL_DAYS}-day free trial.`,
 };
+
+const FIGURE: Record<PlanId, FigureName> = { starter: "folder", team: "binder", firm: "people" };
 
 const MILLION = 1_000_000;
 const THOUSAND = 1000;
@@ -34,6 +38,7 @@ export default function PricingPage() {
           const p = PLANS[id];
           return (
             <li key={id}>
+              <Drawing figure={FIGURE[id]} flush />
               <h2>{p.name}</h2>
               <p>{p.blurb}</p>
               <strong>${p.pricePerSeat}<span>per person, per month</span></strong>

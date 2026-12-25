@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { Drawing } from "@/components/Drawing";
+import { OVERVIEW } from "@/components/platform/pages";
+import { Process } from "@/components/platform/Process";
+import type { FigureName } from "@/lib/hairline/figures";
 import { PLAN_ORDER, PLANS, TRIAL_DAYS, type PlanId } from "@/lib/plans";
 import { onApp } from "@/lib/site";
 import { Closing } from "./Closing";
@@ -15,13 +19,13 @@ import { SiteFoot } from "./SiteFoot";
 import { SiteHead } from "./SiteHead";
 import { Work } from "./Work";
 
-const PROMISES = [
-  { title: "No training on your content", text: "Your files and questions are not used to train AI models." },
-  { title: "Separate firm data", text: "Each firm’s data is kept separate, with automated tests on every change." },
-  { title: "Ethical walls", text: "Restrict access to a matter for anyone in the firm, including administrators." },
-  { title: "Audit logs", text: "Sign-ins, shares and downloads are recorded and kept for at least seven years." },
-  { title: "Firm sign-in", text: "Google and Microsoft sign-in on Team, and SAML single sign-on on Firm." },
-  { title: "Control of your data", text: "Export your data at any time. It is deleted 30 days after a firm closes." },
+const PROMISES: { title: string; text: string; figure: FigureName }[] = [
+  { title: "No training on your content", figure: "prompt", text: "Your files and questions are not used to train AI models." },
+  { title: "Separate firm data", figure: "settle", text: "Each firm’s data is kept separate, with automated tests on every change." },
+  { title: "Ethical walls", figure: "padlock", text: "Restrict access to a matter for anyone in the firm, including administrators." },
+  { title: "Audit logs", figure: "transcript", text: "Sign-ins, shares and downloads are recorded and kept for at least seven years." },
+  { title: "Firm sign-in", figure: "badge", text: "Google and Microsoft sign-in on Team, and SAML single sign-on on Firm." },
+  { title: "Control of your data", figure: "drawer", text: "Export your data at any time. It is deleted 30 days after a firm closes." },
 ];
 
 const BASE = PLANS[PLAN_ORDER[0]];
@@ -61,6 +65,11 @@ export function HomePage() {
 
         <Features />
 
+        <section className="h-wrap p-how">
+          <h2>How Whitlock works</h2>
+          <Process steps={OVERVIEW.how} outcome={OVERVIEW.outcome} />
+        </section>
+
         <Work />
 
         <section className="f-dark f-safe" id="safety">
@@ -73,7 +82,7 @@ export function HomePage() {
             <dl>
               {PROMISES.map((p) => (
                 <div key={p.title}>
-                  <dt>{p.title}</dt>
+                  <dt><Drawing figure={p.figure} flush />{p.title}</dt>
                   <dd>{p.text}</dd>
                 </div>
               ))}

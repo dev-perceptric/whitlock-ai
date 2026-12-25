@@ -1,5 +1,7 @@
 // Content for the public trust page and its downloads. DRAFTS: have a lawyer review the DPA before firms sign it.
 
+import type { FigureName } from "./hairline/figures";
+
 export const SUBPROCESSORS: { name: string; purpose: string; data: string; location: string }[] = [
   { name: "Anthropic", purpose: "AI answers", data: "Questions and passages from files, per request. Not used for training.", location: "United States" },
   { name: "OVH Cloud", purpose: "Server, database, backups and file storage", data: "All stored firm data", location: "Region chosen at setup" },
@@ -9,15 +11,15 @@ export const SUBPROCESSORS: { name: string; purpose: string; data: string; locat
   { name: "Google, Microsoft", purpose: "Sign-in and file import, only when a firm turns them on", data: "Sign-in identity and files a person picks", location: "Per provider" },
 ];
 
-export const SECURITY_POINTS: { title: string; text: string }[] = [
-  { title: "Separation of firm data", text: "Row-Level Security in the database keeps each firm's data separate. Automated tests verify this on every change." },
-  { title: "Encryption", text: "HTTPS for all traffic. Sign-in secrets and connected-account tokens are encrypted with AES-256-GCM. Passwords are hashed with bcrypt." },
-  { title: "Sign-in", text: "Two-step sign-in, Google and Microsoft sign-in, SAML single sign-on and SCIM are supported. Firms can require two-step sign-in or SSO." },
-  { title: "Ethical walls and access", text: "Access is managed through roles, Vault sharing and ethical walls. An ethical wall can exclude any person from a matter, including administrators." },
-  { title: "Audit log", text: "Sign-ins, file actions, shares and setting changes are logged and kept for at least 7 years. Logs can be searched and exported." },
-  { title: "Data controls", text: "Firms can apply legal holds and retention rules, and export all data at any time. Data is deleted 30 days after a firm closes." },
-  { title: "AI use", text: "Whitlock uses Anthropic's API. Your content is not used to train AI models. Firms can use their own Anthropic key, including one under a zero data retention agreement." },
-  { title: "Secure development", text: "Every change undergoes a dependency audit, secret scanning, static code scanning and automated testing. A Content Security Policy applies to every page." },
+export const SECURITY_POINTS: { title: string; text: string; figure: FigureName }[] = [
+  { title: "Separation of firm data", figure: "settle", text: "Row-Level Security in the database keeps each firm's data separate. Automated tests verify this on every change." },
+  { title: "Encryption", figure: "vault", text: "HTTPS for all traffic. Sign-in secrets and connected-account tokens are encrypted with AES-256-GCM. Passwords are hashed with bcrypt." },
+  { title: "Sign-in", figure: "badge", text: "Two-step sign-in, Google and Microsoft sign-in, SAML single sign-on and SCIM are supported. Firms can require two-step sign-in or SSO." },
+  { title: "Ethical walls and access", figure: "padlock", text: "Access is managed through roles, Vault sharing and ethical walls. An ethical wall can exclude any person from a matter, including administrators." },
+  { title: "Audit log", figure: "transcript", text: "Sign-ins, file actions, shares and setting changes are logged and kept for at least 7 years. Logs can be searched and exported." },
+  { title: "Data controls", figure: "drawer", text: "Firms can apply legal holds and retention rules, and export all data at any time. Data is deleted 30 days after a firm closes." },
+  { title: "AI use", figure: "prompt", text: "Whitlock uses Anthropic's API. Your content is not used to train AI models. Firms can use their own Anthropic key, including one under a zero data retention agreement." },
+  { title: "Secure development", figure: "sieve", text: "Every change undergoes a dependency audit, secret scanning, static code scanning and automated testing. A Content Security Policy applies to every page." },
 ];
 
 export const DPA_MARKDOWN = `# Data Processing Agreement

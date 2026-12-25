@@ -1,5 +1,6 @@
 import { FileDown } from "lucide-react";
 import type { Metadata } from "next";
+import { Drawing } from "@/components/Drawing";
 import { Closing } from "@/components/home/Closing";
 import { PublicShell } from "@/components/PublicShell";
 import { SECURITY_POINTS, SUBPROCESSORS } from "@/lib/trust";
@@ -25,7 +26,7 @@ export default function TrustPage() {
         <section>
           <h2>Security measures</h2>
           <dl className="s-facts">
-            {SECURITY_POINTS.map((p) => <div key={p.title}><dt>{p.title}</dt><dd>{p.text}</dd></div>)}
+            {SECURITY_POINTS.map((p) => <div key={p.title}><dt><Drawing figure={p.figure} flush />{p.title}</dt><dd>{p.text}</dd></div>)}
           </dl>
         </section>
 
