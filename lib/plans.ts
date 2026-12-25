@@ -41,7 +41,7 @@ export const PLANS: Record<PlanId, Plan> = {
     pricePerSeat: STARTER_PRICE,
     tokensPerSeat: STARTER_TOKENS,
     storageGb: STARTER_GB,
-    features: [],
+    features: ["oidc_sso"],
     blurb: "For small teams beginning with Whitlock.",
   },
   team: {

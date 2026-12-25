@@ -11,7 +11,7 @@ test("the comparison says what each plan really allows", () => {
     const has = PLANS[id].features;
     assert.equal(row("AI usage")?.[id], tokenCount(PLANS[id].tokensPerSeat));
     assert.equal(row("File storage")?.[id], `${PLANS[id].storageGb.toLocaleString("en-US")} GB`);
-    assert.equal(row("Google and Microsoft sign-in")?.[id], has.includes("oidc_sso"));
+    assert.equal(row("Google and Microsoft sign-in")?.[id], true, "the app offers it to every firm");
     assert.equal(row("SAML single sign-on")?.[id], has.includes("saml"));
     assert.equal(row("Required single sign-on")?.[id], has.includes("require_sso"));
     assert.equal(row("SCIM user sync")?.[id], has.includes("scim"));

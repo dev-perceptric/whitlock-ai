@@ -27,7 +27,7 @@ const PROMISES: { title: string; text: string; figure: FigureName }[] = [
   { title: "Separate firm data", figure: "settle", text: "Each firm’s data is kept separate, with automated tests on every change." },
   { title: "Ethical walls", figure: "padlock", text: "Restrict access to a matter for anyone in the firm, including administrators." },
   { title: "Audit logs", figure: "transcript", text: "Sign-ins, shares and downloads are recorded and kept for at least seven years." },
-  { title: "Firm sign-in", figure: "badge", text: "Google and Microsoft sign-in on Team, and SAML single sign-on on Firm." },
+  { title: "Firm sign-in", figure: "badge", text: "Google and Microsoft on every plan, and SAML single sign-on on Firm." },
   { title: "Control of your data", figure: "drawer", text: "Export your data at any time. It is deleted 30 days after a firm closes." },
 ];
 

@@ -20,8 +20,7 @@ const FIGURE: Record<PlanId, FigureName> = { starter: "folder", team: "binder", 
 
 function signIn(id: PlanId): Spec {
   if (has(id, "saml")) return { label: "Sign-in", value: "SAML single sign-on", note: "In addition to Google, Microsoft and email. Administrators can require it." };
-  if (has(id, "oidc_sso")) return { label: "Sign-in", value: "Google and Microsoft", note: "In addition to email with two-step sign-in." };
-  return { label: "Sign-in", value: "Email and password", note: "With two-step sign-in, which administrators can require." };
+  return { label: "Sign-in", value: "Google, Microsoft or email", note: "Administrators can require two-step sign-in." };
 }
 
 function planView(id: PlanId): PlanView {
