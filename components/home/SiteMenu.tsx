@@ -1,0 +1,124 @@
+"use client";
+
+import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Drawing } from "@/components/Drawing";
+import type { FigureName } from "@/lib/hairline/figures";
+import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
+import { AREA_ITEMS, areaPath, AREAS_PATH, type AreaSlug } from "@/lib/practice-areas";
+import { casePath, USE_ITEMS, USES_PATH } from "@/lib/use-cases";
+
+type Name = "Features" | "Practice areas" | "Use cases" | "Menu";
+type Entry = { href: string; name: string; line: string; figure?: FigureName };
+
+const cases = (area: AreaSlug): Entry[] => USE_ITEMS.filter((u) => u.area === area).map((u) => ({ href: casePath(u.slug), name: u.name, line: u.line }));
+
+const MENUS: { name: Exclude<Name, "Menu">; all: { href: string; name: string }; items: Entry[]; /** Columns with headings, for the longest menu. */ columns?: { name: string; items: Entry[] }[][] }[] = [
+  {
+    name: "Features",
+    all: { href: "/platform", name: "View all features" },
+    items: PLATFORM_ITEMS.map((i) => ({ href: platformPath(i.slug), name: i.name, line: i.line, figure: i.figure })),
+  },
+  {
+    name: "Practice areas",
+    all: { href: AREAS_PATH, name: "View all practice areas" },
+    items: AREA_ITEMS.map((a) => ({ href: areaPath(a.slug), name: a.name, line: a.line, figure: a.figure })),
+  },
+  {
+    name: "Use cases",
+    all: { href: USES_PATH, name: "View all use cases" },
+    items: USE_ITEMS.map((u) => ({ href: casePath(u.slug), name: u.name, line: u.line })),
+    // Four, three and three, so the columns end close together.
+    columns: [
+      [{ name: "Corporate", items: cases("corporate") }],
+      [{ name: "Litigation", items: cases("litigation") }],
+      [{ name: "Employment", items: cases("employment") }, { name: "Real estate", items: cases("real-estate") }],
+    ],
+  },
+];
+
+/** The three menus in the header. A narrow screen has one Menu button that holds all of them, and the other links. */
+export function SiteMenu({ links, login }: { links: { name: string; href: string }[]; login: string }) {
+  const [open, setOpen] = useState<Name | null>(null);
+  const box = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const away = (e: Event) => {
+      if (!box.current?.contains(e.target as Node)) setOpen(null);
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setOpen(null);
+      box.current?.querySelector<HTMLButtonElement>("[aria-expanded='true']")?.focus();
+    };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("focusin", away);
+      document.removeEventListener("keydown", key);
+    };
+  }, [open]);
+
+  const close = () => setOpen(null);
+  const list = (items: Entry[], last?: ReactNode) => (
+    <ul>
+      {items.map((i) => (
+        <li key={i.href}>
+          <Link href={i.href} onClick={close}>
+            {i.figure && <Drawing figure={i.figure} />}
+            <span><b>{i.name}</b>{i.line}</span>
+          </Link>
+        </li>
+      ))}
+      {last}
+    </ul>
+  );
+  // The panels are only there while open. The footer has the same links in the page itself.
+  const menu = (name: Name, kind: string, panel: ReactNode) => (
+    <div className={kind} key={name}>
+      <button type="button" className="m-open" aria-expanded={open === name} onClick={() => setOpen(open === name ? null : name)}>
+        {name} <ChevronDown size={16} aria-hidden />
+      </button>
+      {open === name && <div className="m-panel" data-menu={name}>{panel}</div>}
+    </div>
+  );
+
+  return (
+    <div className="m-set" ref={box}>
+      {MENUS.map((m) => {
+        const all = <Link href={m.all.href} onClick={close}>{m.all.name}</Link>;
+        // With an odd number of pages, this link takes the last place in the grid.
+        const inside = !m.columns && m.items.length % 2 === 1;
+        return menu(
+          m.name,
+          "m-wide",
+          <>
+            {m.columns ? <div className="m-columns">{m.columns.map((c) => <div key={c[0].name}>{c.map((g) => <section key={g.name}><p>{g.name}</p>{list(g.items)}</section>)}</div>)}</div> : list(m.items, inside && <li className="m-all">{all}</li>)}
+            {!inside && <p className="m-all">{all}</p>}
+          </>,
+        );
+      })}
+      {menu(
+        "Menu",
+        "m-narrow",
+        <>
+          {MENUS.map((m) => (
+            <details key={m.name} name="site-menu">
+              <summary>{m.name}<ChevronDown size={18} aria-hidden /></summary>
+              <ul>
+                {m.items.map((i) => <li key={i.href}><Link href={i.href} onClick={close}>{i.name}</Link></li>)}
+                <li className="m-all"><Link href={m.all.href} onClick={close}>{m.all.name}</Link></li>
+              </ul>
+            </details>
+          ))}
+          {links.map((l) => <a key={l.name} href={l.href} onClick={close}>{l.name}</a>)}
+          <a href={login}>Sign in</a>
+        </>,
+      )}
+    </div>
+  );
+}

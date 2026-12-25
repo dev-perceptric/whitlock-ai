@@ -31,16 +31,14 @@ const Cards = ({ items }: { items: PlatformItem[] }) => (
 type PageProps = {
   page: PlatformContent;
   extra: Extra;
-  /** The page's name in the trail at the top, and the page it sits under. */
+  /** The page's name in the trail at the top. */
   name?: string;
-  up?: { name: string; href: string };
-  /** What comes right after the first demo, and under the related features. */
+  /** What comes right after the first demo. */
   top?: ReactNode;
-  more?: ReactNode;
 };
 
-/** The layout shared by the Platform, practice-area and use-case pages. */
-export function PlatformPage({ page, extra, name, up = { name: "Features", href: "/platform" }, top, more }: PageProps) {
+/** The layout shared by the Platform pages. */
+export function PlatformPage({ page, extra, name, top }: PageProps) {
   const { shows, people } = extra;
   const demos = page.second ? [page.second, ...shows] : shows;
   const clips = page.points.flatMap(({ clip, title, text }) => (clip ? [{ clip, title, text }] : []));
@@ -51,7 +49,7 @@ export function PlatformPage({ page, extra, name, up = { name: "Features", href:
       <SiteHead />
       <main>
         <section className="h-top">
-          {name && <p className="p-crumb"><Link href={up.href}>{up.name}</Link> <span aria-hidden="true">/</span> <span>{name}</span></p>}
+          {name && <p className="p-crumb"><Link href="/platform">Features</Link> <span aria-hidden="true">/</span> <span>{name}</span></p>}
           <h1>{page.h1}</h1>
           <p className="h-lede">{page.lede}</p>
           <div className="h-cta">
@@ -99,7 +97,6 @@ export function PlatformPage({ page, extra, name, up = { name: "Features", href:
           <section className="h-wrap p-related">
             <h2>Related features</h2>
             <Cards items={related} />
-            {more}
           </section>
         )}
 

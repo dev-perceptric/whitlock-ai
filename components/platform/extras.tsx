@@ -6,11 +6,8 @@ import { InjuryDemo } from "@/components/home/demos/InjuryDemo";
 import { TableDemo } from "@/components/home/demos/TableDemo";
 import type { PhotoName } from "@/components/home/gallery";
 import type { PlatformSlug } from "@/lib/platform";
-import type { AreaSlug } from "@/lib/practice-areas";
 import { BuildDemo } from "./demos/BuildDemo";
 import { ClosingDemo } from "./demos/ClosingDemo";
-import { DatesDemo } from "./demos/DatesDemo";
-import { HandbookDemo } from "./demos/HandbookDemo";
 import { KnewDemo } from "./demos/KnewDemo";
 import { MatrixDemo } from "./demos/MatrixDemo";
 import { RequestDemo } from "./demos/RequestDemo";
@@ -78,7 +75,7 @@ const BUILD: Show = {
   ],
 };
 
-export const EXTRAS: Record<PlatformSlug | AreaSlug | "overview" | "areas", Extra> = {
+export const EXTRAS: Record<PlatformSlug | "overview", Extra> = {
   overview: {
     shows: [
       {
@@ -212,83 +209,6 @@ export const EXTRAS: Record<PlatformSlug | AreaSlug | "overview" | "areas", Extr
       { role: "Injury lawyers", text: "Focus on strategy and valuation, with the facts organized.", photo: "citing" },
       { role: "Associates", text: "Draft, verify and submit each section for approval.", photo: "thinking" },
       { role: "Paralegals", text: "Complete the details marked for confirmation.", photo: "red" },
-    ],
-  },
-
-  "personal-injury": {
-    shows: [REQUEST],
-    people: [
-      { role: "Injury lawyers", text: "Assess the strengths and weaknesses of a claim early.", photo: "lookout" },
-      { role: "Paralegals", text: "Organize records and identify those outstanding.", photo: "paralegal" },
-      { role: "Intake teams", text: "Extract the key facts from an accident report.", photo: "listening" },
-    ],
-  },
-
-  litigation: {
-    shows: [KNEW],
-    people: [
-      { role: "Trial lawyers", text: "Prepare depositions around the documents and your objectives.", photo: "steps" },
-      { role: "Associates", text: "Review long transcripts with page and line references.", photo: "focus" },
-      { role: "Paralegals", text: "Build a chronology and identify conflicting documents.", photo: "laptops" },
-    ],
-  },
-
-  corporate: {
-    shows: [CLOSING],
-    people: [
-      { role: "Deal lawyers", text: "Identify required consents early in the transaction.", photo: "street" },
-      { role: "Associates", text: "Review the data room by risk, with a source for each issue.", photo: "plants" },
-      { role: "In-house teams", text: "Apply a consistent initial review to every NDA.", photo: "drafting" },
-    ],
-  },
-
-  "real-estate": {
-    shows: [
-      {
-        title: "Key date management",
-        text: "Open a date to read the underlying clause, mark it as complete or schedule a further reminder.",
-        demo: <DatesDemo />,
-        moves: [
-          { say: "Open a date", click: ".e-row:nth-of-type(2)", hold: 2600 },
-          { say: "Schedule a reminder", click: ".e-later", hold: 2200 },
-          { say: "Open an urgent date", click: ".e-row:nth-of-type(1)", hold: 2600 },
-          { say: "Mark as complete", click: ".e-done", hold: 2600 },
-        ],
-      },
-    ],
-    people: [
-      { role: "Leasing lawyers", text: "Respond to client questions about specific clauses.", photo: "stone" },
-      { role: "Paralegals", text: "Prepare abstracts with section references.", photo: "typing" },
-      { role: "Portfolio managers", text: "Monitor renewals and non-standard terms.", photo: "calling" },
-    ],
-  },
-
-  employment: {
-    shows: [
-      {
-        title: "Handbook review",
-        text: "Select a topic to review the current policy, identify gaps and consider suggested wording.",
-        demo: <HandbookDemo />,
-        moves: [
-          { say: "Accept the wording", click: ".g-use", hold: 2600 },
-          { say: "Select another topic", click: ".i-tabs button:nth-of-type(2)", hold: 3200 },
-          { say: "Accept the next change", click: ".g-use", hold: 2600 },
-        ],
-      },
-    ],
-    people: [
-      { role: "Employee counsel", text: "Prepare a focused response to a severance offer.", photo: "desk" },
-      { role: "Employer counsel", text: "Review agreements against the relevant jurisdiction.", photo: "citing" },
-      { role: "HR and in-house teams", text: "Identify policies that require an update.", photo: "answering" },
-    ],
-  },
-
-  areas: {
-    shows: [{ ...BUILD, title: "Custom workflows", text: "Create a workflow for any recurring task. Describe the work, review the proposed steps and save it for your firm." }],
-    people: [
-      { role: "General practice firms", text: "Use one platform across several areas of law.", photo: "citing" },
-      { role: "Practice group leads", text: "Adapt the standard steps for your team.", photo: "paralegal" },
-      { role: "Lawyers new to an area", text: "Review the steps to understand what each document requires.", photo: "typing" },
     ],
   },
 };
