@@ -6,7 +6,7 @@ Billing uses Stripe Checkout and the Stripe billing portal. It is off until `STR
 
 | Plan | Price per seat / month | AI tokens per seat | Storage | Extra features |
 |---|---|---|---|---|
-| Starter | $39 | 500k | 10 GB | none |
+| Starter | $39 | 500k | 10 GB | Google and Microsoft sign-in |
 | Team | $89 | 2M | 100 GB | Google and Microsoft sign-in, audit export |
 | Firm | $169 | 5M | 1000 GB | everything, including SAML, required SSO and SCIM |
 
