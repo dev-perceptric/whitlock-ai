@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DEFAULT_INPUTS, fillPrompt, PRACTICE_AREAS, TEMPLATES } from "../lib/templates";
 
-const STARTER_COUNT = 20;
+const STARTER_COUNT = 23;
 const PREVIOUS = "previous";
 
 /** The {{names}} a prompt uses. */
@@ -15,7 +15,7 @@ function namesIn(prompt: string): string[] {
   return Array.from(prompt.matchAll(/\{\{([a-z0-9_]+)\}\}/g), (m) => m[1]);
 }
 
-test("there are 20 starter workflows with unique names", () => {
+test("there are 23 starter workflows with unique names", () => {
   assert.equal(TEMPLATES.length, STARTER_COUNT);
   assert.equal(new Set(TEMPLATES.map((t) => t.name)).size, STARTER_COUNT);
 });

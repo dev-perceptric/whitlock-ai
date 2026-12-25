@@ -3,7 +3,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { groundRules, aiMode, asData, AiError, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
-import { lookupCitations, readOpinion, type CitationHit } from "./courtlistener";
+import { lookupAll, readCase } from "./case-law";
+import type { CitationHit } from "./courtlistener";
 
 // Citation check: find every case cited in a brief or memo, check that each one
 // exists, that the name in the text matches the case, and (with Claude) whether
@@ -105,7 +106,7 @@ const SupportSchema = z.object({
 });
 
 async function checkSupport(c: CheckedCitation, opinionId: string): Promise<Pick<CheckedCitation, "support" | "reason" | "quote">> {
-  const opinion = await readOpinion(opinionId);
+  const opinion = await readCase(opinionId);
   const res = await claude().beta.messages.parse({
     model: MODEL,
     max_tokens: MAX_TOKENS,
@@ -141,7 +142,7 @@ async function supportOrNull(c: CheckedCitation, opinionId: string, i: number) {
 
 /** Check every case citation in the text. */
 export async function checkCitations(text: string): Promise<CitationReport> {
-  const hits = await lookupCitations(text);
+  const hits = await lookupAll(text);
   const checked = hits.map((h) => firstCheck(text, h));
   if (aiMode() === "demo") {
     return { citations: checked, supportChecked: false, note: "Demo mode: citations were looked up, but whether each case supports its sentence was not checked." };

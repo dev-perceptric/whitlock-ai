@@ -1,0 +1,52 @@
+# Loads US court opinions into Whitlock's case library on the server (docs/CASE-LIBRARY.md).
+# Run it by hand: Actions → "Load case library" → Run workflow.
+#   check: shows the free disk space, the size of the library and the last load's progress. Changes nothing.
+#   load:  starts a load on the server. It takes hours and carries on after this job ends.
+#   stop:  stops a load. The next one starts over.
+name: Load case library
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [check, load, stop]
+        default: check
+      courts:
+        description: Court ids separated by commas, or "appeals" for the Supreme Court and the federal courts of appeals
+        default: appeals
+
+permissions:
+  contents: read
+
+concurrency: load-case-library
+
+env:
+  HOST: 149.56.19.140
+  SSH_USER: ubuntu
+  DIR: /docker/whitlock
+
+jobs:
+  cases:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Set up SSH
+        env:
+          SSH_KEY: ${{ secrets.OVH_SSH_KEY }}
+        run: |
+          mkdir -p ~/.ssh && chmod 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts
+          printf 'Host *\n  ServerAliveInterval 30\n' > ~/.ssh/config
+
+      - name: Run on the server
+        env:
+          ACTION: ${{ inputs.action }}
+          COURTS: ${{ inputs.courts }}
+        run: |
+          # Court ids only, so nothing typed in the form can run as a command.
+          case "$COURTS" in *[!a-z0-9,]*|"") echo "Courts must be ids like scotus,ca2"; exit 1;; esac
+          ssh "$SSH_USER@$HOST" "bash $DIR/deploy/cases.sh $ACTION $COURTS </dev/null"

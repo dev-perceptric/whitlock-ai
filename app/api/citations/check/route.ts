@@ -1,7 +1,7 @@
 import { requireDoc } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { checkCitations } from "@/lib/citations";
-import { caseLawConfigured } from "@/lib/courtlistener";
+import { caseLawReady } from "@/lib/case-law";
 import { isUuid, withOrg } from "@/lib/db";
 import { getDocumentPages } from "@/lib/vaults";
 import { HttpError, json, readJson, route, str } from "@/lib/http";
@@ -13,7 +13,7 @@ const NOT_READY = 503;
 
 /** Check the case citations in a document or in pasted text. */
 export const POST = route(async (req, ctx) => {
-  if (!caseLawConfigured()) throw new HttpError(NOT_READY, "Citation checks need a CourtListener token on this server. Ask your Whitlock admin to set COURTLISTENER_TOKEN.");
+  if (!(await caseLawReady())) throw new HttpError(NOT_READY, "Citation checks are not set up on this server yet. They need the case library or a CourtListener token.");
   const body = await readJson(req);
   const documentId = typeof body.documentId === "string" ? body.documentId : "";
   const doc = documentId

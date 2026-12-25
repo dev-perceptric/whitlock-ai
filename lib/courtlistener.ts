@@ -1,7 +1,8 @@
 import "server-only";
 import { htmlToText } from "./edgar";
 
-// US case law from CourtListener (Free Law Project). Its API needs a free token:
+// US case law from CourtListener's website (Free Law Project). lib/case-law.ts tries Whitlock's
+// own library first. Its API needs a free token:
 // set COURTLISTENER_TOKEN. COURTLISTENER_URL can point at a test server.
 
 const TIMEOUT_MS = 30_000;
@@ -10,6 +11,7 @@ const SNIPPET_CHARS = 400;
 const OK = 200;
 const NOT_FOUND = 404;
 const AMBIGUOUS = 300;
+const TOO_MANY = 429;
 
 const base = () => {
   const url = process.env.COURTLISTENER_URL || "https://www.courtlistener.com";
@@ -25,6 +27,7 @@ export async function clFetch(path: string, init: RequestInit = {}): Promise<Res
     headers: { Authorization: `Token ${token}`, Accept: "application/json", ...(init.headers ?? {}) },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  if (res.status === TOO_MANY) throw new Error("CourtListener's request limit has been reached. Try again later.");
   if (!res.ok) throw new Error(`CourtListener returned ${res.status}.`);
   return res;
 }

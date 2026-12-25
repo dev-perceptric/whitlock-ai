@@ -8,6 +8,8 @@ import { OUTSIDE, OUTSIDE_NAMES, type OutsideKey } from "@/lib/sources";
 
 type Settings = Record<OutsideKey | "connectors" | "spaces" | "addin", boolean>;
 
+type Note = { key: keyof Settings; text: string };
+
 const ROWS: { key: keyof Settings; title: string; text: string }[] = [
   ...OUTSIDE.map((k) => ({ key: k, title: OUTSIDE_NAMES[k].setting, text: OUTSIDE_NAMES[k].about })),
   { key: "connectors", title: "File connectors", text: "People can link Google Drive, OneDrive, iManage and NetDocuments, bring files into Vaults, and save drafts back to iManage and NetDocuments." },
@@ -18,7 +20,7 @@ const ROWS: { key: keyof Settings; title: string; text: string }[] = [
 const ICONS: Record<keyof Settings, LucideIcon> = { web: Globe, edgar: Building, caselaw: Scale, eulaw: Landmark, statutes: ScrollText, connectors: FolderSync, spaces: UsersRound, addin: FileType2 };
 
 /** Firm-wide switches for outside sources and features. Members see them; owners and admins can change them. */
-export function SourceSettings({ initial, canChange, notReady = [] }: { initial: Settings; canChange: boolean; notReady?: { key: keyof Settings; text: string }[] }) {
+export function SourceSettings({ initial, canChange, notReady = [], notes = [] }: { initial: Settings; canChange: boolean; notReady?: Note[]; notes?: Note[] }) {
   const router = useRouter();
   const [settings, setSettings] = useState(initial);
   const [error, setError] = useState("");
@@ -52,6 +54,7 @@ export function SourceSettings({ initial, canChange, notReady = [] }: { initial:
               <Icon size={15} aria-hidden /> {r.title}
             </div>
             <div className="d">{r.text}</div>
+            {notes.filter((n) => n.key === r.key).map((n) => <div className="d" key={n.text}>{n.text}</div>)}
             {notReady.find((n) => n.key === r.key) && <div className="d warn-text">{notReady.find((n) => n.key === r.key)?.text}</div>}
           </span>
         </label>

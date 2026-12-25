@@ -5,7 +5,7 @@ import { hashPassword, normalizeEmail } from "./passwords";
 import { seedWorkflows } from "./workflows";
 import { seedLibrary } from "./library";
 import { FORBIDDEN, HttpError } from "./errors";
-import { caseLawConfigured } from "./courtlistener";
+import { caseLawReady } from "./case-law";
 import type { OutsideSources } from "./sources";
 
 /** Sign-up: create a firm, its first user (owner), and starter workflows. */
@@ -24,7 +24,7 @@ export async function createFirmWithOwner(input: {
       "INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) RETURNING id",
       [email, input.name, passwordHash],
     );
-    const org = await db.query<{ id: string }>(`INSERT INTO organizations (name, settings) VALUES ($1, '{"web": true, "edgar": true, "library": true, "gallery": true}'::jsonb) RETURNING id`, [input.firm]);
+    const org = await db.query<{ id: string }>(`INSERT INTO organizations (name, settings) VALUES ($1, '{"web": true, "edgar": true, "library": true, "gallery": true, "agreements": true}'::jsonb) RETURNING id`, [input.firm]);
     const userId = user.rows[0].id;
     const orgId = org.rows[0].id;
     await db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'owner')", [orgId, userId]);
@@ -79,7 +79,7 @@ export async function setFirmSettings(orgId: string, userId: string, next: FirmS
 /** The outside sources threads may use: on for the firm, and set up on this server. */
 export async function outsideAllowed(orgId: string): Promise<OutsideSources> {
   const s = await getFirmSettings(orgId);
-  return { web: s.web, edgar: s.edgar, caselaw: s.caselaw && caseLawConfigured(), eulaw: s.eulaw, statutes: s.statutes };
+  return { web: s.web, edgar: s.edgar, caselaw: s.caselaw && (await caseLawReady()), eulaw: s.eulaw, statutes: s.statutes };
 }
 
 // API paths that belong to a switch. A path matches its prefix exactly or with more after a slash.

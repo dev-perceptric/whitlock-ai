@@ -136,6 +136,69 @@ export const TEMPLATES: WorkflowTemplate[] = [
     ],
   },
   {
+    name: "Credit agreement review",
+    description: "Set out the terms of a loan, then list the issues for the borrower or the lender.",
+    practiceArea: "Corporate",
+    inputs: [
+      { key: "agreement", label: "Credit agreement", type: "file" },
+      { key: "client", label: "Our client (borrower or lender)", type: "text" },
+    ],
+    steps: [
+      {
+        title: "Key terms",
+        prompt:
+          "Read this credit agreement and make a table with columns: Term, What it says, Section. Cover: parties and their roles, each facility and its amount, purpose, conditions to borrowing, interest, margin and default interest, fees, repayment and maturity, prepayment and prepayment fees, security, guarantees, financial covenants and how often they are tested, cure rights, events of default and grace periods, change of control, transfers by lenders, and governing law. Write \"Not stated\" when a term is missing.\n\nCredit agreement:\n{{agreement}}",
+      },
+      {
+        title: "Issues for our client",
+        prompt:
+          "You are reviewing this credit agreement for: {{client}}\n\nUsing the terms and the full text below, list the issues for our client. Look closely at: covenant headroom and missing cure rights, adjustments to EBITDA, low default thresholds and short grace periods, cross-default, defaults that turn on the lender’s opinion, gaps in the security or guarantees, what happens when a reference rate ends, uncapped fees, limits on using the loan, transfers to competitors or distressed-debt funds, and release of security after repayment. Also list drafting errors that affect our client: defined terms used differently, wrong cross-references, wrong party names, and missing schedules.\n\nFor each issue give: the section, the risk (Critical, High, Medium or Low), what the agreement says, why it matters to our client, and suggested replacement wording. Quote the words you rely on. Leave out terms that only hurt another party. Put the most serious issues first, and end with one line giving the overall risk and the reason for it. Mark points of law to check with [VERIFY].\n\nTerms:\n{{previous}}\n\nCredit agreement:\n{{agreement}}",
+      },
+    ],
+  },
+  {
+    name: "Guarantee review",
+    description: "Set out what a guarantee covers, then list the issues for the guarantor or the party holding it.",
+    practiceArea: "Corporate",
+    inputs: [
+      { key: "guarantee", label: "Guarantee", type: "file" },
+      { key: "client", label: "Our client (guarantor or holder)", type: "text" },
+    ],
+    steps: [
+      {
+        title: "Key terms",
+        prompt:
+          "Read this guarantee and make a table with columns: Term, What it says, Section. Cover: parties, the obligations guaranteed, whether liability is primary or secondary, any separate indemnity, the cap and time limit, whether it continues after changes to the main contract, how demand is made and when payment is due, defenses waived, reinstatement, subordination, covenants, release, costs and taxes, transfer, and governing law. Write \"Not stated\" when a term is missing.\n\nGuarantee:\n{{guarantee}}",
+      },
+      {
+        title: "Issues for our client",
+        prompt:
+          "You are reviewing this guarantee for: {{client}}\n\nUsing the terms and the full text below, list the issues for our client. Look closely at: liability with no cap or end date, an indemnity that goes further than the debt, cover for future or changed obligations without consent, waiver of defenses, payment on demand with little proof, limits on recovering from the main debtor, a missing release once the debt is paid, and gaps that would let a claim fail. Also list drafting errors that affect our client: defined terms used differently, wrong cross-references, wrong party names, and missing schedules.\n\nFor each issue give: the section, the risk (Critical, High, Medium or Low), what the agreement says, why it matters to our client, and suggested replacement wording. Quote the words you rely on. Leave out terms that only hurt another party. Put the most serious issues first, and end with one line giving the overall risk and the reason for it. Mark points of law to check with [VERIFY].\n\nTerms:\n{{previous}}\n\nGuarantee:\n{{guarantee}}",
+      },
+    ],
+  },
+  {
+    name: "Shareholder agreement review",
+    description: "Set out who controls the company and how, then list the issues for a majority or minority holder.",
+    practiceArea: "Corporate",
+    inputs: [
+      { key: "agreement", label: "Shareholder agreement", type: "file" },
+      { key: "client", label: "Our client (majority or minority)", type: "text" },
+    ],
+    steps: [
+      {
+        title: "Key terms",
+        prompt:
+          "Read this shareholder agreement and make a table with columns: Term, What it says, Section. Cover: shareholders and what each owns, share classes and their rights, board seats and voting, matters that need special approval, rights to buy new shares, limits on transfer, first refusal, drag-along and tag-along rights, protection from dilution, dividends, exit and how proceeds are shared, deadlock, non-compete, information rights, dealings with related parties, and governing law. Write \"Not stated\" when a term is missing.\n\nShareholder agreement:\n{{agreement}}",
+      },
+      {
+        title: "Issues for our client",
+        prompt:
+          "You are reviewing this shareholder agreement for: {{client}}\n\nUsing the terms and the full text below, list the issues for our client. Look closely at: a low drag-along threshold or no minimum price, tag-along rights that can be avoided, missing or excessive veto rights, dilution without notice, share classes with hidden preferences, deadlock terms that favor one side, non-competes that last after exit, weak rights to information, and related-party dealings with no approval. Also list drafting errors that affect our client: defined terms used differently, wrong cross-references, wrong party names, and missing schedules.\n\nFor each issue give: the section, the risk (Critical, High, Medium or Low), what the agreement says, why it matters to our client, and suggested replacement wording. Quote the words you rely on. Leave out terms that only hurt another party. Put the most serious issues first, and end with one line giving the overall risk and the reason for it. Mark points of law to check with [VERIFY].\n\nTerms:\n{{previous}}\n\nShareholder agreement:\n{{agreement}}",
+      },
+    ],
+  },
+  {
     name: "Compare two agreements",
     description: "Compare two versions of an agreement, or two agreements, clause by clause.",
     practiceArea: "Corporate",
