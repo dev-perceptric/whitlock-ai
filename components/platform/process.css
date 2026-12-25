@@ -30,7 +30,6 @@
 /* smaller ones, on cards and lists */
 .p-cards .hairline { --bg: var(--stone); width: 128px; margin: -6px 0 14px; }
 .s-facts .hairline { width: 128px; margin: 0 0 14px; }
-.s-plans .hairline { width: 132px; margin: 0 0 14px; }
 .home .f-safe dl .hairline { --bg: var(--pen); --line: #fff; --line-mid: #b9b5ae; --line-soft: #7d7a74; width: 124px; margin: 0 0 14px; }
 .home .f-safe .hairline .sil.hi:not(.nf):not(.fo) { stroke: var(--tape); }
 

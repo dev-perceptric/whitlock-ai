@@ -3,7 +3,8 @@ import { Drawing } from "@/components/Drawing";
 import { OVERVIEW } from "@/components/platform/pages";
 import { Process } from "@/components/platform/Process";
 import type { FigureName } from "@/lib/hairline/figures";
-import { PLAN_ORDER, PLANS, TRIAL_DAYS, type PlanId } from "@/lib/plans";
+import { PLAN_VIEWS } from "@/lib/plan-details";
+import { TRIAL_DAYS } from "@/lib/plans";
 import { onApp } from "@/lib/site";
 import { Closing } from "./Closing";
 import wall from "./drawings/wall.svg";
@@ -12,9 +13,11 @@ import { Features } from "./Features";
 import { Film, WatchButton } from "./Film";
 import { HOME_CLASS } from "./fonts";
 import { GALLERY } from "./gallery";
+import { Included } from "./Included";
 import "./home.css";
 import "./front.css";
 import { Photo } from "./Photo";
+import { Plans } from "./Plans";
 import { SiteFoot } from "./SiteFoot";
 import { SiteHead } from "./SiteHead";
 import { Work } from "./Work";
@@ -27,15 +30,6 @@ const PROMISES: { title: string; text: string; figure: FigureName }[] = [
   { title: "Firm sign-in", figure: "badge", text: "Google and Microsoft sign-in on Team, and SAML single sign-on on Firm." },
   { title: "Control of your data", figure: "drawer", text: "Export your data at any time. It is deleted 30 days after a firm closes." },
 ];
-
-const BASE = PLANS[PLAN_ORDER[0]];
-/** How much more AI a plan gives each person than the first plan does. */
-const times = (id: PlanId) => PLANS[id].tokensPerSeat / BASE.tokensPerSeat;
-const PLAN_NOTES: Record<PlanId, { who: string; also: string }> = {
-  starter: { who: "For small teams", also: "Review tables and the Word add-in" },
-  team: { who: "For practice groups", also: "Google and Microsoft sign-in" },
-  firm: { who: "For the entire firm", also: "SAML sign-on and user sync" },
-};
 
 const FAQ = [
   { q: "How do we verify an answer?", a: "Chat answers and review tables link to the supporting passage. When Whitlock cannot match a fact to its source, it marks the item for review. A lawyer should review all output before it is relied on." },
@@ -93,20 +87,13 @@ export function HomePage() {
         <section className="h-wrap f-price" id="price">
           <h2>Plans for firms of every size</h2>
           <p className="f-sub">Prices are per person, per month. Every plan begins with a {TRIAL_DAYS}-day free trial, with no credit card required.</p>
-          <ul>
-            {PLAN_ORDER.map((id) => (
-              <li key={id}>
-                <h3>{PLANS[id].name}</h3>
-                <p>{PLAN_NOTES[id].who}</p>
-                <strong>${PLANS[id].pricePerSeat}</strong>
-                <ul>
-                  <li>{PLANS[id].storageGb.toLocaleString("en-US")} GB of storage{id !== BASE.id && `, ${times(id)} times the AI usage of ${BASE.name}`}</li>
-                  <li>{PLAN_NOTES[id].also}</li>
-                </ul>
-              </li>
-            ))}
-          </ul>
-          <Link href="/pricing" className="f-more">Compare plans</Link>
+          <Plans plans={PLAN_VIEWS} signup={signup} heading="h3" />
+          <div className="q-both">
+            <h3>Included in every plan</h3>
+            <p className="f-sub">Every plan provides the full Whitlock workspace. Plans differ only in AI usage, storage, sign-in and administration.</p>
+            <Included />
+          </div>
+          <Link href="/pricing" className="f-more">Compare plans in detail</Link>
         </section>
 
         <section className="h-wrap f-faq">

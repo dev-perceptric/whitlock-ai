@@ -1,11 +1,12 @@
-import { Check } from "lucide-react";
 import type { Metadata } from "next";
 import { Drawing } from "@/components/Drawing";
 import { Closing } from "@/components/home/Closing";
 import { Faq } from "@/components/home/Faq";
+import { Plans } from "@/components/home/Plans";
+import { PlanTable } from "@/components/home/PlanTable";
 import { PublicShell } from "@/components/PublicShell";
-import type { FigureName } from "@/lib/hairline/figures";
-import { FEATURE_LABEL, PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN, type PlanId } from "@/lib/plans";
+import { BILLING_FACTS, PLAN_VIEWS } from "@/lib/plan-details";
+import { TRIAL_DAYS } from "@/lib/plans";
 import { onApp } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -13,17 +14,14 @@ export const metadata: Metadata = {
   description: `Compare Whitlock plans for law firms. Every plan includes chat, Vaults, review tables, workflows and the Word add-in, with a ${TRIAL_DAYS}-day free trial.`,
 };
 
-const FIGURE: Record<PlanId, FigureName> = { starter: "folder", team: "binder", firm: "people" };
-
-const MILLION = 1_000_000;
-const THOUSAND = 1000;
-
-const tokens = (n: number) => (n >= MILLION ? `${n / MILLION}M` : `${n / THOUSAND}k`);
-
 const FAQ = [
-  { q: "What does the free trial include?", a: `The trial provides ${TRIAL_DAYS} days of the ${PLANS[TRIAL_PLAN].name} plan. No credit card is required.` },
-  { q: "What happens when the trial ends?", a: "Your files remain available to read and download. You can choose a plan at any time to continue working." },
-  { q: "How are seats billed?", a: "Seats follow the number of members in your firm and are prorated each month. You can cancel at any time." },
+  { q: "What is an AI token?", a: "A token is a short piece of text, often part of a word. AI usage counts the text Whitlock reads and the text it writes, so a long document uses more tokens than a short question." },
+  { q: "How do we monitor our AI usage?", a: "Settings shows how much of the monthly allowance has been used. Administrators can also view usage by matter, by person and by type of work." },
+  { q: "Can we use our own Anthropic account?", a: "Yes. The firm’s owner can add an Anthropic API key in Settings. Anthropic then bills the firm directly, and the plan’s AI allowance does not apply." },
+  { q: "Can we change plans later?", a: "Yes. The firm’s owner can change plans in Settings. A plan applies to the entire firm, so members cannot be on different plans." },
+  { q: "What happens when our storage is full?", a: "New uploads are paused until you delete files or upgrade. Existing files are not affected." },
+  { q: "Are taxes included?", a: "No. Prices are in US dollars and exclude tax." },
+  { q: "Can Whitlock be used with real medical records?", a: "Not at present. The required medical privacy agreements are not yet in place, so use sample records only." },
 ];
 
 export default function PricingPage() {
@@ -31,31 +29,28 @@ export default function PricingPage() {
     <PublicShell last={<Closing title="See Whitlock in action" />}>
       <header className="s-head">
         <h1>Plans for firms of every size</h1>
-        <p>Every plan includes the full Whitlock workspace. Plans differ in AI usage, storage and sign-in options.</p>
+        <p>Every plan includes the full Whitlock workspace. Plans differ in AI usage, storage, sign-in and administration.</p>
       </header>
-      <ul className="s-plans" data-testid="pricing">
-        {PLAN_ORDER.map((id) => {
-          const p = PLANS[id];
-          return (
-            <li key={id}>
-              <Drawing figure={FIGURE[id]} flush />
-              <h2>{p.name}</h2>
-              <p>{p.blurb}</p>
-              <strong>${p.pricePerSeat}<span>per person, per month</span></strong>
-              <ul>
-                <li><Check size={18} aria-hidden /> {tokens(p.tokensPerSeat)} AI tokens per person each month</li>
-                <li><Check size={18} aria-hidden /> {p.storageGb.toLocaleString("en-US")} GB of storage for the firm</li>
-                {p.features.map((f) => <li key={f}><Check size={18} aria-hidden /> {FEATURE_LABEL[f]}</li>)}
-              </ul>
-              <a className={id === TRIAL_PLAN ? "h-btn" : "h-btn plain"} href={onApp("/signup")}>Start free trial</a>
-            </li>
-          );
-        })}
-      </ul>
-      <p className="s-small">Every plan includes chat with cited sources, Vaults, review tables, workflows and the Word add-in. Prices are in US dollars and exclude tax.</p>
+      <Plans plans={PLAN_VIEWS} signup={onApp("/signup")} />
+      <p className="s-small">Every plan begins with a {TRIAL_DAYS}-day free trial, with no credit card required. Prices are in US dollars and exclude tax.</p>
+      <section>
+        <h2>Compare plans in detail</h2>
+        <PlanTable />
+      </section>
+      <section>
+        <h2>How billing works</h2>
+        <dl className="s-facts">
+          {BILLING_FACTS.map((f) => (
+            <div key={f.title}>
+              <dt><Drawing figure={f.figure} flush />{f.title}</dt>
+              <dd>{f.text}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
       <section className="f-faq p-faq">
         <h2>Frequently asked questions</h2>
-        <div><Faq items={FAQ} /></div>
+        <div><Faq items={FAQ} open /></div>
       </section>
     </PublicShell>
   );
