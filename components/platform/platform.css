@@ -223,36 +223,14 @@
 .p-areas p { margin-top: 8px !important; color: var(--soft); text-wrap: pretty; }
 @media (hover: hover) and (pointer: fine) { .p-areas a:hover img { transform: scale(1.04); } .p-areas a:hover h3 { text-decoration: underline; text-decoration-color: var(--tape); text-decoration-thickness: 3px; text-underline-offset: 6px; } }
 /* Results differ in length, so the box keeps room for the longest and the page below stays put. */
-.q-areas .f-demo { min-height: 456px; }
 .q-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
 .home .q-pick button { min-height: 44px; padding: 0 18px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; font-weight: 600; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
 .home .q-pick button[aria-pressed="true"] { border-color: var(--tape); background: var(--tape); }
 @media (max-width: 860px) { .home .p-areas ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .p-areas li, .p-areas li:nth-child(-n + 2) { grid-column: span 1; } .p-areas li:nth-child(-n + 2) a > div { aspect-ratio: 3 / 2; } }
-@media (max-width: 720px) { .home .p-areas ul { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 28px; } .home .q-pick button { padding: 0 13px; font-size: 16px; } .q-areas .f-demo { min-height: 580px; } }
+@media (max-width: 720px) { .home .p-areas ul { grid-template-columns: minmax(0, 1fr); gap: 36px; margin-top: 28px; } .home .q-pick button { padding: 0 13px; font-size: 16px; } }
 
 /* ---------- the use-case pages ---------- */
 /* a finding, next to the lines it came from */
-.u-split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-.u-finds { display: grid; grid-auto-rows: 1fr; border-right: 1px solid var(--rule); }
-.u-finds button:last-child { border-bottom: 0 !important; }
-.home .u-finds button { display: block; width: 100%; min-height: 96px; padding: 18px 24px; border: 0; border-bottom: 1px solid var(--rule); background: none; text-align: left; }
-.home .u-finds button[aria-pressed="true"] { background: var(--tape-2); }
-.u-finds b { display: block; font-weight: 600; line-height: 1.35; }
-.u-finds span { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: 6px; color: var(--soft); font-size: 16px; }
-.u-finds i { padding: 1px 9px; border-radius: 6px; background: var(--stone); color: var(--pen); font-size: 15px; font-style: normal; font-weight: 600; }
-.u-finds button[aria-pressed="true"] i { background: #fff; }
-.home .u-finds i:is([data-tag="High"], [data-tag="First"], [data-tag="Consent needed"], [data-tag="Concern"], [data-tag="Overbroad"], [data-tag="Unusual"]) { background: var(--tape); }
-.u-side { display: flex; flex-direction: column; min-height: 470px; }
-.u-sheet { flex: 1; padding: 24px 28px; animation: d-in .3s var(--ease-out); }
-.u-sheet > span { color: var(--soft); font-size: 16px; }
-.home .u-sheet p { display: grid; grid-template-columns: 48px minmax(0, 1fr); margin-top: 14px; font: 400 18px/1.6 Georgia, "Times New Roman", serif; color: var(--soft); transition: color .2s ease; }
-.home .u-sheet p[data-hit] { color: var(--pen); }
-.u-sheet p > i { color: var(--soft); font: 500 15px/1.95 var(--public-sans), sans-serif; font-style: normal; }
-.u-sheet mark { color: inherit; animation: d-mark .5s var(--ease-in-out) .1s backwards; }
-.u-sheet ins { animation: d-in .4s ease; }
-.u-why { min-height: 168px; padding: 20px 28px 24px; border-top: 1px solid var(--rule); animation: d-in .3s var(--ease-out); }
-.home .u-next { min-height: 44px; margin-top: 14px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--pen); color: #fff; font-size: 16px; font-weight: 600; }
-.home .u-more { margin-top: 12px; padding: 12px 16px; background: var(--stone); font-weight: 500; animation: d-in .3s var(--ease-out); }
 
 /* the workflow's real steps */
 
@@ -271,21 +249,10 @@
     .c-cards li { animation: p-rise linear both; animation-timeline: view(); animation-range: entry 0% entry 90%; }
   }
 }
-@media (max-width: 860px) {
-  .u-split { grid-template-columns: minmax(0, 1fr); }
-  .u-finds { border-right: 0; border-bottom: 1px solid var(--rule); }
-  .home .u-finds button { min-height: 0; padding: 14px 18px; }
-  .u-sheet { padding: 20px 18px; }
-  .home .u-sheet p { grid-template-columns: 42px minmax(0, 1fr); font-size: 17px; }
-  .u-why { padding: 18px 18px 22px; }
-}
 @media (max-width: 720px) {
-  .u-demo .a-bar { flex-wrap: wrap; gap: 2px 9px; padding-block: 10px; }
-  .u-demo .a-bar span { width: 100%; margin: 0; white-space: normal; }
   .home .c-cards { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .c-cards a { grid-template-columns: 64px minmax(0, 1fr); gap: 16px; padding: 16px; }
   .c-cards svg { width: 64px; }
-  .u-side { min-height: 600px; }
 }
 
 /* card grids always end on a full row */
@@ -309,3 +276,4 @@
 /* a practice-area or use-case page */
 .home .p-trio { margin-top: 40px !important; }
 @media (min-width: 721px) and (max-width: 1020px) { .home .p-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .p-trio a { padding: 20px 18px; } .p-trio b { font-size: 20px; } }
+.p-try h2 + .q-pick { margin-top: 32px; }

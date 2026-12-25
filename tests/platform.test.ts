@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
+import { SAMPLES } from "../components/platform/samples";
 import { PLATFORM_ITEMS } from "../lib/platform";
 import { AREA_ITEMS } from "../lib/practice-areas";
 import { USE_ITEMS } from "../lib/use-cases";
@@ -9,8 +10,8 @@ import { PRACTICE_AREAS, TEMPLATES } from "../lib/templates";
 
 const read = (name: string) => readFileSync(path.join(import.meta.dirname, "..", "components", "platform", name), "utf8");
 const pages = read("pages.tsx");
-const areas = read("areas.tsx");
-const cases = read("cases.tsx").split("CASE_CONTENT:")[1];
+const areas = read("areas.ts");
+const cases = read("cases.ts").split("CASE_CONTENT:")[1];
 /** One page's part of a file. Its key has quotes only when the name needs them. */
 const part = (file: string, slug: string) => (file.split(`\n  "${slug}": {`)[1] ?? file.split(`\n  ${slug}: {`)[1])?.split("\n  },\n")[0] ?? "";
 const section = (slug: string) => part(pages, slug);
@@ -84,16 +85,23 @@ test("practice-area and use-case pages stay short", () => {
   }
 });
 
-test("the practice-areas page shows a sample job for every area", () => {
-  const hub = areas.split("AREAS_OVERVIEW")[1];
-  assert.deepEqual(names(hub, '{ area: "'), AREA_ITEMS.map((a) => a.name));
+// The picture has to make sense at a glance, so it holds very few words.
+test("every practice area and use case has a picture with few words", () => {
+  for (const { slug } of [...AREA_ITEMS, ...USE_ITEMS]) {
+    const { to, rows, docs } = SAMPLES[slug];
+    assert.ok(to.length <= 36, to);
+    for (const r of rows) {
+      assert.ok(r.seen.split(" ").length <= 6, r.seen);
+      assert.ok(r.says.length <= 36, r.says);
+      assert.ok((r.fix ?? "").length <= 30, r.fix);
+      assert.ok(!(r.fix && r.mark), r.says);
+    }
+    if (docs) assert.equal(new Set(docs).size, 3, slug);
+  }
 });
 
-test("each use case has its own page, sample document and a real workflow", () => {
-  for (const { slug, workflow } of USE_ITEMS) {
-    assert.ok(TEMPLATES.some((t) => t.name === workflow), workflow);
-    assert.ok(part(cases, slug).includes(`READ["${slug}"]`), slug);
-  }
+test("each use case has a real workflow behind it", () => {
+  for (const { workflow } of USE_ITEMS) assert.ok(TEMPLATES.some((t) => t.name === workflow), workflow);
 });
 
 test("a practice-area page always ends on a full row of links", () => {
@@ -121,13 +129,13 @@ test("titles and descriptions fit in a search result", () => {
 
 // These pages speak formally: no contractions, and no notes about the samples.
 test("the public pages keep a professional tone", () => {
-  const texts = [pages, areas, extras, read("cases.tsx").split("CASE_CONTENT:")[1]].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
+  const texts = [pages, areas, extras, cases, read("samples.ts")].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care|says|to|from|size|fix): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
   assert.ok(texts.length > 300, String(texts.length));
   const off = texts.filter((t) => /\b\w+(?:n’t|’(?:ll|re|ve|d|m))\b|\b(?:it|that|there|what|here|who|let)’s\b|made[- ]up|!/i.test(t));
   assert.deepEqual(off, []);
 });
 
 test("the two people in the closing section do not also appear higher up the page", () => {
-  const photos = names(extras + areas + read("cases.tsx"), 'photo: "');
+  const photos = names(extras + areas + read("cases.ts"), 'photo: "');
   assert.ok(!photos.includes("partner") && !photos.includes("associate"));
 });

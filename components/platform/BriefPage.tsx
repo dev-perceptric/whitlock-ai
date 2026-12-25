@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Drawing } from "@/components/Drawing";
 import { Closing } from "@/components/home/Closing";
-import { Guide } from "@/components/home/demos/Guide";
 import { Faq } from "@/components/home/Faq";
 import { HOME_CLASS } from "@/components/home/fonts";
 import "@/components/home/home.css";
@@ -32,7 +31,9 @@ export const toFeature = (slug: PlatformSlug): NextLink[] => {
 
 type PageProps = {
   page: Brief;
-  /** On an overview page, the cards that lead to the others. They come before the demo. */
+  /** The job as a picture. An overview page has several to pick from. */
+  demo: ReactNode;
+  /** On an overview page, the cards that lead to the others. They come before the picture. */
   cards?: ReactNode;
   up?: { name: string; href: string; here: string };
   /** Where to go from here. Three or four links, so the row is always full. */
@@ -40,8 +41,7 @@ type PageProps = {
 };
 
 /** The short layout shared by the practice-area and use-case pages. */
-export function BriefPage({ page, cards, up, next }: PageProps) {
-  const demo = <Guide moves={page.moves}>{page.demo}</Guide>;
+export function BriefPage({ page, demo, cards, up, next }: PageProps) {
   const photo = GALLERY[page.photo];
   return (
     <div className={HOME_CLASS}>
@@ -69,7 +69,7 @@ export function BriefPage({ page, cards, up, next }: PageProps) {
         )}
 
         {cards && (
-          <section className="h-wrap p-second">
+          <section className="h-wrap p-try">
             <h2>Try an example</h2>
             {demo}
           </section>
