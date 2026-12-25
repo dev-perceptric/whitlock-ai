@@ -1,6 +1,7 @@
 import type { PhotoName } from "@/components/home/gallery";
 import type { Outcome } from "@/lib/hairline/line";
 import type { PlatformSlug } from "@/lib/platform";
+import type { UseSlug } from "@/lib/use-cases";
 
 import type { ClipName } from "./scenes";
 
@@ -20,10 +21,16 @@ export type Brief = {
   outcome: Outcome;
   faq: { q: string; a: string }[];
   photo: PhotoName;
+  /** The last heading on the page, when the usual one does not suit the reader. */
+  closing?: string;
 };
 
 /** `also` fills the row of links when an area has few use cases of its own. */
 export type AreaBrief = Brief & { also?: PlatformSlug[] };
+
+type Learn = PlatformSlug | UseSlug;
+/** `learn` is the row of three links at the end of the page. */
+export type LearnBrief = Brief & { learn: [Learn, Learn, Learn] };
 
 export const PRIVATE = {
   q: "Is client information kept private?",

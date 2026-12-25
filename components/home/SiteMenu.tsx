@@ -9,14 +9,18 @@ import type { FigureName } from "@/lib/hairline/figures";
 import { INDUSTRIES_PATH, INDUSTRY_ITEMS, industryPath } from "@/lib/industries";
 import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
 import { AREA_ITEMS, areaPath, AREAS_PATH, type AreaSlug } from "@/lib/practice-areas";
+import { TEAM_ITEMS, teamPath } from "@/lib/teams";
 import { casePath, USE_ITEMS, USES_PATH } from "@/lib/use-cases";
 
-type Name = "Features" | "Practice areas" | "Use cases" | "Industries" | "Menu";
+type Name = "Features" | "Practice areas" | "Use cases" | "Solutions" | "Menu";
 type Entry = { href: string; name: string; line: string; icon: LucideIcon; figure?: FigureName };
 
 const cases = (area: AreaSlug): Entry[] => USE_ITEMS.filter((u) => u.area === area).map((u) => ({ href: casePath(u.slug), name: u.name, line: u.line, icon: PAGE_ICON[u.slug] }));
 
-const MENUS: { name: Exclude<Name, "Menu">; all: { href: string; name: string }; items: Entry[]; /** Columns with headings, for the longest menu. */ columns?: { name: string; items: Entry[] }[][] }[] = [
+const teams: Entry[] = TEAM_ITEMS.map((t) => ({ href: teamPath(t.slug), name: t.name, line: t.line, icon: PAGE_ICON[t.slug] }));
+const industries: Entry[] = INDUSTRY_ITEMS.map((i) => ({ href: industryPath(i.slug), name: i.name, line: i.line, icon: PAGE_ICON[i.slug] }));
+
+const MENUS: { name: Exclude<Name, "Menu">; all: { href: string; name: string }; items: Entry[]; /** Columns with headings, for the longer menus. */ columns?: { name: string; items: Entry[]; wide?: boolean }[][] }[] = [
   {
     name: "Features",
     all: { href: "/platform", name: "View all features" },
@@ -39,9 +43,11 @@ const MENUS: { name: Exclude<Name, "Menu">; all: { href: string; name: string };
     ],
   },
   {
-    name: "Industries",
+    name: "Solutions",
     all: { href: INDUSTRIES_PATH, name: "View all industries" },
-    items: INDUSTRY_ITEMS.map((i) => ({ href: industryPath(i.slug), name: i.name, line: i.line, icon: PAGE_ICON[i.slug] })),
+    items: [...teams, ...industries],
+    // The industries take two of the three columns.
+    columns: [[{ name: "For your team", items: teams }], [{ name: "For your industry", items: industries, wide: true }]],
   },
 ];
 
@@ -104,7 +110,7 @@ export function SiteMenu({ links, login }: { links: { name: string; href: string
           m.name,
           "m-wide",
           <>
-            {m.columns ? <div className="m-columns">{m.columns.map((c) => <div key={c[0].name}>{c.map((g) => <section key={g.name}><p>{g.name}</p>{list(g.items)}</section>)}</div>)}</div> : list(m.items, inside && <li className="m-all">{all}</li>)}
+            {m.columns ? <div className="m-columns">{m.columns.map((c) => <div key={c[0].name} className={c[0].wide ? "m-double" : undefined}>{c.map((g) => <section key={g.name}><p>{g.name}</p>{list(g.items)}</section>)}</div>)}</div> : list(m.items, inside && <li className="m-all">{all}</li>)}
             {!inside && <p className="m-all">{all}</p>}
           </>,
         );
