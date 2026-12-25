@@ -10,7 +10,7 @@ import { figureFor } from "@/lib/workflow-figures";
 /** The groups of workflows, in the order the homepage shows them. General has no page of its own, so its line is here. */
 const TEAMS: { area: PracticeArea; line: string }[] = (["Corporate", "Real estate", "Litigation", "Employment", "Personal injury", "General"] as const).map((area) => ({
   area,
-  line: AREA_ITEMS.find((a) => a.area === area)?.line ?? "Write the client a clear update from a file and your notes.",
+  line: AREA_ITEMS.find((a) => a.area === area)?.line ?? "Prepare client updates from a document and your notes.",
 }));
 
 /** The built-in workflows, by the kind of firm they help. */
@@ -19,7 +19,7 @@ export function Jobs() {
   const page = AREA_ITEMS.find((a) => a.area === area);
   return (
     <div className="h-teams">
-      <div className="h-areas" role="group" aria-label="Kind of work">
+      <div className="h-areas" role="group" aria-label="Practice area">
         {TEAMS.map((t) => (
           <button key={t.area} type="button" aria-pressed={t.area === area} onClick={() => setArea(t.area)}>
             <b>{t.area}</b>
@@ -39,7 +39,7 @@ export function Jobs() {
             </li>
           ))}
         </ul>
-        {page && <p className="h-jobs-more"><Link href={areaPath(page.slug)}>See Whitlock for {page.area.toLowerCase()} work</Link></p>}
+        {page && <p className="h-jobs-more"><Link href={areaPath(page.slug)}>View all {page.area.toLowerCase()} workflows</Link></p>}
       </div>
     </div>
   );

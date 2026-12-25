@@ -62,10 +62,10 @@ export function PlatformMenu({ login }: { login: string }) {
           </ul>
         </div>
         <div className="m-more">
-          <Link href="/platform" onClick={close}>See all features</Link>
-          <Link href={AREAS_PATH} onClick={close}>See all practice areas</Link>
-          <Link href={USES_PATH} onClick={close}>See all use cases</Link>
-          <Link href="/trust" onClick={close}>Confidentiality and ethical walls</Link>
+          <Link href="/platform" onClick={close}>View all features</Link>
+          <Link href={AREAS_PATH} onClick={close}>View all practice areas</Link>
+          <Link href={USES_PATH} onClick={close}>View all use cases</Link>
+          <Link href="/trust" onClick={close}>Security</Link>
           <Link href="/pricing" onClick={close} className="m-phone">Pricing</Link>
           <a href={login} className="m-phone">Sign in</a>
         </div>

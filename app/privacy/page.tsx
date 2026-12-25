@@ -5,9 +5,9 @@ export const metadata = { title: "Privacy · Whitlock" };
 export default function PrivacyPage() {
   return (
     <PublicShell>
-      <article className="prose-page">
-        <h1 className="public-title">Privacy policy</h1>
-        <p className="muted">Last updated: December 2026</p>
+      <article className="s-text">
+        <h1>Privacy policy</h1>
+        <p className="s-date">Last updated: December 2026</p>
         <h2>What we collect</h2>
         <ul>
           <li>Account details: name, work email, firm name, and how you sign in.</li>

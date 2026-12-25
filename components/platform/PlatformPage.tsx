@@ -1,11 +1,13 @@
-import { ChevronDown } from "lucide-react";
 import Link from "next/link";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
+import { Drawing } from "@/components/Drawing";
+import { Closing } from "@/components/home/Closing";
 import { Guide } from "@/components/home/demos/Guide";
-import { Encore } from "@/components/home/Encore";
+import { Faq } from "@/components/home/Faq";
 import { HOME_CLASS } from "@/components/home/fonts";
-import { GALLERY } from "@/components/home/gallery";
 import "@/components/home/home.css";
+import "@/components/home/front.css";
+import { GALLERY } from "@/components/home/gallery";
 import { Photo } from "@/components/home/Photo";
 import { SiteFoot } from "@/components/home/SiteFoot";
 import { SiteHead } from "@/components/home/SiteHead";
@@ -15,12 +17,13 @@ import { onApp } from "@/lib/site";
 import { Clips } from "./Clips";
 import type { Extra } from "./extras";
 import type { PlatformContent } from "./pages";
+import { Process } from "./Process";
 import "./platform.css";
 
 const Cards = ({ items }: { items: PlatformItem[] }) => (
   <ul className="p-cards">
     {items.map((i) => (
-      <li key={i.slug}><Link href={platformPath(i.slug)}><b>{i.name}</b><span>{i.line}</span></Link></li>
+      <li key={i.slug}><Link href={platformPath(i.slug)}><Drawing figure={i.figure} flush /><b>{i.name}</b><span>{i.line}</span></Link></li>
     ))}
   </ul>
 );
@@ -31,19 +34,17 @@ type PageProps = {
   /** The page's name in the trail at the top, and the page it sits under. */
   name?: string;
   up?: { name: string; href: string };
-  /** What comes right after the first demo, and under "Works well with". */
+  /** What comes right after the first demo, and under the related features. */
   top?: ReactNode;
   more?: ReactNode;
-  /** The line under the first demo. */
-  note?: string;
 };
 
 /** The layout shared by the Platform, practice-area and use-case pages. */
-export function PlatformPage({ page, extra, name, up = { name: "Features", href: "/platform" }, top, more, note = "This is a small working copy, and everything in it is made up. Click inside it to try it yourself." }: PageProps) {
-  const { shows, people, wide } = extra;
+export function PlatformPage({ page, extra, name, up = { name: "Features", href: "/platform" }, top, more }: PageProps) {
+  const { shows, people } = extra;
   const demos = page.second ? [page.second, ...shows] : shows;
   const clips = page.points.flatMap(({ clip, title, text }) => (clip ? [{ clip, title, text }] : []));
-  const rest = page.points.filter((p) => !p.clip);
+  const drawn = page.points.flatMap(({ figure, title, text }) => (figure ? [{ figure, title, text }] : []));
   const related = PLATFORM_ITEMS.filter((i) => page.related.includes(i.slug));
   return (
     <div className={HOME_CLASS}>
@@ -55,11 +56,15 @@ export function PlatformPage({ page, extra, name, up = { name: "Features", href:
           <p className="h-lede">{page.lede}</p>
           <div className="h-cta">
             <a href={onApp("/signup")} className="h-btn">Start free trial</a>
-            <span>{TRIAL_DAYS} days free. No card needed.</span>
+            <span>{TRIAL_DAYS}-day free trial. No credit card required.</span>
           </div>
           {page.care && <p className="p-care">{page.care}</p>}
           <Guide moves={page.moves}>{page.demo}</Guide>
-          <p className="h-note">{note}</p>
+        </section>
+
+        <section className="h-wrap p-how">
+          <h2>How it works</h2>
+          <Process steps={page.how} outcome={page.outcome} />
         </section>
 
         {top}
@@ -67,10 +72,8 @@ export function PlatformPage({ page, extra, name, up = { name: "Features", href:
         <section className="h-wrap p-points">
           <h2>{page.pointsTitle}</h2>
           <Clips items={clips} />
-          {rest.length > 0 && <dl>{rest.map((p) => <div key={p.title}><dt>{p.title}</dt><dd>{p.text}</dd></div>)}</dl>}
+          {drawn.length > 0 && <ul className="p-drawn">{drawn.map((p) => <li key={p.title}><Drawing figure={p.figure} /><h3>{p.title}</h3><p>{p.text}</p></li>)}</ul>}
         </section>
-
-        <div className="p-wide" style={{ "--down": `${GALLERY[wide].down}%` } as CSSProperties}><Photo src={GALLERY[wide].src} alt={GALLERY[wide].alt} /></div>
 
         {demos.map((d) => (
           <section key={d.title} className="h-wrap p-second">
@@ -81,47 +84,26 @@ export function PlatformPage({ page, extra, name, up = { name: "Features", href:
         ))}
 
         <section className="h-wrap p-people">
-          <h2>Who it helps</h2>
+          <h2>Built for legal teams</h2>
           <ul>
             {people.map((p) => <li key={p.role}><div><Photo src={GALLERY[p.photo].src} alt={GALLERY[p.photo].alt} /></div><h3>{p.role}</h3><p>{p.text}</p></li>)}
           </ul>
         </section>
 
-        <section className="h-wrap h-day p-day">
-          <Photo src={page.photo.src} alt={page.photo.alt} />
-          <div>
-            <h2>{page.stepsTitle}</h2>
-            <ol>{page.steps.map((s) => <li key={s.title}><h3>{s.title}</h3><p>{s.text}</p></li>)}</ol>
-          </div>
-        </section>
-
-        <section className="h-band">
-          <div className="h-wrap h-faq">
-            <h2>Common questions</h2>
-            <div>
-              {page.faq.map((f) => (
-                <details key={f.q}>
-                  <summary>{f.q}<ChevronDown size={18} aria-hidden /></summary>
-                  <p>{f.a}</p>
-                </details>
-              ))}
-            </div>
-          </div>
+        <section className="h-wrap f-faq p-faq">
+          <h2>Frequently asked questions</h2>
+          <div><Faq items={page.faq} /></div>
         </section>
 
         {related.length > 0 && (
-          <section className="h-wrap">
-            <h2>Works well with</h2>
-            <div className="p-related"><Cards items={related} /></div>
+          <section className="h-wrap p-related">
+            <h2>Related features</h2>
+            <Cards items={related} />
             {more}
           </section>
         )}
 
-        <Encore
-          signup={onApp("/signup")}
-          title="Try it on the sample files"
-          text="A new account comes with three made-up contracts and a finished review table, so you can look around before you add anything. We’d love to show you around."
-        />
+        <Closing title="See Whitlock in action" />
       </main>
       <SiteFoot />
     </div>

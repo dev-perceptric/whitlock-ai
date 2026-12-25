@@ -1,9 +1,13 @@
-import { Plus } from "lucide-react";
 import Link from "next/link";
+import { Drawing } from "@/components/Drawing";
+import { OVERVIEW } from "@/components/platform/pages";
+import { Process } from "@/components/platform/Process";
+import type { FigureName } from "@/lib/hairline/figures";
 import { PLAN_ORDER, PLANS, TRIAL_DAYS, type PlanId } from "@/lib/plans";
 import { onApp } from "@/lib/site";
-import court from "./drawings/court.svg";
+import { Closing } from "./Closing";
 import wall from "./drawings/wall.svg";
+import { Faq } from "./Faq";
 import { Features } from "./Features";
 import { Film, WatchButton } from "./Film";
 import { HOME_CLASS } from "./fonts";
@@ -15,30 +19,30 @@ import { SiteFoot } from "./SiteFoot";
 import { SiteHead } from "./SiteHead";
 import { Work } from "./Work";
 
-const PROMISES = [
-  { title: "No training on your files", text: "Your content isn’t used to train Anthropic’s models." },
-  { title: "Your firm’s files are separate", text: "Other firms can’t see them. We test this on every change." },
-  { title: "Private matters", text: "Block anyone from a client’s files, admins included." },
-  { title: "A log of who did what", text: "Sign-ins, shares and downloads, kept for at least seven years." },
-  { title: "Your own sign-in", text: "Google or Microsoft on Team. SAML single sign-on on Firm." },
-  { title: "Take your files with you", text: "Export any time. Close your account and it’s deleted after 30 days." },
+const PROMISES: { title: string; text: string; figure: FigureName }[] = [
+  { title: "No training on your content", figure: "prompt", text: "Your files and questions are not used to train AI models." },
+  { title: "Separate firm data", figure: "settle", text: "Each firm’s data is kept separate, with automated tests on every change." },
+  { title: "Ethical walls", figure: "padlock", text: "Restrict access to a matter for anyone in the firm, including administrators." },
+  { title: "Audit logs", figure: "transcript", text: "Sign-ins, shares and downloads are recorded and kept for at least seven years." },
+  { title: "Firm sign-in", figure: "badge", text: "Google and Microsoft sign-in on Team, and SAML single sign-on on Firm." },
+  { title: "Control of your data", figure: "drawer", text: "Export your data at any time. It is deleted 30 days after a firm closes." },
 ];
 
 const BASE = PLANS[PLAN_ORDER[0]];
 /** How much more AI a plan gives each person than the first plan does. */
 const times = (id: PlanId) => PLANS[id].tokensPerSeat / BASE.tokensPerSeat;
 const PLAN_NOTES: Record<PlanId, { who: string; also: string }> = {
-  starter: { who: "For a small team", also: "Review tables and the Word add-in" },
-  team: { who: "For a practice group", also: "Google and Microsoft sign-in" },
-  firm: { who: "For the whole firm", also: "SAML sign-on and user sync" },
+  starter: { who: "For small teams", also: "Review tables and the Word add-in" },
+  team: { who: "For practice groups", also: "Google and Microsoft sign-in" },
+  firm: { who: "For the entire firm", also: "SAML sign-on and user sync" },
 };
 
 const FAQ = [
-  { q: "What if it gets something wrong?", a: "It can, so check it. Chat answers and review tables link to the words they came from. When Whitlock can’t match a fact to the page, it says “Check this”. Have a lawyer read anything before it goes out." },
-  { q: "Can I use real medical records?", a: "Please hold off for now. The medical privacy agreements aren’t in place yet, so use made-up records." },
-  { q: "Which files can I add?", a: "PDF, Word, Excel, PowerPoint and email. Scanned pages need text recognition first." },
-  { q: "What happens when the trial ends?", a: "There’s no card, so there’s no charge. You can still read and download your files." },
-  { q: "Does it give legal advice?", a: "No. Whitlock is software that helps you prepare. The judgment stays with you." },
+  { q: "How do we verify an answer?", a: "Chat answers and review tables link to the supporting passage. When Whitlock cannot match a fact to its source, it marks the item for review. A lawyer should review all output before it is relied on." },
+  { q: "Can Whitlock be used with real medical records?", a: "Not at present. The required medical privacy agreements are not yet in place, so use sample records only." },
+  { q: "Which file types are supported?", a: "PDF, Word, Excel, PowerPoint and email. Scanned pages must first be processed with text recognition." },
+  { q: "What happens when the trial ends?", a: "No credit card is required, so there is no charge. Your files remain available to read and download." },
+  { q: "Does Whitlock provide legal advice?", a: "No. Whitlock is software that supports legal professionals, who remain responsible for their work." },
 ];
 
 /** The front page, for people who aren’t signed in. */
@@ -50,7 +54,7 @@ export function HomePage() {
       <main>
         <section className="f-top">
           <h1>AI that reads your legal files</h1>
-          <p>Add your contracts or case files and ask a question. Whitlock answers, and shows you the sentence it used.</p>
+          <p>Whitlock helps law firms search documents, compare contracts and prepare drafts, with chat answers linked to their sources.</p>
           <div>
             <a href={signup} className="h-btn">Start free trial</a>
             <WatchButton />
@@ -61,19 +65,24 @@ export function HomePage() {
 
         <Features />
 
+        <section className="h-wrap p-how">
+          <h2>How Whitlock works</h2>
+          <Process steps={OVERVIEW.how} outcome={OVERVIEW.outcome} />
+        </section>
+
         <Work />
 
         <section className="f-dark f-safe" id="safety">
           <div className="h-wrap">
             <div>
-              <h2>Your clients’ files stay yours</h2>
+              <h2>Security for client information</h2>
               <Photo src={wall} alt="" />
-              <Link href="/trust" className="f-more">How we protect them</Link>
+              <Link href="/trust" className="f-more">Review our security measures</Link>
             </div>
             <dl>
               {PROMISES.map((p) => (
                 <div key={p.title}>
-                  <dt>{p.title}</dt>
+                  <dt><Drawing figure={p.figure} flush />{p.title}</dt>
                   <dd>{p.text}</dd>
                 </div>
               ))}
@@ -82,8 +91,8 @@ export function HomePage() {
         </section>
 
         <section className="h-wrap f-price" id="price">
-          <h2>Try it free for {TRIAL_DAYS} days</h2>
-          <p className="f-sub">No card needed. Prices are for each person, each month.</p>
+          <h2>Plans for firms of every size</h2>
+          <p className="f-sub">Prices are per person, per month. Every plan begins with a {TRIAL_DAYS}-day free trial, with no credit card required.</p>
           <ul>
             {PLAN_ORDER.map((id) => (
               <li key={id}>
@@ -91,39 +100,24 @@ export function HomePage() {
                 <p>{PLAN_NOTES[id].who}</p>
                 <strong>${PLANS[id].pricePerSeat}</strong>
                 <ul>
-                  <li>{PLANS[id].storageGb.toLocaleString("en-US")} GB of files{id !== BASE.id && `, ${times(id)} times the AI use of ${BASE.name}`}</li>
+                  <li>{PLANS[id].storageGb.toLocaleString("en-US")} GB of storage{id !== BASE.id && `, ${times(id)} times the AI usage of ${BASE.name}`}</li>
                   <li>{PLAN_NOTES[id].also}</li>
                 </ul>
               </li>
             ))}
           </ul>
-          <Link href="/pricing" className="f-more">Compare the plans</Link>
+          <Link href="/pricing" className="f-more">Compare plans</Link>
         </section>
 
         <section className="h-wrap f-faq">
           <Photo src={GALLERY.answering.src} alt={GALLERY.answering.alt} />
           <div>
-            <h2>Common questions</h2>
-            {FAQ.map((f, i) => (
-              <details key={f.q} open={i === 0}>
-                <summary>{f.q}<Plus size={20} aria-hidden /></summary>
-                <p>{f.a}</p>
-              </details>
-            ))}
+            <h2>Frequently asked questions</h2>
+            <Faq items={FAQ} open />
           </div>
         </section>
 
-        <section className="f-dark f-close">
-          <div className="h-wrap">
-            <Photo src={GALLERY.partner.src} alt={GALLERY.partner.alt} />
-            <div>
-              <Photo src={court} alt="" />
-              <h2>See what’s in your files</h2>
-              <a href={signup} className="h-btn f-pink">Start free trial</a>
-            </div>
-            <Photo src={GALLERY.associate.src} alt={GALLERY.associate.alt} />
-          </div>
-        </section>
+        <Closing title="See Whitlock in action" />
       </main>
       <SiteFoot />
     </div>

@@ -1,79 +1,62 @@
-import { Bot, Building2, Code, Database, FileDown, KeyRound, Lock, ScrollText, ShieldCheck, UsersRound, type LucideIcon } from "lucide-react";
+import { FileDown } from "lucide-react";
+import type { Metadata } from "next";
+import { Drawing } from "@/components/Drawing";
+import { Closing } from "@/components/home/Closing";
 import { PublicShell } from "@/components/PublicShell";
 import { SECURITY_POINTS, SUBPROCESSORS } from "@/lib/trust";
 
-export const metadata = { title: "Trust and security · Whitlock" };
-
-const POINT_ICON: Record<string, LucideIcon> = {
-  "Firms kept apart": Building2,
-  Encryption: Lock,
-  "Sign-in": KeyRound,
-  "Ethical walls and access": UsersRound,
-  "Audit log": ScrollText,
-  "Data controls": Database,
-  "AI use": Bot,
-  "Secure development": Code,
+export const metadata: Metadata = {
+  title: "Security · Whitlock",
+  description: "How Whitlock protects client information, including access controls, ethical walls, audit logs, data retention, subprocessors and documentation.",
 };
 
 export default function TrustPage() {
   return (
-    <PublicShell>
-      <article className="prose-page" data-testid="trust">
-        <h1 className="public-title">Trust and security</h1>
-        <p className="lede">How Whitlock keeps your firm&apos;s documents safe, and the paperwork your IT team will ask for.</p>
+    <PublicShell last={<Closing title="See Whitlock in action" />}>
+      <article data-testid="trust">
+        <header className="s-head">
+          <h1>Security and data protection</h1>
+          <p>Whitlock is designed to protect confidential client information. Review our security measures and download the documentation your firm requires.</p>
+          <div>
+            <a className="h-btn" href="/trust/dpa.docx" download data-testid="trust-dpa"><FileDown size={18} aria-hidden /> Data processing agreement</a>
+            <a className="h-btn plain" href="/trust/questionnaire.csv" download data-testid="trust-questionnaire"><FileDown size={18} aria-hidden /> Security questionnaire</a>
+          </div>
+        </header>
 
-        <div className="trust-downloads">
-          <a className="btn" href="/trust/dpa.docx" download data-testid="trust-dpa">
-            <FileDown size={15} aria-hidden /> Data processing agreement
-          </a>
-          <a className="btn secondary" href="/trust/questionnaire.csv" download data-testid="trust-questionnaire">
-            <FileDown size={15} aria-hidden /> Security questionnaire
-          </a>
-        </div>
+        <section>
+          <h2>Security measures</h2>
+          <dl className="s-facts">
+            {SECURITY_POINTS.map((p) => <div key={p.title}><dt><Drawing figure={p.figure} flush />{p.title}</dt><dd>{p.text}</dd></div>)}
+          </dl>
+        </section>
 
-        <h2>How we protect your data</h2>
-        <div className="trust-grid">
-          {SECURITY_POINTS.map((p) => {
-            const Icon = POINT_ICON[p.title] ?? ShieldCheck;
-            return (
-              <div className="trust-point" key={p.title}>
-                <h3>
-                  <Icon size={15} aria-hidden /> {p.title}
-                </h3>
-                <p>{p.text}</p>
-              </div>
-            );
-          })}
-        </div>
+        <section>
+          <h2>Subprocessors</h2>
+          <p className="h-sub">The following companies process data on behalf of Whitlock. We provide 30 days&rsquo; notice before adding a subprocessor.</p>
+          <table className="s-table" data-testid="subprocessors">
+            <thead>
+              <tr><th scope="col">Company</th><th scope="col">Purpose</th><th scope="col">Data</th><th scope="col">Location</th></tr>
+            </thead>
+            <tbody>
+              {SUBPROCESSORS.map((s) => (
+                <tr key={s.name}>
+                  <th scope="row">{s.name}</th>
+                  <td data-label="Purpose">{s.purpose}</td>
+                  <td data-label="Data">{s.data}</td>
+                  <td data-label="Location">{s.location}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </section>
 
-        <h2>Subprocessors</h2>
-        <p>Companies that process data for Whitlock. We give 30 days&apos; notice before adding one.</p>
-        <table className="dtable" data-testid="subprocessors">
-          <thead>
-            <tr>
-              <th>Company</th>
-              <th>What for</th>
-              <th>Data</th>
-              <th>Where</th>
-            </tr>
-          </thead>
-          <tbody>
-            {SUBPROCESSORS.map((s) => (
-              <tr key={s.name}>
-                <td>{s.name}</td>
-                <td data-label="What for">{s.purpose}</td>
-                <td className="dim" data-label="Data">{s.data}</td>
-                <td className="dim" data-label="Where">{s.location}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-
-        <h2>Report a security problem</h2>
-        <p>
-          Email <a href="mailto:security@askwhitlock.com">security@askwhitlock.com</a>. We answer within 2 business days. See also{" "}
-          <a href="/.well-known/security.txt">security.txt</a>.
-        </p>
+        <section>
+          <h2>Report a security issue</h2>
+          <p className="h-sub">
+            Contact <a href="mailto:security@askwhitlock.com">security@askwhitlock.com</a>. We respond within two business days. Our{" "}
+            <a href="/.well-known/security.txt">security.txt</a> file contains further details.
+          </p>
+        </section>
       </article>
     </PublicShell>
   );

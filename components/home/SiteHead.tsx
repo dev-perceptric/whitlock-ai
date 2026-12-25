@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { AREAS_PATH } from "@/lib/practice-areas";
-import { onApp } from "@/lib/site";
+import { onApp, onSite } from "@/lib/site";
 import { USES_PATH } from "@/lib/use-cases";
 import { PlatformMenu } from "./PlatformMenu";
 
@@ -11,7 +11,7 @@ export function SiteHead({ home = false }: { home?: boolean }) {
     : [["Practice areas", AREAS_PATH], ["Use cases", USES_PATH], ["Security", "/trust"], ["Pricing", "/pricing"]];
   return (
     <header className="h-head">
-      <Link href="/" className="h-brand">Whitlock</Link>
+      <Link href={onSite("/")} className="h-brand">Whitlock</Link>
       <nav aria-label="Main">
         <PlatformMenu login={onApp("/login")} />
         {links.map(([name, to]) => <a key={name} href={to} className="h-wide">{name}</a>)}

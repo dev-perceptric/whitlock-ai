@@ -20,7 +20,7 @@ export function SpecialsDemo() {
   const [choice, setChoice] = useState<"out" | "keep" | null>(null);
   const total = BILLS.reduce((sum, b) => sum + (b.twin && choice === "out" ? 0 : b.cost), 0);
   return (
-    <div className="w-win y-demo" role="group" aria-label="Example medical bills for a made-up client">
+    <div className="w-win y-demo" role="group" aria-label="Example medical bills">
       <div className="a-bar"><Receipt size={16} aria-hidden /><b>Specials: Reyes</b><span>Amounts billed</span></div>
       <div className="i-split">
         <div>
@@ -30,10 +30,10 @@ export function SpecialsDemo() {
                 <button type="button" aria-pressed={i === at} onClick={() => setAt(i)}><span>{b.when}</span><b>{b.provider}</b><span>{usd(b.cost)}</span></button>
                 {b.twin && (
                   <div className="y-twin">
-                    {choice ? <span>{choice === "out" ? "Left out of the total." : "Both kept."}</span> : <span>Possible duplicate</span>}
+                    {choice ? <span>{choice === "out" ? "Excluded from the total." : "Both retained."}</span> : <span>Possible duplicate</span>}
                     {choice ? <button type="button" onClick={() => setChoice(null)}>Undo</button> : (
                       <>
-                        <button type="button" className="y-out" onClick={() => setChoice("out")}>Leave out</button>
+                        <button type="button" className="y-out" onClick={() => setChoice("out")}>Exclude</button>
                         <button type="button" onClick={() => setChoice("keep")}>Keep both</button>
                       </>
                     )}

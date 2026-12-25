@@ -18,7 +18,7 @@ export function ClosingDemo() {
   const [state, setState] = useState(ITEMS.map((i) => i.start));
   const done = state.filter((s) => s === 3).length;
   return (
-    <div className="w-win l-demo" role="group" aria-label="Example closing checklist for a made-up deal">
+    <div className="w-win l-demo" role="group" aria-label="Example closing checklist">
       <div className="a-bar"><ListChecks size={16} aria-hidden /><b>Closing: Orbit</b><span>{done} of {ITEMS.length} done</span></div>
       <div className="l-bar" aria-hidden="true"><i style={{ transform: `scaleX(${done / ITEMS.length})` }} /></div>
       <div className="i-split">

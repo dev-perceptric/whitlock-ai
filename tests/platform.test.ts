@@ -55,19 +55,16 @@ test("every page plays three different scenes", () => {
   }
 });
 
-test("every page has at least two things to try, and no photo shows up twice", () => {
+test("every page has at least two things to try, and three different photos", () => {
   const each = [...PLATFORM_ITEMS.map((i) => ({ slug: i.slug as string, file: pages })), ...AREA_ITEMS.map((i) => ({ slug: i.slug as string, file: areas }))];
-  const twice: string[] = [];
   for (const { slug, file } of each) {
-    const page = part(file, slug);
+    assert.ok(part(file, slug), slug);
     const extra = part(extras, slug);
     assert.ok(field(extra, "shows") && field(extra, "shows") !== "[],", slug);
-    const main = page.split("photo: { src: ")[1]?.split(",")[0];
-    const photos = [main, ...names(extra, 'photo: "'), ...names(extra, 'wide: "')];
-    assert.equal(photos.length, 5, slug);
-    if (new Set(photos).size < 5) twice.push(`${slug}: ${photos.join(" ")}`);
+    const photos = names(extra, 'photo: "');
+    assert.equal(photos.length, 3, slug);
+    assert.equal(new Set(photos).size, 3, `${slug}: ${photos.join(" ")}`);
   }
-  assert.deepEqual(twice, []);
 });
 
 test("the practice-areas page shows a sample job for every area", () => {
@@ -75,15 +72,15 @@ test("the practice-areas page shows a sample job for every area", () => {
   assert.deepEqual(names(hub, '{ area: "'), AREA_ITEMS.map((a) => a.name));
 });
 
-test("each use case has its own page, a real workflow, two demos and five different photos", () => {
+test("each use case has its own page, a real workflow, three steps, two demos and three different photos", () => {
   const [content, more] = cases.split("CASE_EXTRAS:");
   for (const { slug, workflow } of USE_ITEMS) {
     assert.ok(TEMPLATES.some((t) => t.name === workflow), workflow);
     const page = part(content, slug);
-    assert.ok(page.includes(`READ["${slug}"]`) && field(page, "second"), slug);
+    assert.ok(page.includes(`READ["${slug}"]`) && field(page, "second") && field(page, "how"), slug);
     const extra = part(more, slug);
-    const photos = [field(page, "photo").replace(/GALLERY\.|,/g, ""), ...names(extra, 'photo: "'), ...names(extra, 'wide: "')];
-    assert.equal(new Set(photos).size, 5, `${slug}: ${photos.join(" ")}`);
+    const photos = names(extra, 'photo: "');
+    assert.equal(new Set(photos).size, 3, `${slug}: ${photos.join(" ")}`);
   }
 });
 
@@ -93,4 +90,17 @@ test("titles and descriptions fit in a search result", () => {
     assert.ok(title.length <= 65, `${title.length}: ${title}`);
     assert.ok(description.length <= 160, `${description.length}: ${description}`);
   }
+});
+
+// These pages speak formally: no contractions, and no notes about the samples.
+test("the public pages keep a professional tone", () => {
+  const texts = [pages, areas, extras, read("cases.tsx").split("CASE_CONTENT:")[1]].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
+  assert.ok(texts.length > 300);
+  const off = texts.filter((t) => /\b\w+(?:n’t|’(?:ll|re|ve|d|m))\b|\b(?:it|that|there|what|here|who|let)’s\b|made[- ]up|!/i.test(t));
+  assert.deepEqual(off, []);
+});
+
+test("the two people in the closing section do not also appear higher up the page", () => {
+  const photos = names(extras + read("cases.tsx"), 'photo: "');
+  assert.ok(!photos.includes("partner") && !photos.includes("associate"));
 });

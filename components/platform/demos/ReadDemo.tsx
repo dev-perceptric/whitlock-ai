@@ -45,7 +45,7 @@ export function ReadDemo({ doc }: { doc: Reading }) {
             <p>{f.why}</p>
             {f.next && !shown && <button type="button" className="u-next" onClick={() => setOpen([...open, at])}>{f.next.say}</button>}
             {f.next && shown && !f.next.swap && <p className="u-more">{f.next.text}</p>}
-            {f.next && shown && f.next.swap && <p className="u-more">Your edit is marked in the text above.</p>}
+            {f.next && shown && f.next.swap && <p className="u-more">The suggested wording is shown in the text above.</p>}
           </div>
         </div>
       </div>

@@ -33,12 +33,12 @@ export function HandOverDemo() {
     <div className="w-win r-demo" ref={box} role="group" aria-label="Example of handing Whitlock a contract to review">
       <div className="r-chat">
         <div className="r-talk">
-          {!sent && <p className="r-hello">Attach a contract and say what you need.</p>}
+          {!sent && <p className="r-hello">Attach a contract and describe the review.</p>}
           {sent && <div className="a-ask"><Typed text={ASK} onDone={start} /></div>}
           {sent && !done && <p className="r-wait">Reading 9 pages...</p>}
           {done && (
             <div className="r-reply">
-              <p>Two terms don’t match your playbook.</p>
+              <p>Two terms depart from your playbook.</p>
               {RULES.map((r, i) => (
                 <div key={r.clause} className="r-rule">
                   <b>{r.clause}</b>

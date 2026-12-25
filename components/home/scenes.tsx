@@ -38,7 +38,7 @@ function RedlineScene({ beat }: SceneProps) {
       <div className="k-card" {...from(beat, 2)}>
         <span>Your playbook</span>
         <b>The cap should cover at least 12 months of fees.</b>
-        <em data-done={beat >= 3 || undefined}>{beat >= 3 ? <><Check size={15} /> Fixed</> : "Fix it"}</em>
+        <em data-done={beat >= 3 || undefined}>{beat >= 3 ? <><Check size={15} /> Applied</> : "Apply edit"}</em>
       </div>
       <p className="k-chip" {...from(beat, 4)}><Download size={15} /> Redline ready for Word</p>
     </div>
@@ -49,7 +49,7 @@ const LEASES = [
   { name: "12 Harbor St", ends: "2029", early: "Yes" },
   { name: "88 Mill Rd", ends: "2027", early: "No" },
   { name: "Unit 4, Dock Ln", ends: "2031", early: "After year five" },
-  { name: "7 Station Sq", ends: "2028", early: "If it’s sold" },
+  { name: "7 Station Sq", ends: "2028", early: "If sold" },
 ];
 
 function TableScene({ beat }: SceneProps) {
@@ -114,7 +114,7 @@ function DepoScene({ beat }: SceneProps) {
         <p {...from(beat, 2)}>He was on a call at the time. <i>42:7</i></p>
         <p {...from(beat, 3)}>He was driving about 40. <i>38:14</i></p>
         <span {...from(beat, 4)}>Follow up</span>
-        <p {...from(beat, 4)}>Ask for his phone records.</p>
+        <p {...from(beat, 4)}>Request phone records.</p>
       </div>
     </div>
   );
@@ -145,45 +145,33 @@ function DemandScene({ beat }: SceneProps) {
   );
 }
 
-export const TILES: Tile[] = [
+export const SCENES: Omit<Tile, "title" | "text">[] = [
   {
-    title: "Answers you can check",
-    text: "Ask about your files the way you’d ask a colleague. Each answer links to the page it came from and highlights the words, so you can check it before you rely on it.",
     shows: "A question about a lease renewal, the answer, and the lease page with the matching sentence highlighted.",
     beats: [700, 1300, 1700, 900],
     Scene: AskScene,
   },
   {
-    title: "Contract redlines",
-    text: "Whitlock checks a contract against your playbook, which is your firm’s list of terms you accept. It suggests new wording, and the fixes you keep go into Word as tracked changes.",
     shows: "A three month liability cap is flagged against the firm’s playbook and changed to twelve months.",
     beats: [900, 1100, 1700, 1500],
     Scene: RedlineScene,
   },
   {
-    title: "Answers from every file",
-    text: "Ask one question in the chat and get an answer from each file, side by side. For a bigger set, build a review table that your team can check and take into Excel.",
     shows: "A question in the chat fills in a table with the end date and early exit terms of four leases, then opens the quote behind one answer.",
     beats: [700, 600, 600, 600, 900],
     Scene: TableScene,
   },
   {
-    title: "Drafts you can edit and file",
-    text: "Fix the wording right on the page, and your changes save as you type. When it’s ready, add your court’s caption and layout, including California’s numbered pleading paper.",
     shows: "A sentence is typed into a draft, then the draft turns into numbered California pleading paper.",
     beats: [900, 2100, 900, 700],
     Scene: DraftScene,
   },
   {
-    title: "Deposition summaries",
-    text: "Turn a long transcript into admissions and follow-up questions. Page and line numbers sit next to the testimony, so you can find it again when you need it in a motion.",
     shows: "A line of testimony is highlighted and listed as an admission with its page and line.",
     beats: [900, 1000, 1000, 1000],
     Scene: DepoScene,
   },
   {
-    title: "Demand letters",
-    text: "Bring in records and bills, and Whitlock builds the timeline, adds up the costs and drafts the letter for you to approve. Please use made-up records for now.",
     shows: "Four medical bills add up to $10,150, and the total goes into a demand letter.",
     beats: [600, 600, 600, 600, 800, 1000],
     Scene: DemandScene,

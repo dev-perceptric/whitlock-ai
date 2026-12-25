@@ -1,30 +1,22 @@
-import Link from "next/link";
-import { onApp, onSite } from "@/lib/site";
+import type { ReactNode } from "react";
+import { HOME_CLASS } from "./home/fonts";
+import "./home/home.css";
+import "./home/front.css";
+import { SiteFoot } from "./home/SiteFoot";
+import { SiteHead } from "./home/SiteHead";
+import "./platform/process.css";
+import "./public.css";
 
-/** Header and footer for public pages: pricing, terms, privacy. */
-export function PublicShell({ children }: { children: React.ReactNode }) {
+/** The page around pricing, security, terms and privacy. `last` goes below the main part, at full width. */
+export function PublicShell({ children, last }: { children: ReactNode; last?: ReactNode }) {
   return (
-    <div className="public">
-      <header className="public-head">
-        <a href={onSite("/")} className="brand">
-          Whitlock
-        </a>
-        <nav>
-          <a href={onSite("/platform")}>Platform</a>
-          <Link href="/pricing">Pricing</Link>
-          <a href={onApp("/login")}>Sign in</a>
-          <a href={onApp("/signup")} className="btn sm">
-            Start free trial
-          </a>
-        </nav>
-      </header>
-      <main className="public-main">{children}</main>
-      <footer className="public-foot">
-        <span>© Whitlock</span>
-        <Link href="/terms">Terms</Link>
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/trust">Security</Link>
-      </footer>
+    <div className={HOME_CLASS}>
+      <SiteHead />
+      <main>
+        <div className="h-wrap s-main">{children}</div>
+        {last}
+      </main>
+      <SiteFoot />
     </div>
   );
 }

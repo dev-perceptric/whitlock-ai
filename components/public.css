@@ -1,0 +1,61 @@
+/* Pricing, security, terms and privacy. They share the homepage's look. */
+.home .s-main { padding-top: 56px; padding-bottom: 0; }
+.s-head { text-align: center; }
+.home .s-head p { max-width: 60ch; margin: 20px auto 0; color: var(--soft); font-size: 19px; text-wrap: pretty; }
+.s-head div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
+.s-head .h-btn { gap: 9px; }
+.s-main section { margin-top: clamp(72px, 7vw, 104px); }
+
+/* plans */
+.s-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 52px !important; }
+.s-plans > li { display: grid; grid-template-rows: subgrid; grid-row: span 6; gap: 0; padding: 32px; border: 1px solid var(--rule); border-radius: 18px; }
+.s-plans h2 { font: 600 21px/1.35 var(--public-sans), sans-serif; letter-spacing: 0; }
+.home .s-plans h2 + p { margin-top: 4px; color: var(--soft); }
+.s-plans strong { display: block; margin: 24px 0 24px; font: 500 60px/1 var(--slab); letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
+.s-plans strong span { display: block; margin-top: 10px; color: var(--soft); font: 400 16px/1.4 var(--public-sans), sans-serif; letter-spacing: 0; }
+.s-plans li li { display: flex; gap: 10px; padding: 11px 0; border-top: 1px solid var(--rule); font-size: 16px; line-height: 1.5; }
+.s-plans svg { flex: none; margin-top: 4px; }
+.s-plans .h-btn { margin-top: 24px; }
+.home .s-small { margin-top: 20px; color: var(--soft); font-size: 16px; text-align: center; }
+
+/* facts in even columns */
+.s-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 36px 32px; margin-top: 40px !important; }
+.s-facts > div { padding-top: 18px; border-top: 1px solid var(--rule); }
+.s-facts dt { font-weight: 600; font-size: 18px; line-height: 1.35; }
+.home .s-facts dd { margin-top: 6px; color: var(--soft); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+
+/* a table that turns into cards on a phone */
+.s-table { width: 100%; margin-top: 32px; border-collapse: collapse; font-size: 16px; line-height: 1.5; text-align: left; }
+.s-table :is(th, td) { padding: 16px 24px 16px 0; border-bottom: 1px solid var(--rule); vertical-align: top; }
+.s-table thead th { color: var(--soft); font-weight: 500; }
+.s-table tbody th { width: 22%; font-weight: 600; }
+
+/* terms and privacy */
+.s-text { max-width: 720px; margin: 0 auto; }
+.s-text h1 { margin: 0; }
+.s-text h2 { margin-top: 40px; font-size: 24px; line-height: 1.25; }
+.home .s-text h2 + :is(p, ul) { margin-top: 10px; }
+.home .s-text .s-date { margin-top: 14px; color: var(--soft); }
+.home .s-text ul { padding-left: 20px; list-style: disc; }
+.s-text li { margin-top: 6px; }
+
+@media (max-width: 1020px) { .s-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 860px) {
+  .s-plans { grid-template-columns: minmax(0, 1fr); }
+  .s-plans > li { grid-template-rows: none; grid-row: auto; }
+}
+@media (max-width: 720px) {
+  .home .s-main { padding-top: 32px; }
+  .s-head { text-align: left; }
+  .s-head div { justify-content: flex-start; }
+  .home .s-small { text-align: left; }
+  .s-table, .s-table tbody, .s-table tr, .s-table :is(th, td) { display: block; width: auto; }
+  .s-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .s-table tr { padding: 18px 0; border-bottom: 1px solid var(--rule); }
+  .s-table tbody :is(th, td) { width: auto; padding: 2px 0; border: 0; }
+  .s-table td::before { content: attr(data-label) ": "; color: var(--soft); }
+}
+@media (max-width: 520px) {
+  .s-facts { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .s-head .h-btn { width: 100%; padding: 0 12px; }
+}

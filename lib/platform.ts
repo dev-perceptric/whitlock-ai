@@ -1,5 +1,7 @@
 // The Platform pages in one place: the menu, the footer, the overview and the sitemap all read this list.
 
+import type { FigureName } from "./hairline/figures";
+
 export type PlatformSlug =
   | "matter-intelligence"
   | "document-review-matrix"
@@ -10,25 +12,25 @@ export type PlatformSlug =
   | "medical-specials"
   | "settlement-demands";
 
-export type PlatformItem = { slug: PlatformSlug; name: string; line: string };
+export type PlatformItem = { slug: PlatformSlug; name: string; line: string; figure: FigureName };
 
 export const PLATFORM_GROUPS: { name: string; items: PlatformItem[] }[] = [
   {
     name: "Every matter",
     items: [
-      { slug: "matter-intelligence", name: "Ask your files", line: "Get an answer, and see the sentence it came from" },
-      { slug: "document-review-matrix", name: "Compare contracts", line: "One table, with a row for each contract" },
-      { slug: "work-product-drafting", name: "Write documents", line: "First drafts you can edit, download or set out for court" },
-      { slug: "practice-workflows", name: "Run ready-made tasks", line: "Legal jobs with the steps already set up" },
-      { slug: "redlining-and-matter-email", name: "Check a contract", line: "Fix a draft in Word, and file email from Outlook" },
+      { slug: "matter-intelligence", figure: "files", name: "Matter search", line: "Search matter files and verify each source" },
+      { slug: "document-review-matrix", figure: "table", name: "Review tables", line: "Review many agreements in a single table" },
+      { slug: "work-product-drafting", figure: "letter", name: "Document drafting", line: "Prepare, edit and format legal documents" },
+      { slug: "practice-workflows", figure: "workflow", name: "Workflows", line: "Apply consistent steps to recurring work" },
+      { slug: "redlining-and-matter-email", figure: "nda", name: "Contract review", line: "Review against your standards in Word" },
     ],
   },
   {
     name: "Injury cases",
     items: [
-      { slug: "medical-chronologies", name: "Medical timelines", line: "Visits, gaps and missing records in date order" },
-      { slug: "medical-specials", name: "Medical bills", line: "Bills added up by provider" },
-      { slug: "settlement-demands", name: "Demand letters", line: "A first draft, with sources you can check" },
+      { slug: "medical-chronologies", figure: "timeline", name: "Medical chronologies", line: "Organize treatment records by date" },
+      { slug: "medical-specials", figure: "coins", name: "Medical specials", line: "Total charges by provider" },
+      { slug: "settlement-demands", figure: "mail", name: "Demand letters", line: "Draft demands from the case record" },
     ],
   },
 ];

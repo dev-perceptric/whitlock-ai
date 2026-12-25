@@ -1,0 +1,75 @@
+/* The process line and the line drawings on the public pages. */
+
+/* the drawing, and the steps that keep time with it */
+.p-process { position: relative; margin-top: 40px; }
+.home .p-line { --bg: var(--stone); width: 100%; margin: 0; aspect-ratio: 1200 / 430; border-radius: 18px; background: var(--stone); overflow: hidden; }
+.home .hairline .tape { fill: var(--tape); }
+.p-line .scan { stroke: var(--line-soft); }
+.home .p-line .scan.hi { stroke: var(--tape); stroke-width: 4; }
+.home .p-hold { position: absolute; right: 14px; top: 14px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: #fff; cursor: pointer; }
+.p-process ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 32px 0 0; padding: 0; list-style: none; }
+.p-process li { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; align-content: start; }
+.p-process i { display: grid; place-items: center; width: 40px; height: 40px; border: 1.5px solid var(--rule); border-radius: 50%; font-size: 17px; font-style: normal; font-weight: 600; font-variant-numeric: lining-nums; transition: background .3s ease, border-color .3s ease, color .3s ease; }
+.p-process li[data-state="now"] i { border-color: var(--tape); background: var(--tape); }
+.p-process li[data-state="done"] i { border-color: var(--pen); background: var(--pen); color: #fff; }
+.p-process u { height: 2px; background: var(--rule); overflow: hidden; }
+.p-process u b { display: block; height: 100%; background: var(--pen); transform: scaleX(0); transform-origin: 0 50%; }
+.p-process h3, .home .p-process p { grid-column: 1 / -1; padding-right: 32px; }
+.p-process h3 { margin-top: 18px !important; font-size: 19px; font-weight: 600; line-height: 1.35; }
+.home .p-process h3 button { padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.p-process h3 button::after { content: ""; position: absolute; inset: 0; }
+.home .p-process p { margin-top: 6px; color: var(--soft); text-wrap: pretty; }
+
+/* a drawing beside each point */
+.home .p-drawn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 48px; }
+.p-drawn li { padding: 28px 28px 30px; border-radius: 18px; background: var(--stone); }
+.p-drawn .hairline { --bg: var(--stone); width: min(240px, 100%); margin: 0 auto 22px; }
+.p-drawn h3 { font-size: 20px; font-weight: 600; line-height: 1.35; }
+.home .p-drawn p { margin-top: 6px; color: #55524c; text-wrap: pretty; }
+
+/* smaller ones, on cards and lists */
+.p-cards .hairline { --bg: var(--stone); width: 128px; margin: -6px 0 14px; }
+.s-facts .hairline { width: 128px; margin: 0 0 14px; }
+.s-plans .hairline { width: 132px; margin: 0 0 14px; }
+.home .f-safe dl .hairline { --bg: var(--pen); --line: #fff; --line-mid: #b9b5ae; --line-soft: #7d7a74; width: 124px; margin: 0 0 14px; }
+.home .f-safe .hairline .sil.hi:not(.nf):not(.fo) { stroke: var(--tape); }
+
+@media (hover: hover) and (pointer: fine) { .p-cards a:hover .hairline { --bg: var(--tape-2); } }
+@media (max-width: 1020px) {
+  .home .p-drawn { grid-template-columns: minmax(0, 1fr); }
+  .p-drawn li { display: grid; grid-template-columns: 200px minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; gap: 0 28px; padding: 18px 28px; }
+  .p-drawn .hairline { grid-row: 1 / -1; width: 100%; margin: 0; }
+  .p-drawn h3 { grid-row: 2; }
+  .p-drawn p { grid-row: 3; }
+  .p-cards:not(.p-tools) a { display: grid; grid-template-columns: 120px minmax(0, 1fr); grid-template-rows: 1fr auto auto 1fr; gap: 0 24px; padding: 16px 22px; }
+  .p-cards:not(.p-tools) .hairline { grid-row: 1 / -1; width: 100%; margin: 0; }
+  .p-cards:not(.p-tools) b { grid-row: 2; }
+  .p-cards:not(.p-tools) span { grid-row: 3; margin-top: 4px; }
+}
+@media (max-width: 720px) {
+  .p-process { margin-top: 28px; }
+  .home .p-line { aspect-ratio: 520 / 372; }
+  .p-process ol { grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
+  .p-process li { grid-template-columns: 40px minmax(0, 1fr); gap: 0 16px; align-items: start; padding-bottom: 24px; }
+  .p-process li:last-child { padding-bottom: 0; }
+  /* the track turns into a line down the side */
+  .p-process u { position: absolute; left: 19px; top: 40px; bottom: 0; width: 2px; height: auto; }
+  .p-process li:last-child u { display: none; }
+  .p-process li[data-state="done"] u { background: var(--pen); }
+  .p-process u b { display: none; }
+  .p-process h3, .home .p-process p { grid-column: 2; padding-right: 0; }
+  .p-process h3 { margin-top: 7px !important; }
+  .home .p-drawn { gap: 10px; margin-top: 36px; }
+  .p-drawn li { grid-template-columns: 100px minmax(0, 1fr); gap: 0 16px; padding: 18px 18px 18px 14px; }
+  .p-cards.p-tools a { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 0 16px; padding: 14px 18px; align-content: center; }
+  .p-cards.p-tools .hairline { grid-row: 1 / span 3; align-self: center; width: 100%; margin: 0; }
+  .p-cards.p-tools :is(i, b, span) { grid-column: 2; margin-block: 0; }
+  .p-cards:not(.p-tools) a { grid-template-columns: 100px minmax(0, 1fr); gap: 0 16px; padding: 14px 18px; }
+  .home .p-drawn p { font-size: 16px; }
+}
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .p-process { animation: p-lift linear both; animation-timeline: view(); animation-range: entry 0% entry 60%; }
+  }
+}
+@keyframes p-lift { from { opacity: 0; transform: translateY(26px); } }
