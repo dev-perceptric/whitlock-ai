@@ -1,12 +1,10 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AreaJobs } from "@/components/platform/AreaJobs";
 import { AREA_CONTENT } from "@/components/platform/areas";
-import { EXTRAS } from "@/components/platform/extras";
-import { PlatformPage } from "@/components/platform/PlatformPage";
-import { AREA_ITEMS, areaItem, areaPath, AREAS_PATH } from "@/lib/practice-areas";
+import { BriefPage, toCase, toFeature } from "@/components/platform/BriefPage";
+import { areaItem, areaPath, AREAS_PATH } from "@/lib/practice-areas";
 import { onSite } from "@/lib/site";
+import { USE_ITEMS } from "@/lib/use-cases";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -20,15 +18,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function PracticeAreaPage({ params }: Props) {
   const item = areaItem((await params).slug);
   if (!item) notFound();
-  const others = AREA_ITEMS.filter((a) => a.slug !== item.slug);
-  return (
-    <PlatformPage
-      page={AREA_CONTENT[item.slug]}
-      extra={EXTRAS[item.slug]}
-      name={item.name}
-      up={{ name: "Practice Areas", href: AREAS_PATH }}
-      top={<AreaJobs area={item.area} />}
-      more={<p className="p-others">Other practice areas: {others.map((a) => <Link key={a.slug} href={areaPath(a.slug)}>{a.name}</Link>)}</p>}
-    />
-  );
+  const page = AREA_CONTENT[item.slug];
+  const links = [...USE_ITEMS.filter((u) => u.area === item.slug).map(toCase), ...(page.also ?? []).flatMap(toFeature)];
+  return <BriefPage page={page} up={{ name: "Practice areas", href: AREAS_PATH, here: item.name }} next={{ title: "Learn more", links }} />;
 }

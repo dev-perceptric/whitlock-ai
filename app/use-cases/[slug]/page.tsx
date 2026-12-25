@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CaseList } from "@/components/platform/CaseCards";
-import { CASE_CONTENT, CASE_EXTRAS } from "@/components/platform/cases";
-import { PlatformPage } from "@/components/platform/PlatformPage";
+import { BriefPage, toCase } from "@/components/platform/BriefPage";
+import { CASE_CONTENT } from "@/components/platform/cases";
 import { onSite } from "@/lib/site";
 import { caseItem, casePath, USE_ITEMS, USES_PATH } from "@/lib/use-cases";
 
@@ -22,13 +21,5 @@ export default async function UseCasePage({ params }: Props) {
   if (!item) notFound();
   // The ones for the same kind of lawyer come first.
   const others = USE_ITEMS.filter((i) => i.slug !== item.slug).sort((a, b) => Number(b.area === item.area) - Number(a.area === item.area));
-  return (
-    <PlatformPage
-      page={CASE_CONTENT[item.slug]}
-      extra={CASE_EXTRAS[item.slug]}
-      name={item.name}
-      up={{ name: "Use Cases", href: USES_PATH }}
-      more={<div className="c-more"><h3>Related use cases</h3><CaseList items={others.slice(0, MORE)} /></div>}
-    />
-  );
+  return <BriefPage page={CASE_CONTENT[item.slug]} up={{ name: "Use cases", href: USES_PATH, here: item.name }} next={{ title: "More use cases", links: others.slice(0, MORE).map(toCase) }} />;
 }

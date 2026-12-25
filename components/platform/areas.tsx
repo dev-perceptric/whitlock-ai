@@ -1,11 +1,10 @@
 import type { Move } from "@/components/home/demos/Guide";
-import { InjuryDemo } from "@/components/home/demos/InjuryDemo";
 import { TableDemo } from "@/components/home/demos/TableDemo";
-import { WordDemo } from "@/components/home/demos/WordDemo";
 import { WorkflowDemo, type Job } from "@/components/home/demos/WorkflowDemo";
 import type { AreaSlug } from "@/lib/practice-areas";
+import { PRIVATE, type AreaBrief, type Brief } from "./brief";
 import { AreaDemo } from "./demos/AreaDemo";
-import { NO_REAL_RECORDS, REAL_RECORDS, SCANS, type PlatformContent } from "./pages";
+import { NO_REAL_RECORDS, REAL_RECORDS, SCANS } from "./pages";
 
 const ACCIDENT: Job = {
   file: "Crash report: Reyes",
@@ -68,137 +67,92 @@ export const runMoves = (...tabs: string[]): Move[] => [
   ...tabs.map((say, i) => ({ say, click: `.f-tabs button:nth-of-type(${i + 1})`, after: ".f-out[data-on]", hold: 2800 })),
 ];
 
-export const LIMITS = {
-  q: "How many files can a workflow read?",
-  a: "The limit depends on the length of the documents. If a selection is too large, Whitlock asks you to choose fewer files. For larger sets, use a review table, which reads each document separately.",
-};
-
-export const AREA_CONTENT: Record<AreaSlug, PlatformContent> = {
+export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
   "personal-injury": {
     title: "AI for personal injury law firms · Whitlock",
-    description: "Whitlock helps personal injury firms review accident reports, organize medical records, total bills and draft demand letters with cited sources.",
+    description: "Whitlock helps personal injury firms organize medical records, add up medical bills and draft demand letters.",
     h1: "AI for personal injury firms",
-    lede: "Prepare claims from accident report to demand letter. Whitlock extracts the key facts, organizes the medical record and cites the source of each entry.",
+    lede: "Whitlock organizes the medical records, adds up the bills and drafts the demand letter.",
     care: NO_REAL_RECORDS,
     demo: <WorkflowDemo job={ACCIDENT} />,
     moves: runMoves("Supporting facts", "Adverse facts", "Follow-up actions"),
+    does: [
+      { clip: "gap", title: "Build the treatment timeline", text: "See every visit in date order, with gaps in treatment marked." },
+      { clip: "duplicate", title: "Add up the medical bills", text: "Get a total for each provider, with possible duplicate charges marked." },
+      { clip: "confirm", title: "Draft the demand letter", text: "Start from a first draft based on the records, then edit and approve it." },
+    ],
     outcome: "timeline",
     how: [
-      { title: "Add the case file", text: "Upload the accident report, medical records and bills." },
-      { title: "Organize the evidence", text: "Whitlock arranges visits and bills by date and identifies missing records." },
-      { title: "Prepare the demand", text: "Draft the letter from the same record and review each section." },
+      { title: "Add the case file", text: "Upload the accident report, records and bills." },
+      { title: "Whitlock reads it", text: "Visits, injuries and bills are put in order." },
+      { title: "Review the draft", text: "Check the demand letter against its sources." },
     ],
-    pointsTitle: "Support at every stage of the claim",
-    points: [
-      { clip: "gap", title: "Treatment timeline", text: "View visits, injuries and bills in date order, with gaps in care of more than 30 days identified." },
-      { clip: "missing", title: "Outstanding records", text: "Identify records the file refers to but does not contain, and prepare the request letters." },
-      { clip: "duplicate", title: "Medical specials", text: "Total bills by provider and review possible duplicates before they affect the claim." },
-      { figure: "scales", title: "Early case assessment", text: "The accident report summary sets out the facts that support the claim alongside those that weaken it." },
-      { figure: "letter", title: "Demand letters", text: "Draft each section from the record, with a note wherever a detail needs to be confirmed." },
-      { figure: "calendar", title: "Limitations reminders", text: "Enter the limitations date, and the matter team is reminded 180, 90, 30 and 7 days in advance." },
-    ],
-    second: {
-      title: "From medical records to demand letter",
-      text: "Review the treatment timeline, identify missing records and open the sources behind the draft letter.",
-      demo: <InjuryDemo />,
-      moves: [
-        { say: "Open a visit", click: ".i-rows button:nth-of-type(2)", hold: 2600 },
-        { say: "View missing records", click: ".i-tabs button:nth-of-type(2)", hold: 2600 },
-        { say: "Read the demand", click: ".i-tabs button:nth-of-type(3)", hold: 2600 },
-        { say: "Open a source", click: ".i-cite:nth-of-type(3)", hold: 2800 },
-      ],
-    },
     faq: [
       REAL_RECORDS,
-      { q: "When should we use an injury case instead of a workflow?", a: "A workflow suits a short file. An injury case suits a full claim, because it keeps the records, bills, reminders and demand letter together as the file develops." },
-      { q: "Is Whitlock suitable for defense firms?", a: "The injury tools were designed for plaintiff work. Defense teams can use the timeline and billing totals to assess a claim." },
+      { q: "Can defense firms use Whitlock?", a: "Yes. The tools were designed for plaintiff work, but the timeline and billing totals also help a defense team assess a claim." },
       SCANS,
     ],
-    related: ["medical-chronologies", "medical-specials", "settlement-demands"],
+    photo: "doctor",
+    also: ["medical-chronologies", "medical-specials", "settlement-demands"],
   },
 
   litigation: {
     title: "AI for litigation teams · Whitlock",
-    description: "Whitlock helps litigation teams summarize depositions, build case chronologies, draft discovery responses and analyze the factual record.",
+    description: "Whitlock helps litigation teams build case chronologies, summarize depositions and draft discovery responses.",
     h1: "AI for litigation teams",
-    lede: "Build a clear view of the factual record. Whitlock organizes events, identifies conflicts between documents and prepares first drafts from the case file.",
+    lede: "Whitlock builds the case chronology, summarizes depositions and drafts discovery responses.",
     demo: <WorkflowDemo job={CHRONOLOGY} />,
     moves: runMoves("Review the chronology", "Review conflicts"),
+    does: [
+      { clip: "timeline", title: "Build a case chronology", text: "See the key events from all your documents in one timeline." },
+      { clip: "depo", title: "Summarize depositions", text: "Read the testimony by topic, with key admissions and where to find them." },
+      { clip: "objection", title: "Draft discovery responses", text: "Get a draft response to each request, with suggested objections." },
+    ],
     outcome: "timeline",
     how: [
-      { title: "Add the case documents", text: "Place pleadings, emails, logs and transcripts in one Vault." },
-      { title: "Establish the facts", text: "Whitlock extracts people, dates and events, with the source of each." },
-      { title: "Prepare the next step", text: "Use the chronology for depositions, discovery responses and motions." },
+      { title: "Add the case file", text: "Upload pleadings, emails and transcripts." },
+      { title: "Whitlock reads it", text: "People, dates and events are pulled out." },
+      { title: "Review the result", text: "Check each point against its source." },
     ],
-    pointsTitle: "From the initial complaint to deposition",
-    points: [
-      { clip: "timeline", title: "Fact analysis", text: "Establish who knew what, and when, with reference to the earliest supporting document." },
-      { clip: "depo", title: "Deposition summaries", text: "Review admissions and follow-up questions with page and line references." },
-      { clip: "draft", title: "Court-ready formatting", text: "Apply standard court paper or California’s 28-line format. The date and signature are left blank for completion." },
-      { figure: "branches", title: "Conflicting evidence", text: "Each chronology includes a list of events that the documents date or describe differently." },
-      { figure: "stamp", title: "Discovery responses", text: "Receive a draft response to each request, with suggested objections and items for the client to confirm." },
-      { figure: "microphone", title: "Deposition outlines", text: "Prepare questions, exhibits and target admissions based on your objectives for the witness." },
-    ],
-    second: {
-      title: "Deposition analysis",
-      text: "The summary is organized by topic with page and line references, followed by admissions and recommended follow-up.",
-      demo: <WorkflowDemo />,
-      moves: runMoves("Review admissions", "Review follow-ups"),
-    },
     faq: [
-      { q: "Can we rely on the deadlines Whitlock suggests?", a: "Suggested deadlines are marked [VERIFY]. Confirm each date against the applicable court rules and orders before adding it to your calendar." },
-      { q: "Does Whitlock decide which objections to raise?", a: "No. It suggests objections that may apply, with a reason for each. The lawyer decides which to assert." },
-      { q: "How is access to a case controlled?", a: "You decide who can open each Vault. An ethical wall can exclude any member of the firm, including administrators." },
-      LIMITS,
+      { q: "Does Whitlock decide which objections to raise?", a: "No. It suggests objections and explains why each may apply. The lawyer decides." },
+      { q: "Can we rely on the deadlines it suggests?", a: "Confirm each one first. Suggested deadlines are marked for a lawyer to check against the court’s rules." },
+      PRIVATE,
     ],
-    related: ["matter-intelligence", "work-product-drafting", "practice-workflows"],
+    photo: "stone",
   },
 
   corporate: {
     title: "AI for corporate and M&A lawyers · Whitlock",
-    description: "Whitlock helps corporate lawyers review NDAs and purchase agreements, identify change-of-control terms, conduct diligence and manage closings.",
+    description: "Whitlock helps corporate lawyers review contracts, run due diligence and manage closings.",
     h1: "AI for corporate and M&A lawyers",
-    lede: "Support transactions from first NDA to closing. Whitlock reviews agreements, identifies key risks and references the section behind each finding.",
+    lede: "Whitlock reviews contracts, finds the risks in a data room and tracks what is left to close.",
     demo: <WorkflowDemo job={CONSENTS} />,
     moves: runMoves("Required consents", "Unclear provisions"),
+    does: [
+      { clip: "redline", title: "Review contracts", text: "See the main risks and apply suggested wording in Word." },
+      { clip: "risk", title: "Run due diligence", text: "Get the issues in a data room, ranked by risk." },
+      { clip: "closing", title: "Manage the closing", text: "Track signatures, consents and filings on one checklist." },
+    ],
     outcome: "table",
     how: [
-      { title: "Add the data room", text: "Upload a folder or zip archive to a Vault for the transaction." },
-      { title: "Review the contracts", text: "Whitlock identifies risks, required consents and missing documents." },
-      { title: "Plan the closing", text: "Track the signatures, consents and filings required to close." },
+      { title: "Add the data room", text: "Upload a folder or a zip file." },
+      { title: "Whitlock reads it", text: "Risks and required consents are identified." },
+      { title: "Close the deal", text: "Work through one list of open items." },
     ],
-    pointsTitle: "Support throughout the transaction",
-    points: [
-      { clip: "redline", title: "NDA review", text: "Each risk is rated and explained, with suggested wording for the other party." },
-      { clip: "consent", title: "Consent analysis", text: "Review every contract in a Vault and identify those that require consent before closing." },
-      { clip: "closing", title: "Closing management", text: "Prepare deal documents from a term sheet and track the signatures, consents and filings required to close." },
-      { figure: "lens", title: "Due diligence", text: "Set out the client’s priorities and receive issues ranked by risk, with a list of documents that appear to be missing." },
-      { figure: "puzzle", title: "Purchase agreements", text: "Summarize price, escrow, indemnity and closing conditions, followed by the principal issues for the buyer." },
-      { figure: "severed", title: "Draft comparison", text: "Compare two versions clause by clause, with a memo on the material differences." },
-    ],
-    second: {
-      title: "Contract review in Word",
-      text: "Apply the edits you accept. Each is recorded as a tracked change, with the reason in a comment.",
-      demo: <WordDemo />,
-      moves: [
-        { say: "Apply an edit", click: ".d-issue:nth-child(2) .d-yes", hold: 2800 },
-        { say: "Dismiss an edit", click: ".d-issue:nth-child(4) .d-do button:nth-of-type(2)", hold: 1700 },
-        { say: "Complete the review", click: ".d-issue:nth-child(3) .d-yes", hold: 2800 },
-      ],
-    },
     faq: [
-      LIMITS,
-      { q: "Can reviews be adapted for the other side?", a: "Yes. The standard NDA review represents the receiving party, and the purchase agreement summary represents the buyer. Both can be edited and saved for the other side." },
-      { q: "Will Whitlock identify every change-of-control clause?", a: "Wording varies widely, and no automated review is complete. Read the assignment and termination provisions of key contracts in full." },
+      { q: "Can Whitlock review for either side?", a: "Yes. You can change the instructions to represent the other side and save that version." },
+      { q: "Will it find every risk?", a: "No automated review is complete. Read the key contracts in full before you rely on the result." },
+      PRIVATE,
     ],
-    related: ["document-review-matrix", "redlining-and-matter-email", "work-product-drafting"],
+    photo: "drafting",
   },
 
   "real-estate": {
     title: "AI for real estate lawyers · Whitlock",
-    description: "Whitlock helps real estate lawyers abstract leases, compare portfolios, track renewal and notice dates, and draft tenant estoppel certificates.",
+    description: "Whitlock helps real estate lawyers summarize leases, compare a whole portfolio and keep track of key dates.",
     h1: "AI for real estate lawyers",
-    lede: "Review a single lease or an entire portfolio. Whitlock extracts key terms, compares provisions and tracks the dates that require action.",
+    lede: "Whitlock summarizes leases, compares a whole portfolio and reminds your team of key dates.",
     demo: <TableDemo />,
     moves: [
       { say: "Compare the leases", click: ".r-up", hold: 1500 },
@@ -206,79 +160,60 @@ export const AREA_CONTENT: Record<AreaSlug, PlatformContent> = {
       { say: "Ask a follow-up", click: ".r-up", hold: 1500 },
       { say: "Verify the answer", click: ".t-turn:nth-child(2) tbody tr:nth-child(3) button", after: ".t-turn:nth-child(2)[data-done]", hold: 2600 },
     ],
-    outcome: "timeline",
+    does: [
+      { clip: "abstract", title: "Summarize a lease", text: "See rent, options, repairs and unusual clauses on one page." },
+      { clip: "table", title: "Compare a portfolio", text: "Ask the same questions of every lease and see the answers in one table." },
+      { clip: "reminder", title: "Track key dates", text: "Your team is reminded before the key dates in the leases you track." },
+    ],
+    outcome: "table",
     how: [
-      { title: "Add the leases", text: "Upload each lease together with its amendments." },
-      { title: "Abstract the terms", text: "Whitlock records rent, options, repairs and notice periods with section references." },
-      { title: "Monitor the dates", text: "The matter team is reminded 90, 30 and 7 days before the key dates in tracked leases." },
+      { title: "Add the leases", text: "Upload each lease with its amendments." },
+      { title: "Whitlock reads them", text: "Terms and dates are pulled out." },
+      { title: "Review the summary", text: "Check each term against the lease." },
     ],
-    pointsTitle: "Lease review and portfolio management",
-    points: [
-      { clip: "abstract", title: "Lease abstracts", text: "Summarize rent, options, repairs, insurance and unusual clauses, with a section reference for each term." },
-      { clip: "table", title: "Portfolio analysis", text: "Apply the same questions to every lease and export the answers and quotes to Excel." },
-      { clip: "reminder", title: "Date monitoring", text: "The matter team receives reminders 90, 30 and 7 days before the key dates in tracked leases." },
-      { figure: "keys", title: "Renewal deadlines", text: "Notice deadlines are calculated from each lease and sorted by date. Unclear terms are marked [VERIFY]." },
-      { figure: "certificate", title: "Estoppel certificates", text: "Prepare a draft certificate from the lease, with brackets where further information is required." },
-      { figure: "calendar", title: "Calendar integration", text: "A private calendar link adds key dates to the calendar your team already uses." },
-    ],
-    second: {
-      title: "Renewal and notice deadlines",
-      text: "Review every lease in a Vault for upcoming deadlines, together with a list of dates that require manual confirmation.",
-      demo: <WorkflowDemo job={RENEWALS} />,
-      moves: runMoves("Review deadlines", "Dates to verify"),
-    },
     faq: [
-      { q: "How reliable are the calculated dates?", a: "Whitlock calculates dates from the terms it finds. Amendments and unusual clauses can change the result, so read the underlying clause before relying on a date." },
-      { q: "Can we customize the lease abstract?", a: "Yes. Add terms such as parking or signage, then save the revised version for your firm." },
-      SCANS,
-      LIMITS,
+      { q: "Can we rely on the dates?", a: "Check each date against the lease and its amendments first. Unclear dates are marked for review." },
+      { q: "Can we use our own summary format?", a: "Yes. Choose the terms you want, then save the format for your firm." },
+      PRIVATE,
     ],
-    related: ["document-review-matrix", "matter-intelligence", "practice-workflows"],
+    photo: "walking",
+    also: ["document-review-matrix", "redlining-and-matter-email"],
   },
 
   employment: {
     title: "AI for employment lawyers · Whitlock",
-    description: "Whitlock helps employment lawyers review agreements by jurisdiction, assess severance offers, draft replies and review handbook policies.",
+    description: "Whitlock helps employment lawyers review agreements by state, respond to severance offers and keep sensitive files private.",
     h1: "AI for employment lawyers",
-    lede: "Review agreements, severance offers and workplace policies. Whitlock summarizes the terms, identifies provisions of concern and marks points of law for verification.",
+    lede: "Whitlock reviews employment agreements and severance offers, suggests changes and drafts the reply.",
     demo: <WorkflowDemo job={AGREEMENT} />,
     moves: runMoves("Review flagged terms", "Review key terms"),
-    outcome: "list",
+    does: [
+      { clip: "flags", title: "Review agreements", text: "See which terms may not be enforceable where the employee works." },
+      { clip: "reply", title: "Respond to severance offers", text: "See the main concerns and start from a draft reply to the employer." },
+      { clip: "wall", title: "Keep sensitive files private", text: "Choose who can open files about pay, health or complaints." },
+    ],
+    outcome: "letter",
     how: [
-      { title: "Add the document", text: "Select the agreement, handbook or severance offer, and state where the employee works." },
-      { title: "Identify the concerns", text: "Whitlock flags terms that may not be enforceable and marks points of law [VERIFY]." },
-      { title: "Prepare the response", text: "Adapt the suggested wording, or draft an email requesting changes." },
+      { title: "Add the document", text: "Upload it and say where the employee works." },
+      { title: "Whitlock reads it", text: "Terms of concern are marked." },
+      { title: "Send your response", text: "Edit the suggested wording or the draft reply." },
     ],
-    pointsTitle: "Support for employer and employee matters",
-    points: [
-      { clip: "flags", title: "Review by jurisdiction", text: "Specify where the employee works, and Whitlock flags terms that may not be enforceable there." },
-      { clip: "wall", title: "Confidential matters", text: "Restrict access to files containing pay, health or complaint information." },
-      { clip: "reply", title: "Severance review", text: "Summarize the offer, identify concerns for the employee and prepare a reply to the employer." },
-      { figure: "handbook", title: "Handbook review", text: "Compare a handbook with a new rule. Whitlock cites the relevant policies, identifies gaps and suggests wording." },
-      { figure: "columns", title: "Agreement comparison", text: "Compare a set of agreements in a review table and identify terms that differ." },
-      { figure: "plane", title: "Client updates", text: "Turn a document and your notes into a clear update for the client." },
-    ],
-    second: {
-      title: "Severance agreement review",
-      text: "The workflow identifies concerns in the offer and drafts an email requesting changes.",
-      demo: <WorkflowDemo job={SEVERANCE} />,
-      moves: runMoves("Review concerns", "Read the reply"),
-    },
     faq: [
-      { q: "Does Whitlock apply current state law?", a: "Whitlock has general legal knowledge that may be incomplete or out of date. Points of law are marked [VERIFY] and must be confirmed by a lawyer." },
-      { q: "Can it be used for employers?", a: "Yes. Agreement and handbook reviews suit either side. The severance review is written for the employee and can be edited for the employer." },
-      { q: "How is employee information protected?", a: "You control access to each matter, and an ethical wall can exclude any member of the firm. Your content is not used to train AI models." },
+      { q: "Is the legal information current?", a: "It may not be. Employment law changes often, so points of law are marked for a lawyer to confirm." },
+      { q: "Can we use it for employers and employees?", a: "Yes. The severance review is written for the employee, and you can change it for the employer." },
+      { q: "Can Whitlock review a handbook?", a: "Yes. It compares the handbook with a new rule, shows what is missing and suggests wording." },
     ],
-    related: ["practice-workflows", "document-review-matrix", "redlining-and-matter-email"],
+    photo: "laptops",
+    also: ["redlining-and-matter-email"],
   },
 };
 
 /** The page that leads to all of them. */
-export const AREAS_OVERVIEW: PlatformContent = {
+export const AREAS_OVERVIEW: Brief = {
   title: "AI for law firms by practice area · Whitlock",
-  description: "Explore Whitlock for personal injury, litigation, corporate, real estate and employment law, with ready-made workflows for each practice area.",
+  description: "See what Whitlock does for personal injury, litigation, corporate, real estate and employment lawyers.",
   h1: "Built for your practice area",
-  lede: "Whitlock includes ready-made workflows for five practice areas. Each can be adapted to the way your firm works.",
+  lede: "Choose your practice area to see what Whitlock can do for your team.",
   demo: (
     <AreaDemo
       jobs={[
@@ -299,22 +234,14 @@ export const AREAS_OVERVIEW: PlatformContent = {
   ],
   outcome: "list",
   how: [
-    { title: "Select a workflow", text: "Choose from ready-made workflows for five practice areas." },
-    { title: "Run it on your documents", text: "Whitlock applies each step to the document or Vault you select." },
-    { title: "Review the findings", text: "Check each finding against its page, line or section reference." },
-  ],
-  pointsTitle: "Consistent standards across every practice",
-  points: [
-    { clip: "depo", title: "Referenced findings", text: "Findings include a page, line or section reference to support verification." },
-    { clip: "reminder", title: "Date monitoring", text: "Matter teams receive reminders 90, 30 and 7 days before key dates in tracked contracts and leases." },
-    { clip: "wall", title: "Matter-level access", text: "You decide who can open each matter. Ethical walls apply to every member of the firm, including administrators." },
+    { title: "Add your documents", text: "Upload the files for the matter." },
+    { title: "Choose a task", text: "Pick one of the ready-made workflows." },
+    { title: "Review the result", text: "Check each finding against its source." },
   ],
   faq: [
-    { q: "What if our practice area is not listed?", a: "Search, review tables and drafting support any practice area. You can also create a workflow by describing the task." },
-    { q: "Is there an additional cost for each practice area?", a: "No. All ready-made workflows are included in every plan." },
-    { q: "Does Whitlock apply the law of our jurisdiction?", a: "Whitlock works from the documents you provide. Any point of law it raises must be verified by a lawyer." },
-    LIMITS,
-    REAL_RECORDS,
+    { q: "What if our practice area is not listed?", a: "Search, review tables and drafting work for any practice area. You can also create your own workflows." },
+    { q: "Does each practice area cost extra?", a: "No. All of them are included in every plan." },
+    PRIVATE,
   ],
-  related: ["practice-workflows", "matter-intelligence", "document-review-matrix"],
+  photo: "citing",
 };

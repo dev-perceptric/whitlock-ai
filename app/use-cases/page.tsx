@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
+import { BriefPage } from "@/components/platform/BriefPage";
 import { CaseCards } from "@/components/platform/CaseCards";
-import { CASES_EXTRA, CASES_OVERVIEW } from "@/components/platform/cases";
-import { PlatformPage } from "@/components/platform/PlatformPage";
+import { CASES_OVERVIEW } from "@/components/platform/cases";
 import { onSite } from "@/lib/site";
 import { USES_PATH } from "@/lib/use-cases";
 
@@ -12,5 +12,5 @@ export const generateMetadata = (): Metadata => ({
 });
 
 export default function UseCases() {
-  return <PlatformPage page={CASES_OVERVIEW} extra={CASES_EXTRA} name="Use Cases" top={<CaseCards />} />;
+  return <BriefPage page={CASES_OVERVIEW} cards={<CaseCards />} />;
 }

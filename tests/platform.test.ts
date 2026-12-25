@@ -47,6 +47,8 @@ test("the medical pages ask people not to use real records yet", () => {
 const extras = read("extras.tsx");
 const names = (text: string, before: string) => text.split(before).slice(1).map((t) => t.slice(0, t.indexOf('"')));
 
+const briefs = [...AREA_ITEMS.map((i) => part(areas, i.slug)), ...USE_ITEMS.map((i) => part(cases, i.slug))];
+
 test("every page plays three different scenes", () => {
   for (const text of all) {
     const clips = names(text, 'clip: "');
@@ -55,10 +57,8 @@ test("every page plays three different scenes", () => {
   }
 });
 
-test("every page has at least two things to try, and three different photos", () => {
-  const each = [...PLATFORM_ITEMS.map((i) => ({ slug: i.slug as string, file: pages })), ...AREA_ITEMS.map((i) => ({ slug: i.slug as string, file: areas }))];
-  for (const { slug, file } of each) {
-    assert.ok(part(file, slug), slug);
+test("every Platform page has at least two things to try, and three different photos", () => {
+  for (const { slug } of PLATFORM_ITEMS) {
     const extra = part(extras, slug);
     assert.ok(field(extra, "shows") && field(extra, "shows") !== "[],", slug);
     const photos = names(extra, 'photo: "');
@@ -67,25 +67,52 @@ test("every page has at least two things to try, and three different photos", ()
   }
 });
 
+// These pages only show the features that matter most. Details belong on the Platform pages.
+test("practice-area and use-case pages stay short", () => {
+  for (const text of briefs) {
+    const name = field(text, "title");
+    const texts = (from: string, to: string) => [...text.split(`\n    ${from}: [`)[1].split(`\n    ${to}: `)[0].matchAll(/text: "([^"]*)"/g)].map((m) => m[1]);
+    const does = texts("does", "outcome");
+    const how = texts("how", "faq");
+    assert.equal(does.length, 3, name);
+    assert.equal(how.length, 3, name);
+    for (const t of does) assert.ok(t.length <= 85, `${t.length}: ${t}`);
+    for (const t of how) assert.ok(t.length <= 65, `${t.length}: ${t}`);
+    assert.ok(field(text, "lede").length <= 110, field(text, "lede"));
+    const asked = text.split("\n    faq: [")[1].split("\n    ],")[0].trim().split("\n");
+    assert.equal(asked.length, 3, name);
+  }
+});
+
 test("the practice-areas page shows a sample job for every area", () => {
   const hub = areas.split("AREAS_OVERVIEW")[1];
   assert.deepEqual(names(hub, '{ area: "'), AREA_ITEMS.map((a) => a.name));
 });
 
-test("each use case has its own page, a real workflow, three steps, two demos and three different photos", () => {
-  const [content, more] = cases.split("CASE_EXTRAS:");
+test("each use case has its own page, sample document and a real workflow", () => {
   for (const { slug, workflow } of USE_ITEMS) {
     assert.ok(TEMPLATES.some((t) => t.name === workflow), workflow);
-    const page = part(content, slug);
-    assert.ok(page.includes(`READ["${slug}"]`) && field(page, "second") && field(page, "how"), slug);
-    const extra = part(more, slug);
-    const photos = names(extra, 'photo: "');
-    assert.equal(new Set(photos).size, 3, `${slug}: ${photos.join(" ")}`);
+    assert.ok(part(cases, slug).includes(`READ["${slug}"]`), slug);
   }
 });
 
+test("a practice-area page always ends on a full row of links", () => {
+  for (const { slug } of AREA_ITEMS) {
+    const also = [...field(part(areas, slug), "also").matchAll(/"([^"]+)"/g)].filter(([, n]) => PLATFORM_ITEMS.some((i) => i.slug === n));
+    const links = USE_ITEMS.filter((u) => u.area === slug).length + also.length;
+    assert.ok(links === 3 || links === 4, `${slug}: ${links}`);
+  }
+});
+
+test("every practice area and use case is in the header menu", () => {
+  const menu = readFileSync(path.join(import.meta.dirname, "..", "components", "home", "SiteMenu.tsx"), "utf8");
+  assert.ok(menu.includes("AREA_ITEMS.map") && menu.includes("USE_ITEMS.map"));
+  // The use-case menu is split by area, so an area with use cases needs a column.
+  for (const area of new Set(USE_ITEMS.map((u) => u.area))) assert.ok(menu.includes(`cases("${area}")`), area);
+});
+
 test("titles and descriptions fit in a search result", () => {
-  for (const text of USE_ITEMS.map((i) => part(cases, i.slug))) {
+  for (const text of briefs) {
     const [title, description] = ["title", "description"].map((n) => field(text, n).slice(1, -2));
     assert.ok(title.length <= 65, `${title.length}: ${title}`);
     assert.ok(description.length <= 160, `${description.length}: ${description}`);
@@ -95,12 +122,12 @@ test("titles and descriptions fit in a search result", () => {
 // These pages speak formally: no contractions, and no notes about the samples.
 test("the public pages keep a professional tone", () => {
   const texts = [pages, areas, extras, read("cases.tsx").split("CASE_CONTENT:")[1]].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
-  assert.ok(texts.length > 300);
+  assert.ok(texts.length > 300, String(texts.length));
   const off = texts.filter((t) => /\b\w+(?:n’t|’(?:ll|re|ve|d|m))\b|\b(?:it|that|there|what|here|who|let)’s\b|made[- ]up|!/i.test(t));
   assert.deepEqual(off, []);
 });
 
 test("the two people in the closing section do not also appear higher up the page", () => {
-  const photos = names(extras + read("cases.tsx"), 'photo: "');
+  const photos = names(extras + areas + read("cases.tsx"), 'photo: "');
   assert.ok(!photos.includes("partner") && !photos.includes("associate"));
 });
