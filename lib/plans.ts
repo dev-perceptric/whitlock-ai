@@ -64,6 +64,10 @@ export const PLANS: Record<PlanId, Plan> = {
   },
 };
 
+const MILLION = 1_000_000;
+/** "500,000" or "2.5 million". */
+export const tokenCount = (n: number) => (n >= MILLION ? `${(n / MILLION).toLocaleString("en-US")} million` : n.toLocaleString("en-US"));
+
 export const PLAN_ORDER: PlanId[] = ["starter", "team", "firm"];
 
 export const FEATURE_LABEL: Record<Feature, string> = {

@@ -6,16 +6,6 @@
 .s-head .h-btn { gap: 9px; }
 .s-main section { margin-top: clamp(72px, 7vw, 104px); }
 
-/* plans */
-.s-plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 52px !important; }
-.s-plans > li { display: grid; grid-template-rows: subgrid; grid-row: span 6; gap: 0; padding: 32px; border: 1px solid var(--rule); border-radius: 18px; }
-.s-plans h2 { font: 600 21px/1.35 var(--public-sans), sans-serif; letter-spacing: 0; }
-.home .s-plans h2 + p { margin-top: 4px; color: var(--soft); }
-.s-plans strong { display: block; margin: 24px 0 24px; font: 500 60px/1 var(--slab); letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
-.s-plans strong span { display: block; margin-top: 10px; color: var(--soft); font: 400 16px/1.4 var(--public-sans), sans-serif; letter-spacing: 0; }
-.s-plans li li { display: flex; gap: 10px; padding: 11px 0; border-top: 1px solid var(--rule); font-size: 16px; line-height: 1.5; }
-.s-plans svg { flex: none; margin-top: 4px; }
-.s-plans .h-btn { margin-top: 24px; }
 .home .s-small { margin-top: 20px; color: var(--soft); font-size: 16px; text-align: center; }
 
 /* facts in even columns */
@@ -40,10 +30,6 @@
 .s-text li { margin-top: 6px; }
 
 @media (max-width: 1020px) { .s-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 860px) {
-  .s-plans { grid-template-columns: minmax(0, 1fr); }
-  .s-plans > li { grid-template-rows: none; grid-row: auto; }
-}
 @media (max-width: 720px) {
   .home .s-main { padding-top: 32px; }
   .s-head { text-align: left; }

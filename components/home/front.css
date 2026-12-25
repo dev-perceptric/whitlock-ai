@@ -45,7 +45,7 @@
 .f-work .f-handshake { object-position: 100% 50%; }
 .f-work .f-clipboard { object-position: 60% 50%; }
 .f-work li > div { flex: 1; display: flex; flex-direction: column; min-width: 0; padding: 22px 24px 16px; }
-.f-work h3, .f-price h3 { font-size: 21px; font-weight: 600; line-height: 1.35; }
+.f-work h3 { font-size: 21px; font-weight: 600; line-height: 1.35; }
 .home .f-work h3 + p { margin: 6px 0 14px; color: #55524c; line-height: 1.5; }
 .home .f-go { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: auto; }
 .home .f-go a { display: inline-flex; align-items: center; min-height: 44px; margin-right: 6px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--tape); text-decoration-thickness: 2px; text-underline-offset: 6px; }
@@ -62,11 +62,6 @@
 .home .f-safe dd { margin-top: 6px; color: #cbc7c0; line-height: 1.5; }
 
 .home .f-sub { margin-top: 14px; color: var(--soft); font-size: 18px; text-wrap: balance; }
-.f-price > ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 48px 0 20px; text-align: left; }
-.f-price > ul > li { padding: 32px; border: 1px solid var(--rule); border-radius: 18px; }
-.f-price h3 + p { color: var(--soft); }
-.f-price strong { display: block; margin: 22px 0 18px; font: 500 60px/1 var(--slab); letter-spacing: -0.03em; font-variant-numeric: lining-nums; }
-.f-price li li { padding: 11px 0; border-top: 1px solid var(--rule); font-size: 16px; line-height: 1.5; }
 
 .f-faq { display: grid; grid-template-columns: 4fr 7fr; gap: 72px; align-items: start; }
 .f-faq img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; border-radius: 18px; object-fit: cover; object-position: 50% 20%; }
@@ -92,8 +87,6 @@
   .f-features li:hover h3 a { text-decoration: underline; text-decoration-color: var(--tape); text-decoration-thickness: 2px; text-underline-offset: 6px; }
   .home .f-go .f-chip:hover { background: var(--tape-2); }
 }
-/* Side by side, the first row keeps room for two lines so the rows below line up. */
-@media (min-width: 861px) { .f-price li li:first-child { min-height: 71px; } }
 @media (max-width: 1100px) {
   .f-safe .h-wrap { grid-template-columns: minmax(0, 1fr); gap: 44px; }
   .f-close .h-wrap { grid-template-columns: 160px 1fr 160px; gap: 24px; }
@@ -101,7 +94,7 @@
 @media (max-width: 1000px) { .f-film ol { grid-template-columns: repeat(3, 1fr); } }
 @media (max-width: 860px) {
   .f-work ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .f-price > ul, .f-faq { grid-template-columns: minmax(0, 1fr); }
+  .f-faq { grid-template-columns: minmax(0, 1fr); }
   .f-faq { gap: 40px; }
   .f-faq img { aspect-ratio: 4 / 3; }
 }
