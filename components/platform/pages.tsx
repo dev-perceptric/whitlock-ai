@@ -1,19 +1,7 @@
 import type { ReactNode } from "react";
-import { AskDemo } from "@/components/home/demos/AskDemo";
-import { CheckDemo } from "@/components/home/demos/CheckDemo";
-import { DraftDemo } from "@/components/home/demos/DraftDemo";
-import type { Move } from "@/components/home/demos/Guide";
-import { HandOverDemo } from "@/components/home/demos/HandOverDemo";
-import { InjuryDemo } from "@/components/home/demos/InjuryDemo";
-import { OutlookDemo } from "@/components/home/demos/OutlookDemo";
-import { WordDemo } from "@/components/home/demos/WordDemo";
-import { WorkflowDemo } from "@/components/home/demos/WorkflowDemo";
 import { Jobs } from "@/components/home/Jobs";
 import type { PlatformSlug } from "@/lib/platform";
 import { TEMPLATES } from "@/lib/templates";
-import { DemandDemo } from "./demos/DemandDemo";
-import { MatrixDemo } from "./demos/MatrixDemo";
-import { SpecialsDemo } from "./demos/SpecialsDemo";
 import type { FigureName } from "@/lib/hairline/figures";
 import type { Outcome } from "@/lib/hairline/line";
 import type { ClipName } from "./scenes";
@@ -21,9 +9,8 @@ import type { ClipName } from "./scenes";
 type Item = { title: string; text: string };
 /** A point plays as a short scene, or has a line drawing beside its text. */
 type Point = Item & ({ clip: ClipName; figure?: never } | { figure: FigureName; clip?: never });
-type Demo = { demo: ReactNode; moves: Move[] };
 
-export type PlatformContent = Demo & {
+export type PlatformContent = {
   /** The page's name in search results and browser tabs. */
   title: string;
   description: string;
@@ -36,8 +23,8 @@ export type PlatformContent = Demo & {
   /** The job in three steps, and what the drawing of them ends in. */
   how: [Item, Item, Item];
   outcome: Outcome;
-  /** A second demo. `demo` plays by itself, and `more` is any other part. */
-  second?: Item & (Demo | { more: ReactNode });
+  /** Another part of the page, such as a list of workflows. */
+  second?: Item & { more: ReactNode };
   faq: { q: string; a: string }[];
   related: PlatformSlug[];
 };
@@ -56,14 +43,7 @@ export const OVERVIEW: PlatformContent = {
   title: "Features: AI for legal research, review and drafting · Whitlock",
   description: "Whitlock helps law firms search matter files, compare contracts, draft documents and work in Word and Outlook, with sources for verification.",
   h1: "One workspace for legal work",
-  lede: "Whitlock brings a matter’s documents, analysis and drafts together, so your team can find information, review agreements and prepare work product in one place.",
-  demo: <HandOverDemo />,
-  moves: [
-    { say: "Attach a contract", click: ".r-attach", hold: 1500 },
-    { say: "Request a review", click: ".r-up", hold: 2600 },
-    { say: "Select the edits", click: ".r-rule:nth-of-type(2) button[aria-pressed='false']", after: ".r-reply", hold: 1700 },
-    { say: "Download the redline", click: ".r-go", hold: 3600 },
-  ],
+  lede: "Search your files, compare contracts and prepare drafts in one place.",
   outcome: "answer",
   how: [
     { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
@@ -89,13 +69,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI search across your matter files · Whitlock",
     description: "Ask questions across case files and contracts. Whitlock answers from your documents and links each citation to the supporting passage.",
     h1: "Find answers across your matter files",
-    lede: "Ask a question in plain English and receive an answer drawn from your documents. Each citation opens the source at the relevant passage.",
-    demo: <AskDemo />,
-    moves: [
-      { say: "Ask a question", click: ".a-next button:nth-of-type(1)", hold: 3400 },
-      { say: "Open a source", click: ".a-answer li:nth-child(2) button", hold: 2800 },
-      { say: "Ask a follow-up", click: ".a-next button:nth-of-type(2)", hold: 4000 },
-    ],
+    lede: "Ask a question in plain English. Whitlock answers from your documents and links each point to its source.",
     outcome: "answer",
     how: [
       { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
@@ -124,14 +98,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI contract comparison and review tables · Whitlock",
     description: "Review contracts and leases at scale. Whitlock extracts the answer, quote and page from each document into one table, ready to export to Excel.",
     h1: "Compare contracts in a single table",
-    lede: "Define the questions that matter and apply them to every document. Whitlock completes the table and records the supporting quote and page for each answer.",
-    demo: <MatrixDemo />,
-    moves: [
-      { say: "Open an answer", click: ".x-demo tbody tr:nth-child(1) td:nth-of-type(2) button" },
-      { say: "Verify the row", click: ".x-ok", hold: 1700 },
-      { say: "Identify an exception", click: ".x-demo tbody tr:nth-child(3) td:nth-of-type(2) button", hold: 2600 },
-      { say: "Flag for review", click: ".x-flag", hold: 2600 },
-    ],
+    lede: "Ask the same questions of every contract and see the answers, with their sources, in one table.",
     outcome: "table",
     how: [
       { title: "Set up the table", text: "Select the documents and define up to 20 questions." },
@@ -159,15 +126,8 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI legal drafting and court formatting · Whitlock",
     description: "Prepare first drafts from your matter files, check case citations, format documents for court and download them for Word.",
     h1: "Prepare legal documents from your matter files",
-    lede: "Turn an answer into a working draft, revise it in the editor, and format it for court or download it for Word.",
+    lede: "Turn the facts in a matter into a first draft, then format it for court or download it for Word.",
     care: "Local court rules vary. Confirm the applicable requirements before filing.",
-    demo: <DraftDemo />,
-    moves: [
-      { say: "Revise the wording", click: ".q-fix[aria-pressed='false']", hold: 2600 },
-      { say: "Add a caption", click: ".q-bar div button:nth-of-type(2)", hold: 2600 },
-      { say: "Apply California format", click: ".q-bar div button:nth-of-type(3)", hold: 3000 },
-      { say: "Download for Word", click: ".q-go" },
-    ],
     outcome: "letter",
     how: [
       { title: "Start from your files", text: "Begin with an answer from the matter, or with a term sheet for a new transaction." },
@@ -183,16 +143,6 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { figure: "playbook", title: "Clause library", text: "Store approved clauses with guidance on their use, and insert them in Word with the correct party names." },
       { figure: "binder", title: "Deal documents", text: "Draft a purchase agreement, disclosure schedules, an officer’s certificate and a board consent from a term sheet." },
     ],
-    second: {
-      title: "Verify case citations",
-      text: "Whitlock looks up each case cited in a brief and identifies names that do not match and citations it cannot find.",
-      demo: <CheckDemo />,
-      moves: [
-        { say: "Confirmed citation", click: ".c-demo li:nth-child(1) button" },
-        { say: "Incorrect name", click: ".c-demo li:nth-child(2) button", hold: 2600 },
-        { say: "Citation not found", click: ".c-demo li:nth-child(3) button", hold: 2600 },
-      ],
-    },
     faq: [
       { q: "Can we use our firm’s standard forms?", a: "Yes. Your firm can designate a standard purchase agreement in the Library, and new document sets will follow it." },
       { q: "What does court formatting not include?", a: "It does not currently cover federal courts in California, tables of contents, tables of authorities, certificates of service or word limits." },
@@ -205,13 +155,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: `${TEMPLATES.length} legal workflows for law firms · Whitlock`,
     description: `Run ${TEMPLATES.length} ready-made legal workflows, from NDA review to deposition summaries, or create workflows that follow your firm’s own process.`,
     h1: "Standardize the work your firm repeats",
-    lede: `Workflows apply the same steps to every matter. Whitlock includes ${TEMPLATES.length} ready-made workflows, and each one can be adapted to your firm’s process.`,
-    demo: <WorkflowDemo />,
-    moves: [
-      { say: "Run the workflow", click: ".f-run", hold: 900 },
-      { say: "Review admissions", click: ".f-tabs button:nth-of-type(1)", after: ".f-out[data-on]", hold: 2800 },
-      { say: "Review follow-ups", click: ".f-tabs button:nth-of-type(2)", hold: 2800 },
-    ],
+    lede: `Whitlock includes ${TEMPLATES.length} ready-made workflows. Each one can be adapted to the way your firm works.`,
     outcome: "list",
     how: [
       { title: "Choose a workflow", text: "Select a ready-made workflow, or create one by describing the task." },
@@ -241,13 +185,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI contract review in Word and Outlook · Whitlock",
     description: "Review contracts against your firm’s playbook in Microsoft Word, apply edits as tracked changes, and save email to the matter from Outlook.",
     h1: "Review contracts against your firm’s standards",
-    lede: "Whitlock identifies clauses that depart from your playbook and suggests revised wording. Work in Microsoft Word, with each accepted edit recorded as a tracked change.",
-    demo: <WordDemo />,
-    moves: [
-      { say: "Apply an edit", click: ".d-issue:nth-child(2) .d-yes", hold: 2800 },
-      { say: "Dismiss an edit", click: ".d-issue:nth-child(4) .d-do button:nth-of-type(2)", hold: 1700 },
-      { say: "Complete the review", click: ".d-issue:nth-child(3) .d-yes", hold: 2800 },
-    ],
+    lede: "Whitlock finds the clauses that differ from your standards and suggests new wording, directly in Word.",
     outcome: "redline",
     how: [
       { title: "Open the contract", text: "Open the agreement in Microsoft Word and start a review." },
@@ -263,16 +201,6 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
       { figure: "sieve", title: "Combined review", text: "One review covers playbook compliance, risk and proofreading, with issues listed in order of importance." },
       { figure: "thread", title: "Questions in context", text: "Ask about selected text or the full document, and search a Vault at the same time." },
     ],
-    second: {
-      title: "Manage matter email in Outlook",
-      text: "Save a message to the matter, ask questions about the thread, or prepare a reply for your review.",
-      demo: <OutlookDemo />,
-      moves: [
-        { say: "Save to the matter", click: ".o-go" },
-        { say: "Ask about the thread", click: ".o-tabs button:nth-of-type(2)", hold: 2600 },
-        { say: "Draft a reply", click: ".o-tabs button:nth-of-type(3)", hold: 2800 },
-      ],
-    },
     faq: [
       { q: "Which versions of Office are supported?", a: "Word 2021 or later, Microsoft 365 and Word for the web. The Outlook add-in supports Outlook on the web, new and classic Outlook for Windows, and Outlook for Mac." },
       { q: "Can Whitlock send email?", a: "No. The add-in reads the open message and can draft a reply. Only you can send it." },
@@ -285,15 +213,8 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI medical chronologies for personal injury firms · Whitlock",
     description: "Organize medical records into a dated chronology with the provider, quote and page for each visit, and identify gaps in care and missing records.",
     h1: "Build medical chronologies from the records",
-    lede: "Whitlock organizes visits, injuries and bills by date. Each entry records the provider, the supporting quote and the page.",
+    lede: "Whitlock puts visits, injuries and bills in date order and shows the page behind each one.",
     care: NO_REAL_RECORDS,
-    demo: <InjuryDemo />,
-    moves: [
-      { say: "Open a visit", click: ".i-rows button:nth-of-type(2)", hold: 2800 },
-      { say: "Review the MRI", click: ".i-rows button:nth-of-type(3)", hold: 2800 },
-      { say: "View missing records", click: ".i-tabs button:nth-of-type(2)", hold: 2600 },
-      { say: "Check the reason", click: ".i-miss button:nth-of-type(2)", hold: 2800 },
-    ],
     outcome: "timeline",
     how: [
       { title: "Add the records", text: "Upload the medical records and bills for the case." },
@@ -322,14 +243,8 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI medical billing summaries for injury claims · Whitlock",
     description: "Total medical bills by provider for a personal injury claim. Whitlock flags possible duplicates and links each amount to its source bill.",
     h1: "Summarize medical bills by provider",
-    lede: "Whitlock extracts each charge, totals the amounts by provider and links every figure to the bill that supports it.",
+    lede: "Whitlock adds up the charges for each provider and links every amount to its bill.",
     care: NO_REAL_RECORDS,
-    demo: <SpecialsDemo />,
-    moves: [
-      { say: "Open a bill", click: ".i-rows li:nth-child(2) > button", hold: 2400 },
-      { say: "Review a duplicate", click: ".i-rows li:nth-child(3) > button", hold: 2600 },
-      { say: "Exclude it", click: ".y-out", hold: 3200 },
-    ],
     outcome: "bills",
     how: [
       { title: "Add the bills", text: "Upload the bills from each provider." },
@@ -357,14 +272,8 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     title: "AI demand letters for personal injury firms · Whitlock",
     description: "Draft personal injury demand letters section by section from the case record, with citations to the supporting documents and a final review.",
     h1: "Draft demand letters from the case record",
-    lede: "Whitlock prepares each section from the facts in the file and cites the supporting records. Your team reviews, edits and approves the letter.",
+    lede: "Whitlock drafts each section from the case file. Your team reviews, edits and approves the letter.",
     care: NO_REAL_RECORDS,
-    demo: <DemandDemo />,
-    moves: [
-      { say: "Open a source", click: ".z-letter .i-cite:nth-of-type(2)", hold: 2800 },
-      { say: "Complete a detail", click: ".z-fill[aria-pressed='false']", hold: 2400 },
-      { say: "Approve the section", click: ".x-ok", hold: 2800 },
-    ],
     outcome: "letter",
     how: [
       { title: "Start from the case record", text: "The letter draws on the facts, visits and bills already in the case." },

@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Drawing } from "@/components/Drawing";
 import { Closing } from "@/components/home/Closing";
-import { Guide } from "@/components/home/demos/Guide";
 import { Faq } from "@/components/home/Faq";
 import { HOME_CLASS } from "@/components/home/fonts";
 import "@/components/home/home.css";
@@ -19,6 +18,7 @@ import type { Extra } from "./extras";
 import type { PlatformContent } from "./pages";
 import { Process } from "./Process";
 import "./platform.css";
+import { ValueDemo } from "./ValueDemo";
 
 const Cards = ({ items }: { items: PlatformItem[] }) => (
   <ul className="p-cards">
@@ -30,6 +30,8 @@ const Cards = ({ items }: { items: PlatformItem[] }) => (
 
 type PageProps = {
   page: PlatformContent;
+  /** The feature as a picture. The overview has several to pick from. */
+  demo: ReactNode;
   extra: Extra;
   /** The page's name in the trail at the top. */
   name?: string;
@@ -38,9 +40,8 @@ type PageProps = {
 };
 
 /** The layout shared by the Platform pages. */
-export function PlatformPage({ page, extra, name, top }: PageProps) {
+export function PlatformPage({ page, demo, extra, name, top }: PageProps) {
   const { shows, people } = extra;
-  const demos = page.second ? [page.second, ...shows] : shows;
   const clips = page.points.flatMap(({ clip, title, text }) => (clip ? [{ clip, title, text }] : []));
   const drawn = page.points.flatMap(({ figure, title, text }) => (figure ? [{ figure, title, text }] : []));
   const related = PLATFORM_ITEMS.filter((i) => page.related.includes(i.slug));
@@ -57,7 +58,7 @@ export function PlatformPage({ page, extra, name, top }: PageProps) {
             <span>{TRIAL_DAYS}-day free trial. No credit card required.</span>
           </div>
           {page.care && <p className="p-care">{page.care}</p>}
-          <Guide moves={page.moves}>{page.demo}</Guide>
+          {demo}
         </section>
 
         <section className="h-wrap p-how">
@@ -73,11 +74,19 @@ export function PlatformPage({ page, extra, name, top }: PageProps) {
           {drawn.length > 0 && <ul className="p-drawn">{drawn.map((p) => <li key={p.title}><Drawing figure={p.figure} /><h3>{p.title}</h3><p>{p.text}</p></li>)}</ul>}
         </section>
 
-        {demos.map((d) => (
-          <section key={d.title} className="h-wrap p-second">
-            <h2>{d.title}</h2>
-            <p className="h-sub">{d.text}</p>
-            {"more" in d ? d.more : <Guide moves={d.moves}>{d.demo}</Guide>}
+        {page.second && (
+          <section className="h-wrap p-second">
+            <h2>{page.second.title}</h2>
+            <p className="h-sub">{page.second.text}</p>
+            {page.second.more}
+          </section>
+        )}
+
+        {shows.map((s) => (
+          <section key={s.title} className="h-wrap p-second">
+            <h2>{s.title}</h2>
+            <p className="h-sub">{s.text}</p>
+            <ValueDemo sample={s.sample} />
           </section>
         ))}
 
