@@ -14,14 +14,13 @@ export const generateMetadata = (): Metadata => ({
 
 /** Every tool in one grid, so no row is left short. */
 const tools = (
-  <section className="h-wrap" style={{ paddingBottom: 0 }}>
-    <h2>Pick the job you want help with</h2>
+  <section className="h-wrap p-all">
+    <h2>Explore the features</h2>
     <ul className="p-cards p-tools">
       {PLATFORM_GROUPS.flatMap((g) => g.items.map((i) => (
         <li key={i.slug}><Link href={platformPath(i.slug)}><i>{g.name}</i><b>{i.name}</b><span>{i.line}</span></Link></li>
       )))}
     </ul>
-    <p className="h-sub">Looking for how we keep client files safe? It’s all on our <Link href="/trust">security page</Link>.</p>
   </section>
 );
 

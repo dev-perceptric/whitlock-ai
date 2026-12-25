@@ -23,60 +23,58 @@ export type Extra = {
   shows: Show[];
   /** Who at the firm this helps. The photos are stock, so no one here is named or quoted. */
   people: [Helped, Helped, Helped];
-  /** The wide photo above the steps. */
-  wide: PhotoName;
 };
 
 const TABLE_MOVES: Move[] = [
-  { say: "Ask in the chat", click: ".r-up", hold: 1500 },
+  { say: "Compare the leases", click: ".r-up", hold: 1500 },
   { say: "Open a source", click: ".t-turn:nth-child(1) tbody tr:nth-child(3) button", after: ".t-turn:nth-child(1)[data-done]", hold: 2600 },
   { say: "Ask a follow-up", click: ".r-up", hold: 1500 },
-  { say: "Check that one too", click: ".t-turn:nth-child(2) tbody tr:nth-child(3) button", after: ".t-turn:nth-child(2)[data-done]", hold: 2600 },
+  { say: "Verify the answer", click: ".t-turn:nth-child(2) tbody tr:nth-child(3) button", after: ".t-turn:nth-child(2)[data-done]", hold: 2600 },
 ];
 
 const KNEW: Show = {
-  title: "Ask who knew, and when",
-  text: "Pick a question to see the answer, how sure Whitlock is, and the earliest file that shows it. The crash is made up.",
+  title: "Fact analysis",
+  text: "Establish who knew what, and when. Each answer includes a confidence level and the earliest supporting document.",
   demo: <KnewDemo />,
   moves: [
-    { say: "Ask about Doyle", click: ".n-ask button:nth-of-type(1)", hold: 3400 },
-    { say: "Follow one person", click: ".n-who button:nth-of-type(1)", hold: 2200 },
-    { say: "Ask about Keller", click: ".n-ask button:nth-of-type(2)", hold: 3400 },
+    { say: "Ask a question", click: ".n-ask button:nth-of-type(1)", hold: 3400 },
+    { say: "Filter by person", click: ".n-who button:nth-of-type(1)", hold: 2200 },
+    { say: "Ask about a witness", click: ".n-ask button:nth-of-type(2)", hold: 3400 },
   ],
 };
 
 const REQUEST: Show = {
-  title: "Chase a missing record",
-  text: "See why a record is on the list, draft the letter, and mark what came back. Whitlock keeps track, and you do the sending.",
+  title: "Record requests",
+  text: "Review the reason a record is listed, prepare the request letter and track the response through to receipt.",
   demo: <RequestDemo />,
   moves: [
-    { say: "Draft the letter", click: ".j-next", hold: 2600 },
-    { say: "Mark it as sent", click: ".j-next", hold: 2200 },
-    { say: "See the next gap", click: ".i-miss button:nth-of-type(3)", hold: 2600 },
-    { say: "Draft that one", click: ".j-next", hold: 2800 },
+    { say: "Prepare the letter", click: ".j-next", hold: 2600 },
+    { say: "Mark as sent", click: ".j-next", hold: 2200 },
+    { say: "Select another record", click: ".i-miss button:nth-of-type(3)", hold: 2600 },
+    { say: "Prepare the next letter", click: ".j-next", hold: 2800 },
   ],
 };
 
 const CLOSING: Show = {
-  title: "Keep a closing on track",
-  text: "Pick an item to read the section that asks for it, then update where it stands. The deal is made up.",
+  title: "Closing management",
+  text: "Track each closing item, open the section that requires it and update its status.",
   demo: <ClosingDemo />,
   moves: [
     { say: "Open an item", click: ".i-miss button:nth-of-type(2)", hold: 2600 },
-    { say: "Mark it done", click: ".l-states button:nth-of-type(4)", hold: 2200 },
-    { say: "Find what’s open", click: ".i-miss button:nth-of-type(3)", hold: 2600 },
-    { say: "Ask for it", click: ".l-states button:nth-of-type(2)", hold: 2400 },
+    { say: "Mark as complete", click: ".l-states button:nth-of-type(4)", hold: 2200 },
+    { say: "Review an open item", click: ".i-miss button:nth-of-type(3)", hold: 2600 },
+    { say: "Update the status", click: ".l-states button:nth-of-type(2)", hold: 2400 },
   ],
 };
 
 const BUILD: Show = {
-  title: "Build one from a sentence",
-  text: "Describe the job the way you’d brief a colleague. Then look over the steps, add your own and save it.",
+  title: "Create a custom workflow",
+  text: "Describe the task in plain English, review the proposed steps, and save the workflow for your firm.",
   demo: <BuildDemo />,
   moves: [
-    { say: "Describe the job", click: ".b-go", hold: 900 },
-    { say: "Add your own step", click: ".b-add", after: ".b-steps[data-on]", hold: 2600 },
-    { say: "Save it", click: ".b-save", hold: 2800 },
+    { say: "Describe the task", click: ".b-go", hold: 900 },
+    { say: "Add a step", click: ".b-add", after: ".b-steps[data-on]", hold: 2600 },
+    { say: "Save the workflow", click: ".b-save", hold: 2800 },
   ],
 };
 
@@ -84,228 +82,213 @@ export const EXTRAS: Record<PlatformSlug | AreaSlug | "overview" | "areas", Extr
   overview: {
     shows: [
       {
-        title: "Ask your files a question",
-        text: "This is the sample from a new account. Ask something, then open a source to see the words on the page.",
+        title: "Search matter files",
+        text: "Ask a question and open a citation to review the supporting passage.",
         demo: <AskDemo />,
         moves: [
           { say: "Ask a question", click: ".a-next button:nth-of-type(1)", hold: 3400 },
           { say: "Open a source", click: ".a-answer li:nth-child(2) button", hold: 2800 },
-          { say: "Ask another", click: ".a-next button:nth-of-type(2)", hold: 4000 },
+          { say: "Ask a follow-up", click: ".a-next button:nth-of-type(2)", hold: 4000 },
         ],
       },
       {
-        title: "Check a stack of contracts",
-        text: "Each file is a row and each question is a column. Open any answer to see the quote behind it.",
+        title: "Compare contracts",
+        text: "Each contract is a row and each question is a column. Select an answer to view the supporting quote.",
         demo: <MatrixDemo />,
         moves: [
           { say: "Open an answer", click: ".x-demo tbody tr:nth-child(1) td:nth-of-type(2) button" },
           { say: "Verify the row", click: ".x-ok", hold: 1700 },
-          { say: "Spot the odd one", click: ".x-demo tbody tr:nth-child(3) td:nth-of-type(2) button", hold: 2600 },
+          { say: "Identify an exception", click: ".x-demo tbody tr:nth-child(3) td:nth-of-type(2) button", hold: 2600 },
         ],
       },
     ],
     people: [
-      { role: "Partners", text: "Read a short answer before the call, then open the page behind anything you’d like to check.", photo: "partner" },
-      { role: "Associates", text: "Start from a draft instead of a blank page, and spend your time on the parts that need judgment.", photo: "typing" },
-      { role: "Paralegals", text: "Keep records, dates and requests in one place, so you can answer “do we have that?” without a hunt.", photo: "laptops" },
+      { role: "Partners", text: "Review concise answers and open the supporting documents.", photo: "formal" },
+      { role: "Associates", text: "Begin with a draft and focus on legal analysis.", photo: "typing" },
+      { role: "Paralegals", text: "Manage records, dates and requests in one place.", photo: "laptops" },
     ],
-    wide: "walking",
   },
 
   "matter-intelligence": {
-    shows: [KNEW, { title: "Ask four leases at once", text: "One question brings back an answer from each file, with a source you can open.", demo: <TableDemo />, moves: TABLE_MOVES }],
+    shows: [KNEW, { title: "Search across several documents", text: "One question returns an answer from each document, with a linked source.", demo: <TableDemo />, moves: TABLE_MOVES }],
     people: [
-      { role: "The lawyer new to the case", text: "Catch up by asking what happened, who was there and what’s still in dispute.", photo: "listening" },
-      { role: "The partner on a call", text: "Find the clause while the client is still on the line, and see the page it’s on.", photo: "calling" },
-      { role: "The paralegal with the file", text: "Point a colleague to the exact page, instead of the folder it’s somewhere inside.", photo: "paralegal" },
+      { role: "Lawyers joining a matter", text: "Understand the facts, the parties and the open issues.", photo: "listening" },
+      { role: "Partners", text: "Locate a clause during a client call and view it in context.", photo: "calling" },
+      { role: "Paralegals", text: "Direct colleagues to the exact page of a document.", photo: "paralegal" },
     ],
-    wide: "clipboard",
   },
 
   "document-review-matrix": {
-    shows: [{ title: "Start smaller, in a chat", text: "For a handful of files you can ask in the chat and get a small table back. Move to a review table when the set grows.", demo: <TableDemo />, moves: TABLE_MOVES }],
+    shows: [{ title: "Tables in chat", text: "For smaller sets of documents, request a comparison directly in the chat.", demo: <TableDemo />, moves: TABLE_MOVES }],
     people: [
-      { role: "Associates in diligence", text: "Read the answers that look odd first, and leave the routine ones for a quick check.", photo: "focus" },
-      { role: "Paralegals", text: "Take a share of the rows, mark each one verified, and see at a glance what’s left.", photo: "desk" },
-      { role: "Partners", text: "Open the finished table in Excel, with the quote and page for each answer on a second sheet.", photo: "stone" },
+      { role: "Associates", text: "Prioritize unusual answers during due diligence.", photo: "focus" },
+      { role: "Paralegals", text: "Verify assigned documents and monitor progress.", photo: "desk" },
+      { role: "Partners", text: "Review the completed table in Excel with its sources.", photo: "stone" },
     ],
-    wide: "three",
   },
 
   "work-product-drafting": {
     shows: [CLOSING],
     people: [
-      { role: "Associates", text: "Get a first draft on the page early, while there’s still time to make the argument better.", photo: "plants" },
-      { role: "Partners", text: "Edit the wording yourself, right on the draft, and keep the original in case you want it back.", photo: "steps" },
-      { role: "Legal assistants", text: "Put a finished draft on court paper without fighting the margins and line numbers.", photo: "thinking" },
+      { role: "Associates", text: "Prepare a first draft early in the process.", photo: "plants" },
+      { role: "Partners", text: "Revise the wording directly and retain the original.", photo: "steps" },
+      { role: "Legal assistants", text: "Apply court formatting without manual layout.", photo: "thinking" },
     ],
-    wide: "judge",
   },
 
   "practice-workflows": {
     shows: [BUILD],
     people: [
-      { role: "The person who’s great at it", text: "Write down how you review an NDA once, and let the rest of the firm start from your steps.", photo: "lookout" },
-      { role: "The person learning", text: "See each step and what came out of it, which is a kinder way to learn than a finished memo.", photo: "red" },
-      { role: "The person in charge", text: "Give clients the same careful first pass, whoever happens to pick up the file.", photo: "citing" },
+      { role: "Practice leads", text: "Record the firm’s preferred approach and share it.", photo: "lookout" },
+      { role: "Junior lawyers", text: "Review each step and its result.", photo: "red" },
+      { role: "Managing partners", text: "Maintain consistent standards across the firm.", photo: "citing" },
     ],
-    wide: "leaning",
   },
 
   "redlining-and-matter-email": {
     shows: [
       {
-        title: "Or hand over the whole contract",
-        text: "Working in the browser instead? Attach the contract, pick the fixes you want, and download the redline for Word.",
+        title: "Contract review in the browser",
+        text: "Attach a contract, select the edits you accept and download the redline for Word.",
         demo: <HandOverDemo />,
         moves: [
-          { say: "Attach the contract", click: ".r-attach", hold: 1500 },
-          { say: "Say what you need", click: ".r-up", hold: 2600 },
-          { say: "Pick the fixes", click: ".r-rule:nth-of-type(2) button[aria-pressed='false']", after: ".r-reply", hold: 1700 },
+          { say: "Attach a contract", click: ".r-attach", hold: 1500 },
+          { say: "Request a review", click: ".r-up", hold: 2600 },
+          { say: "Select the edits", click: ".r-rule:nth-of-type(2) button[aria-pressed='false']", after: ".r-reply", hold: 1700 },
           { say: "Download the redline", click: ".r-go", hold: 3600 },
         ],
       },
     ],
     people: [
-      { role: "Contract lawyers", text: "Work through a list of issues beside the document, with the reason for each edit written out.", photo: "laptops" },
-      { role: "Busy partners", text: "Ask what a long thread decided before you answer it, then start from a drafted reply.", photo: "street" },
-      { role: "Whoever files the email", text: "Save the message and its attachments to the matter in one go, before they get lost in an inbox.", photo: "answering" },
+      { role: "Contract lawyers", text: "Review issues beside the document, with reasons for each edit.", photo: "laptops" },
+      { role: "Partners", text: "Review long email threads and prepare a reply.", photo: "street" },
+      { role: "Legal assistants", text: "File messages and attachments to the correct matter.", photo: "answering" },
     ],
-    wide: "pair",
   },
 
   "medical-chronologies": {
     shows: [REQUEST],
     people: [
-      { role: "Paralegals", text: "Start from a dated list with page numbers, and put your time into the visits that matter most.", photo: "laptops" },
-      { role: "Case managers", text: "See which providers still owe you records, with the late ones at the top.", photo: "desk" },
-      { role: "Trial lawyers", text: "Know about a gap in care long before anyone asks your client to explain it.", photo: "stone" },
+      { role: "Paralegals", text: "Begin with a dated list that includes page references.", photo: "laptops" },
+      { role: "Case managers", text: "Monitor outstanding records by provider.", photo: "desk" },
+      { role: "Trial lawyers", text: "Identify gaps in care before they are raised by the insurer.", photo: "stone" },
     ],
-    wide: "doctor",
   },
 
   "medical-specials": {
     shows: [
       {
-        title: "Follow the bills into the letter",
-        text: "The same visits and charges sit behind the timeline and the demand, so the numbers match when you draft.",
+        title: "Connected to the demand letter",
+        text: "The timeline, billing summary and demand letter draw on the same records, so the figures remain consistent.",
         demo: <InjuryDemo />,
         moves: [
           { say: "Open a charge", click: ".i-rows button:nth-of-type(3)", hold: 2600 },
           { say: "Read the demand", click: ".i-tabs button:nth-of-type(3)", hold: 2600 },
-          { say: "Check a source", click: ".i-cite:nth-of-type(3)", hold: 2800 },
+          { say: "Open a source", click: ".i-cite:nth-of-type(3)", hold: 2800 },
         ],
       },
     ],
     people: [
-      { role: "Paralegals", text: "Add up a stack of bills without retyping each one, and settle the repeats as you go.", photo: "typing" },
-      { role: "Lawyers", text: "Explain any number in the demand, because each one opens the bill it came from.", photo: "partner" },
-      { role: "Office managers", text: "See which bills still haven’t arrived, so someone can ask before the letter is due.", photo: "administrator" },
+      { role: "Paralegals", text: "Total bills without entering each charge manually.", photo: "typing" },
+      { role: "Lawyers", text: "Support every figure in the demand with a source.", photo: "stone" },
+      { role: "Office managers", text: "Identify bills that have not been received.", photo: "administrator" },
     ],
-    wide: "meeting",
   },
 
   "settlement-demands": {
     shows: [
       {
-        title: "Settle the bills first",
-        text: "The specials section starts from these figures, so it helps to clear the repeats before you draft.",
+        title: "Medical specials",
+        text: "Review the bills and resolve possible duplicates before preparing the specials section.",
         demo: <SpecialsDemo />,
         moves: [
           { say: "Open a bill", click: ".i-rows li:nth-child(2) > button", hold: 2400 },
-          { say: "Look at the repeat", click: ".i-rows li:nth-child(3) > button", hold: 2600 },
-          { say: "Leave it out", click: ".y-out", hold: 3200 },
+          { say: "Review a duplicate", click: ".i-rows li:nth-child(3) > button", hold: 2600 },
+          { say: "Exclude it", click: ".y-out", hold: 3200 },
         ],
       },
     ],
     people: [
-      { role: "Injury lawyers", text: "Spend the afternoon on the story and the number, with the facts already in order.", photo: "citing" },
-      { role: "Associates", text: "Draft a section, check its sources, and send it up for approval with nothing left to guess.", photo: "thinking" },
-      { role: "Paralegals", text: "Fill in the notes Whitlock leaves, such as time off work, while the partner reads the rest.", photo: "red" },
+      { role: "Injury lawyers", text: "Focus on strategy and valuation, with the facts organized.", photo: "citing" },
+      { role: "Associates", text: "Draft, verify and submit each section for approval.", photo: "thinking" },
+      { role: "Paralegals", text: "Complete the details marked for confirmation.", photo: "red" },
     ],
-    wide: "clipboard",
   },
 
   "personal-injury": {
     shows: [REQUEST],
     people: [
-      { role: "Injury lawyers", text: "See what helps and hurts the claim on day one, while there’s still time to do something about it.", photo: "lookout" },
-      { role: "Paralegals", text: "Turn a pile of records into a timeline, and see which ones never came.", photo: "paralegal" },
-      { role: "Intake teams", text: "Pull the key facts out of an accident report, and list who to call next.", photo: "listening" },
+      { role: "Injury lawyers", text: "Assess the strengths and weaknesses of a claim early.", photo: "lookout" },
+      { role: "Paralegals", text: "Organize records and identify those outstanding.", photo: "paralegal" },
+      { role: "Intake teams", text: "Extract the key facts from an accident report.", photo: "listening" },
     ],
-    wide: "doctor",
   },
 
   litigation: {
     shows: [KNEW],
     people: [
-      { role: "Trial lawyers", text: "Walk into a deposition with an outline built on the documents and the admissions you want.", photo: "steps" },
-      { role: "Associates", text: "Get through a long transcript faster, with page and line numbers ready for the motion.", photo: "focus" },
-      { role: "Paralegals", text: "Build the chronology from every file, and point out where two of them disagree.", photo: "laptops" },
+      { role: "Trial lawyers", text: "Prepare depositions around the documents and your objectives.", photo: "steps" },
+      { role: "Associates", text: "Review long transcripts with page and line references.", photo: "focus" },
+      { role: "Paralegals", text: "Build a chronology and identify conflicting documents.", photo: "laptops" },
     ],
-    wide: "judge",
   },
 
   corporate: {
     shows: [CLOSING],
     people: [
-      { role: "Deal lawyers", text: "Find the contracts that need consent early, so a closing isn’t waiting on a letter.", photo: "street" },
-      { role: "Associates", text: "Work through the data room by risk, and keep the quote next to every issue you raise.", photo: "plants" },
-      { role: "In-house teams", text: "Give each NDA the same first read, and send only the hard ones to outside lawyers.", photo: "associate" },
+      { role: "Deal lawyers", text: "Identify required consents early in the transaction.", photo: "street" },
+      { role: "Associates", text: "Review the data room by risk, with a source for each issue.", photo: "plants" },
+      { role: "In-house teams", text: "Apply a consistent initial review to every NDA.", photo: "drafting" },
     ],
-    wide: "handshake",
   },
 
   "real-estate": {
     shows: [
       {
-        title: "Stay ahead of the next date",
-        text: "Open a date to read its clause, then mark it done or ask for a reminder in a week. The leases are made up.",
+        title: "Key date management",
+        text: "Open a date to read the underlying clause, mark it as complete or schedule a further reminder.",
         demo: <DatesDemo />,
         moves: [
           { say: "Open a date", click: ".e-row:nth-of-type(2)", hold: 2600 },
-          { say: "Put it off a week", click: ".e-later", hold: 2200 },
-          { say: "Go to the urgent one", click: ".e-row:nth-of-type(1)", hold: 2600 },
-          { say: "Mark it done", click: ".e-done", hold: 2600 },
+          { say: "Schedule a reminder", click: ".e-later", hold: 2200 },
+          { say: "Open an urgent date", click: ".e-row:nth-of-type(1)", hold: 2600 },
+          { say: "Mark as complete", click: ".e-done", hold: 2600 },
         ],
       },
     ],
     people: [
-      { role: "Leasing lawyers", text: "Answer a client’s question about one clause without rereading the whole lease.", photo: "stone" },
-      { role: "Paralegals", text: "Abstract a portfolio with section numbers, so anyone can check a term later.", photo: "typing" },
-      { role: "Portfolio teams", text: "See which renewals are coming up, and which leases don’t follow the usual terms.", photo: "calling" },
+      { role: "Leasing lawyers", text: "Respond to client questions about specific clauses.", photo: "stone" },
+      { role: "Paralegals", text: "Prepare abstracts with section references.", photo: "typing" },
+      { role: "Portfolio managers", text: "Monitor renewals and non-standard terms.", photo: "calling" },
     ],
-    wide: "walking",
   },
 
   employment: {
     shows: [
       {
-        title: "Put the handbook to the test",
-        text: "Pick a topic to see what the handbook says, what it leaves out and wording you could add. The handbook is made up.",
+        title: "Handbook review",
+        text: "Select a topic to review the current policy, identify gaps and consider suggested wording.",
         demo: <HandbookDemo />,
         moves: [
-          { say: "Use the wording", click: ".g-use", hold: 2600 },
-          { say: "Try another topic", click: ".i-tabs button:nth-of-type(2)", hold: 3200 },
-          { say: "Add that too", click: ".g-use", hold: 2600 },
+          { say: "Accept the wording", click: ".g-use", hold: 2600 },
+          { say: "Select another topic", click: ".i-tabs button:nth-of-type(2)", hold: 3200 },
+          { say: "Accept the next change", click: ".g-use", hold: 2600 },
         ],
       },
     ],
     people: [
-      { role: "Lawyers for employees", text: "Turn a severance offer into a short list of asks, with the reply already started.", photo: "associate" },
-      { role: "Lawyers for employers", text: "Check an agreement against the place someone works, before it’s signed.", photo: "citing" },
-      { role: "HR and in-house teams", text: "Find the handbook policy that applies, and see where the wording has fallen behind.", photo: "answering" },
+      { role: "Employee counsel", text: "Prepare a focused response to a severance offer.", photo: "desk" },
+      { role: "Employer counsel", text: "Review agreements against the relevant jurisdiction.", photo: "citing" },
+      { role: "HR and in-house teams", text: "Identify policies that require an update.", photo: "answering" },
     ],
-    wide: "welcome",
   },
 
   areas: {
-    shows: [{ ...BUILD, title: "Don’t see your kind of work? Describe it", text: "You can build a workflow for any job your firm repeats. Say what you’d like done, look over the steps, then save it." }],
+    shows: [{ ...BUILD, title: "Custom workflows", text: "Create a workflow for any recurring task. Describe the work, review the proposed steps and save it for your firm." }],
     people: [
-      { role: "Firms with a mix of work", text: "Run a lease in the morning and a deposition after lunch, without learning a new tool for each one.", photo: "partner" },
-      { role: "Practice group leads", text: "Change the ready-made steps to match how your group works, so everyone starts from the same version.", photo: "paralegal" },
-      { role: "Lawyers new to an area", text: "Read the steps before you run them. They’re a handy list of what to look for in that kind of file.", photo: "typing" },
+      { role: "General practice firms", text: "Use one platform across several areas of law.", photo: "citing" },
+      { role: "Practice group leads", text: "Adapt the standard steps for your team.", photo: "paralegal" },
+      { role: "Lawyers new to an area", text: "Review the steps to understand what each document requires.", photo: "typing" },
     ],
-    wide: "leaning",
   },
 };

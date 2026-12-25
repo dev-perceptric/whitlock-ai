@@ -1,68 +1,57 @@
-import { Archive, Check, Coins, FileText, HardDrive, MessageSquare, Table2, Workflow, type LucideIcon } from "lucide-react";
+import { Check } from "lucide-react";
+import type { Metadata } from "next";
+import { Closing } from "@/components/home/Closing";
+import { Faq } from "@/components/home/Faq";
 import { PublicShell } from "@/components/PublicShell";
 import { FEATURE_LABEL, PLAN_ORDER, PLANS, TRIAL_DAYS, TRIAL_PLAN } from "@/lib/plans";
 import { onApp } from "@/lib/site";
 
-export const metadata = { title: "Pricing · Whitlock" };
+export const metadata: Metadata = {
+  title: "Pricing · Whitlock",
+  description: `Compare Whitlock plans for law firms. Every plan includes chat, Vaults, review tables, workflows and the Word add-in, with a ${TRIAL_DAYS}-day free trial.`,
+};
 
-const EVERY_PLAN: [LucideIcon, string][] = [
-  [MessageSquare, "Threads"],
-  [Archive, "Vaults"],
-  [Table2, "Review tables"],
-  [Workflow, "Workflows"],
-  [FileText, "Word add-in"],
-];
 const MILLION = 1_000_000;
 const THOUSAND = 1000;
 
 const tokens = (n: number) => (n >= MILLION ? `${n / MILLION}M` : `${n / THOUSAND}k`);
 
+const FAQ = [
+  { q: "What does the free trial include?", a: `The trial provides ${TRIAL_DAYS} days of the ${PLANS[TRIAL_PLAN].name} plan. No credit card is required.` },
+  { q: "What happens when the trial ends?", a: "Your files remain available to read and download. You can choose a plan at any time to continue working." },
+  { q: "How are seats billed?", a: "Seats follow the number of members in your firm and are prorated each month. You can cancel at any time." },
+];
+
 export default function PricingPage() {
   return (
-    <PublicShell>
-      <h1 className="public-title">Simple pricing, per person</h1>
-      <p className="lede">
-        Every firm starts with {TRIAL_DAYS} days of the {PLANS[TRIAL_PLAN].name} plan for free. No card needed. When the trial ends your files stay readable and downloadable.
-      </p>
-      <div className="every-plan">
-        <b>In every plan</b>
-        {EVERY_PLAN.map(([Icon, name]) => (
-          <span key={name}>
-            <Icon size={15} aria-hidden /> {name}
-          </span>
-        ))}
-      </div>
-      <div className="plans" data-testid="pricing">
+    <PublicShell last={<Closing title="See Whitlock in action" />}>
+      <header className="s-head">
+        <h1>Plans for firms of every size</h1>
+        <p>Every plan includes the full Whitlock workspace. Plans differ in AI usage, storage and sign-in options.</p>
+      </header>
+      <ul className="s-plans" data-testid="pricing">
         {PLAN_ORDER.map((id) => {
           const p = PLANS[id];
           return (
-            <div key={id} className={id === TRIAL_PLAN ? "plan-card current" : "plan-card"}>
-              <div className="plan-name">{p.name}</div>
-              <div className="plan-price">
-                ${p.pricePerSeat} <span className="muted small">per person / month</span>
-              </div>
-              <p className="small muted">{p.blurb}</p>
-              <ul className="small plan-gets">
-                <li>
-                  <Coins size={14} aria-hidden /> {tokens(p.tokensPerSeat)} AI tokens per person a month
-                </li>
-                <li>
-                  <HardDrive size={14} aria-hidden /> {p.storageGb} GB storage for the firm
-                </li>
-                {p.features.map((f) => (
-                  <li key={f}>
-                    <Check size={14} aria-hidden /> {FEATURE_LABEL[f]}
-                  </li>
-                ))}
+            <li key={id}>
+              <h2>{p.name}</h2>
+              <p>{p.blurb}</p>
+              <strong>${p.pricePerSeat}<span>per person, per month</span></strong>
+              <ul>
+                <li><Check size={18} aria-hidden /> {tokens(p.tokensPerSeat)} AI tokens per person each month</li>
+                <li><Check size={18} aria-hidden /> {p.storageGb.toLocaleString("en-US")} GB of storage for the firm</li>
+                {p.features.map((f) => <li key={f}><Check size={18} aria-hidden /> {FEATURE_LABEL[f]}</li>)}
               </ul>
-              <a className="btn" href={onApp("/signup")}>
-                Start free trial
-              </a>
-            </div>
+              <a className={id === TRIAL_PLAN ? "h-btn" : "h-btn plain"} href={onApp("/signup")}>Start free trial</a>
+            </li>
           );
         })}
-      </div>
-      <p className="muted small space-top">Prices are in US dollars and exclude tax. Seats follow your member count, prorated each month. Cancel any time.</p>
+      </ul>
+      <p className="s-small">Every plan includes chat with cited sources, Vaults, review tables, workflows and the Word add-in. Prices are in US dollars and exclude tax.</p>
+      <section className="f-faq p-faq">
+        <h2>Frequently asked questions</h2>
+        <div><Faq items={FAQ} /></div>
+      </section>
     </PublicShell>
   );
 }

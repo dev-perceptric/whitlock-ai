@@ -27,14 +27,14 @@ const LEASES: Lease[] = [
   },
   {
     file: "7 Station Sq", ends: "2028",
-    leave: { answer: "If it’s sold", page: 22, quote: "Landlord may end this Lease if the building is sold." },
+    leave: { answer: "If sold", page: 22, quote: "Landlord may end this Lease if the building is sold." },
     heat: { answer: "Landlord", page: 17, quote: "Landlord is responsible for heating, cooling and plumbing." },
   },
 ];
 type Ask = { key: "leave" | "heat"; ask: string; column: string; reply: string };
 const ASKS: Ask[] = [
   { key: "leave", ask: "Compare these leases in a table. Can the landlord end each one early?", column: "Early exit", reply: "Yes, in three of the four leases." },
-  { key: "heat", ask: "Who pays for heating repairs?", column: "Heating repairs", reply: "The tenant pays all of it at Harbor St and shares it at Dock Ln." },
+  { key: "heat", ask: "Who is responsible for heating repairs?", column: "Heating repairs", reply: "The tenant is responsible at Harbor St and shares the cost at Dock Ln." },
 ];
 
 type Pick = { turn: number; row: number };
@@ -93,11 +93,11 @@ export function TableDemo() {
   }, [turns]);
 
   return (
-    <div className="w-win t-demo" role="group" aria-label="Example chat about four made-up leases">
+    <div className="w-win t-demo" role="group" aria-label="Example comparison of four leases">
       <div className="r-chat">
         <div className="a-bar"><FileText size={16} aria-hidden /><b>Harbor leases</b><span>4 files</span></div>
         <div className="r-talk" ref={talk}>
-          {!turns && <p className="r-hello">Ask about all four leases at once.</p>}
+          {!turns && <p className="r-hello">Ask a question about all four leases.</p>}
           {ASKS.slice(0, turns).map((a, i) => <Turn key={a.key} turn={i} picked={picked ?? { turn: -1, row: -1 }} onPick={setPicked} onDone={finish} />)}
         </div>
         <div className="r-send">
@@ -106,7 +106,7 @@ export function TableDemo() {
         </div>
       </div>
       <div className="t-open" aria-live="polite">
-        {cell && picked ? <Source file={LEASES[picked.row].file} page={cell.page} quote={cell.quote} /> : <p className="r-hello">Open a source to see the words in the lease.</p>}
+        {cell && picked ? <Source file={LEASES[picked.row].file} page={cell.page} quote={cell.quote} /> : <p className="r-hello">Select a source to view the lease wording.</p>}
       </div>
     </div>
   );

@@ -1,7 +1,7 @@
 import { Bell, CalendarCheck, Check, FileText, Lock, Mail, Send, Table2, Workflow } from "lucide-react";
 import type { ReactNode } from "react";
 import { Typed } from "@/components/home/demos/Typed";
-import { TILES } from "@/components/home/scenes";
+import { SCENES } from "@/components/home/scenes";
 
 type SceneProps = { beat: number };
 /** `beats` is how long each step stays up, in milliseconds. A scene draws one more step than that: its last frame. */
@@ -49,7 +49,7 @@ function ReminderScene({ beat }: SceneProps) {
       <ol className="v-line" data-step={Math.max(0, beat - 1)}>
         {["90 days", "30 days", "7 days", "Notice due"].map((t, i) => <li key={t} {...from(beat, i + 2)}><i>{i < 3 ? <Bell size={15} /> : <CalendarCheck size={15} />}</i>{t}</li>)}
       </ol>
-      <p className="k-chip" {...from(beat, 5)}><CalendarCheck size={15} /> In your own calendar too</p>
+      <p className="k-chip" {...from(beat, 5)}><CalendarCheck size={15} /> Added to your calendar</p>
     </div>
   );
 }
@@ -92,7 +92,7 @@ function DuplicateScene({ beat }: SceneProps) {
         <Row beat={beat} at={0} name="Orthopedics, Apr 19" end={usd(420)} cut={out} />
         <Row beat={beat} at={0} name="MRI" end={usd(2150)} />
       </ul>
-      <div className="k-card" {...from(beat, 1)}><span>Possible duplicate</span><b>Same provider, date and amount</b><p className="v-pick"><em data-press={beat >= 2 || undefined}>Leave out</em><em>Keep both</em></p></div>
+      <div className="k-card" {...from(beat, 1)}><span>Possible duplicate</span><b>Same provider, date and amount</b><p className="v-pick"><em data-press={beat >= 2 || undefined}>Exclude</em><em>Retain both</em></p></div>
       <p className="v-sum"><b>Total billed</b><b key={String(out)}>{usd(out ? 6750 : 7170)}</b></p>
     </div>
   );
@@ -122,33 +122,33 @@ function WallScene({ beat }: SceneProps) {
         <Row beat={beat} at={3} name="J. Ortiz, associate" end="Blocked" tone="stop" until="..." />
         <Row beat={beat} at={4} name="M. Webb, admin" end="Blocked" tone="stop" until="..." />
       </ul>
-      <div className="k-card" {...from(beat, 5)}><span>Ethical wall</span><b>Being an admin doesn&rsquo;t get you past it.</b></div>
+      <div className="k-card" {...from(beat, 5)}><span>Ethical wall</span><b>Administrators are also excluded.</b></div>
     </div>
   );
 }
 
-const ASK = "Could we limit the release to claims up to the signing date?";
+const ASK = "We request that the release be limited to claims before the signing date.";
 
 function ReplyScene({ beat }: SceneProps) {
   return (
     <div className="v-flow">
       <div className="k-sheet" data-on><span><FileText size={14} /> Severance offer, section 4</span><p>Employee releases all claims, <mark {...from(beat, 1)}>including claims that arise after signing.</mark></p></div>
-      <div className="k-card" {...from(beat, 2)}><span>Red flag</span><b>It gives up claims nobody knows about yet.</b></div>
+      <div className="k-card" {...from(beat, 2)}><span>Concern</span><b>The release extends to future claims.</b></div>
       <div className="k-sheet v-letter" {...from(beat, 3)}><span><Mail size={14} /> Draft reply</span><p>{beat === 3 ? <Typed text={ASK} /> : ASK}</p></div>
     </div>
   );
 }
 
-const JOB = "Check a lease for repair costs, then write the client a short note.";
+const JOB = "Review a lease for repair costs and prepare a client note.";
 
 function BuildScene({ beat }: SceneProps) {
   return (
     <div className="v-flow">
       <p className="k-bubble" data-on>{beat === 0 ? <Typed text={JOB} /> : JOB}</p>
       <ol className="v-steps">
-        {["Find the repair clauses", "List who pays for what", "Write the client note"].map((s, i) => <li key={s} {...from(beat, i + 1)}><i>{i + 1}</i>{s}</li>)}
+        {["Locate the repair clauses", "Identify who is responsible", "Prepare the client note"].map((s, i) => <li key={s} {...from(beat, i + 1)}><i>{i + 1}</i>{s}</li>)}
       </ol>
-      <p className="k-chip" {...from(beat, 4)}><Workflow size={15} /> Saved for the whole firm</p>
+      <p className="k-chip" {...from(beat, 4)}><Workflow size={15} /> Saved for the firm</p>
     </div>
   );
 }
@@ -228,9 +228,9 @@ function CheckScene({ beat }: SceneProps) {
   const fixed = beat >= 3;
   return (
     <div className="v-flow">
-      <ul className="v-list"><Row beat={beat} at={1} name={<>Orthopedics, <span key={String(fixed)}>{fixed ? "$420" : "$240"}</span></>} end={fixed ? "Checked by you" : "Check this"} tone={fixed ? "good" : "look"} until="Reading" /></ul>
+      <ul className="v-list"><Row beat={beat} at={1} name={<>Orthopedics, <span key={String(fixed)}>{fixed ? "$420" : "$240"}</span></>} end={fixed ? "Verified" : "Check this"} tone={fixed ? "good" : "look"} until="Reading" /></ul>
       <div className="k-sheet" {...from(beat, 2)}><span><FileText size={14} /> Clinic statement, page 1</span><p>Date of service 04/19. <mark {...from(beat, 2)}>Office visit $420.00</mark></p><p>Thank you for choosing Bayside.</p></div>
-      <p className="k-chip" {...from(beat, 3)}><Check size={15} /> Your fix is kept</p>
+      <p className="k-chip" {...from(beat, 3)}><Check size={15} /> Correction retained</p>
     </div>
   );
 }
@@ -242,9 +242,9 @@ function FlagsScene({ beat }: SceneProps) {
       <ul className="v-list">
         <Row beat={beat} at={1} name="Two-year non-compete" end="[VERIFY]" tone="look" until="Reading" />
         <Row beat={beat} at={2} name="Pay and title" end="No flag" tone="good" until="Reading" />
-        <Row beat={beat} at={3} name="Ideas made at home" end="[VERIFY]" tone="look" until="Reading" />
+        <Row beat={beat} at={3} name="Personal projects" end="[VERIFY]" tone="look" until="Reading" />
       </ul>
-      <div className="k-card" {...from(beat, 4)}><span>Non-compete, section 8</span><b>No area is given. Check how Ohio treats that.</b></div>
+      <div className="k-card" {...from(beat, 4)}><span>Non-compete, section 8</span><b>No territory is defined. Verify under Ohio law.</b></div>
     </div>
   );
 }
@@ -260,7 +260,7 @@ function ConflictScene({ beat }: SceneProps) {
   );
 }
 
-const ANSWER = "Overbroad in time. We’ll produce the truck’s repair records from 2024 on, and we’re holding back older ones.";
+const ANSWER = "Overbroad in time. Defendant will produce the truck’s repair records from 2024 onward and is withholding earlier records.";
 
 function ObjectionScene({ beat }: SceneProps) {
   return (
@@ -296,14 +296,14 @@ function RiskScene({ beat }: SceneProps) {
         <Row beat={beat} at={2} name="Supply contract unsigned" end="Medium" tone="look" until="Reading" />
         <Row beat={beat} at={3} name="Logo renewal due" end="Low" tone="good" until="Reading" />
       </ul>
-      <div className="k-card" {...from(beat, 4)}><span>Seems to be missing</span><b>The 2025 insurance certificates</b></div>
+      <div className="k-card" {...from(beat, 4)}><span>Missing document</span><b>The 2025 insurance certificates</b></div>
     </div>
   );
 }
 
-const [ask, redline, table, draft, depo, demand] = TILES;
+const [ask, redline, table, draft, depo, demand] = SCENES;
 
-/** Every short scene the Platform and practice-area pages can play. The first six come from the homepage. */
+/** Every short scene the Platform, practice-area and use-case pages can play. */
 export const CLIPS = {
   ask, redline, table, draft, depo, demand,
   timeline: { shows: "Four events from different files slide into date order, and one stands out.", beats: [900, 900, 1100], Scene: TimelineScene },
@@ -314,17 +314,17 @@ export const CLIPS = {
   email: { shows: "An email and its two attachments are saved to a matter as three files.", beats: [1000, 500, 500, 500], Scene: EmailScene },
   wall: { shows: "Two people can open a matter, and an associate and an admin are blocked by an ethical wall.", beats: [600, 600, 700, 700, 900], Scene: WallScene },
   reply: { shows: "A broad release is flagged in a severance offer, and a reply asking for a change is typed.", beats: [700, 1000, 1200, 2000], Scene: ReplyScene },
-  build: { shows: "A job described in one sentence turns into a workflow with three steps.", beats: [2200, 600, 600, 700], Scene: BuildScene },
+  build: { shows: "A task described in one sentence turns into a workflow with three steps.", beats: [2200, 600, 600, 700], Scene: BuildScene },
   confirm: { shows: "A missing fact in a demand letter is filled in, and the section is approved.", beats: [900, 1400, 1100], Scene: ConfirmScene },
   verify: { shows: "Three contracts are checked one at a time. Two are verified and one is flagged.", beats: [800, 700, 700, 900], Scene: VerifyScene },
-  abstract: { shows: "Key terms are picked out of a lease and listed. Parking isn’t stated.", beats: [700, 900, 900, 900], Scene: AbstractScene },
+  abstract: { shows: "Key terms are picked out of a lease and listed. Parking is not stated.", beats: [700, 900, 900, 900], Scene: AbstractScene },
   closing: { shows: "Items on a closing checklist are ticked off, and an escrow deposit is still open.", beats: [700, 700, 700, 900], Scene: ClosingScene },
   gap: { shows: "Visits fill in by date, and a 41 day gap between two of them is pointed out.", beats: [600, 600, 600, 900, 900], Scene: GapScene },
   check: { shows: "A bill amount is marked Check this, compared with the statement and corrected.", beats: [900, 1300, 1300], Scene: CheckScene },
   flags: { shows: "Terms in an employment agreement are read for one state, and two are marked to verify.", beats: [800, 700, 700, 900], Scene: FlagsScene },
   conflict: { shows: "A repair log and a deposition give different dates, and the pair goes on a conflicts list.", beats: [800, 900, 800, 800], Scene: ConflictScene },
   objection: { shows: "A broad request gets a suggested objection and a typed draft response, with a note to confirm dates.", beats: [900, 900, 3000], Scene: ObjectionScene },
-  terms: { shows: "Price and escrow are picked out of a purchase agreement and listed. The basket isn’t stated.", beats: [700, 900, 800, 800], Scene: TermsScene },
+  terms: { shows: "Price and escrow are picked out of a purchase agreement and listed. The basket is not stated.", beats: [700, 900, 800, 800], Scene: TermsScene },
   risk: { shows: "Issues from a data room are rated high, medium or low, and a missing document is named.", beats: [700, 700, 700, 900], Scene: RiskScene },
 } satisfies Record<string, Clip>;
 

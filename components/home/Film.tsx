@@ -62,7 +62,7 @@ export function Film() {
         poster={poster.src}
         width={1600}
         height={1000}
-        aria-label="A 43-second look at Whitlock, without sound. Captions name each step."
+        aria-label="Whitlock product demonstration, without sound. Captions name each step."
         onTimeUpdate={follow}
         onSeeked={follow}
       >
@@ -75,7 +75,6 @@ export function Film() {
           </li>
         ))}
       </ol>
-      <p>Screens from the Whitlock app, with made-up contracts. 43 seconds, no sound.</p>
     </section>
   );
 }

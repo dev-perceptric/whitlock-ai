@@ -12,7 +12,7 @@ const DEPOSITION: Job = {
   steps: ["Summarize by topic", "List admissions and follow-ups"],
   result: [
     { name: "Admissions", rows: [["“I was on a call when the light changed.”", "42:7"], ["“Maybe 40. It could have been a bit more.”", "38:14"]] },
-    { name: "Follow-ups", rows: [["Ask for his phone records from that hour", "42:7"], ["Ask why he called the office before 911", "51:7"]] },
+    { name: "Follow-ups", rows: [["Request phone records for the relevant hour", "42:7"], ["Clarify why the office was called before 911", "51:7"]] },
   ],
 };
 
@@ -26,7 +26,7 @@ export function WorkflowDemo({ job = DEPOSITION }: { job?: Job }) {
     restart();
   };
   return (
-    <div className="w-win f-demo" ref={box} role="group" aria-label="Example workflow run on a made-up file">
+    <div className="w-win f-demo" ref={box} role="group" aria-label="Example workflow">
       <div className="a-bar"><FileText size={16} aria-hidden /><b>{file}</b><button type="button" className="f-run" disabled={going && !done} onClick={run}>{going || done ? <RotateCcw size={15} aria-hidden /> : <Play size={15} aria-hidden />} {done ? "Run again" : going ? "Running..." : "Run"}</button></div>
       <ol>
         {steps.map((s, i) => {

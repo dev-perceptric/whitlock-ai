@@ -23,7 +23,7 @@ export function DraftDemo() {
   };
   const line = fixed ? NEW : OLD;
   return (
-    <div className="w-win q-demo" role="group" aria-label="Example draft for a made-up case">
+    <div className="w-win q-demo" role="group" aria-label="Example draft">
       <div className="q-bar">
         <button type="button" className="q-fix" aria-pressed={fixed} onClick={() => change(() => setFixed(!fixed))}><PenLine size={16} aria-hidden /> {fixed ? "Undo the edit" : "Edit the weak line"}</button>
         <div role="group" aria-label="Layout">

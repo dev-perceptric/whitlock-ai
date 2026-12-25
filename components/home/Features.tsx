@@ -31,8 +31,8 @@ type Feature = {
 
 const FEATURES: Feature[] = [
   {
-    name: "Ask your files",
-    text: "Ask a question in plain English. Click the number beside an answer to see the sentence it came from.",
+    name: "Search matter files",
+    text: "Ask a question in plain English and receive an answer from your documents, with each citation linked to its source.",
     to: platformPath("matter-intelligence"),
     screen: ask,
     art: artAsk,
@@ -41,7 +41,7 @@ const FEATURES: Feature[] = [
   },
   {
     name: "Compare contracts",
-    text: "Choose your contracts and type a question. You get one table, with a row for each contract.",
+    text: "Apply the same questions to every contract and review the answers in a single table, with supporting quotes.",
     to: platformPath("document-review-matrix"),
     screen: table,
     art: artTable,
@@ -49,32 +49,32 @@ const FEATURES: Feature[] = [
     alt: "A table showing which of three contracts can end early, with a quote from one of them",
   },
   {
-    name: "Check a contract",
-    text: "Tell Whitlock which terms your firm accepts. It finds the clauses that break them and suggests new wording.",
+    name: "Review contracts",
+    text: "Compare an agreement with your firm’s standards. Whitlock identifies clauses that differ and suggests revised wording.",
     to: platformPath("redlining-and-matter-email"),
     screen: check,
     art: artCheck,
     alt: "A clause that fails the firm’s rules, with the suggested wording marked in green",
   },
   {
-    name: "Track deadlines",
-    text: "Whitlock finds the dates in your signed contracts. You get a reminder 90, 30 and 7 days before each one.",
+    name: "Track key dates",
+    text: "Monitor renewal and notice dates in signed contracts, with reminders 90, 30 and 7 days in advance.",
     to: areaPath("real-estate"),
     screen: dates,
     art: artDates,
     alt: "A list of contract end dates and notice dates, soonest first",
   },
   {
-    name: "Write documents",
-    text: "Get a first draft based on your files. Edit it on the page, then download it for Word.",
+    name: "Draft documents",
+    text: "Prepare first drafts from your matter files, revise them in the editor and download them for Word.",
     to: platformPath("work-product-drafting"),
     screen: draft,
     art: artDraft,
     alt: "A draft open in the editor, with buttons to download it for Word or set it out for court",
   },
   {
-    name: "Run ready-made tasks",
-    text: "Pick a task, such as reviewing an NDA or summarizing a deposition. Whitlock follows the same steps each time.",
+    name: "Run workflows",
+    text: "Apply consistent steps to recurring tasks, such as NDA review and deposition summaries.",
     to: platformPath("practice-workflows"),
     screen: flow,
     art: artFlow,
@@ -87,8 +87,8 @@ export function Features() {
   return (
     <section className="h-wrap f-features" id="features">
       <div className="f-line">
-        <h2>What Whitlock does</h2>
-        <Link href="/platform" className="f-more">See all features</Link>
+        <h2>One workspace for legal work</h2>
+        <Link href="/platform" className="f-more">View all features</Link>
       </div>
       <ul>
         {FEATURES.map((f) => (

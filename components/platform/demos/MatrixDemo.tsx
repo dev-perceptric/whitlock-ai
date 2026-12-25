@@ -8,7 +8,7 @@ type Cell = { answer: string; page: number; quote: string };
 type Row = { file: string; cells: Cell[] };
 type Mark = "Verified" | "Flagged";
 
-const COLUMNS = ["Renews by itself?", "Liability cap", "Notice to end"];
+const COLUMNS = ["Automatic renewal", "Liability cap", "Termination notice"];
 const ROWS: Row[] = [
   {
     file: "Orbit supply",
@@ -44,7 +44,7 @@ export function MatrixDemo() {
   const cell = ROWS[row].cells[column];
   const mark = (m: Mark) => setMarks(ROWS.map((_, i) => (i === row ? (marks[i] === m ? undefined : m) : marks[i])));
   return (
-    <div className="w-win x-demo" role="group" aria-label="Example review table with three made-up contracts">
+    <div className="w-win x-demo" role="group" aria-label="Example review table with three contracts">
       <div className="a-bar"><Table2 size={16} aria-hidden /><b>Vendor contracts</b><span>{ROWS.length} files</span></div>
       <div className="x-split">
         <div className="x-scroll">
@@ -65,8 +65,8 @@ export function MatrixDemo() {
         <div className="x-source" aria-live="polite">
           <Source file={ROWS[row].file} page={cell.page} quote={cell.quote} />
           <div className="x-do">
-            <button type="button" className="x-ok" aria-pressed={marks[row] === "Verified"} onClick={() => mark("Verified")}><Check size={16} aria-hidden /> Mark row verified</button>
-            <button type="button" className="x-flag" aria-pressed={marks[row] === "Flagged"} onClick={() => mark("Flagged")}><Flag size={16} aria-hidden /> Flag it</button>
+            <button type="button" className="x-ok" aria-pressed={marks[row] === "Verified"} onClick={() => mark("Verified")}><Check size={16} aria-hidden /> Mark as verified</button>
+            <button type="button" className="x-flag" aria-pressed={marks[row] === "Flagged"} onClick={() => mark("Flagged")}><Flag size={16} aria-hidden /> Flag</button>
           </div>
         </div>
       </div>

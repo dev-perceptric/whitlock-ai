@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CaseList } from "@/components/platform/CaseCards";
-import { CaseSteps } from "@/components/platform/CaseSteps";
-import { CASE_CONTENT, CASE_EXTRAS, CASE_NOTE } from "@/components/platform/cases";
+import { CASE_CONTENT, CASE_EXTRAS } from "@/components/platform/cases";
 import { PlatformPage } from "@/components/platform/PlatformPage";
 import { onSite } from "@/lib/site";
 import { caseItem, casePath, USE_ITEMS, USES_PATH } from "@/lib/use-cases";
@@ -29,9 +28,7 @@ export default async function UseCasePage({ params }: Props) {
       extra={CASE_EXTRAS[item.slug]}
       name={item.name}
       up={{ name: "Use Cases", href: USES_PATH }}
-      note={CASE_NOTE}
-      top={<CaseSteps item={item} />}
-      more={<div className="c-more"><h3>More jobs to try</h3><CaseList items={others.slice(0, MORE)} /></div>}
+      more={<div className="c-more"><h3>Related use cases</h3><CaseList items={others.slice(0, MORE)} /></div>}
     />
   );
 }

@@ -10,14 +10,14 @@ export const SUBPROCESSORS: { name: string; purpose: string; data: string; locat
 ];
 
 export const SECURITY_POINTS: { title: string; text: string }[] = [
-  { title: "Firms kept apart", text: "Row-Level Security in the database keeps every firm's data separate, checked by automated tests on every change." },
+  { title: "Separation of firm data", text: "Row-Level Security in the database keeps each firm's data separate. Automated tests verify this on every change." },
   { title: "Encryption", text: "HTTPS for all traffic. Sign-in secrets and connected-account tokens are encrypted with AES-256-GCM. Passwords are hashed with bcrypt." },
-  { title: "Sign-in", text: "Two-step sign-in, Google and Microsoft sign-in, SAML single sign-on and SCIM. Firms can require two-step sign-in or SSO." },
-  { title: "Ethical walls and access", text: "Owners, admins and members, Vault sharing, and ethical walls that block people from a matter, admins included." },
-  { title: "Audit log", text: "Every sign-in, file action, share and setting change is logged, kept at least 7 years, searchable and exportable." },
-  { title: "Data controls", text: "Legal hold, retention rules, full export at any time, and deletion of all data 30 days after a firm closes." },
-  { title: "AI use", text: "Whitlock uses Anthropic's API. Your content is not used to train AI models. Firms can bring their own Anthropic key, including one under a zero data retention agreement." },
-  { title: "Secure development", text: "Dependency audit, secret scanning, static code scanning and tests on every change. Content Security Policy on every page." },
+  { title: "Sign-in", text: "Two-step sign-in, Google and Microsoft sign-in, SAML single sign-on and SCIM are supported. Firms can require two-step sign-in or SSO." },
+  { title: "Ethical walls and access", text: "Access is managed through roles, Vault sharing and ethical walls. An ethical wall can exclude any person from a matter, including administrators." },
+  { title: "Audit log", text: "Sign-ins, file actions, shares and setting changes are logged and kept for at least 7 years. Logs can be searched and exported." },
+  { title: "Data controls", text: "Firms can apply legal holds and retention rules, and export all data at any time. Data is deleted 30 days after a firm closes." },
+  { title: "AI use", text: "Whitlock uses Anthropic's API. Your content is not used to train AI models. Firms can use their own Anthropic key, including one under a zero data retention agreement." },
+  { title: "Secure development", text: "Every change undergoes a dependency audit, secret scanning, static code scanning and automated testing. A Content Security Policy applies to every page." },
 ];
 
 export const DPA_MARKDOWN = `# Data Processing Agreement

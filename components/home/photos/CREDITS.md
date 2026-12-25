@@ -1,13 +1,9 @@
 # Photo credits
 
-The first four had their backgrounds removed, and the rest were only cropped. The people were not changed. They are from free photo libraries and aren't Whitlock customers.
+The photos were only cropped. The people were not changed. They are from free photo libraries and aren't Whitlock customers.
 
 | File | Photographer | Photo | Licence |
 | --- | --- | --- | --- |
-| assistant.webp | Sarah Pflug | https://burst.shopify.com/stock-photos/photos/professional-woman | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
-| tables.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/modern-businesswoman-portrait | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
-| workflows.webp | See the photo page | https://nappy.co/photo/KcO-oOD5YGiDPWINNSUO6 | CC0, https://nappy.co/license |
-| injury.webp | Shopify Photos | https://burst.shopify.com/stock-photos/photos/young-man-dressed-up | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
 | partner.webp | See the photo page | https://nappy.co/photo/man-in-suit%2B5ChqIJeCtA5-GcyU8IyIz | CC0, https://nappy.co/license |
 | associate.webp | April Lawrence | https://burst.shopify.com/stock-photos/photos/portrait-of-a-woman-in-a-blue-and-white-suit | https://burst.shopify.com/licenses/shopify-some-rights-reserved |
 | paralegal.webp | Matthew Henry | https://burst.shopify.com/stock-photos/photos/businesswoman-portrait | https://burst.shopify.com/licenses/shopify-some-rights-reserved |

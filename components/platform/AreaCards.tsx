@@ -2,18 +2,25 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 import { GALLERY } from "@/components/home/gallery";
 import { Photo } from "@/components/home/Photo";
-import { AREA_ITEMS, areaPath } from "@/lib/practice-areas";
+import { AREA_ITEMS, areaPath, type AreaSlug } from "@/lib/practice-areas";
 import { TEMPLATES } from "@/lib/templates";
-import { EXTRAS } from "./extras";
+
+const PHOTOS: Record<AreaSlug, keyof typeof GALLERY> = {
+  "personal-injury": "doctor",
+  litigation: "judge",
+  corporate: "handshake",
+  "real-estate": "walking",
+  employment: "welcome",
+};
 
 /** The practice areas as large cards, each with the workflows that come ready to run. */
 export function AreaCards() {
   return (
     <section className="h-wrap p-areas">
-      <h2>Pick your practice area</h2>
+      <h2>Practice areas</h2>
       <ul>
         {AREA_ITEMS.map((a) => {
-          const photo = GALLERY[EXTRAS[a.slug].wide];
+          const photo = GALLERY[PHOTOS[a.slug]];
           return (
             <li key={a.slug}>
               <Link href={areaPath(a.slug)}>

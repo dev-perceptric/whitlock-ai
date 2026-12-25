@@ -17,7 +17,7 @@ export const CaseList = ({ items, areas }: { items: UseItem[]; areas?: boolean }
 export function CaseCards() {
   return (
     <section className="h-wrap c-all">
-      <h2>What’s on your desk?</h2>
+      <h2>Explore use cases</h2>
       <CaseList items={USE_ITEMS} areas />
     </section>
   );

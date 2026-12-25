@@ -18,7 +18,7 @@ export function DemandDemo() {
   const [approved, setApproved] = useState(false);
   const cite = (i: number) => <button type="button" className="i-cite" aria-pressed={i === at} aria-label={`Source ${i + 1}`} onClick={() => setAt(i)}>{i + 1}</button>;
   return (
-    <div className="w-win z-demo" role="group" aria-label="Example demand letter for a made-up client">
+    <div className="w-win z-demo" role="group" aria-label="Example demand letter">
       <div className="a-bar"><FileText size={16} aria-hidden /><b>Demand letter: Reyes</b><span>{approved ? "1 of 5 approved" : "Draft"}</span></div>
       <div className="z-split">
         <ol>
@@ -26,11 +26,11 @@ export function DemandDemo() {
         </ol>
         <div className="z-letter">
           <p>
-            Ms. Reyes went to the emergency room with back pain she rated 7 out of 10 {cite(0)}. An MRI showed a disc herniation {cite(1)}. She missed{" "}
+            Ms. Reyes presented to the emergency room with low back pain rated 7 out of 10 {cite(0)}. An MRI confirmed a disc herniation {cite(1)}. She missed{" "}
             {filled ? <ins>three weeks of work</ins> : <mark>[CONFIRM: time off work]</mark>}.
           </p>
           <div className="x-do">
-            <button type="button" className="z-fill" aria-pressed={filled} onClick={() => { setFilled(!filled); setApproved(false); }}>{filled ? "Undo" : "Fill in the blank"}</button>
+            <button type="button" className="z-fill" aria-pressed={filled} onClick={() => { setFilled(!filled); setApproved(false); }}>{filled ? "Undo" : "Add the detail"}</button>
             <button type="button" className="x-ok" aria-pressed={approved} disabled={!filled || approved} onClick={() => setApproved(true)}>{approved ? "Section approved" : "Approve section"}</button>
           </div>
         </div>

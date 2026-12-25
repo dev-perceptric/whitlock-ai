@@ -42,7 +42,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tokensPerSeat: STARTER_TOKENS,
     storageGb: STARTER_GB,
     features: [],
-    blurb: "For a small team trying Whitlock on real matters.",
+    blurb: "For small teams beginning with Whitlock.",
   },
   team: {
     id: "team",
@@ -51,7 +51,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tokensPerSeat: TEAM_TOKENS,
     storageGb: TEAM_GB,
     features: ["oidc_sso", "audit_export"],
-    blurb: "For a practice group: more AI, more storage, Google and Microsoft sign-in.",
+    blurb: "For practice groups with greater AI usage and storage needs.",
   },
   firm: {
     id: "firm",
@@ -60,7 +60,7 @@ export const PLANS: Record<PlanId, Plan> = {
     tokensPerSeat: FIRM_TOKENS,
     storageGb: FIRM_GB,
     features: ["oidc_sso", "saml", "scim", "require_sso", "audit_export"],
-    blurb: "For the whole firm: SAML, SCIM user sync and required SSO.",
+    blurb: "For firms that require SAML sign-on and centralized user management.",
   },
 };
 

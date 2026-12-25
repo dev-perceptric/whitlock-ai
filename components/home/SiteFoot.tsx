@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
 import { AREA_ITEMS, AREAS_PATH, areaPath } from "@/lib/practice-areas";
-import { onApp } from "@/lib/site";
+import { onApp, onSite } from "@/lib/site";
 import { casePath, USE_ITEMS, USES_PATH } from "@/lib/use-cases";
 
 /** The footer on the homepage and the Platform pages. */
@@ -9,7 +9,7 @@ export function SiteFoot() {
   return (
     <footer className="h-foot">
       <div className="h-wrap">
-        <Link href="/" className="h-brand">Whitlock</Link>
+        <Link href={onSite("/")} className="h-brand">Whitlock</Link>
         <div className="h-foot-cols">
           <nav aria-label="Features">
             <Link href="/platform">Features</Link>
@@ -32,12 +32,7 @@ export function SiteFoot() {
             <a href={onApp("/login")}>Sign in</a>
           </nav>
         </div>
-        <p>
-          The people in the photos are from two free photo libraries,{" "}
-          <a href="https://burst.shopify.com" target="_blank" rel="noreferrer">Burst</a> and{" "}
-          <a href="https://nappy.co" target="_blank" rel="noreferrer">Nappy</a>. They aren’t Whitlock customers.
-        </p>
-        <p>Whitlock is software, and it doesn&rsquo;t give legal advice. Please have a lawyer check its work.</p>
+        <p>Whitlock is not a law firm and does not provide legal advice. All output should be reviewed by a qualified lawyer.</p>
       </div>
     </footer>
   );

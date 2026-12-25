@@ -11,8 +11,8 @@ export function OutlookDemo() {
   const [saved, setSaved] = useState(false);
   const views = [
     <button key="save" type="button" className="o-go" onClick={() => setSaved(true)} disabled={saved}>{saved ? <><Check size={17} aria-hidden /> Saved to Granite Tower lease</> : "Save to Granite Tower lease"}</button>,
-    <div key="ask"><b>Did the rent change?</b><p>No. It’s still $48,000 a month.</p></div>,
-    <p key="reply">Hi Dana, thank you for the signed lease. We’ll confirm the start date by Friday.</p>,
+    <div key="ask"><b>Did the rent change?</b><p>No. The rent remains $48,000 a month.</p></div>,
+    <p key="reply">Hi Dana, thank you for the signed lease. We will confirm the start date by Friday.</p>,
   ];
   return (
     <div className="w-win o-demo" role="group" aria-label="Example email in Outlook">

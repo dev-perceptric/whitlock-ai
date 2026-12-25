@@ -11,8 +11,8 @@ export function AreaJobs({ area }: { area: PracticeArea }) {
   const jobs = TEMPLATES.filter((t) => t.practiceArea === area);
   return (
     <section className="h-wrap p-jobs">
-      <h2>{jobs.length} workflows, ready to run</h2>
-      <p className="h-sub">Every new firm gets these. You can read the steps, change them, and check the first draft that comes back.</p>
+      <h2>Included workflows</h2>
+      <p className="h-sub">These workflows are included with every account. Each one can be adapted to your firm’s process.</p>
       <ul className="h-jobs">
         {jobs.map((t) => {
           const page = caseOf(t.name);
@@ -23,9 +23,9 @@ export function AreaJobs({ area }: { area: PracticeArea }) {
               <h3>{page ? <Link href={casePath(page.slug)}>{t.name}</Link> : t.name}</h3>
               <p>{t.description}</p>
               <dl>
-                <dt>You give it</dt>
+                <dt>Input</dt>
                 <dd>{needs(t.inputs).map((n) => <span key={n.label}>{n.label} <i>({n.how})</i></span>)}</dd>
-                <dt>You get</dt>
+                <dt>Output</dt>
                 <dd>{t.steps.map((s) => <span key={s.title}>{s.title}</span>)}</dd>
               </dl>
             </div>

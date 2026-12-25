@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { WorkflowDemo, type Job } from "@/components/home/demos/WorkflowDemo";
 
-/** Pick a practice area or a kind of document, then run a workflow on a made-up file. */
+/** Pick a practice area or a kind of document, then run a workflow on a sample file. */
 export function AreaDemo({ jobs, label = "Practice area" }: { jobs: { area: string; job?: Job }[]; label?: string }) {
   const [at, setAt] = useState(0);
   return (

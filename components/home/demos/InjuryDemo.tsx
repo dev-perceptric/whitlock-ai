@@ -40,7 +40,7 @@ export function InjuryDemo() {
     </p>,
   ];
   return (
-    <div className="w-win i-demo" role="group" aria-label="Example injury case with a made-up client">
+    <div className="w-win i-demo" role="group" aria-label="Example injury case">
       <div className="i-tabs">
         {TABS.map((t, i) => <button key={t} type="button" aria-pressed={i === tab} onClick={() => setTab(i)}>{t}</button>)}
       </div>

@@ -5,9 +5,9 @@ export const metadata = { title: "Terms · Whitlock" };
 export default function TermsPage() {
   return (
     <PublicShell>
-      <article className="prose-page">
-        <h1 className="public-title">Terms of service</h1>
-        <p className="muted">Last updated: December 2026</p>
+      <article className="s-text">
+        <h1>Terms of service</h1>
+        <p className="s-date">Last updated: December 2026</p>
         <h2>The service</h2>
         <p>Whitlock is software that helps legal teams search, review and draft from their own documents with AI. These terms are between Whitlock and the firm that signs up (&quot;you&quot;).</p>
         <h2>Your account</h2>

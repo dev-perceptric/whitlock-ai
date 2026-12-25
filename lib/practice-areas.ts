@@ -8,11 +8,11 @@ export type AreaItem = { slug: AreaSlug; name: string; /** Whose workflows the p
 export const AREAS_PATH = "/practice-areas";
 
 export const AREA_ITEMS: AreaItem[] = [
-  { slug: "personal-injury", name: "Personal Injury", area: "Personal injury", line: "Turn records and bills into a timeline and a demand letter. Please use made-up records for now." },
-  { slug: "litigation", name: "Litigation", area: "Litigation", line: "Summarize depositions, build a chronology and draft discovery responses." },
-  { slug: "corporate", name: "Corporate", area: "Corporate", line: "Review NDAs and purchase agreements, and compare drafts clause by clause." },
-  { slug: "real-estate", name: "Real Estate", area: "Real estate", line: "Pull key terms and renewal dates out of your leases." },
-  { slug: "employment", name: "Employment", area: "Employment", line: "Check agreements, severance offers and handbook policies." },
+  { slug: "personal-injury", name: "Personal Injury", area: "Personal injury", line: "Organize medical records, total bills and draft demand letters. Sample records only at present." },
+  { slug: "litigation", name: "Litigation", area: "Litigation", line: "Summarize depositions, build chronologies and draft discovery responses." },
+  { slug: "corporate", name: "Corporate", area: "Corporate", line: "Review agreements, conduct due diligence and manage closings." },
+  { slug: "real-estate", name: "Real Estate", area: "Real estate", line: "Abstract leases, compare portfolios and track key dates." },
+  { slug: "employment", name: "Employment", area: "Employment", line: "Review agreements, severance offers and workplace policies." },
 ];
 
 export const areaPath = (slug: AreaSlug) => `${AREAS_PATH}/${slug}`;

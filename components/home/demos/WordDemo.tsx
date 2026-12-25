@@ -5,7 +5,7 @@ import { useState } from "react";
 type Choice = "applied" | "skipped";
 
 const ISSUES = [
-  { title: "Only one side covers losses", find: "Recipient shall indemnify Discloser", put: "Each party shall indemnify the other" },
+  { title: "One-sided indemnity", find: "Recipient shall indemnify Discloser", put: "Each party shall indemnify the other" },
   { title: "Secrecy never ends", find: "forever", put: "for three years" },
   { title: "No exception for court orders", find: "to anyone", put: "to anyone, unless the law requires it" },
 ];
