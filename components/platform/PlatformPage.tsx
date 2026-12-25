@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AppDemo } from "@/components/demo/AppDemo";
 import { Drawing } from "@/components/Drawing";
 import { Closing } from "@/components/home/Closing";
 import { Faq } from "@/components/home/Faq";
@@ -18,7 +19,6 @@ import type { Extra } from "./extras";
 import type { PlatformContent } from "./pages";
 import { Process } from "./Process";
 import "./platform.css";
-import { ValueDemo } from "./ValueDemo";
 
 const Cards = ({ items }: { items: PlatformItem[] }) => (
   <ul className="p-cards">
@@ -30,7 +30,7 @@ const Cards = ({ items }: { items: PlatformItem[] }) => (
 
 type PageProps = {
   page: PlatformContent;
-  /** The feature as a picture. The overview has several to pick from. */
+  /** The feature in the app. The overview has several to pick from. */
   demo: ReactNode;
   extra: Extra;
   /** The page's name in the trail at the top. */
@@ -86,7 +86,7 @@ export function PlatformPage({ page, demo, extra, name, top }: PageProps) {
           <section key={s.title} className="h-wrap p-second">
             <h2>{s.title}</h2>
             <p className="h-sub">{s.text}</p>
-            <ValueDemo sample={s.sample} />
+            <AppDemo name={s.demo} />
           </section>
         ))}
 

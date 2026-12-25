@@ -31,9 +31,9 @@ export const toFeature = (slug: PlatformSlug): NextLink[] => {
 
 type PageProps = {
   page: Brief;
-  /** The job as a picture. An overview page has several to pick from. */
+  /** The job in the app. An overview page has several to pick from. */
   demo: ReactNode;
-  /** On an overview page, the cards that lead to the others. They come before the picture. */
+  /** On an overview page, the cards that lead to the others. They come before the demo. */
   cards?: ReactNode;
   up?: { name: string; href: string; here: string };
   /** Where to go from here. Three or four links, so the row is always full. */

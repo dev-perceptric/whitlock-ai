@@ -173,4 +173,4 @@
 /* a practice-area or use-case page */
 .home .p-trio { margin-top: 40px !important; }
 @media (min-width: 721px) and (max-width: 1020px) { .home .p-trio { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; } .p-trio a { padding: 20px 18px; } .p-trio b { font-size: 20px; } }
-.p-try h2 + .q-pick { margin-top: 32px; }
+.p-try h2 + .ad-pick { margin-top: 32px; }

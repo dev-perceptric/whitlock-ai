@@ -1,0 +1,68 @@
+/* The app itself, one screen for each step (Player.tsx), and the buttons that pick a demo (DemoPicker.tsx). */
+.ad { margin-top: 40px; padding: 36px 32px 24px; border-radius: 18px; background: var(--stone); text-align: left; }
+.ad-pick + .ad { margin-top: 0; }
+/* The window and its buttons fit on a laptop screen together. */
+.ad-screen, .ad-bar { width: min(100%, 980px, max(760px, (100svh - 190px) * 1.6)); margin-inline: auto; }
+.ad-screen { position: relative; aspect-ratio: 8 / 5; border-radius: 12px; background: #fff; box-shadow: 0 0 0 1px rgba(26, 25, 23, .12), 0 24px 48px -24px rgba(26, 25, 23, .4); overflow: hidden; }
+.ad-screen picture { position: absolute; inset: 0; opacity: 0; transition: opacity .3s ease; }
+.ad-screen [data-on] { opacity: 1; }
+.ad-screen img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
+
+/* the pointer goes to the button, presses it, and the next screen appears */
+.ad-point { position: absolute; left: var(--x); top: var(--y); width: 26px; height: 26px; margin: -3px 0 0 -5px; pointer-events: none; animation: ad-move 2.1s var(--ease-out) both; }
+.ad-point:not([data-wide]) { display: none; }
+.ad-point svg { position: relative; width: 100%; fill: var(--pen); stroke: #fff; stroke-width: 1.6; stroke-linejoin: round; filter: drop-shadow(0 2px 3px rgba(26, 25, 23, .35)); }
+.ad-point::before { content: ""; position: absolute; left: -17px; top: -19px; width: 44px; height: 44px; border-radius: 50%; background: var(--tape); opacity: 0; animation: ad-press .6s ease-out 2.1s both; }
+@keyframes ad-move { 0%, 25% { left: 62%; top: 88%; } 0% { opacity: 0; } 20% { opacity: 1; } }
+@keyframes ad-press { from { opacity: .8; transform: scale(.3); } to { opacity: 0; transform: scale(1.2); } }
+
+.ad-bar { display: flex; gap: 8px; margin-top: 18px; }
+.home .ad-bar ol { flex: 1; display: grid; grid-template-columns: repeat(var(--steps), minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
+.home .ad-bar button { display: flex; align-items: center; justify-content: center; gap: 9px; width: 100%; height: 100%; min-height: 48px; padding: 6px 10px; border: 0; border-radius: 10px; background: #fff; font-size: 16px; font-weight: 600; line-height: 1.25; cursor: pointer; transition: background-color .15s ease; }
+.ad-bar svg, .ad-pick svg { flex: none; }
+.home .ad-bar [aria-current] { background: var(--tape); }
+.home .ad-bar .ad-again { flex: none; width: 48px; height: auto; padding: 0; }
+
+.ad-pick { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+.h-top .ad-pick { margin-top: 40px; }
+.ad-pick[data-even] { display: grid; grid-template-columns: repeat(var(--in-row), minmax(0, 1fr)); }
+.home .ad-pick button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; min-height: 84px; padding: 10px 8px; border: 1px solid var(--rule); border-radius: 10px; background: #fff; font-size: 16px; font-weight: 600; line-height: 1.25; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.home .ad-pick [aria-pressed="true"] { border-color: var(--tape); background: var(--tape); }
+.home .ad-about { max-width: 96ch; margin: 20px auto 0; color: #55524c; text-align: center; text-wrap: balance; }
+.ad-about a { color: var(--pen); font-weight: 600; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--tape); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+/* the programs it works with */
+.ad-with h2 { text-align: center; }
+.home .ad-with ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; margin: 40px 0 0; padding: 0; list-style: none; }
+.ad-with li { display: flex; flex-direction: column; align-items: center; padding: 26px 12px 24px; border: 1px solid var(--rule); border-radius: 18px; text-align: center; }
+.ad-with li div { display: flex; gap: 14px; height: 48px; margin-bottom: 16px; }
+.ad-with img { width: auto; height: 48px; }
+.ad-with img + img, .ad-with img:has(+ img) { align-self: center; height: 38px; }
+.ad-with b { font-size: 17px; font-weight: 600; line-height: 1.3; }
+.ad-with span { margin-top: 4px; color: #55524c; font-size: 16px; line-height: 1.4; text-wrap: balance; }
+
+@media (hover: hover) and (pointer: fine) {
+  .home .ad-bar button:hover, .home .ad-pick button:hover { background: var(--tape-2); }
+  .home .ad-bar [aria-current]:hover, .home .ad-pick [aria-pressed="true"]:hover { background: #ffa6be; }
+}
+@media (max-width: 1100px) {
+  .home .ad-with ul { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .ad-pick[data-even="6"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .home .ad-with ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 28px; }
+  .ad { margin: 28px -8px 0; padding: 20px 14px 14px; }
+  .ad-pick { margin-inline: -8px; }
+  .ad-screen { width: min(100%, 330px); aspect-ratio: 39 / 62; border-radius: 22px; }
+  .ad-point { left: var(--tx); top: var(--ty); }
+  .ad-point:not([data-wide]) { display: block; }
+  .ad-point:not([data-phone]) { display: none; }
+  .ad-bar { width: 100%; }
+  .home .ad-bar button { flex-direction: column; gap: 5px; min-height: 76px; padding: 8px 4px; font-size: 15px; text-align: center; }
+  .home .ad-bar .ad-again { width: 44px; }
+  .ad-pick[data-even] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* with five, the first has a row to itself */
+  .ad-pick[data-even="5"] button:first-child { grid-column: 1 / -1; }
+  .home .ad-about { text-align: left; text-wrap: pretty; }
+}
+@media (prefers-reduced-motion: reduce) { .ad-screen picture, .home :is(.ad-bar, .ad-pick) button { transition: none; } }

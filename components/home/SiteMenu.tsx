@@ -1,8 +1,9 @@
 "use client";
 
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { PAGE_ICON } from "@/components/demo/icons";
 import { Drawing } from "@/components/Drawing";
 import type { FigureName } from "@/lib/hairline/figures";
 import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
@@ -10,25 +11,25 @@ import { AREA_ITEMS, areaPath, AREAS_PATH, type AreaSlug } from "@/lib/practice-
 import { casePath, USE_ITEMS, USES_PATH } from "@/lib/use-cases";
 
 type Name = "Features" | "Practice areas" | "Use cases" | "Menu";
-type Entry = { href: string; name: string; line: string; figure?: FigureName };
+type Entry = { href: string; name: string; line: string; icon: LucideIcon; figure?: FigureName };
 
-const cases = (area: AreaSlug): Entry[] => USE_ITEMS.filter((u) => u.area === area).map((u) => ({ href: casePath(u.slug), name: u.name, line: u.line }));
+const cases = (area: AreaSlug): Entry[] => USE_ITEMS.filter((u) => u.area === area).map((u) => ({ href: casePath(u.slug), name: u.name, line: u.line, icon: PAGE_ICON[u.slug] }));
 
 const MENUS: { name: Exclude<Name, "Menu">; all: { href: string; name: string }; items: Entry[]; /** Columns with headings, for the longest menu. */ columns?: { name: string; items: Entry[] }[][] }[] = [
   {
     name: "Features",
     all: { href: "/platform", name: "View all features" },
-    items: PLATFORM_ITEMS.map((i) => ({ href: platformPath(i.slug), name: i.name, line: i.line, figure: i.figure })),
+    items: PLATFORM_ITEMS.map((i) => ({ href: platformPath(i.slug), name: i.name, line: i.line, icon: PAGE_ICON[i.slug], figure: i.figure })),
   },
   {
     name: "Practice areas",
     all: { href: AREAS_PATH, name: "View all practice areas" },
-    items: AREA_ITEMS.map((a) => ({ href: areaPath(a.slug), name: a.name, line: a.line, figure: a.figure })),
+    items: AREA_ITEMS.map((a) => ({ href: areaPath(a.slug), name: a.name, line: a.line, icon: PAGE_ICON[a.slug], figure: a.figure })),
   },
   {
     name: "Use cases",
     all: { href: USES_PATH, name: "View all use cases" },
-    items: USE_ITEMS.map((u) => ({ href: casePath(u.slug), name: u.name, line: u.line })),
+    items: USE_ITEMS.map((u) => ({ href: casePath(u.slug), name: u.name, line: u.line, icon: PAGE_ICON[u.slug] })),
     // Four, three and three, so the columns end close together.
     columns: [
       [{ name: "Corporate", items: cases("corporate") }],
@@ -69,7 +70,7 @@ export function SiteMenu({ links, login }: { links: { name: string; href: string
       {items.map((i) => (
         <li key={i.href}>
           <Link href={i.href} onClick={close}>
-            {i.figure && <Drawing figure={i.figure} />}
+            {i.figure ? <Drawing figure={i.figure} /> : <i.icon size={22} aria-hidden />}
             <span><b>{i.name}</b>{i.line}</span>
           </Link>
         </li>
@@ -110,7 +111,7 @@ export function SiteMenu({ links, login }: { links: { name: string; href: string
             <details key={m.name} name="site-menu">
               <summary>{m.name}<ChevronDown size={18} aria-hidden /></summary>
               <ul>
-                {m.items.map((i) => <li key={i.href}><Link href={i.href} onClick={close}>{i.name}</Link></li>)}
+                {m.items.map((i) => <li key={i.href}><Link href={i.href} onClick={close}><i.icon size={20} aria-hidden />{i.name}</Link></li>)}
                 <li className="m-all"><Link href={m.all.href} onClick={close}>{m.all.name}</Link></li>
               </ul>
             </details>
