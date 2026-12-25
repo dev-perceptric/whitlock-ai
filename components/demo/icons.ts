@@ -1,15 +1,16 @@
 import {
-  AlarmClock, BookCheck, Briefcase, Building2, CalendarClock, CalendarDays, Car, CircleAlert, ClipboardList, Coins, CopyMinus, Cpu, Factory, FileLock2, FilePen, Files, FileSearch,
+  AlarmClock, BookCheck, Briefcase, Building, Building2, CalendarClock, CalendarDays, Car, CircleAlert, ClipboardList, Coins, CopyMinus, Cpu, Factory, FileLock2, FilePen, Files, FileSearch,
   FileText, FolderOpen, FolderSearch, Gavel, Handshake, HeartPulse, IdCard, KeyRound, Landmark, Layers, ListChecks, Mail, MessageSquareText, MessagesSquare, Mic, Quote,
   Repeat2, Scale, ScanText, Search, Send, Sparkles, SquareCheckBig, Stethoscope, Store, Table2, WalletCards, Workflow, Zap, type LucideIcon,
 } from "lucide-react";
 import type { IndustrySlug } from "@/lib/industries";
 import type { PlatformSlug } from "@/lib/platform";
 import type { AreaSlug } from "@/lib/practice-areas";
+import type { TeamSlug } from "@/lib/teams";
 import type { UseSlug } from "@/lib/use-cases";
 
 /** One icon for each page. */
-export const PAGE_ICON: Record<PlatformSlug | AreaSlug | UseSlug | IndustrySlug, LucideIcon> = {
+export const PAGE_ICON: Record<PlatformSlug | AreaSlug | UseSlug | IndustrySlug | TeamSlug, LucideIcon> = {
   "matter-intelligence": Search,
   "document-review-matrix": Table2,
   "work-product-drafting": FilePen,
@@ -42,6 +43,9 @@ export const PAGE_ICON: Record<PlatformSlug | AreaSlug | UseSlug | IndustrySlug,
   technology: Cpu,
   manufacturing: Factory,
   retail: Store,
+
+  "in-house": Building,
+  "law-firms": Scale,
 };
 
 /** The icons on the steps of a demo. The demos name them, so the tests can read the demos without drawing anything. */

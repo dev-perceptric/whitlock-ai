@@ -14,9 +14,9 @@ import type { FigureName } from "@/lib/hairline/figures";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { platformItem, platformPath, type PlatformSlug } from "@/lib/platform";
 import { onApp } from "@/lib/site";
-import { casePath, type UseItem } from "@/lib/use-cases";
+import { caseItem, casePath, type UseItem } from "@/lib/use-cases";
 import { figureFor } from "@/lib/workflow-figures";
-import type { Brief } from "./brief";
+import type { Brief, LearnBrief } from "./brief";
 import { Clips } from "./Clips";
 import "./platform.css";
 import { Process } from "./Process";
@@ -28,6 +28,11 @@ export const toFeature = (slug: PlatformSlug): NextLink[] => {
   const item = platformItem(slug);
   return item ? [{ href: platformPath(slug), name: item.name, line: item.line, figure: item.figure }] : [];
 };
+
+export const toLearn = (learn: LearnBrief["learn"]): NextLink[] => learn.flatMap((slug) => {
+  const useCase = caseItem(slug);
+  return useCase ? [toCase(useCase)] : toFeature(slug as PlatformSlug);
+});
 
 type PageProps = {
   page: Brief;
@@ -99,7 +104,7 @@ export function BriefPage({ page, demo, cards, up, next }: PageProps) {
           </div>
         </section>
 
-        <Closing title="Try Whitlock at your firm" />
+        <Closing title={page.closing ?? "Try Whitlock at your firm"} />
       </main>
       <SiteFoot />
     </div>

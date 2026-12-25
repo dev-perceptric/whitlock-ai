@@ -3,6 +3,7 @@ import { INDUSTRIES_PATH, INDUSTRY_ITEMS, industryPath } from "@/lib/industries"
 import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
 import { AREA_ITEMS, AREAS_PATH, areaPath } from "@/lib/practice-areas";
 import { onApp, onSite } from "@/lib/site";
+import { TEAM_ITEMS, teamPath } from "@/lib/teams";
 import { casePath, USE_ITEMS, USES_PATH } from "@/lib/use-cases";
 
 /** The footer on the homepage and the Platform pages. */
@@ -24,9 +25,11 @@ export function SiteFoot() {
             <Link href={USES_PATH}>Use cases</Link>
             {USE_ITEMS.map((i) => <Link key={i.slug} href={casePath(i.slug)}>{i.name}</Link>)}
           </nav>
-          <nav aria-label="Industries">
-            <Link href={INDUSTRIES_PATH}>Industries</Link>
+          <nav aria-label="Solutions">
+            <b>Solutions</b>
+            {TEAM_ITEMS.map((t) => <Link key={t.slug} href={teamPath(t.slug)}>{t.name}</Link>)}
             {INDUSTRY_ITEMS.map((i) => <Link key={i.slug} href={industryPath(i.slug)}>{i.name}</Link>)}
+            <Link href={INDUSTRIES_PATH}>All industries</Link>
           </nav>
           <nav aria-label="More">
             <b>More</b>

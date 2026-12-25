@@ -9,8 +9,8 @@ type Item = { name: string; icon: ReactNode; frames: Frame[]; text?: string; hre
 export function DemoPicker({ items, label }: { items: Item[]; label: string }) {
   const [on, setOn] = useState(0);
   const { frames, text, href, name } = items[on];
-  // Five or six fit in one row and eight in two, so no button is left on a row of its own.
-  const inRow = { 5: 5, 6: 6, 8: 4 }[items.length];
+  // Three, five or six fit in one row and eight in two, so no button is left on a row of its own.
+  const inRow = { 3: 3, 5: 5, 6: 6, 8: 4 }[items.length];
   return (
     <>
       <div className="ad-pick" role="group" aria-label={label} data-even={inRow} style={{ "--in-row": inRow } as CSSProperties}>

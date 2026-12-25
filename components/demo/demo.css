@@ -61,6 +61,7 @@
   .home .ad-bar button { flex-direction: column; gap: 5px; min-height: 76px; padding: 8px 4px; font-size: 15px; text-align: center; }
   .home .ad-bar .ad-again { width: 44px; }
   .ad-pick[data-even] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ad-pick[data-even="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   /* with five, the first has a row to itself */
   .ad-pick[data-even="5"] button:first-child { grid-column: 1 / -1; }
   .home .ad-about { text-align: left; text-wrap: pretty; }

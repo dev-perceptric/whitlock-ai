@@ -1,13 +1,8 @@
 import type { IndustrySlug } from "@/lib/industries";
-import type { PlatformSlug } from "@/lib/platform";
-import type { UseSlug } from "@/lib/use-cases";
-import { PRIVATE, type Brief } from "./brief";
+import { PRIVATE, type Brief, type LearnBrief } from "./brief";
 import { NO_REAL_RECORDS, REAL_RECORDS, SCANS } from "./pages";
 
-/** `learn` is the row of three links at the end of the page. */
-type IndustryBrief = Brief & { learn: [PlatformSlug | UseSlug, PlatformSlug | UseSlug, PlatformSlug | UseSlug] };
-
-export const INDUSTRY_CONTENT: Record<IndustrySlug, IndustryBrief> = {
+export const INDUSTRY_CONTENT: Record<IndustrySlug, LearnBrief> = {
   energy: {
     title: "AI for energy lawyers · Whitlock",
     description: "Whitlock helps energy lawyers compare land leases, follow new federal rules and keep track of notice dates.",

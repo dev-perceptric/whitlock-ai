@@ -1,7 +1,7 @@
 // Whitlock answers on two addresses: the main one (SITE_URL) shows the homepage and the public pages, and the app's
 // (APP_URL) has everything people sign in to. With no SITE_URL, as in development, one address does both jobs.
 
-const PUBLIC = ["/platform", "/practice-areas", "/use-cases", "/industries", "/pricing", "/terms", "/privacy", "/trust", "/.well-known"];
+const PUBLIC = ["/platform", "/practice-areas", "/use-cases", "/industries", "/teams", "/pricing", "/terms", "/privacy", "/trust", "/.well-known"];
 
 const base = (name: "APP_URL" | "SITE_URL") => (process.env[name] ?? "").replace(/\/$/, "");
 const siteHost = () => (base("SITE_URL") ? new URL(base("SITE_URL")).host : null);
