@@ -10,17 +10,23 @@ next: harvey-vs-legora, harvey-ai-alternatives, best-ai-legal-document-review
 checked: 2026-12-26
 ---
 
-Before you go looking for a Legora alternative, try a quick exercise: write down the parts of Legora your team opens every week.
+The best Legora alternative depends on the part of Legora you’d miss. For the review table, look at Whitlock, or at Harvey if your sets are very large. For the Word add-in, look at Gavel Exec or Spellbook. For the whole workspace, it’s Harvey or Vincent AI.
 
-For many teams, that list is short. It’s the review table, the Word add-in or the agent. This matters because few other products are strong in all three, but if you only need one of them, you have a lot more to choose from, and several of those tools put their price on the website.
+So before you book any demos, write down the parts your team opens every week. For many teams, the list is one line long:
 
-That’s how we’ve set up this list. For each of the 11 alternatives, you’ll see which part of Legora it replaces, where it stops and how you can try it.
+[shot lalt-part] Few products are strong in every row. If you only need one, you have a lot more to choose from.
+
+For each of the 11 alternatives below, you’ll see which part of Legora it replaces, where it stops and how you can try it. Several of them put their price on the website.
 
 ## What does Legora do well, and who should keep it?
 
 Legora brings document review, drafting and legal research together for law firms and in-house teams. Two things about it are hard to match: there’s no seat minimum, and several people can work in the same review table.
 
-Here’s what you’d be replacing:
+Here’s that table, being set up:
+
+[shot legora-11] Each document gets a row, and each question gets a column. You write the question once, in the box on the right.
+
+And here’s everything else you’d be replacing:
 
 | Part of Legora | What it does |
 | --- | --- |
@@ -32,16 +38,18 @@ Here’s what you’d be replacing:
 | Public price | {legora.price} |
 | Trial | {legora.trial} |
 
+### When you should keep it
+
 If your firm relies on iManage permissions or Intapp ethical walls, think twice before you leave, because Legora carries both over. The same goes if your team marks cells as reviewed and locks them. That’s a careful way of working together, and you’d be giving it up.
 
 ## Why do teams look for a Legora alternative?
 
 We read through Legora’s website, and four points could matter to you:
 
-- **You can’t see a price:** Each team gets its own quote after a consultation. That’s slow when a client matter starts on Monday.
-- **The trial goes through sales:** We found no way to open an account on your own.
-- **The size limit of a review table isn’t stated:** The page mentions thousands of documents. If your next project has 8,000, ask for the figure in writing.
-- **Connections vary:** Each one can do different things, and some may not be available to every customer.
+- **You can’t see a price.** Each team gets its own quote after a consultation. That’s slow when a client matter starts on Monday.
+- **The trial goes through sales.** We found no way to open an account on your own.
+- **The size limit of a review table isn’t stated.** The page mentions thousands of documents. If your next project has 8,000, ask for the figure in writing.
+- **Connections vary.** Each one can do different things, and some may not be available to every customer.
 
 ## The 11 best Legora alternatives
 
@@ -74,11 +82,19 @@ Q: How would you like to try it?
 
 **Best for:** Teams that use review tables and Word playbooks, and want to buy without a call.
 
-If the review table is what you’d miss most, start here, because ours works in much the same way. You add documents as rows and write up to 20 questions as columns, like “What is the liability cap?” Click an answer and you’ll see the quote and the page it came from. If a document is unclear, assign it to a colleague.
+### The table works the way you’re used to
 
-Sometimes it’s one contract that needs the work. For that, the Word add-in checks the contract against your firm’s playbook. The edits you accept go in as tracked changes, each with a comment that records the reason.
+If the review table is what you’d miss most, start here. You add documents as rows and write up to 20 questions as columns, like “What is the liability cap?” Click an answer and this opens:
 
-There are also ready-made workflows for common jobs, like a [purchase agreement summary](/use-cases/purchase-agreement-review).
+[shot w-table-cell] “No cap” is a surprising answer, so you check it. The sentence is right there, and nobody had to reopen the license.
+
+If a document is unclear, assign it to a colleague. When the table is done, you can ask questions about the table itself, like which contracts have no cap.
+
+### One contract gets the same treatment in Word
+
+[shot w-word-check] Your playbook on the right, their draft on the left. Two rules fail, and one button turns both fixes into tracked changes.
+
+Each edit you accept carries a comment that records the reason. There are also ready-made workflows for common jobs, like a [purchase agreement summary](/use-cases/purchase-agreement-review).
 
 + Comments, assignments and verified marks inside the table
 + Questions about the finished table, like which contracts have no cap
@@ -98,9 +114,15 @@ There are also ready-made workflows for common jobs, like a [purchase agreement 
 
 **Best for:** Firms that have outgrown a table of a few thousand documents.
 
-Remember that missing size limit? Harvey publishes its own. A review table accepts 10,000 files at a time, and the vault behind it holds 100,000 documents.
+### It publishes the number Legora doesn’t
 
-If your team knows Legora, the way of working will feel familiar. Each column pulls one point from every file, a cell opens the original wording, and a reviewer can verify, flag or lock it. An associate on a share purchase, for example, could run the change of control workflow over the data room and then ask Harvey for an issues list.
+[shot harvey-10] 10,000 files in one table. Your 8,000-document project fits, and you know it before the first call.
+
+The vault behind it holds 100,000 documents.
+
+### Your team won’t have much to relearn
+
+Each column pulls one point from every file, a cell opens the original wording, and a reviewer can verify, flag or lock it. An associate on a share purchase, for example, could run the change of control workflow over the data room and then ask Harvey for an issues list.
 
 + Stated limits for tables and vaults
 + Daily folder updates from five storage systems
@@ -116,7 +138,7 @@ If your team knows Legora, the way of working will feel familiar. Each column pu
 
 **Best for:** Larger firms that want tables, playbooks and a legal library from the same owner.
 
-Go through the parts of Legora one by one, and Vincent has something close for most of them:
+### It has a match for most of your list
 
 - **Tables** for reviewing many documents
 - **A Playbook** for incoming agreements
@@ -124,7 +146,9 @@ Go through the parts of Legora one by one, and Vincent has something close for m
 - **An add-in** for Word
 - **Studio**, a workflow builder that takes the place of Legora’s workflows
 
-Let’s say three associates are reviewing the same 200 distribution agreements. A Vincent Project keeps their questions, files and output together, and its activity log shows who did what. When they’re done, the findings can move from the table into a first draft.
+### You can see who did what
+
+Let’s say three associates are reviewing the same 200 distribution agreements. A Vincent Project keeps their questions, files and output together, and its activity log shows each person’s work. When they’re done, the findings can move from the table into a first draft.
 
 + Shared projects with a log of each member’s actions
 + Playbook review with suggested wording
@@ -142,11 +166,19 @@ Let’s say three associates are reviewing the same 200 distribution agreements.
 
 **Best for:** Transactional teams that spent most of their Legora time in Word.
 
-Spellbook starts from the contract that’s open on your screen. With one click, it runs the playbook, looks for risks and proofreads the document. The rules that failed come up first, so you’ll see an uncapped indemnity before you see a missing definition.
+### One click, in the contract on your screen
+
+Spellbook runs the playbook, looks for risks and proofreads the document in one go. Then it puts the results in order:
+
+[shot spellbook-7] You see the uncapped indemnity before the missing definition. The small stuff stays folded away until you want it.
 
 For work across many files, there’s Associate, which can ask one question of each document and put the answers in a table.
 
-It also has something we didn’t see advertised on the Legora pages we read: a benchmark called Compare to Market, which puts your clause next to others of the same type.
+### It tells you what’s normal
+
+We didn’t see this one advertised on the Legora pages we read. It’s called Compare to Market, and it puts your clause next to others of the same type:
+
+[shot spellbook-43] “That’s market” is easy to say on a call. Here you can check it, against other contracts and your own.
 
 + Playbooks, risk check and proofreading in one step
 + Market data for more than 270 clause types
@@ -164,11 +196,17 @@ It also has something we didn’t see advertised on the Legora pages we read: a 
 
 **Best for:** Small transactional firms that want playbooks in Word at a fixed price.
 
-You might worry that running a 40-rule playbook gets expensive. In Gavel Exec it counts as one query, no matter how long the playbook is, and a paid seat comes with 1,000 queries a month. So if you review a few contracts a day, the cost is easy to predict.
+### A long playbook doesn’t cost more
+
+You might worry that running a 40-rule playbook gets expensive. In Gavel Exec it counts as one query, and a paid seat comes with 1,000 queries a month. Say you review five contracts a day:
+
+[shot lalt-queries] You’d have to try hard to reach the limit.
 
 Before it redlines anything, you tell it which party you act for, the jurisdiction, and whether you want a light, market or aggressive style.
 
-When you have many files at once, use Batch Analysis in the web app. It builds a grid with a column for each document. Legora’s table does the same with rows, and adds shared review.
+### There’s a table, turned on its side
+
+[shot gavel-exec-14] Documents go across the top here, not down the side. You can export the grid, but Legora adds shared review.
 
 + Same published rate for one lawyer or five
 + Rules drafted from your existing checklists
@@ -186,9 +224,17 @@ When you have many files at once, use Batch Analysis in the web app. It builds a
 
 **Best for:** Teams willing to put together their own version of Legora’s main features.
 
-In October 2026, Anthropic released a tabular review for legal work, and it looks a lot like the one in Legora. Agreements go down the side, questions go across the top, and every answer opens its passage. There’s a separate playbook review too, which quotes the contract next to your position.
+### It got a review table of its own
 
-But you don’t have to pick one or the other. Claude lists a connector for Legora itself, so you could keep a few Legora licenses and give the rest of the staff a general assistant.
+In October 2026, Anthropic released a set of ready-made pages for legal work:
+
+[shot claude-6] One of them is a tabular review, and it looks a lot like Legora’s. Agreements go down the side, questions go across the top.
+
+Every answer opens its passage. There’s a separate playbook review too, which quotes the contract next to your position.
+
+### You don’t have to pick one or the other
+
+[shot claude-11] Look for the fourth name. You could keep a few Legora licenses and give everyone else a general assistant.
 
 + Standard seats for a team of two or more
 + Summaries of the other side’s redlines in Word
@@ -206,9 +252,17 @@ But you don’t have to pick one or the other. Claude lists a connector for Lego
 
 **Best for:** Litigation groups that found Legora’s US research too new.
 
+### The case law and the citator are already there
+
 Legora only added US case law in August 2026, and in September it said it was still building a citator. Thomson Reuters already has both in Westlaw, and that’s what CoCounsel Legal works from.
 
-It covers the table as well. Tabular Analysis puts up to 100 questions to each document and footnotes every answer. Then, when it’s time to write, Westlaw Brief Builder drafts a motion in stages and waits for you to choose the arguments.
+### It covers the table as well
+
+Tabular Analysis puts up to 100 questions to each document:
+
+[shot cocounsel-14] Every answer has a footnote. It’s a format lawyers have trusted for a while.
+
+Then, when it’s time to write, Westlaw Brief Builder drafts a motion in stages and waits for you to choose the arguments.
 
 + KeyCite for cases, statutes and regulations
 + Exact clause wording in a table when you ask for it
@@ -225,7 +279,15 @@ It covers the table as well. Tabular Analysis puts up to 100 questions to each d
 
 **Best for:** In-house lawyers who work alone or in a small department.
 
-If you’re the only lawyer at your company, take a look at this one. GC AI is built only for company legal departments, and one person can subscribe on the website after a 14-day trial.
+### One person can buy it on the website
+
+If you’re the only lawyer at your company, take a look at this one. GC AI is built only for company legal departments, and the price for one seat is public:
+
+[shot gc-ai-0] Paying for the year saves you $1,000. Two months of paying by the month will tell you whether it’s worth it.
+
+You can also try it for 14 days first.
+
+### It gives you three answers, not thirty comments
 
 When you run a playbook, it marks each term Pass, Fallback or Flag and suggests a redline. You can finish the edit in Word or in the browser. If you want to check something, a citation opens the source and highlights the words it relies on.
 
@@ -242,9 +304,17 @@ When you run a playbook, it marks each term Pass, Fallback or Flag and suggests 
 
 **Best for:** Companies where legal is one of many departments that will use AI.
 
-The argument for Copilot is mostly a practical one. If your department already works in Word and Outlook, you can add AI right there, keep the file permissions you already have and share the cost with the rest of the company.
+### The argument is a practical one
 
-For contracts, it reads your playbook, suggests redlines and leaves the choice to you. There are two limits to know about, though. The playbook has to be a Word file, and Copilot can’t yet compare a contract with a template or a previous agreement.
+If your department already works in Word and Outlook, you can add AI right there, keep the file permissions you already have and share the cost with the rest of the company.
+
+For contracts, it reads your playbook, suggests redlines and leaves the choice to you. It also copes with a draft that’s been around the table a few times:
+
+[shot copilot-17] The other side’s old changes stay separate from Copilot’s new ones. By the third round, you’ll be glad of that.
+
+### Two limits to know about
+
+The playbook has to be a Word file. And Copilot can’t yet compare a contract with a template or a previous agreement.
 
 + Templates made from approved precedents
 + One-month trial
@@ -262,9 +332,15 @@ For contracts, it reads your playbook, suggests redlines and leaves the choice t
 
 **Best for:** Large companies whose signed contracts matter as much as the new ones.
 
-Legora helps a legal team work on the documents in front of it. Luminance also looks after the ones that are finished. It connects amendments to the main agreement, and when a policy changes, it can compare thousands of contracts with your current playbook.
+### It looks after the contracts you’ve finished
 
-That history helps you in a negotiation too, because it shows you what you conceded to the same company last time. And once you’ve made a redline, its assistant can write the Word comment that explains it to the other side.
+Legora helps a legal team work on the documents in front of it. Luminance also connects amendments to the main agreement and keeps the signed ones in view. So when a policy changes, you can go back:
+
+[shot luminance-5] A new data policy, and years of contracts signed under the old one. This finds the ones that no longer fit.
+
+### Its memory helps you negotiate
+
+It shows you what you conceded to the same company last time. And once you’ve made a redline, its assistant can write the Word comment that explains it to the other side.
 
 + One view of a relationship across several agreements
 + What it learns stays with your organization
@@ -281,11 +357,17 @@ That history helps you in a negotiation too, because it shows you what you conce
 
 **Best for:** Litigators who used Fact Intelligence and also have to manage discovery.
 
-Legora’s Fact Intelligence collects dates, people and sources from your case documents. Everlaw starts one step earlier, with the review and production of the evidence. The useful documents then move into a part called Storybuilder.
+### It starts one step earlier than Legora
 
-That’s where the case comes together. You sort facts by date, tie each one to a document or a line of testimony, and ask Writing Assistant for a memo or a deposition outline. When you write a brief in Word, its links lead back to the evidence.
+Legora’s Fact Intelligence collects dates, people and sources from your case documents. Everlaw begins with the review and production of the evidence. The useful documents then move into a part called Storybuilder, where you sort facts by date and tie each one to a document or a line of testimony.
 
-Just keep in mind that we saw no contract playbooks on the pages we read, so it only replaces the disputes side of Legora.
+[shot everlaw-2] One search across every deposition in the matter. Who said it first is a question you can now answer before lunch.
+
+### The brief stays tied to the evidence
+
+[shot everlaw-9] You write in Word, and each citation links back to its source document.
+
+You can also ask Writing Assistant for a memo or a deposition outline. Just keep in mind that we saw no contract playbooks on the pages we read, so it only replaces the disputes side of Legora.
 
 + One search across all testimony, with synced video
 + Page and line for each point in a transcript summary
@@ -317,6 +399,12 @@ Now take the list you made at the start and hold it against this table. It shows
 
 ## How much do the Legora alternatives cost?
 
+Five of the 11 have a public price for one person:
+
+[shot lalt-year] The cheapest two are general assistants. Gavel Exec and GC AI are made for contracts, and Whitlock covers contracts and case files.
+
+And here’s the full list, with trials:
+
 | Tool | Best for | Public price | Trial |
 | --- | --- | --- | --- |
 | Whitlock | Tables and playbooks without a call | {whitlock.price} | {whitlock.trial} |
@@ -333,24 +421,25 @@ Now take the list you made at the start and hold it against this table. It shows
 
 ## Which Legora alternative fits your team?
 
-Match it to the part you’re replacing:
+Go with the part you’re replacing, using [the table of parts](#which-parts-of-legora-does-each-tool-replace) to check for gaps. Then test it, because you have an advantage that first-time buyers don’t: work you’ve already finished in Legora.
 
-- **The review table:** Whitlock for a small or mid-sized firm, or Harvey for very large sets.
-- **The Word add-in:** Gavel Exec for a published price, Spellbook for market comparisons, or GC AI if you’re a single in-house lawyer.
-- **The whole workspace:** Harvey or Vincent AI. Expect a guided start with both.
-- **The disputes features:** Everlaw for the evidence, or CoCounsel Legal for the law.
+1. Export one completed review table before your access ends.
+2. Load the same documents into the new tool and ask the same questions.
+3. Compare the two tables cell by cell.
 
-You also have an advantage that first-time buyers don’t: work you’ve already finished in Legora. Export one completed review table before you test. Then load the same documents into the new tool, ask the same questions and compare the two tables cell by cell.
+Most cells will agree. These are the ones to look at:
 
-Wherever the answers differ, look closer. That’s how you find out where each tool reads too quickly, and which of your questions need clearer wording.
+[shot lalt-cells] You don’t know yet which tool is right about the license. The contract does.
+
+That’s how you find out where each tool reads too quickly, and which of your questions need clearer wording.
 
 [faq]
 Q: Does Legora work for a small law firm?
 A: Yes. Legora says boutique firms use it and that a team can start with one license. You’ll still have to ask for a quote and arrange the trial with sales, though.
 Q: Can we get our data out of Legora before we switch?
-A: Legora says you can request a full export at the end of the contract, and that it deletes the data after that. Ask for the export early, and check that your review tables are part of it.
+A: Yes. Legora says you can request a full export at the end of the contract, and that it deletes the data after that. Ask for the export early, and check that your review tables are part of it.
 Q: Is Harvey better than Legora?
-A: It depends on your files and how you want to buy. Harvey publishes higher document limits. Legora says it has no seat minimum, and it offers a trial through its sales team.
+A: For very large document sets, yes, because Harvey publishes higher limits. For a small start, no. Legora says it has no seat minimum, and it offers a trial through its sales team.
 Q: Which Legora alternatives show their prices?
 A: Whitlock, Gavel Exec, Claude, GC AI and Microsoft 365 Copilot do. CoCounsel Legal also shows one online, but only to new customers with up to 10 attorneys.
 [/faq]

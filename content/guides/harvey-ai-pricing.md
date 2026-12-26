@@ -2,18 +2,20 @@
 kind: pricing
 title: Harvey AI Pricing in 2027: Plans and Costs
 h1: Harvey AI Pricing in 2027: Plans and Costs
-description: Harvey doesn’t publish a price list. Here’s what it says about cost, what moves a quote up or down, and which legal AI tools do show their price.
+description: Harvey gives one public number: an average of several hundred dollars per user per month. See what moves a quote, what to ask and which tools show a price.
 figure: coins
 beside: columns, certificate
 next: harvey-ai-alternatives, legal-ai-pricing, whitlock-vs-harvey
 checked: 2026-12-26
 ---
 
-Harvey doesn’t have a public price list, so the only way to get your own number is to ask for a quote.
+Harvey costs several hundred dollars per user per month on average, according to Harvey. There’s no public price list, so the only way to get your own number is to ask for a quote.
 
-Harvey does give you one clue, though. Its [page for small and mid-sized firms](https://www.harvey.ai/solutions/mid-sized-firms) says: “On average, Harvey costs several hundred dollars per user per month.” The [help center](https://help.harvey.ai/articles/harvey-faq) says the same.
+Here’s the sentence, from its help center:
 
-That’s a start, but it’s not enough to plan a budget with. So we went through Harvey’s public pages and contract terms to fill in the rest: what moves the number, what you’d be agreeing to, and what to ask before you sign.
+[shot harvey-3] That’s the whole answer. It’s the only price we found on Harvey’s website.
+
+That’s enough to rule Harvey in or out. It isn’t enough to plan a budget. So we read Harvey’s public pages and contract terms to fill in the rest: what moves the number, what you’d be agreeing to, and what to ask before you sign.
 
 ## How much does Harvey cost?
 
@@ -21,13 +23,25 @@ That’s a start, but it’s not enough to plan a budget with. So we went throug
 
 [price harvey]
 
-Harvey gives an average and leaves it there. It doesn’t say how wide the range is, which products the average includes or how big the firms behind it are. Your quote could land above it or below it.
+Harvey’s [page for small and mid-sized firms](https://www.harvey.ai/solutions/mid-sized-firms) says it the same way as the [help center](https://help.harvey.ai/articles/harvey-faq): “On average, Harvey costs several hundred dollars per user per month.”
 
-What you can do is use that sentence as a quick budget test. Is several hundred dollars a month for each lawyer out of reach? Then you can skip the demo and go straight to the [tools with a published price](#harvey-alternatives-with-a-published-price). If it’s within reach, the next question is what that money actually covers.
+### An average hides a lot
+
+Harvey doesn’t say how wide the range is, which products the average includes or how big the firms behind it are. Your quote could land above it or below it.
+
+And “several hundred” leaves room for a big difference. For ten lawyers, every extra $100 in the monthly price adds $12,000 a year.
+
+### Use it as a two-minute budget test
+
+Is several hundred dollars a month for each lawyer out of reach? Then skip the demo and go straight to the [tools with a published price](#harvey-alternatives-with-a-published-price).
+
+If it’s within reach, find out what the money covers.
 
 ## What plans and products does Harvey have?
 
-We didn’t find any named plans with a price next to them. Harvey describes its products one by one instead, and says the price depends in part on which ones you deploy.
+We didn’t find any named plans with a price next to them. Harvey describes its products one by one, and the ones you pick are part of the price:
+
+[shot harvey-2] Two firms with the same number of lawyers can get two different quotes.
 
 So when a proposal lands in your inbox, these are the parts to look for:
 
@@ -40,34 +54,66 @@ So when a proposal lands in your inbox, these are the parts to look for:
 | Word and Outlook add-ins | Drafts, reviews and files email where you already work | Whether both come with each seat |
 | Contract Intelligence | Reviews incoming contracts against your playbook | Whether it’s priced separately |
 
+### Size is a large part of what you’re paying for
+
+[shot harvey-10] If your biggest matter is 400 documents, you’d be paying for a lot of room.
+
+A firm that reviews whole data rooms will use that. A firm that reviews ten contracts a week won’t come close.
+
 ## What makes a Harvey quote go up or down?
 
-Harvey names three things that set the price: the number of seats, the products you deploy and the contract terms. Its public terms then tell you a bit more about what sits behind those three:
+Harvey names three things that set the price: the number of seats, the products you deploy and the contract terms. Its public terms tell you what sits behind them.
 
-- **Seats:** The support terms mention a “Per Seat Cost” in your order form. Before you count the whole firm, count the lawyers who’d really use it each week.
-- **LexisNexis content:** The [service terms](https://www.harvey.ai/legal/service-terms) say Ask LexisNexis is “separate from and not included within the Basic Service.” If you’re a litigation team, ask for it on its own line in the quote.
-- **Workflows and connections:** The [platform agreement](https://www.harvey.ai/legal/platform-agreement) leaves custom workflows, third-party integrations and certain research modules out of the Basic Service. They’re covered separately, in an order form or other writing.
-- **Preview features:** These are metered and billed as normal use unless the terms say otherwise, so ask who can switch them on.
-- **Taxes:** Fees don’t include sales tax or similar charges.
+### Seats: count users, not lawyers
 
-Why does this matter so much? Picture a firm that keeps its files in iManage and does its research in Lexis. It may need two of these items on day one, and a quote for seats alone would leave both of them out.
+The support terms mention a “Per Seat Cost” in your order form. Before you count the whole firm, count the people who’d really use it each week. Every firm has a partner who asks for a login and never comes back.
+
+### LexisNexis is a separate item
+
+This is the one litigators tend to miss. It’s in section 5.5 of the [service terms](https://www.harvey.ai/legal/service-terms):
+
+[shot harvey-36] You can see Ask LexisNexis in a demo and still not have it in your contract. Ask for it on its own line.
+
+### So are custom workflows and integrations
+
+The [platform agreement](https://www.harvey.ai/legal/platform-agreement) leaves custom workflows, third-party integrations and certain research modules out of the Basic Service. They’re covered separately, in an order form or other writing.
+
+Now picture a firm that keeps its files in iManage and does its research in Lexis. It may need two of these items on day one:
+
+[shot hprice-two-quotes] Name the systems you use when you ask for the price.
+
+### Two smaller items
+
+- **Preview features** are metered and billed as normal use unless the terms say otherwise, so ask who can switch them on.
+- **Taxes** come on top. Fees don’t include sales tax or similar charges.
 
 ## What do Harvey’s contract terms say?
 
-Your order form sets the fees and the end date, and the public agreement fills in the rest. Four of its terms affect what you could end up paying:
+Your order form sets the fees and the end date, and the public agreement fills in the rest. Four of its terms affect what you could end up paying.
 
-- **Ending early:** Either side can give notice to end the agreement, but the notice only takes effect once every active order form has expired or ended. In practice, plan to pay through the end date on the form.
+### Leaving early doesn’t save you money
+
+Either side can give notice to end the agreement. But the notice only takes effect once every active order form has expired or ended:
+
+[shot hprice-notice] The end date on the order form is the one that counts. Export your work before it.
+
+### Three more terms to know
+
 - **Refunds for a breach:** If an order form ends because one side didn’t cure a material breach within 30 days, prepaid fees that weren’t used are refunded in proportion.
 - **Billing disputes:** You have 30 days from the date of an invoice to dispute it.
-- **Your files:** Harvey says it deletes remaining customer data within 30 days of termination unless you instruct otherwise. Export your work before then.
+- **Your files:** Harvey says it deletes remaining customer data within 30 days of termination unless you instruct otherwise.
 
-One thing is missing from that list. We didn’t find a renewal clause in the public agreement, so look for one in the order form. If it’s there, put its notice date in the firm’s calendar on the day you sign.
+### Look for the renewal clause
+
+We didn’t find one in the public agreement, so it may be in the order form. If it’s there, put its notice date in the firm’s calendar on the day you sign.
 
 ## Does Harvey have a free trial?
 
-It can, but you can’t start one yourself. Harvey’s [evaluation terms](https://www.harvey.ai/legal/evaluation-terms-of-service) cover “an authorized free trial” and let Harvey limit the features and resources that trial users get. On the website, though, we found no way to begin one, and the buttons ask you to request a demo.
+It can, but you can’t start one yourself. On the website, we found no way to begin a trial, and the buttons ask you to request a demo. Yet Harvey’s [evaluation terms](https://www.harvey.ai/legal/evaluation-terms-of-service) are written for one:
 
-So ask for the trial in writing before you agree to a price, and get three answers along with it:
+[shot harvey-34] So trials exist. Read the last line too: Harvey can limit what trial users get.
+
+Ask for the trial in writing before you agree to a price, and get three answers along with it:
 
 - How long does it last?
 - Which products does it include?
@@ -77,11 +123,19 @@ Skip those questions and you could spend the whole trial testing something diffe
 
 ## Is Harvey worth it for a small firm?
 
-It can be, if you often handle matters with a lot of documents. Harvey’s own [article for small firms](https://www.harvey.ai/blog/harvey-ai-for-small-firms) has a sensible suggestion here: time a familiar task from start to finish, including the lawyer’s review, and compare the time saved with the quote.
+It can be, if you often handle matters with a lot of documents. Harvey’s own [article for small firms](https://www.harvey.ai/blog/harvey-ai-for-small-firms) has a sensible suggestion: time a familiar task from start to finish, including the lawyer’s review, and compare the time saved with the quote.
 
-You can also turn the quote into hours. Take the yearly price for one user and divide it by what an hour of that person’s time is worth to the firm. The answer is how many hours Harvey has to save that person in a year to cover its price. Just be strict about it, and only count hours the firm would use for other work or no longer write off.
+### Turn the quote into hours
 
-To see whether those hours are realistic, run a test on a closed matter. It could look like this:
+Take the yearly price for one user and divide it by what an hour of that person’s time is worth to the firm. We can’t do it with Harvey’s number, so here it is with one that’s public:
+
+[shot hprice-hours] Less than an hour a month. Put your own quote in the first line and see what you get.
+
+Be strict about it. Only count hours the firm would use for other work or no longer write off. An hour saved on a Friday evening is lovely, but it isn’t revenue.
+
+### Then see if those hours are real
+
+Run a test on a closed matter. It could look like this:
 
 1. Choose a construction dispute from last year with a set of documents you know well.
 2. Ask for a chronology of the change orders, and time the work until a lawyer has approved it.
@@ -101,11 +155,19 @@ Send these questions before the call, so the answers arrive together with the qu
 7. Can we add seats during the term at the same price, and can we remove any at renewal?
 8. What do setup and training cost?
 
+About that last one. Harvey gives new firms a team, and that’s worth something:
+
+[shot harvey-43] A success manager, legal engineers and training. Ask how much of their time is in your price.
+
+**Pro tip:** ask for the quote at two sizes, such as your litigation group and the whole firm. The gap between them tells you what each extra seat really costs.
+
 ## Harvey alternatives with a published price
 
-Maybe you’d just like to see a number before you talk to anyone. Each tool below shows its price to everyone.
+Maybe you’d just like to see a number before you talk to anyone. Here’s what a year costs for five lawyers with the tools that show their price:
 
-None of them covers everything Harvey does, so compare them by the first job you’d give to Harvey. You’ll find the full list in our guide to [Harvey alternatives](/blog/harvey-ai-alternatives).
+[shot hprice-five] The three at about $15,000 do case law research. The cheaper three are made for other work.
+
+None of these covers everything Harvey does, so compare them by the first job you’d give to Harvey. You’ll find the full list in our guide to [Harvey alternatives](/blog/harvey-ai-alternatives).
 
 | Tool | Closest to Harvey for | Public price | Trial |
 | --- | --- | --- | --- |
@@ -116,11 +178,29 @@ None of them covers everything Harvey does, so compare them by the first job you
 | Gavel Exec | Contract review in Word | {gavel-exec.price} | {gavel-exec.trial} |
 | Claude | General drafting and document questions | {claude.price} | {claude.trial} |
 
-Whitlock is ours, and it’s a good fit if you want to work with your own files and get started without a call. It has no citator, no Westlaw or Lexis content, and no HIPAA agreement yet. If you need those legal sources or work with very large document sets, Harvey is the closer fit.
+### What a public price page looks like
+
+It really can be this short:
+
+[shot gavel-exec-0] One price by the month, one by the year, and a button to try it.
+
+### What you get from Whitlock at a public price
+
+Whitlock is ours. It’s a good fit if you want to work with your own files and get started without a call.
+
+Say a client asks which of six contracts it can leave early. You ask that in plain English, and you get the notice period for each one:
+
+[shot w-search] Every number has a source next to it. You check six citations instead of reading six contracts.
+
+For a deal, a ready-made workflow goes through the data room and gives you the list a partner asks for:
+
+[shot w-dd] A due diligence issues list in Whitlock: the document, the problem, the risk and what to do about it.
+
+It has no citator, no Westlaw or Lexis content, and no HIPAA agreement yet. If you need those legal sources or work with very large document sets, Harvey is the closer fit.
 
 ## So, should you ask Harvey for a quote?
 
-A quote is worth your time if all of these sound like your firm:
+Yes, if all of these sound like your firm:
 
 - You work with large sets of documents.
 - You want research and review in one product.
@@ -132,13 +212,13 @@ If you only need one job done, like contract review in Word, start with a tool m
 
 [faq]
 Q: Does Harvey have a minimum number of seats?
-A: We didn’t find one on the pages we read. The number of seats does affect the price, though, so ask for quotes at two sizes, like your litigation group and the whole firm.
+A: We didn’t find one on the pages we read. The number of seats does affect the price, so ask for quotes at two sizes, like your litigation group and the whole firm.
 Q: Can a solo lawyer buy Harvey?
-A: Harvey’s site speaks to firms and in-house teams, and it doesn’t say whether you can buy a single seat. Ask sales first, and try a tool with a published price while you wait for the answer.
+A: Harvey doesn’t say. Its site speaks to firms and in-house teams, and we found nothing about buying a single seat. Ask sales, and try a tool with a published price while you wait.
 Q: Does the price of Harvey include LexisNexis?
-A: Don’t assume it does. Harvey’s service terms treat Ask LexisNexis as separate from the Basic Service, so if you expect to use it, make sure it’s in your order form.
+A: Don’t assume it does. Harvey’s service terms treat Ask LexisNexis as separate from the Basic Service. If you expect to use it, make sure it’s in your order form.
 Q: Can you pay for Harvey by the month?
-A: Harvey describes its average price per month, but that doesn’t tell you how it bills. The payment schedule is in the order form, so ask whether the year is due in advance.
+A: We don’t know. Harvey describes its average price per month, but that doesn’t tell you how it bills. The payment schedule is in the order form, so ask whether the year is due in advance.
 [/faq]
 
 ## Sources

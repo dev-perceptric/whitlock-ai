@@ -9,14 +9,11 @@ next: best-ai-for-lawyers, best-ai-legal-drafting-software, legal-ai-pricing
 checked: 2026-12-26
 ---
 
-When you compare Claude and ChatGPT, it’s tempting to ask which one is smarter. For client work, there’s a more important question: which plan are you going to buy?
+If you’re a solo lawyer, choose ChatGPT, because you can buy its business plan with a single seat. If you mark up contracts in Word, or want ready-made legal review tools, choose Claude. And whichever one you pick, buy the business plan, because that decides what happens to your client’s information.
 
-On the business plans of both, your content isn’t used to train AI models by default. On the free and personal plans of both, it can be, unless you change a setting. So the plan matters more than the name on it.
+That last part matters more than the name on the box:
 
-Once you’ve settled that, choose by the way you work:
-
-- **Claude** suits you if you mark up contracts in Word and want ready-made legal review tools.
-- **ChatGPT** suits you if you’re a solo lawyer who wants a business plan with one seat, or a firm that wants its Word extension on every plan.
+[shot cvc-plans] Look at the left side again. ChatGPT Plus and Claude Pro both cost money, and both are still personal plans.
 
 Neither one replaces a legal research service, or your own check of the work. Below, we’ll compare them on client data, admin controls, files, Word, Outlook, research and price, and then help you pick.
 
@@ -36,7 +33,9 @@ Here’s the short version, side by side:
 | Largest file | 500 MB, and 1,000 pages for a PDF | 512 MB, and 2 million tokens of text |
 | US case law | Through connected services | Astra for Law, for selected firms |
 
-## What is Claude?
+## What do lawyers get from each one?
+
+### Claude has ready-made tools for legal work
 
 [picture claude]
 
@@ -48,7 +47,9 @@ What makes it interesting for lawyers is a set of legal tools that Anthropic add
 - **Playbook review:** It compares a contract with your playbook, the list of terms your firm accepts, and marks each clause as standard, fallback, deviation or missing.
 - **Cite check:** It checks a brief against its sources and flags quotations that don’t match.
 
-## What is ChatGPT?
+[shot claude-9] The cite check also looks at page numbers and at whether the source supports the claim. That last one is what a tired associate skips.
+
+### ChatGPT depends on where you work
 
 [picture chatgpt]
 
@@ -60,30 +61,32 @@ Law firms got a separate product in September 2026, called Astra for Law. It sea
 
 ## Do Claude and ChatGPT train on client data?
 
-It depends on your plan. Look at this before anything else, because it decides which accounts your firm can use at all.
+On a personal plan, they can. On a business plan, they don’t by default. Look at this before anything else, because it decides which accounts your firm can use at all.
 
-### Free and personal plans
-
-Both companies may train on what you type here, but you can turn it off:
+### On personal plans, you have to turn it off
 
 - **Claude:** Anthropic lists model training as “opt-out” for Free, Pro, Max and Ultra, and you’ll find the choice in Privacy Settings. If you allow training, Anthropic may keep the data for up to five years. If you don’t, its standard period is 30 days.
 - **ChatGPT:** OpenAI says it may use content from its services for individuals to train its models. You can turn this off for new conversations in the data controls.
 
-Watch out for one easy mistake here. A paid personal plan is still a personal plan, so paying a monthly fee doesn’t change these terms on its own.
+This is how Anthropic puts it:
 
-### Business plans
+[shot claude-23] Read the last point too. One setting is the difference between 30 days and five years.
 
-This part is simpler. Claude Team and Enterprise don’t train on your content by default, and neither do ChatGPT Business and Enterprise.
+**Pro tip:** ask everyone at your firm which AI account they already use on their phone. You may not enjoy the answer, but you want to know it before a client asks.
 
-### Who can read a conversation
+### On business plans, it’s simpler
 
-Even when nobody trains on your content, a person may still be able to open it. Here’s when that can happen:
+Claude Team and Enterprise don’t train on your content by default, and neither do ChatGPT Business and Enterprise.
+
+### A person may still be able to read it
+
+Even when nobody trains on your content, someone may be able to open it. Here’s when that can happen:
 
 - **Claude:** Anthropic says a reviewer can reach business content only when its automated safety system has flagged it.
 - **ChatGPT Business:** OpenAI employees may open conversations for support, abuse and legal compliance. Outside contractors who are bound by confidentiality may review them for abuse.
 - **ChatGPT Enterprise:** OpenAI limits access to incidents, recovery with your permission, and cases where the law requires it.
 
-So with either company, someone could see a conversation in some cases. Keep your most sensitive matters out until a partner has approved the terms.
+So keep your most sensitive matters out until a partner has approved the terms.
 
 ## Which admin controls do you get?
 
@@ -98,40 +101,60 @@ If you manage accounts for a firm, the gap to look at is between the business pl
 | Control of connected apps | Yes | Yes | Yes | Yes |
 | Limits by network address | No | Yes | No | Yes |
 
-There are two more details to know. ChatGPT Business administrators can view, export and delete the conversations in their workspace, so explain that to your staff. And Claude lists audit logs as an Enterprise feature.
+### Two details your staff should know
+
+ChatGPT Business administrators can view, export and delete the conversations in their workspace. Tell people that on the first day, not after the first awkward chat. And Claude lists audit logs as an Enterprise feature.
 
 ## How well do they handle long files?
 
-Both take big uploads. What matters for a long exhibit or transcript is how much of it the assistant actually reads.
+Both take big uploads. What matters for a long exhibit or transcript is how much of it the assistant actually reads:
 
-### Claude
+[shot cvc-pages] So both can accept a file and still not look at all of it.
 
-You can add up to 20 files to a chat, and a PDF can have 1,000 pages. But Claude only looks at images in PDFs of 100 pages or fewer. If the PDF is longer, it reads the text alone. So when you have a large set of scanned exhibits, divide it before you upload it.
+### Claude stops looking at images after 100 pages
 
-### ChatGPT
+You can add up to 20 files to a chat, and a PDF can have 1,000 pages. But Claude only looks at images in PDFs of 100 pages or fewer. If the PDF is longer, it reads the text alone. So when you have a large set of scanned exhibits, divide it before you upload it. A 450-page set would become five files.
+
+### ChatGPT may pick the parts it reads
 
 OpenAI lists about 320 pages of text as the most its reasoning models take in at once, on Business and on Enterprise. You can upload a larger file, but the assistant may then work from the parts it finds relevant. For a long transcript, ask about one witness or one topic at a time.
 
-With either one, ask for the page behind every statement, then open that page yourself.
+### With both, ask for the page
+
+[shot cvc-prompt] Then open the page yourself. It takes a few seconds, and it’s the step that keeps you out of trouble.
 
 ## How do they work in Word and Outlook?
 
 Both of them work with Word and Outlook, but not in the same way.
 
-### Word
+### Claude gives you tracked changes in Word
 
-**Claude for Word** can make every edit as a tracked change, summarize the other side’s redlines and work through comments. You need a paid plan and a current version of Word. It doesn’t run on Word 2016, on Word 2019 or on an iPad.
+Claude for Word can make every edit as a tracked change, summarize the other side’s redlines and work through comments:
 
-**ChatGPT for Word** can proofread, suggest edits and point out formatting problems. OpenAI advises you to save a copy of an important document before large changes, because the tool can alter text you meant to keep. Try it on an old contract first, so you can see how its edits show up.
+[shot claude-15] In tracked changes mode, you accept or reject each edit the way you do with a colleague’s.
+
+You need a paid plan and a current version of Word. It doesn’t run on Word 2016, on Word 2019 or on an iPad.
 
 If you go with Claude, there are two more things to check:
 
 - **Outside documents:** Anthropic says to use the add-in only with documents you trust, because a file from outside can hide instructions for the AI.
 - **Audit logs and retention:** Activity in Claude for Word doesn’t appear in Enterprise audit logs and doesn’t follow a custom retention period. If your firm depends on either one, ask about the Compliance API, which does include it.
 
-### Outlook
+[shot claude-30] If your firm promised a client that AI records are deleted after a set time, show this paragraph to whoever made the promise.
 
-Claude has an Outlook add-in. It summarizes threads, reads Word and Excel attachments, and prepares replies that stay unsent. It only works in your own mailbox, though. Shared and delegated mailboxes aren’t supported, so an assistant who manages a partner’s inbox can’t use it there.
+### ChatGPT suggests edits in Word
+
+ChatGPT for Word can proofread, suggest edits and point out formatting problems. It’s on every plan, including Free.
+
+OpenAI advises you to save a copy of an important document before large changes, because the tool can alter text you meant to keep. Try it on an old contract first, so you can see how its edits show up.
+
+### Claude sits inside Outlook, ChatGPT works from outside
+
+Claude has an Outlook add-in. It summarizes threads, reads Word and Excel attachments, and prepares replies:
+
+[shot claude-31] The replies stay unsent until you press the button. For email to a client, that’s how it should be.
+
+It only works in your own mailbox, though. Shared and delegated mailboxes aren’t supported, so an assistant who manages a partner’s inbox can’t use it there.
 
 ChatGPT connects to Outlook through a plugin, and you work from ChatGPT itself. You ask, it searches your email, and you approve a reply before it goes out.
 
@@ -139,11 +162,15 @@ ChatGPT connects to Outlook through a plugin, and you work from ChatGPT itself. 
 
 Only the first part of it. A general assistant can explain a doctrine and suggest search terms. But treat any citation it gives you as a lead until you’ve opened the case in a legal database and confirmed it’s still good law.
 
-You can get closer by connecting other services. Claude can connect to services such as Bloomberg Law, and OpenAI’s launch for law firms included 26 partner plugins. Just keep in mind that those connections often need a separate license.
+### You can connect a real legal source
+
+Claude can connect to services such as Bloomberg Law, and OpenAI’s launch for law firms included 26 partner plugins. Just keep in mind that those connections often need a separate license. The plug is free; the electricity isn’t.
 
 If case law is your main need, start with a [research product made for lawyers](/blog/best-ai-for-litigation) instead.
 
 ## How much do Claude and ChatGPT cost?
+
+A standard business seat costs the same with both: $25 a month, or $20 if you pay yearly.
 
 ### Claude
 
@@ -155,7 +182,13 @@ If case law is your main need, start with a [research product made for lawyers](
 
 OpenAI also has a free version and personal plans named Go, Plus and Pro. They don’t carry the business terms on training.
 
-Since the standard business seats cost the same, compare the minimums. If you’re a solo lawyer, you pay for one seat with ChatGPT Business and at least two with Claude Team. To see how that compares with products made for law firms, take a look at [legal AI pricing](/blog/legal-ai-pricing).
+### The minimum makes the difference
+
+Since the seats cost the same, compare how many you have to buy:
+
+[shot cvc-cost] From two lawyers up, the price is no reason to pick one over the other. For one lawyer, it’s $300 a year.
+
+To see how that compares with products made for law firms, take a look at [legal AI pricing](/blog/legal-ai-pricing).
 
 ## What are your duties when you use Claude or ChatGPT?
 
@@ -168,7 +201,9 @@ In practice, here’s what it asks you to do:
 - **Supervision:** Write a short policy that names the approved plan, the matters it may be used for and the person who answers questions.
 - **Fees:** Bill the time you spend on the task, including your review of the output. You usually can’t bill a client for the time it takes to learn a tool in general.
 
-If you run a small firm, one rule is a good place to start: client information goes only into the firm’s business workspace.
+### If you only make one rule
+
+Make it this one: client information goes only into the firm’s business workspace.
 
 ## Which one should you choose?
 
@@ -179,18 +214,33 @@ Here’s what we’d suggest for four kinds of practice:
 - **An in-house team:** Follow the systems you already use. Check that Ironclad, Docusign or your document system connects to the plan you intend to buy.
 - **A litigation firm:** Ask OpenAI whether you qualify for Astra for Law, and ask your research provider which assistant it connects to.
 
-Still can’t decide? Give both of them the same three tasks and compare the corrections you had to make.
+### Still can’t decide?
 
-## Where does Whitlock fit in?
+Give both of them the same three tasks and compare the corrections you had to make. The one with fewer corrections wins, even if the other one writes nicer sentences.
 
-Whitlock is our workspace for law firms, and it runs on Anthropic’s models. What we add is everything a firm would otherwise have to arrange itself:
+## When is a legal workspace the better choice?
 
-- A separate vault for each matter
-- Ethical walls that can exclude an administrator
-- Ready-made legal workflows
-- Citations that open the page
+When you’d spend more time arranging the assistant than using it. Someone has to decide which files belong to which matter, and who isn’t allowed to see them.
 
-Prices run from {starter} to {firm} per person each month.
+### Everything for one matter in one place
+
+Whitlock is our workspace for law firms, and it runs on Anthropic’s models. What we add is what a firm would otherwise have to arrange itself. It starts with a separate vault for each matter:
+
+[shot w-vault] The contracts are already sorted by type. Next week you can ask another question, and you won’t have to upload anything again.
+
+### An answer you can check in one click
+
+Ask a question about the whole vault, and the answer comes with numbered sources:
+
+[shot w-search] Six contracts, one question. You see which ones the client can end early, and how much notice each one needs.
+
+Every number opens the page it came from:
+
+[shot w-cited-page] The sentence is marked, so you don’t have to look for it. That’s the check from earlier in this article, without the scrolling.
+
+You also get ready-made legal workflows, and ethical walls that can exclude an administrator. Prices run from {starter} to {firm} per person each month.
+
+### When you don’t need us
 
 To be fair, Claude or ChatGPT costs less for general writing, and they do many other tasks as well. If that’s all your firm needs, choose one of them.
 

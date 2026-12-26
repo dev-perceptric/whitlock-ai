@@ -2,7 +2,7 @@
 kind: list
 title: 11 Best AI Tools for Lawyers in 2027
 h1: 11 Best AI Tools for Lawyers in 2027
-description: We compare 11 AI tools for lawyers, from legal research to contract review in Word, with pros, cons, public prices and trials for each one.
+description: We compare 11 AI tools for lawyers, from legal research to contract review in Word, with pictures, pros, cons, public prices and trials for each one.
 figure: podium
 beside: gavel, lens
 demo: search
@@ -10,17 +10,25 @@ next: best-ai-for-small-law-firms, best-ai-contract-review-software, how-to-revi
 checked: 2026-12-26
 ---
 
-Lawyers have plenty of AI tools to choose from now. The hard part is working out which one fits the work you actually do.
+The best AI tool for a lawyer is the one that fits the work you do most. For case law research, that’s CoCounsel Legal, Lexis+ with Protégé or Paxton. For contracts in Word, Spellbook or Gavel Exec. For case files and documents, look at Whitlock (that’s ours), Harvey or Legora. And if you want AI inside the system that sends your invoices, it’s Clio.
 
-Some are research assistants built on case law. Some live inside Word and mark up contracts. Others read a whole case file and answer questions about it. Prices are just as spread out: the published ones run from {starter} to $499 a month for one person, and six of the 11 tools below don’t publish a price at all.
+[shot lawyers-pick] Find your row first. It takes a list of 11 down to two or three.
 
-So we put this guide together to make the choice easier. For each tool, you’ll see what it does, what it costs and where it falls short. If you’re in a hurry, [answer four short questions](#the-11-best-ai-tools-for-lawyers) and we’ll narrow the list down for you.
+Prices are spread out. The published ones run from {starter} to $499 a month for one person, and six of the 11 tools don’t publish a price at all. For each one, you’ll see below what it does, what it costs and where it falls short. In a hurry? [Answer four short questions](#the-11-best-ai-tools-for-lawyers) and we’ll narrow the list down for you.
 
 ## What is an AI tool for lawyers?
 
 **An AI tool for lawyers is software that reads legal documents, answers questions about them and prepares drafts, with a source that a lawyer can check.**
 
-You might be wondering how that’s different from ChatGPT or Claude, since they can read and draft too. The difference is everything around the answer. A legal tool adds the parts a firm needs, like matter permissions, page references, legal content or tracked changes in Word.
+The last part is the one that counts. Here’s what a source looks like in practice:
+
+[shot w-finance] One question about four loan agreements in Whitlock. Each small number opens the page that the answer came from.
+
+Without those numbers, you’d have to read all four agreements again to know if the answer is right. With them, you check four sentences.
+
+### How is that different from ChatGPT or Claude?
+
+They can read and draft too. The difference is everything around the answer. A legal tool adds the parts a firm needs, like matter permissions, page references, legal content or tracked changes in Word.
 
 Most of the tools on this list give you:
 
@@ -30,16 +38,41 @@ Most of the tools on this list give you:
 - A link from each answer to its source
 - An add-in for Microsoft Word
 
-## Why do lawyers use AI tools?
+## Which work should you give to AI first?
 
-Because a lot of legal work happens before the legal judgment: the reading, the sorting and the first drafts. That’s where AI helps most, and it usually comes down to four kinds of work:
+A lot of legal work happens before the legal judgment: the reading, the sorting and the first drafts. That’s where AI helps most, and it usually comes down to these four jobs.
 
-- **Long files:** A deposition runs to hundreds of pages. AI can list the admissions with the page and line, so you check a list and go straight to the passages that matter.
-- **Repeated questions:** A buyer’s counsel may need to ask the same ten questions of 80 contracts. A review table gives each answer its own cell, with the clause behind it.
-- **First drafts:** A discovery response or a reply letter starts from the facts in the file, and you edit from there instead of from a blank page.
-- **Consistent review:** A playbook is a list of the terms your firm accepts. It holds every contract to the same standard, no matter who reviews it.
+### Long files: get to the admissions first
 
-One thing doesn’t change, though: checking the work is still your job. The American Bar Association’s Formal Opinion 512 covers competence, confidentiality, client consent and fees when lawyers use generative AI, and your state may have its own rules on top.
+A deposition runs to hundreds of pages, and only a few of them will end up in your motion. AI can list the admissions with the page and line, so you check a list and go straight to the passages that matter.
+
+[shot w-depo] A deposition summary in Whitlock. The admissions are at the bottom, next to an answer that wasn’t clear and what to ask for next.
+
+### Repeated questions: 80 contracts, ten questions each
+
+If you’re counsel for a buyer, you may have to ask the same ten questions of 80 contracts. That’s 800 answers, and nobody is at their best on number 640. A review table gives each answer its own cell, with the clause behind it:
+
+[shot w-tech-cell] Can the client use its customers’ data to train AI? One contract says yes, two say no, and you see the exact sentence.
+
+### First drafts: fill in the gaps, not the page
+
+A discovery response or a reply letter starts from the facts in the file. You edit from there instead of from a blank page.
+
+[shot w-disc] Draft answers to interrogatories. Where the file doesn’t have the fact, you get [CONFIRM] and not a guess.
+
+### Contract review: one standard for everyone
+
+A playbook is a list of the terms your firm accepts. It holds every contract to the same standard, no matter who reviews it or how late on a Friday it arrives.
+
+[shot w-emp] An employment agreement checked for the employee. The non-compete fails, and the narrower wording is ready to accept or leave.
+
+### What stays on your desk
+
+Checking the work. The American Bar Association’s Formal Opinion 512 covers competence, confidentiality, client consent and fees when lawyers use generative AI, and your state may have its own rules on top.
+
+In federal court, you also sign for every filing:
+
+[shot rule-11] This is what a signature means under Rule 11. “The AI wrote it” isn’t an inquiry.
 
 ## The 11 best AI tools for lawyers
 
@@ -72,13 +105,27 @@ Q: How do you want to buy?
 
 **Best for:** Firms that want to search matter files, review documents and draft in one place, at a published price.
 
-A new matter often arrives as a folder of files that nobody has read yet. We built Whitlock for exactly that moment. You upload the folder and start asking questions about it. Each answer links to the page it came from, and if a quotation can’t be found in the file, Whitlock flags it.
+### It starts with a folder nobody has read
 
-Once you know what’s in the file, you can put it to work:
+A new matter often arrives as a pile of files. We built Whitlock for exactly that moment. You upload the folder and start asking questions about it, even the ones that no single document answers:
+
+[shot w-knew] “When did the company learn about the brakes?” The answer comes from a repair log and an email, with the earliest one marked.
+
+Each answer links to the page it came from. If a quotation can’t be found in the file, Whitlock flags it.
+
+### Then you put the file to work
 
 - **Review tables:** Ask up to 20 questions of every document at once.
 - **[Workflows](/use-cases):** Prepare deposition summaries, discovery responses and lease abstracts from a ready-made starting point.
 - **Word add-in:** Get suggested edits as tracked changes.
+
+[shot w-workflows] The ready-made workflows, sorted by practice area. You get all of them on every plan, the cheapest one included.
+
+### It can look up federal cases, too
+
+Ask a question of federal law, and Whitlock searches about 1.7 million opinions from the US Supreme Court and the federal courts of appeals:
+
+[shot w-cases] You get the rule from each case and a number that opens the opinion. Good law is still yours to check.
 
 Whitlock covers both litigation and contracts, while Spellbook and Gavel Exec concentrate on contracts.
 
@@ -86,7 +133,7 @@ Whitlock covers both litigation and contracts, while Spellbook and Gavel Exec co
 + Every workflow is included in every plan
 + Published monthly prices
 + {trial}-day trial with no credit card
-~ It has no Westlaw or Lexis content and no citator, so you’ll need a second tool for case research.
+~ It has no Westlaw or Lexis content and no citator, so you’ll need a second tool for state cases and to check that a case still stands.
 ~ There’s no HIPAA agreement yet, so don’t upload real medical records.
 
 [price whitlock]
@@ -99,9 +146,19 @@ Whitlock covers both litigation and contracts, while Spellbook and Gavel Exec co
 
 **Best for:** Large firms and legal departments with very large sets of documents.
 
+### One vault holds 100,000 documents
+
 What sets Harvey apart from most of this list is scale. Its Vault stores and analyzes up to 100,000 documents in one place, and it can update folders each day from iManage, SharePoint, Google Drive and Box.
 
-Say you’re an associate on an acquisition. You could connect the data room, run a ready-made table over the contracts and open the results in Word, where edits come back as tracked changes. Harvey also offers agents, which carry out a task in several steps and show you the plan before they start.
+[shot harvey-9] A small firm may never fill one of these. On a large acquisition, it’s the reason to buy.
+
+Say you’re an associate on that acquisition. You could connect the data room, run a ready-made table over the contracts and open the results in Word, where edits come back as tracked changes. Harvey also offers agents, which carry out a task in several steps and show you the plan before they start.
+
+### The citator is very new
+
+Harvey has US case law too, but the citator, which tells you whether a case is still good law, only started opening up in December 2026:
+
+[shot harvey-32] Access is gradual, so ask if your workspace would have it on day one.
 
 + Up to 100,000 documents in one vault
 + Daily updates from iManage, SharePoint, Google Drive and Box
@@ -120,9 +177,17 @@ Say you’re an associate on an acquisition. You could connect the data room, ru
 
 **Best for:** Firms that want review tables, research and drafting in a workspace the whole team shares.
 
-If Harvey sounds right but your firm is small, look at Legora next. It says there’s no minimum number of licenses, so a team can start with just one.
+### A small team can buy it
 
-Its Tabular Review works like a spreadsheet: documents down the side, questions along the top. Open any cell and you’ll see the reasoning and the source behind it. There’s also a Word add-in that reviews, redlines and drafts, and it can compare an agreement with your own precedents.
+If Harvey sounds right but your firm is small, look at Legora next. There’s no minimum number of licenses, so a team can start with just one:
+
+[shot legora-2] One license is enough to start. The price still comes from a conversation, though.
+
+### Each cell shows its reasoning
+
+Its Tabular Review works like a spreadsheet: documents down the side, questions along the top. Open any cell and you’ll see the reasoning and the source behind it. That helps when two associates disagree about a clause, because they can argue about the sentence and not the summary.
+
+There’s also a Word add-in that reviews, redlines and drafts, and it can compare an agreement with your own precedents.
 
 + No minimum number of licenses
 + Review tables with the reasoning behind each cell
@@ -141,11 +206,19 @@ Its Tabular Review works like a spreadsheet: documents down the side, questions 
 
 **Best for:** Litigators whose main need is research on Westlaw.
 
-Thomson Reuters owns Westlaw and Practical Law, and CoCounsel Legal is the assistant that sits on top of them. Give its Deep Research feature a question and it plans the research, carries it out and comes back with a report that cites that content.
+### The research sits on Westlaw
 
-It works in your documents too. The Word add-in reads the open document, answers questions about it and makes edits as tracked changes, and you can bring in files from iManage and SharePoint.
+Thomson Reuters owns Westlaw and Practical Law, and CoCounsel Legal is the assistant that sits on top of them. Give its Deep Research feature a question and it plans the research, carries it out and comes back with a report:
+
+[shot cocounsel-16] The report cites Westlaw and Practical Law, so you can open the authority in the place you’d have looked anyway.
 
 The closest match on this list is Lexis+ with Protégé. In practice, the choice between them often comes down to which library your firm already pays for.
+
+### It reads your documents too
+
+The Word add-in reads the open document, answers questions about it and makes edits as tracked changes. You can also bring in files from iManage and SharePoint.
+
+For large sets, one table takes up to 100 questions and 10,000 documents. That’s a million answers, so decide who’s going to read them before you press start.
 
 + Research grounded in Westlaw and Practical Law
 + Add-ins for Word and Outlook
@@ -165,9 +238,15 @@ The closest match on this list is Lexis+ with Protégé. In practice, the choice
 
 **Best for:** Firms that already research on Lexis.
 
-Every research tool has to deal with the same risk: a brief that cites an overruled case. Protégé answers from LexisNexis content and connects citations to Shepard’s, which shows you whether a case is still good law.
+### It checks whether a case is still good law
 
-You can also upload your own documents to a Vault and use them for timelines, counterarguments and drafts. If you remember this product as Lexis+ AI, it’s the same one. LexisNexis renamed it in February 2026.
+Every research tool has to deal with the same risk: a brief that cites an overruled case. Protégé answers from LexisNexis content and connects citations to Shepard’s, which shows you whether a case still stands.
+
+### Your own documents can join in
+
+You can upload documents to a Vault and use them for timelines, counterarguments and drafts.
+
+And if you remember this product as Lexis+ AI, it’s the same one. LexisNexis renamed it in February 2026.
 
 + Primary law, secondary sources and Shepard’s
 + Up to 50 Vaults for your own documents
@@ -186,9 +265,13 @@ You can also upload your own documents to a Vault and use them for timelines, co
 
 **Best for:** Firms that want AI in the system that already runs their matters, time and billing.
 
+### The AI works where your matters already are
+
 Most tools here sit beside your practice management system. Clio is that system. It already holds your matters, contacts, calendar and invoices, so its AI can work with information your firm has entered along the way.
 
-You get AI from the Core plan up. For legal research, document analysis and drafting, there’s a separate product called Clio Work. It runs on Vincent AI, which Clio picked up when it acquired vLex in 2025.
+### The $49 plan isn’t the one with AI
+
+You get AI from the Core plan up, and Core costs more than the starting price you see first. For legal research, document analysis and drafting, there’s a separate product called Clio Work. It runs on Vincent AI, which Clio picked up when it acquired vLex in 2025.
 
 + Matters, billing and AI in one system
 + AI included from the Core plan
@@ -207,11 +290,17 @@ You get AI from the Core plan up. For legal research, document analysis and draf
 
 **Best for:** Solo lawyers and small firms that want research and drafting in one assistant.
 
-Paxton puts its price where everyone can see it, while CoCounsel Legal shows one only after you describe your firm. Its research covers federal and state cases, statutes and regulations.
+### Research and drafting from the same file
 
-As a solo litigator, you could load a case file, look for gaps and contradictions in it, and then draft a motion or discovery response from the record. It connects to Box, Dropbox, OneDrive and SharePoint, so you don’t have to move files around first.
+Paxton’s research covers federal and state cases, statutes and regulations. As a solo litigator, you could load a case file, look for gaps and contradictions in it, and then draft a motion or discovery response from the record.
 
-If you plan to stick with it, look at the yearly price. It works out to about $250 a month, half of the monthly rate.
+It connects to Box, Dropbox, OneDrive and SharePoint, so you don’t have to move files around first.
+
+### Do the math before you pick monthly
+
+Paxton puts its price where everyone can see it, while CoCounsel Legal shows one only after you describe your firm. But look closely at the two ways to pay:
+
+[shot lawyers-paxton] If you expect to use it for more than six months, pay for the year. It works out to about $250 a month.
 
 + Federal and state law
 + Drafts based on your matter’s files
@@ -230,7 +319,15 @@ If you plan to stick with it, look at the yearly price. It works out to about $2
 
 **Best for:** Transactional lawyers who work in Word or Google Docs all day.
 
-Is this indemnity cap normal? That’s the kind of question Spellbook is good at, because it compares a clause with contracts from the market. It also reviews, redlines and drafts right inside the document, so you don’t have to move text between windows.
+### It tells you what’s normal
+
+Is this indemnity cap normal? That’s the kind of question Spellbook is good at, because it compares a clause with contracts from the market:
+
+[shot spellbook-43] One point is worse than market here and three are better. That tells you where to spend your next email to the other side.
+
+It also reviews, redlines and drafts right inside the document, so you don’t have to move text between windows.
+
+### One instruction, a whole set of papers
 
 Its Associate feature takes one instruction and carries it across several documents, like a set of closing papers. Gavel Exec does similar work in Word and publishes its price, but only Spellbook of the two has an add-in for Google Docs.
 
@@ -252,9 +349,15 @@ Its Associate feature takes one instruction and carries it across several docume
 
 **Best for:** Transactional lawyers who want contract review in Word at a published price.
 
-If you want to try AI contract review this afternoon, start here. The trial gives you 25 queries, with no credit card and no call.
+### You can try it this afternoon
 
-You open a contract in Word and choose a playbook. Gavel Exec then lists its changes by priority, each one a tracked change with a reason, and adds the terms that are missing. You can use a ready-made playbook, or build one from your own checklists and signed agreements.
+The trial gives you 25 queries, with no credit card and no call. You open a contract in Word and choose a playbook. Gavel Exec then lists its changes by priority, each one a tracked change with a reason, and adds the terms that are missing.
+
+### Your old agreements can become the playbook
+
+You can use a ready-made playbook, or build one from your own checklists and signed agreements:
+
+[shot gavel-exec-10] Look at the Usage row. A playbook run counts as one query, so 1,000 a month goes further than it sounds.
 
 + Published price, billed monthly or yearly
 + Playbooks built from your own agreements
@@ -273,7 +376,11 @@ You open a contract in Word and choose a playbook. Gavel Exec then lists its cha
 
 **Best for:** In-house teams that want review standards written for them.
 
-Writing a playbook takes time, and a two-person legal department may not have any to spare. LegalOn gets around that with more than 135 playbooks written by attorneys, covering NDAs, service agreements, data processing agreements and more. You can start reviewing before you’ve written a single rule of your own.
+### Someone already wrote the playbook
+
+Writing a playbook takes time, and a two-person legal department may not have any to spare. LegalOn gets around that with more than 135 playbooks written by attorneys. You can start reviewing before you’ve written a single rule of your own.
+
+[shot legalon-6] NDAs, service agreements and data processing agreements are in there. Look yours up in the library before you book the demo.
 
 It marks each issue low, medium or high, and its edits go into Word as tracked changes. If your team drafts in Google Docs, Ivo is the closer fit.
 
@@ -294,12 +401,15 @@ It marks each issue low, medium or high, and its edits go into Word as tracked c
 
 **Best for:** In-house teams that negotiate many contracts and need to search the signed ones.
 
-Most contract tools stop at the signature. Ivo covers what comes before and after it.
+### Before the signature
 
-- **Before signature:** Its add-in for Word or Google Docs reviews the draft against as many as three playbooks and suggests small edits as tracked changes.
-- **After signature:** A second product answers questions across your stored contracts, like which ones renew this quarter.
+Its add-in for Word or Google Docs reviews the draft against as many as three playbooks and suggests small edits as tracked changes. LegalOn is the nearest alternative for in-house review, and what Ivo adds is Google Docs.
 
-LegalOn is the nearest alternative for in-house review, and what Ivo adds is Google Docs.
+### And after it
+
+Most contract tools stop when the ink is dry. Ivo has a second product that answers questions across your stored contracts, like which ones renew this quarter:
+
+[shot ivo-9] Someone in finance asks which contracts renew by themselves. You filter a column and don’t open five PDFs.
 
 + Works in Word and Google Docs
 + Up to three playbooks in one review
@@ -313,6 +423,10 @@ LegalOn is the nearest alternative for in-house review, and what Ivo adds is Goo
 **Consider something else if** you’re a law firm with varied clients.
 
 ## How do these AI tools for lawyers compare?
+
+Four of them give a price you can turn into a yearly budget without talking to anyone:
+
+[shot lawyers-year] These tools do different jobs, so the cheapest isn’t automatically the bargain. It only is if it does your job.
 
 Here are all 11 side by side:
 
@@ -332,23 +446,31 @@ Here are all 11 side by side:
 
 ## Which AI tool should you choose?
 
-Start with the work that fills most of your week, because that’s where the right tool pays off:
+### You work alone or at a small firm
 
-- **Case law research:** CoCounsel Legal or Lexis+ with Protégé, depending on the library your firm already uses. If you’re a solo lawyer who wants a published price, look at Paxton.
-- **Contracts in Word:** Gavel Exec if you want a published price, or Spellbook if you want market comparisons.
-- **In-house contracts:** LegalOn for ready-made standards, or Ivo if your team works in Google Docs.
-- **Case files and documents:** Whitlock for a small or mid-sized firm, or Harvey and Legora for a larger rollout.
-- **Matters and billing:** Clio.
+Pick by the work. Paxton if you research case law and want a published price. Gavel Exec if you mark up contracts in Word. Whitlock if your days are spent inside case files and documents. And if what you’re missing is a system for matters and billing, Clio.
 
-Then pick two and test them on a closed matter you know well, with files you have the right to use. Ask five questions you can already answer, and open the source behind each reply.
+### You’re at a larger firm
 
-Finally, ask one question the file doesn’t answer. A careful tool will tell you it can’t find it, and that tells you a lot about how far you can trust the rest.
+For research, choose CoCounsel Legal or Lexis+ with Protégé, depending on the library your firm already uses. For a rollout across teams, compare Harvey with Legora. If your deal lawyers keep asking what’s market, add Spellbook to the list.
+
+### You’re in-house
+
+LegalOn gives you ready-made standards. Ivo makes more sense if your team works in Google Docs.
+
+## How to test an AI tool before you pay
+
+Choose two tools, not five. You won’t have time to test five properly, and neither will your colleagues. Then give both the same matter and the same questions:
+
+[shot lawyers-test] Anyone can find a fact that’s in the file. Watch what happens when it isn’t.
+
+If a tool makes up an answer to the last question, you know how far you can trust the first five.
 
 [faq]
 Q: What is the best AI for a small law firm?
 A: Look for a published price, a trial you can start on your own and answers you can check. Whitlock, Gavel Exec and Paxton meet all three. The right one depends on whether you mainly read files, mark up contracts or research case law.
 Q: Can lawyers use ChatGPT or Claude directly?
-A: Yes, and many do for general writing. Before you add client information, though, check the terms of your account, how your data is kept and used, and your duties on confidentiality.
+A: Yes, and many do for general writing. Before you add client information, check the terms of your account, how your data is kept and used, and your duties on confidentiality.
 Q: Is there a free AI tool for lawyers?
 A: We didn’t find a free plan among these 11 tools. You can still try some of them for free: Whitlock, Clio, CoCounsel Legal and Gavel Exec offer trials that don’t need a credit card.
 Q: Can AI replace a lawyer?

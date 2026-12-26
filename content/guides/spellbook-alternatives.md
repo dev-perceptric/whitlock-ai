@@ -10,21 +10,24 @@ next: spellbook-pricing, spellbook-vs-gavel-exec, best-word-add-ins-for-lawyers
 checked: 2026-12-26
 ---
 
-Before you compare Spellbook alternatives, it helps to know what’s sending you away from Spellbook in the first place:
+The closest alternative to Spellbook is Gavel Exec. It redlines contracts in Word, it has a market benchmark of its own, and you can read the price on its website. If your firm also handles disputes, look at Whitlock or Legora instead. And if you’d rather follow your own past deals than the market, it’s DraftWise.
 
-- Do you want to see a price before you talk to anyone?
-- Do your litigators need help too?
-- Do you want reviews that follow your own past deals?
+Below, you’ll find 11 alternatives, with what you’d gain and what you’d give up with each one. Then we go through the switch itself, because the notice date in your current order may matter more than any feature.
 
-Each answer leads to a different tool. Gavel Exec is the closest match if you want contract work in Word at a published price. Whitlock and Legora add work outside contracts, and DraftWise puts your firm’s own deals at the center of each review.
+## Should you leave Spellbook at all?
 
-Below, we go through 11 alternatives and look at what you’d gain and what you’d give up with each one. Then we walk through the switch itself, because the notice date in your current order may matter more than any feature.
+If you’re reading this, something about Spellbook is bothering you. It’s worth knowing what, because not every complaint needs a new tool:
 
-## What does Spellbook do well?
+[shot sba-stay] Two of these four are good reasons to go. The other two you can fix where you are.
 
-Let’s start with the case for staying. Spellbook is contract software for transactional lawyers, and some of its strengths are hard to replace:
+### What you’d miss
 
-- **Market terms:** Compare to Market puts your clause next to other contracts, for more than 270 clause types by Spellbook’s count.
+Spellbook is contract software for transactional lawyers, and some of its strengths are hard to replace. Compare to Market is the big one:
+
+[shot spellbook-43] Your clause goes next to other contracts, for more than 270 clause types by Spellbook’s count. Only a few tools on this list try to match that.
+
+There are three more:
+
 - **Google Docs:** Its add-in reviews, redlines and runs playbooks there, just as it does in Word.
 - **Incoming redlines:** When a draft comes back, it groups the related changes and recommends an outcome for each.
 - **Sets of documents:** Its Associate product drafts and redlines across several files at once, like a set of closing papers.
@@ -38,20 +41,22 @@ If you use two of these every week, you’re probably better off staying and neg
 | Renewal, unless your order differs | 12 months at a time, with written notice 30 days before the term ends |
 | Outside its scope, by its own account | Case research, litigation and e-discovery |
 
-## Why look for a Spellbook alternative?
+### Four good reasons to look elsewhere
 
-Spellbook’s own pages point to four good reasons, and each one gives you a different place to start:
+Each one gives you a different place to start:
 
 | Your reason | Look first at |
 | --- | --- |
 | You want a published price or a monthly plan | Whitlock, Gavel Exec, LegalSifter, Genie AI, Microsoft 365 Copilot |
-| You also handle disputes or case research | Whitlock for case files, Harvey and Legora for case files and research |
+| You also handle disputes or case research | Whitlock for case files and federal opinions, Harvey and Legora for case files and wider research |
 | You review very large sets of unrelated documents | Harvey, Legora |
 | You want the review to follow your own precedent | DraftWise, Definely |
 
-The second reason can creep up on you. Say your firm buys a contract tool for its two corporate lawyers. It works well, and then the litigators ask for something too. Now you’re either buying a second product or looking for one that covers both.
+The second reason can creep up on you. Say your firm buys a contract tool for its two corporate lawyers. It works well, and then the litigators ask for something too. Spellbook doesn’t pretend to have an answer for them:
 
-If the first reason sounds more like you, read our guide to [Spellbook pricing](/blog/spellbook-pricing) for a closer look at quotes and renewals.
+[shot spellbook-40] This is from Spellbook’s own website, in its own list of cons. Points for honesty.
+
+Now you’re either buying a second product or looking for one that covers both. And if the first reason sounds more like you, our guide to [Spellbook pricing](/blog/spellbook-pricing) takes a closer look at quotes and renewals.
 
 ## The 11 best Spellbook alternatives
 
@@ -82,14 +87,19 @@ Q: How would you like to test it?
 
 **Best for:** Firms with both a transactional side and a litigation side that want one subscription.
 
-If you’re used to Spellbook, our Word add-in will feel familiar. You open a contract, and a panel next to it runs your playbook, looks for risks and proofreads. The edits you apply become tracked changes with comments. You don’t have to rebuild your playbook either: bring it in as a Word or PDF file, and each imported rule shows the sentence it came from.
+### In Word, it’ll feel familiar
 
-You’ll notice the difference once you close the contract. With the same account, you can:
+You open a contract, and a panel next to it runs your playbook, looks for risks and proofreads. The edits you apply become tracked changes with comments.
 
-- Read through a case file
-- Summarize a deposition with page and line numbers
-- Draft discovery responses
-- Compare 60 leases in one table
+You don’t have to start your playbook again either. Bring it in as a Word or PDF file, and each imported rule shows the sentence it came from. Here’s what a set of them looks like:
+
+[shot w-playbooks] One playbook per type of contract. Your NDA rules won’t help you much with a severance agreement.
+
+### Then you close the contract
+
+That’s where you’ll notice the difference. The same account reads a case file, drafts discovery responses, compares 60 leases in one table and summarizes a deposition:
+
+[shot w-depo] A deposition summary in Whitlock. The admissions are listed on their own, with an unclear answer and a next step under them.
 
 The price is the same for every kind of work, so your litigators don’t need a second product for their documents.
 
@@ -111,9 +121,17 @@ The price is the same for every kind of work, so your litigators don’t need a 
 
 **Best for:** Spellbook users who like the product but not the quote.
 
-Of all the tools here, Gavel Exec asks you to change the least. You still work in a Word panel, you still draft, redline and check your rules there, and you still get a market comparison. It has its own benchmark, which marks a clause as on-market, off-market or missing.
+### It asks you to change the least
 
-That benchmark comes from a different place, though. Gavel says it’s built from documents that it paid practicing lawyers to help prepare, while Spellbook refers to millions of contracts. So before you decide which answer you trust, run the same clause through both.
+You still work in a Word panel. You still draft, redline and check your rules there. What changes is that you can see what it costs:
+
+[shot gavel-exec-0] Monthly or yearly, and the number is right on the page. You can do this budget before your next meeting.
+
+### Its market data comes from somewhere else
+
+Gavel Exec has a benchmark too, and it marks each clause as on-market, off-market or missing. But Gavel says it’s built from documents that it paid practicing lawyers to help prepare, while Spellbook refers to millions of contracts. So before you decide which answer you trust, run the same clause through both.
+
+[shot gavel-exec-18] Read the first row before you buy it for this. The benchmark isn’t in the Word add-in.
 
 One more thing to know: Relativity bought Gavel in 2026. Gavel says the product, team and support stay the same for customers.
 
@@ -135,9 +153,17 @@ One more thing to know: Relativity bought Gavel in 2026. Gavel says the product,
 
 **Best for:** Firms that trust their last 500 deals more than the market.
 
-How did we word this clause last time? Spellbook can compare a draft with your past agreements too, but for DraftWise that question is the starting point. It connects to your document system, respects its permissions and brings your earlier wording into Word while you draft or negotiate.
+### Your old deals come first
 
-It also has a library of Skills for deal work. For example, one checks material contracts for consent and assignment clauses, and another follows a clause through every turn of a negotiation. When you do want a view of the market, it uses public filings in EDGAR.
+How did we word this clause last time? Spellbook can compare a draft with your past agreements too, but for DraftWise that question is the starting point.
+
+[shot draftwise-1] Not the market’s deals. Yours.
+
+It connects to your document system, respects its permissions and brings your earlier wording into Word while you draft or negotiate. When you do want a view of the market, it uses public filings in EDGAR.
+
+### It also knows a few deal chores
+
+DraftWise has a library of Skills for deal work. One checks material contracts for consent and assignment clauses, for example, and another follows a clause through every turn of a negotiation.
 
 + Precedent from iManage, NetDocuments and SharePoint
 + Ready-made Skills for deal documents
@@ -155,14 +181,20 @@ It also has a library of Skills for deal work. For example, one checks material 
 
 **Best for:** Spellbook users in Google Docs who want the price in writing.
 
+### Google Docs and a public price
+
 Only two tools on this list, LegalSifter and Ivo, work in Google Docs as well as Word. Of the two, LegalSifter is the one that shows you the price of every subscription.
 
-Its approach is narrower than Spellbook’s. You choose a playbook, and the software makes the edits that playbook calls for, with a reason for each. That’s a good fit for an office where several people review the same kinds of contracts. It’s less useful for an unusual agreement, because there may be no rule to apply.
+### It does what the playbook says, and stops there
 
-You also get a searchable contract store with renewal dates in every subscription. On Spellbook’s price page, the repository is a separate option.
+You choose a playbook, and the software makes the edits that playbook calls for, with a reason for each. That’s a good fit for an office where several people review the same kinds of contracts. It’s less useful for an unusual agreement, because there may be no rule to apply.
+
+Two things that can cost you extra time or money elsewhere are part of every subscription here:
+
+[shot legalsifter-9] The playbook builder and the contract store. On Spellbook’s price page, the repository is a separate option.
 
 + Word and Google Docs
-+ Searchable contract store included
++ Searchable contract store with renewal dates included
 + Unlimited seats when you pay by contract
 ~ Subscriptions are annual only, so it won’t help if the yearly commitment was your complaint.
 ~ Law firms have to put client work on a pay-by-contract plan, with an order form that permits it.
@@ -177,9 +209,19 @@ You also get a searchable contract store with renewal dates in every subscriptio
 
 **Best for:** Small and mid-sized firms that want one legal AI product for every practice group.
 
-Remember those litigators who wanted something too? Legora covers them without a second vendor. Its Word add-in runs playbooks with positions and fallbacks, much like Spellbook does. Outside of contracts, it pulls the facts from case documents into a chronology, and since August 2026 it has included US federal and state appellate case law.
+### It answers the litigators, too
 
-You can also start small, with just one license. Give it to a single partner for a quarter and see how it goes. That’s a lot easier than moving everyone at once.
+Remember those litigators who wanted something as well? Legora covers them without a second vendor. Its Word add-in runs playbooks with positions and fallbacks, much like Spellbook does. Then there’s the part Spellbook doesn’t have:
+
+[shot legora-15] It pulls the facts out of the case documents and ties each one to a date, a person and a source.
+
+Since August 2026, it has also included US federal and state appellate case law.
+
+### You can start with one license
+
+[shot legora-2] No seat minimum and no license floor, in Legora’s words. You still have to talk to them about the price.
+
+Give it to a single partner for a quarter and see how it goes. That’s a lot easier than moving everyone at once.
 
 + No minimum number of licenses
 + Appellate case law, statutes and regulations included
@@ -197,9 +239,15 @@ You can also start small, with just one license. Give it to a single partner for
 
 **Best for:** Finance and M&A lawyers whose main complaint is long documents.
 
-If you’ve ever scrolled through a 200-page facility agreement to find out what “Permitted Indebtedness” means, you’ll see the point of Definely right away. It keeps the definitions and related clauses open next to the paragraph you’re reading, so you don’t lose your place.
+### It saves you the scrolling
 
-It also checks references and numbering, compares the draft with your standard form and finds clauses in your firm’s own documents. When it inserts one of those clauses, the definitions it needs come along with it. For many lawyers, it could sit next to a drafting tool instead of replacing one.
+If you’ve ever gone through a 200-page facility agreement to find out what “Permitted Indebtedness” means, you’ll see the point of this right away:
+
+[shot definely-2] The definition opens beside the paragraph you’re reading, so you don’t lose your place.
+
+### It may sit next to Spellbook, not replace it
+
+Definely checks references and numbering, compares the draft with your standard form and finds clauses in your firm’s own documents. When it inserts one of those clauses, the definitions it needs come along with it. What it doesn’t seem to have is playbook review, so many lawyers would use it with a drafting tool instead of in place of one.
 
 + Defined terms in view without leaving the clause
 + Clause search across your firm’s documents
@@ -217,11 +265,17 @@ It also checks references and numbering, compares the draft with your standard f
 
 **Best for:** Larger firms that have outgrown a contract tool.
 
+### It’s built for the data room
+
 Spellbook itself says that a platform for large-scale diligence is a better fit for thousands of unrelated documents. Harvey is that kind of platform. One vault holds up to 100,000 documents, and a review table takes 10,000 files at a time.
 
 Your contract lawyers still get playbooks and tracked changes in Word. Your litigators get research, transcript analysis and motion drafts, though some of that comes through LexisNexis as an added license.
 
-So the main question is budget. Harvey’s [page for smaller firms](https://www.harvey.ai/solutions/mid-sized-firms) puts the average at several hundred dollars per user each month.
+### So the main question is budget
+
+Harvey doesn’t publish a price list, but it does give you a hint. Its [page for smaller firms](https://www.harvey.ai/solutions/mid-sized-firms) puts the average at several hundred dollars per user each month, and so does its help center:
+
+[shot harvey-3] It’s an average, not a quote. Multiply it by your headcount before you book the demo.
 
 + Diligence at a very large scale
 + Contracts, research and litigation in one place
@@ -239,9 +293,15 @@ So the main question is budget. Harvey’s [page for smaller firms](https://www.
 
 **Best for:** Small companies that want contracts drafted, reviewed and negotiated on a modest budget.
 
+### It’s for the person who isn’t a lawyer
+
 Most tools here are designed for lawyers. But what if you’re a founder who signs thirty contracts a year? Genie AI is aimed at you. It drafts from templates, reviews against a playbook or market practice and makes tracked changes, mostly in its own web app.
 
-You can see every price up to the Business plan, which covers five users in total. Just keep in mind that the Word add-in is still in beta. A business owner may never miss it, but a lawyer who works in Word all day will.
+[shot genie-ai-7] Red, amber or green, with the reason in plain English. You don’t need a law degree to read that.
+
+### Check two things before you sign up
+
+You can see every price up to the Business plan, which covers five users in total. The Word add-in is still in beta, though. A business owner may never miss it, but a lawyer who works in Word all day will. The other thing is what happens to your content, and that’s the first of the two warnings below.
 
 + Free plan for a first task
 + Public price for one user and for five
@@ -259,9 +319,15 @@ You can see every price up to the Business plan, which covers five users in tota
 
 **Best for:** General practices that touch contracts a few times a month.
 
-Check how often you opened Spellbook last month. If the answer is twice, a contract specialist may be more than you need, and Copilot can cover light use. It works in Word, Outlook, Excel and Teams, and its legal tools now review a contract against a playbook.
+### How often did you open Spellbook last month?
 
-You’ll get less help with the contract itself. Copilot doesn’t adjust to the governing law by default, and Microsoft warns that results may not reflect recent legal changes. In return, the same subscription helps you with email and spreadsheets.
+If the answer is twice, a contract specialist may be more than you need. Copilot can cover light use. It works in Word, Outlook, Excel and Teams, and its legal tools now review a contract against a playbook. The same subscription also helps you with email and spreadsheets.
+
+### Microsoft is frank about the limits
+
+You’ll get less help with the contract itself. You don’t have to take our word for it:
+
+[shot copilot-16] Read the whole list, not only the marked line. Three points further down, it says it may miss clauses in long documents.
 
 + Useful for the whole office
 + Playbook review inside Word
@@ -271,7 +337,7 @@ You’ll get less help with the contract itself. Copilot doesn’t adjust to the
 
 [price copilot]
 
-**Consider something else if** a missed clause would be costly. Microsoft says long documents can cause one.
+**Consider something else if** a missed clause would be costly.
 
 ## 10. Ivo
 
@@ -279,9 +345,15 @@ You’ll get less help with the contract itself. Copilot doesn’t adjust to the
 
 **Best for:** In-house Spellbook users who work with sales in Google Docs.
 
-If you’re in-house, Ivo is the nearest thing to what you have now: Word, Google Docs, playbooks and a view of your signed contracts. It can also run up to three playbooks in one review, which helps when your privacy and security teams have rules of their own.
+### It’s the nearest match for a legal department
 
-The difference is what it compares with. Ivo’s benchmarks set a term next to your company’s past contracts, while Spellbook also offers the wider market. Then, after signature, Ivo shows you which terms are in force once all the amendments are read together.
+Word, Google Docs, playbooks and a view of your signed contracts: if you’re in-house, that’s most of what you have now. Ivo can also run up to three playbooks in one review, which helps when your privacy and security teams have rules of their own.
+
+The difference is what it compares with. Ivo’s benchmarks set a term next to your company’s past contracts, while Spellbook also offers the wider market.
+
+### It keeps up after signature
+
+[shot ivo-10] Ivo reads the contract and its amendments together, then shows you what’s in force. Handy when nobody remembers what Amendment 3 did.
 
 + Google Docs and Word
 + Three sets of rules in one review
@@ -299,9 +371,15 @@ The difference is what it compares with. Ivo’s benchmarks set a term next to y
 
 **Best for:** Legal departments that never finished writing their Spellbook playbook.
 
-Sometimes the tool isn’t the problem. An empty playbook is a common reason why a review tool disappoints, and LegalOn takes that job off your hands with more than 135 playbooks that attorneys have already written.
+### Sometimes the tool isn’t the problem
 
-You can start with its standards and replace them as your own positions become clear. It works in Word and in the browser, and it reads PDFs. The higher plans add matter management and intake, so it may replace a shared inbox too.
+An empty playbook is a common reason why a review tool disappoints. LegalOn takes that job off your hands:
+
+[shot legalon-6] More than 135 playbooks that attorneys have already written. You can replace them as your own positions become clear.
+
+### It may replace a shared inbox, too
+
+LegalOn works in Word and in the browser, and it reads PDFs. The higher plans add matter management and intake, so requests from the business don’t have to live in someone’s email.
 
 + Attorney-written standards from the first day
 + PDF and Word files
@@ -314,6 +392,12 @@ You can start with its standards and replace them as your own positions become c
 **Consider something else if** your playbook is already complete.
 
 ## How do these Spellbook alternatives compare?
+
+Five of the 11 publish a price. Here’s what each would cost a team of three for a year, on its cheapest plan that fits them:
+
+[shot sba-three] LegalSifter’s price is for 50 contracts and any number of people. Copilot’s includes the Microsoft 365 plan it needs.
+
+These plans don’t do the same amount of work, so don’t pick from the top. But bring the numbers to your Spellbook call. A quote is much easier to judge when you have something to hold it against.
 
 Here’s what you’d gain and give up with each one, side by side:
 
@@ -333,13 +417,31 @@ Here’s what you’d gain and give up with each one, side by side:
 
 ## How to switch from Spellbook, step by step
 
-Once you’ve picked a replacement, don’t cancel anything just yet. Go through these five steps first:
+Once you’ve picked a replacement, don’t cancel anything just yet. Start with the clause that decides your timing:
 
-1. **Find your end date and your notice date.** Read your order first, then the [terms of service](https://spellbook.com/legal/terms-of-service). For example, by default a 12-month term that ends June 30, 2027 needs written notice by May 31, 2027.
-2. **Save your playbooks.** Ask Spellbook whether it can export them. If it can’t, copy each rule into a Word file with its preferred text and fallback.
-3. **Test on two contracts from last month.** You already have Spellbook’s results for these, so you can compare the new ones issue by issue.
-4. **Move one contract type first.** Keep both tools until a lawyer has finished several live contracts in the new one.
-5. **Ask what happens to your files.** Get the deletion date in writing for when the account closes.
+[shot spellbook-4] Miss the notice by a day, and by default you’ve bought another 12 months.
+
+### Step 1. Find your end date and your notice date
+
+Read your order first, then the [terms of service](https://spellbook.com/legal/terms-of-service). Your order can change the default. If it doesn’t, a 12-month term that ends June 30, 2027 needs written notice by May 31, 2027:
+
+[shot sba-dates] The end date is the one everybody remembers. The one that costs money comes 30 days earlier.
+
+### Step 2. Save your playbooks
+
+Ask Spellbook whether it can export them. If it can’t, copy each rule into a Word file with its preferred text and fallback.
+
+### Step 3. Test on two contracts from last month
+
+You already have Spellbook’s results for these, so you can compare the new ones issue by issue.
+
+### Step 4. Move one contract type first
+
+Keep both tools until a lawyer has finished several live contracts in the new one.
+
+### Step 5. Ask what happens to your files
+
+Get the deletion date in writing for when the account closes.
 
 ## Which Spellbook alternative should you choose?
 
@@ -356,9 +458,9 @@ And if none of these fixes your problem, that’s useful to know too. Renewing S
 Q: What is the closest alternative to Spellbook?
 A: For most transactional lawyers, it’s Gavel Exec. It drafts and redlines in Word, runs playbooks and has a market benchmark. The main thing you’d miss is an add-in for Google Docs.
 Q: Is there a free alternative to Spellbook?
-A: Genie AI has a $0 plan with enough use to try one task, and Gavel Exec gives each user 25 free queries. For regular client work, though, we didn’t find a free plan here that would be enough.
+A: Only for a try. Genie AI has a $0 plan with enough use to do one task, and Gavel Exec gives each user 25 free queries. For regular client work, we didn’t find a free plan here that would be enough.
 Q: Can I cancel Spellbook in the middle of a term?
-A: You can end an order early under its standard terms, but you’ll still owe the remaining fees for the term. Your own order may say something different, so read it before you give notice.
+A: Yes, but it won’t save you money. Under its standard terms you can end an order early, and you’ll still owe the remaining fees for the term. Your own order may say something different, so read it before you give notice.
 Q: Can a new tool read the playbook I wrote for Spellbook?
 A: Usually, as long as your rules are in a file. Whitlock imports Word and PDF guides, Gavel Exec reads .docx, PDF and .csv files, and LegalSifter builds a playbook from a written policy.
 [/faq]

@@ -10,37 +10,49 @@ next: how-to-summarize-a-deposition, how-to-write-a-deposition-outline, best-ai-
 checked: 2026-12-26
 ---
 
-Search for deposition summary software and you’ll get three very different kinds of product:
+The best deposition summary software for you depends on what you’re starting from. If you have a finished transcript and a motion to write, look at Whitlock, NexLaw or StrongSuit. For one transcript a year, pay CaseMark $25 and be done with it. If the deposition is still ahead of you, it’s Filevine, Verbit or Skribe. And if the case documents are already in Everlaw or DISCO, use the tool that’s built in.
 
-- **Transcript tools** read a transcript you already have.
-- **Live tools** record the testimony and summarize it afterward.
-- **Ediscovery platforms** keep the transcript next to the documents in the case.
+That’s because three quite different products share the same name:
 
-Work out which kind you need before you look at anything else. That one decision removes about half of this list.
+[shot dsw-kinds] Work out which column you’re in first. It removes about half of this list.
 
-Then there’s the price. Five of the 11 tools publish one, and they don’t all charge the same way: one charges for each summary, one charges for each hour of testimony, and three charge by the month. We’ll go through what each tool does, what it costs and who it suits, so you can narrow 11 names down to one or two worth testing.
+Then there’s the price. Five of the 11 tools publish one: CaseMark charges for each summary, Skribe for each hour of testimony, and three charge by the month. Below, you’ll find what each tool does, what it costs and who should skip it.
 
 ## What is deposition summary software?
 
 **Deposition summary software reads the transcript of a deposition and writes a shorter account of the testimony, with the page and line where each answer appears.**
 
-What that shorter account looks like depends on the tool. Most offer one or more of these formats:
+What that shorter account looks like depends on the tool. There are four common formats, and most products offer one or more of them:
 
-- **Page-line:** The testimony in transcript order, in short entries.
-- **Topic:** The testimony grouped by subject, such as training, notice or damages.
-- **Narrative:** A few paragraphs for a client, an insurer or a partner.
-- **Analysis:** Admissions, contradictions and exhibits, listed separately.
+[shot dsw-formats] The testimony never changes. A partner writing a motion wants the first one, and a client wants the third.
 
 Some products go a step further and compare witnesses with each other. If you’ve ever done that by hand in a case with six or seven transcripts, you know how slow it gets.
 
 ## What should you look for in a deposition summary tool?
 
-A summary only saves you work if you can trust its references. So most of what you should check comes back to page and line:
+A summary only saves you work if you can trust its references. So most of what you should check comes back to page and line.
 
-- **References that include the question:** “Yes” at 88:14 doesn’t prove much when the question began at 88:9. Open a few references and see where the range starts.
-- **Page and line for every point:** At summary judgment in federal court, [Rule 56(c)(1)(A)](https://www.law.cornell.edu/rules/frcp/rule_56) has a party support its facts by citing particular parts of the record. If the summary only gives you page numbers, you’ll have to find the lines yourself later.
-- **A way to handle changes:** Under [Rule 30(e)](https://www.law.cornell.edu/rules/frcp/rule_30), if the witness or a party asks before the deposition ends, the witness gets 30 days to review the transcript and list changes in form or substance. That means a summary you made in the first week may need a second look.
-- **The transcript format it accepts:** A text file from the reporter keeps its line numbers. A scanned or condensed copy may lose them.
+### References that include the question
+
+This is the most common way for a summary to be right and useless at the same time:
+
+[shot dsw-reference] Open a few references in any summary you’re shown, and see where the range starts.
+
+### Page and line for every point
+
+At summary judgment in federal court, [Rule 56(c)(1)(A)](https://www.law.cornell.edu/rules/frcp/rule_56) has a party support its facts by pointing to the record:
+
+[shot rule-56] “Particular parts” means a page and a line. If the summary only gives you pages, you’ll be finding the lines yourself later.
+
+### A way to handle changes
+
+A transcript can change after you’ve summarized it. If the witness or a party asks before the deposition ends, [Rule 30(e)](https://www.law.cornell.edu/rules/frcp/rule_30) gives the witness 30 days to review it and list changes in form or substance:
+
+[shot rule-30e] A summary you made in the first week may need a second look in the fifth.
+
+### The file and the health information in it
+
+- **The transcript format:** A text file from the reporter keeps its line numbers. A scanned or condensed copy may lose them.
 - **Health information:** A plaintiff or a treating doctor will usually talk about medical care. If HIPAA applies to the transcript, you need a vendor that signs a business associate agreement.
 
 ## The 11 best deposition summary software tools
@@ -74,12 +86,27 @@ Q: How would you like to pay?
 
 **Best for:** Litigation teams that want the summary, the exhibits and the next draft in one matter.
 
-Let’s say you have a 180-page transcript of a warehouse supervisor in a forklift case. Our deposition workflow turns it into two things:
+### What you get from one transcript
 
-- **A summary by topic:** Training, inspections, the day of the accident and so on, with the witness’s own words kept for the important answers.
-- **A list for your next move:** The key admissions, the inconsistent or evasive answers, and the documents or questions to follow up.
+Let’s say you have a 180-page transcript of a warehouse supervisor in a forklift case. Our deposition workflow turns it into two things: a summary by topic, with the witness’s own words kept for the important answers, and a list for your next move.
 
-The transcript then stays in the matter with your other files, and that’s where it gets more useful. You can ask whether the inspection logs agree with the testimony, or carry the admissions into your next outline. There’s a sample on our [deposition summary page](/use-cases/deposition-digests).
+Here’s what that looks like for a truck driver who ran a red light:
+
+[shot w-depo] Two admissions, one answer that needs pressing, and a records request to send. That’s a page of notes you didn’t have to type.
+
+There’s another one on our [deposition summary page](/use-cases/deposition-digests).
+
+### Does the testimony agree with the documents?
+
+The transcript stays in the matter with your other files, and that’s where it gets more useful. Whitlock can pull the facts from all of them into one table, each with its source:
+
+[shot w-facts] Read the “Check this” note at the bottom. The police report says 6:10 p.m., a witness says about 6:25, and the table tells you before opposing counsel does.
+
+### Can you carry it into the next draft?
+
+Yes. When a sentence in a draft relies on testimony, you can open the lines behind it:
+
+[shot w-demand-source] The letter says he had “the phone in his hand”. The highlighted answer on the right is where he said so.
 
 + Topic summary, admissions and follow-up list from a single run
 + Page and line references where the transcript shows them
@@ -99,9 +126,17 @@ The transcript then stays in the matter with your other files, and that’s wher
 
 **Best for:** Lawyers who get an occasional transcript and would rather pay for just that one.
 
-If you’re a solo lawyer with two depositions this year, you don’t have much reason to subscribe to anything. CaseMark charges for each summary instead. You download the result as a Word file or a PDF, with links to the transcript.
+### No subscription for one summary
+
+If you’re a solo lawyer with two depositions this year, you don’t have much reason to subscribe to anything. That’s $50 for the year here:
+
+[shot casemark-0] You download the result as a Word file or a PDF, with links to the transcript.
 
 Before it writes, it asks you what the summary should focus on, who will read it and which side they’re on. If you need more depth, the full analysis version covers admissions, credibility and a dated list of events. And if all you have is the recording, there’s a separate bundle that adds transcription and video clips.
+
+### You can ask about what the summary left out
+
+[shot casemark-5] The questions go to the whole transcript, not only to the summary. That helps when a small point becomes a big one in month eight.
 
 + No subscription for a single summary
 + Page-line, narrative and analysis formats
@@ -120,9 +155,15 @@ Before it writes, it asks you what the summary should focus on, who will read it
 
 **Best for:** Litigators who need the same transcript in more than one format.
 
-One transcript often has two readers. The associate writing the motion wants page-line detail, and the client wants half a page. With NexLaw’s Deposition Insights, you upload the transcript once and get page-line, topical and narrative summaries from it, with each point linked to its page.
+### One upload, three summaries
 
-It also marks admissions and contradictions, both inside one transcript and across the others in the case. StrongSuit is the closest match on this list, but the two start from different places. NexLaw names three formats on its product page, while StrongSuit begins with the whole group of witnesses.
+One transcript often has two readers. The associate writing the motion wants page-line detail, and the client wants half a page. With NexLaw’s Deposition Insights, you upload the transcript once and get page-line, topical and narrative summaries from it.
+
+[shot nexlaw-8] The link matters as much as the citation. You can check a point in seconds instead of opening the PDF and scrolling.
+
+### It looks for contradictions too
+
+NexLaw marks admissions and contradictions, both inside one transcript and across the others in the case. StrongSuit is the closest match on this list, but the two start from different places. NexLaw names three formats on its product page, while StrongSuit begins with the whole group of witnesses.
 
 + Three formats from one transcript
 + Contradictions within one witness and between witnesses
@@ -141,9 +182,17 @@ It also marks admissions and contradictions, both inside one transcript and acro
 
 **Best for:** Cases where several witnesses describe the same events.
 
-Three managers testify about why a contract ended, and only two of them agree. Where exactly do they part ways? That’s the question StrongSuit, formerly Callidus Legal AI, is made for. It summarizes every deposition in the matter together and sets the conflicting lines side by side, with the witness, page and line for both.
+### It finds where the witnesses part ways
 
-Each contradiction gets a rating, so you can start with the ones that may support impeachment. Admissions are quoted word for word. When another transcript comes in, you add it and the matter is updated.
+Three managers testify about why a contract ended, and only two of them agree. Where exactly does the third one differ? That’s the question StrongSuit, formerly Callidus Legal AI, is made for. It summarizes every deposition in the matter together and sets the conflicting lines next to each other:
+
+[shot strongsuit-3] You get the witness, page and line for both sides of the conflict, which is what you’d need in your hand on cross.
+
+### Some contradictions matter more than others
+
+A witness who says “around noon” in one place and “12:15” in another isn’t lying. So each contradiction gets a rating, and you can start with the ones that may support impeachment.
+
+Admissions are quoted word for word. When another transcript comes in, you add it and the matter is updated.
 
 + All witnesses in a matter summarized together
 + Contradictions rated and shown side by side
@@ -162,9 +211,17 @@ Each contradiction gets a rating, so you can start with the ones that may suppor
 
 **Best for:** Teams whose documents and transcripts are already in Everlaw.
 
-Imagine 40 exhibits marked over nine depositions. The hard part is finding every place a witness discussed Exhibit 12. For any transcript, Everlaw can write an exhibit overview, a background on the witness, a summary by topic and an analysis of discrepancies, and each one cites page and line.
+### Four reports from one transcript
 
-You can also ask one question across all the testimony in the matter. The results come back grouped by deposition, with the synced video. And because it’s an ediscovery platform, it does something the single-purpose tools on this list don’t: it connects those answers to the documents your team reviewed and tagged.
+[shot everlaw-0] The exhibit overview is the one you won’t find in most of the smaller tools.
+
+It earns its place in a case with 40 exhibits marked over nine depositions, where the hard part is finding every witness who discussed Exhibit 12. Each report cites page and line.
+
+### One question across every witness
+
+[shot everlaw-2] “By the eighth deposition, you might remember what was said, but not who said it.” Whoever wrote that has been there.
+
+And because it’s an ediscovery platform, it does something the single-purpose tools on this list don’t: it connects those answers to the documents your team reviewed and tagged.
 
 + Exhibit overview and discrepancy analysis
 + One search across every transcript in a matter
@@ -182,11 +239,15 @@ You can also ask one question across all the testimony in the matter. The result
 
 **Best for:** Trial teams that also have to mark designations and prepare video.
 
-For a trial team, the summary is one step on the way to a designation list. DISCO’s Deposition Management is set up around that. The summary, the video, the exhibits and the team’s notes share one screen, and several people can highlight and tag the same transcript.
+### The summary is one step toward the designation list
 
-Its AI writes a chronological summary and a summary by key topic, both with links to the testimony. DISCO says a 100-page deposition takes less than five minutes.
+DISCO’s Deposition Management is set up around trial prep. The summary, the video, the exhibits and the team’s notes share one screen, and several people can highlight and tag the same transcript.
 
-The pricing works differently from Everlaw’s. DISCO bills on the data you process and doesn’t charge extra for the AI, while Everlaw uses credits for some features.
+[shot disco-1] Two versions, by date and by topic. DISCO says a 100-page deposition takes less than five minutes.
+
+### It bills by data, not by AI use
+
+Everlaw uses credits for some AI features. DISCO bills on the data you process and doesn’t charge extra for the AI, so you can run a summary twice without thinking about it.
 
 + Chronological and topic summaries with citations
 + Video synced to the transcript at no extra cost
@@ -204,9 +265,13 @@ The pricing works differently from Everlaw’s. DISCO bills on the data you proc
 
 **Best for:** Firms that want one system from the notice to the summary.
 
-Filevine is there while the witness is talking. It shows a live transcript, follows the goals you set and suggests a question when the record has a gap. Afterward, it prepares a summary the same day and links each inconsistency it found to the original words.
+### It’s there while the witness is talking
 
-All of this belongs to a case management product, so the transcript and clips go straight to the case file. You can upload and search transcripts from earlier cases too. If you like the live help but don’t need the case management, look at Verbit next.
+Filevine shows a live transcript, follows the goals you set and suggests a question when the record has a gap. Afterward, it prepares a summary the same day and links each inconsistency it found to the original words.
+
+### Everything ends up in the case file
+
+All of this belongs to a case management product, so the transcript and clips go straight to the case. You can upload and search transcripts from earlier cases too. If you like the live help but don’t need the case management, look at Verbit next.
 
 + Live transcript with follow-up suggestions
 + Same-day summaries and rough drafts
@@ -225,7 +290,11 @@ All of this belongs to a case management product, so the transcript and clips go
 
 **Best for:** Lawyers who want live help and will keep their own court reporter.
 
-Maybe your firm already has a reporter it trusts. You don’t have to give that person up, because Legal Visor works alongside them. It transcribes for the attorney, marks admissions and inconsistencies as the witness speaks, and shows you which parts of your outline are still open.
+### You don’t have to replace your reporter
+
+Maybe your firm already has a reporter it trusts. Legal Visor works alongside that person. It transcribes for the attorney, marks admissions and inconsistencies as the witness speaks, and shows you which parts of your outline are still open.
+
+[shot verbit-site] “Not hours later” is the selling point. A follow-up question is only worth something while the witness is still in the chair.
 
 Verbit says the summary is ready within minutes of the end of the session. You can also add recordings and transcripts from earlier depositions, so the same tool covers you before and after the testimony.
 
@@ -245,9 +314,17 @@ Verbit says the summary is ready within minutes of the end of the session. You c
 
 **Best for:** Teams that want to record a deposition on video without a stenographer.
 
-Skribe replaces the stenographer rather than working next to one. A digital reporter swears in the witness on Zoom or in person, and the video is recorded. The AI summary is included in the hourly price of a live deposition, and a person proofreads the final transcript within five business days.
+### One hourly price covers all of it
 
-If the other side is hosting the Zoom deposition, a recorder can join the call. Just decide early. Under [Rule 30(b)(3)](https://www.law.cornell.edu/rules/frcp/rule_30), the party that notices the deposition must state the recording method in the notice.
+Skribe replaces the stenographer rather than working next to one. A digital reporter swears in the witness on Zoom or in person, and the video is recorded.
+
+[shot skribe-0] The clock runs only while you’re on the record. A four-hour Zoom deposition comes to $1,516, with the summary included.
+
+A person proofreads the final transcript within five business days. If the other side is hosting the Zoom deposition, a recorder can join the call.
+
+### Decide before you send the notice
+
+You can’t switch to this the night before. Under [Rule 30(b)(3)](https://www.law.cornell.edu/rules/frcp/rule_30), the party that notices the deposition must state the recording method in the notice.
 
 + Reporter, video, transcript and summary in one hourly price
 + Answers that open the video
@@ -266,9 +343,13 @@ If the other side is hosting the Zoom deposition, a recorder can join the call. 
 
 **Best for:** Plaintiff firms that prepare for trial with a small team.
 
-The defense expert says one thing in the report and another at 143:7. With a small team, that’s easy to miss. Eve reads depositions together with records and expert reports, and flags contradictions like this one by page and line before the next examination.
+### It checks testimony against the rest of the file
 
-Upload a transcript and Eve also writes a one-page summary with citations. The same product drafts discovery, demands and motions for plaintiffs, so testimony can move straight into the next document. If you want more summary formats, or you don’t only represent plaintiffs, NexLaw is the better place to look.
+The defense expert says one thing in the report and another at 143:7. With a small team, that’s easy to miss. Eve reads depositions together with records and expert reports, and flags contradictions like this one before the next examination:
+
+[shot eve-10] Depositions are step 2 of 4 here. The same product drafts the discovery before them and the motions after.
+
+Upload a transcript and Eve also writes a one-page summary with citations. If you want more summary formats, or you don’t only represent plaintiffs, NexLaw is the better place to look.
 
 + Contradictions checked against records and expert reports
 + Deposition outlines with exhibits and follow-up questions
@@ -286,9 +367,15 @@ Upload a transcript and Eve also writes a one-page summary with citations. The s
 
 **Best for:** Firms that need testimony analyzed next to a large set of documents.
 
-What did each of the 12 witnesses say about the March meeting? To answer a question like that, Harvey can put transcripts and exhibits in a review table, with a link from each cell to the source. It also groups the key admissions by the themes of the case.
+### Twelve witnesses, one question
 
-That’s great for analysis, but it’s more than you need for a routine page-line digest. If you’re a paralegal who needs one standard summary for the file, you’ll finish sooner with CaseMark or NexLaw.
+What did each of the 12 witnesses say about the March meeting? To answer that, Harvey can put transcripts and exhibits in a review table, with a link from each cell to the source. It also groups the key admissions by the themes of the case.
+
+[shot harvey-10] Your 12 transcripts won’t trouble it. This is a tool for the exhibits that come with them.
+
+### It’s a lot of tool for a digest
+
+If you’re a paralegal who needs one standard page-line summary for the file, you’ll finish sooner with CaseMark or NexLaw.
 
 + Admissions grouped by case theme
 + Tables that compare exhibits with testimony
@@ -302,7 +389,7 @@ That’s great for analysis, but it’s more than you need for a routine page-li
 
 ## How do these deposition summary tools compare?
 
-Here’s the full list in one table. Look at the “Starts from” column first, since that’s what rules most tools in or out:
+Look at the “Starts from” column first, since that’s what rules most tools in or out:
 
 | Tool | Best for | Starts from | Public price | Trial |
 | --- | --- | --- | --- | --- |
@@ -320,11 +407,11 @@ Here’s the full list in one table. Look at the “Starts from” column first,
 
 ## Should you pay per transcript or per month?
 
-You can answer this one with a quick count. Take the number of transcripts your firm summarized in the last three months and divide it by three.
+Count the transcripts your firm summarized in the last three months and divide by three. Then find your number here:
 
-At $25 each, two summaries a month cost you $50. At 15, you pay $375, which is the monthly price of one NexLaw license. So if you’re closer to two, pay as you go.
+[shot dsw-break-even] At 15 a month, CaseMark costs $375, the same as one NexLaw license. At two, it costs $50.
 
-Two more things can tip the decision:
+So if you’re closer to two, paying as you go is hard to beat. Two more things can tip the decision:
 
 - **How many people need it:** A price per summary stays the same for a team of one or ten, while most monthly plans charge for each user.
 - **What else they’ll use it for:** A monthly plan is easier to justify when the same people also use it for outlines, discovery or motions.
@@ -339,27 +426,41 @@ The best test is a transcript where you already know the answers. Pick one from 
 4. **Look up one answer the witness corrected after a break.** The summary should show both versions.
 5. **Read the lines before and after each admission.** Under [Rule 32(a)(6)](https://www.law.cornell.edu/rules/frcp/rule_32), an adverse party can require you to introduce other parts that in fairness belong with it.
 
+**Pro tip:** do step 1 before you open the tool. Once you’ve read a tidy summary, it’s hard to remember what it left out.
+
 If you’d like something to hold the result up against, our guide to [summarizing a deposition](/blog/how-to-summarize-a-deposition) has a template.
 
 ## Which deposition summary tool should you choose?
 
-It comes down to how many depositions you have and what happens to the testimony next:
+### You get one or two transcripts a year
 
-- **One or two transcripts a year:** CaseMark.
-- **Regular litigation with motions and discovery to draft:** Whitlock, NexLaw or StrongSuit. Go with NexLaw if your firm needs page-line format, and StrongSuit if your witnesses conflict. Whitlock summarizes by topic and has the lowest published monthly price per person of the three.
-- **A large document case:** The tool inside your platform, Everlaw or DISCO. Harvey is the one to look at if you want tables across testimony and documents.
-- **Depositions still to come:** Filevine or Verbit for help in the room, or Skribe to record without a stenographer.
-- **Plaintiff work:** Eve.
+CaseMark. Pay for the summary and close the tab.
+
+### You litigate every month
+
+Whitlock, NexLaw or StrongSuit, because you’ll also have motions and discovery to draft. Go with NexLaw if your firm needs page-line format, and StrongSuit if your witnesses conflict. Whitlock summarizes by topic and has the lowest published monthly price per person of the three.
+
+### You have a large document case
+
+Use the tool inside your platform, Everlaw or DISCO. Harvey is the one to look at if you want tables across testimony and documents.
+
+### The depositions are still to come
+
+Filevine or Verbit for help in the room, or Skribe to record without a stenographer.
+
+### You represent plaintiffs
+
+See Eve.
 
 And if your next witness is already scheduled, write the [deposition outline](/blog/how-to-write-a-deposition-outline) first. The topics in your outline are the same ones you’ll want in the summary, so you get to use that work twice.
 
 [faq]
 Q: How much does a deposition summary cost?
-A: CaseMark publishes a price of $25 for each summary. The monthly plans on this list charge per user, and Skribe includes the summary in its hourly price for a live deposition. For the other six of the 11 tools, you’ll need to ask for a quote.
+A: $25 for each one at CaseMark. The monthly plans on this list charge per user, and Skribe includes the summary in its hourly price for a live deposition. For the other six of the 11 tools, you’ll need to ask for a quote.
 Q: Can I cite an AI summary in a motion?
 A: No, cite the certified transcript. The summary is there to help you find the passage. Once you have it, read it and copy the page and line yourself.
 Q: How long does an AI deposition summary take?
-A: It depends on the length and the tool. DISCO says less than five minutes for 100 pages, and Filevine says the same day. Set aside separate time for a person to check the references.
+A: Minutes to a day. DISCO says less than five minutes for 100 pages, and Filevine says the same day. Set aside separate time for a person to check the references.
 Q: Does the summary need to be updated after the errata sheet?
 A: Yes, if a change affects an answer in it. Add the correction and the reason next to the original testimony and keep both, because both can matter at trial.
 [/faq]

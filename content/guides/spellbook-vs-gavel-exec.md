@@ -9,18 +9,17 @@ next: spellbook-alternatives, spellbook-pricing, best-word-add-ins-for-lawyers
 checked: 2026-12-26
 ---
 
-On the main job, Spellbook and Gavel Exec look a lot alike. You open a contract in Word, the tool checks it against your playbook (the list of terms your side accepts), and its edits go into the document as tracked changes.
+Choose Gavel Exec if you want a published price, monthly billing and a trial you can start without a card. Choose Spellbook if your clients use Google Docs, if you change many documents at once, or if your files live in iManage.
 
-So the choice usually comes down to everything around that first review:
+On the main job, the two look a lot alike. You open a contract in Word, the tool checks it against your playbook (the list of terms your side accepts), and its edits go into the document as tracked changes. So the choice usually comes down to everything around that first review:
 
-- **Gavel Exec** gives you a published price, monthly billing and a trial that needs no credit card.
-- **Spellbook** works in Google Docs, applies edits across sets of documents, and connects to iManage and other file systems.
+[shot svg-winner] Four rows for Spellbook, three for Gavel Exec. Count only the rows that describe your week.
 
-If one of those lines already describes what you need, you may have your answer. If not, let’s go through the two products side by side, from playbooks and market data to trials and pricing.
+If one of those rows already answered your question, you can stop here. If not, let’s go through them one by one.
 
 ## How do Spellbook and Gavel Exec compare?
 
-Let’s start with an overview:
+Here are the details behind those rows:
 
 | Point | Spellbook | Gavel Exec |
 | --- | --- | --- |
@@ -54,17 +53,19 @@ You should also know that Gavel has a new owner. Relativity, which makes e-disco
 
 ## Which one has better playbooks?
 
-A playbook saves you the most time when it’s written from agreements your firm has already signed. So the thing to look at is how each product helps you build one.
+It’s close. A playbook saves you the most time when it’s written from agreements your firm has already signed, so look at how each product helps you build one.
 
-### Spellbook
+### Spellbook lets you check only part of the list
 
-You can change a starter playbook or write your own, with preferred wording, fallback positions and the conditions that raise a flag.
+[shot spellbook-28] You can change a starter playbook or write your own, with preferred wording, fallbacks and the conditions that raise a flag.
 
 You can also put rules into groups. That’s useful when an associate only wants the privacy terms checked, because they can run that group and leave the rest.
 
-### Gavel Exec
+### Gavel Exec shows you why a rule passed
 
 You have three ways to start: pick a ready-made playbook, write the rules yourself, or have the product draft them from Word, PDF or CSV files.
+
+[shot gavel-exec-10] The last details matter for your budget. One playbook run counts as one query, however many rules it has.
 
 Each rule then passes or fails. When a rule passes, you get a link to the wording that supports it, so the result is easier to check than a list of problems alone.
 
@@ -78,20 +79,37 @@ It depends on what’s landed in your inbox, so here are three common situations
 
 Both tools give you native tracked changes that you accept or reject. With Gavel Exec, you can filter the changes by priority and edit one before it goes in. Spellbook runs the playbook, the risk review and the proofreading in a single pass, and puts the serious items first.
 
+The proofreading is easy to underrate:
+
+[shot spellbook-8] A wrong section number, a placeholder, a comment meant for your own team. Nobody thanks you for finding these, but they remember when you don’t.
+
 ### Your draft comes back with changes
 
 Now you need to work out what the other side did. Spellbook groups the related redlines and recommends a response to each. Gavel Exec has an action that summarizes the other side’s changes, and it keeps the names of the original authors on them.
 
 ### You need to check the draft against the deal
 
-Gavel Exec describes a check for this that deal lawyers will use often. You attach the letter of intent, and it flags any numbers, dates and defined terms in the agreement that don’t match. If the letter says a $200,000 deductible and the draft says $2,300,000, you’ll see it before your client does.
+This one goes to Gavel Exec. It describes a check that deal lawyers will use often: you attach the letter of intent, and it flags the numbers, dates and defined terms in the agreement that don’t match.
+
+[shot gavel-exec-36] The business people agreed to the letter. This tells you whether the lawyers wrote down the same deal.
+
+Why does that matter? If the letter says a $200,000 deductible and the draft says $2,300,000, you want to see it before your client does:
+
+[shot svg-loi] Read alone, the agreement looks perfectly normal. You only see the problem with both on your desk.
 
 ## Where does their market data come from?
 
-Both tools can tell you whether a clause is normal for the market. But before you rely on that in a negotiation, ask each company what “the market” is made of:
+Both tools can tell you whether a clause is normal for the market. But before you rely on that in a negotiation, ask what “the market” is made of.
 
-- **Spellbook** draws on data from other contracts and covers more than 270 clause types. The comparison can appear next to your playbook during a review.
-- **Gavel Exec** uses benchmarks built from documents that practicing lawyers were paid to help draft and review. You choose the jurisdiction, industry and company size, and it marks each clause on-market, off-market or missing. It covers leases and employment agreements as well as commercial contracts, but it only runs in the web app.
+### Spellbook compares you with other contracts
+
+[shot spellbook-43] It covers more than 270 clause types, and the comparison can appear next to your playbook during a review.
+
+### Gavel Exec compares you with a benchmark
+
+Its benchmarks are built from documents that practicing lawyers were paid to help draft and review. You choose the jurisdiction, industry and company size, and it marks each clause on-market, off-market or missing.
+
+[shot gavel-exec-18] It covers leases and employment agreements as well as commercial contracts. But the first row says web app only, so you’d leave Word to use it.
 
 Whichever one you use, treat the result as support for your argument. It can’t tell you whether a term is right for your client.
 
@@ -99,9 +117,17 @@ Whichever one you use, treat the result as support for your argument. It can’t
 
 Picture a deal that’s two days from closing, and the buyer changes the name of its acquisition vehicle. Now every paper in the set is wrong.
 
-With Spellbook, you give that instruction to Associate and it revises the full set. We found nothing equivalent in Gavel Exec, so you’d open each document yourself.
+### To change them, use Spellbook
 
-When you only need to pull information out, the two are much closer. Associate asks one question of every file and builds a table. Gavel Exec has Batch Analysis, which also makes a grid, with a CSV file to export, and can write a memo that cites each document.
+You give that instruction to Associate and it revises the full set. We found nothing equivalent in Gavel Exec, so you’d open each document yourself.
+
+[shot spellbook-16] Associate also runs workflows like this one across many files. Each step is set up once, so the tenth NDA gets the same treatment as the first.
+
+### To read them, use either
+
+When you only need to pull information out, the two are much closer. Associate asks one question of every file and builds a table. Gavel Exec has Batch Analysis:
+
+[shot gavel-exec-14] It makes a grid too, with a CSV file to export, and it can write a memo that cites each document.
 
 And if you’re facing a data room with thousands of files? Gavel itself points buyers to a different kind of platform.
 
@@ -111,7 +137,11 @@ Spellbook has the longer list of connections: iManage, SharePoint, OneDrive, Goo
 
 Gavel Exec has no built-in link to iManage or NetDocuments yet. It is integrated with Relativity aiR, which matters if your firm already keeps documents there.
 
-On security, both state that they have SOC 2 Type II and zero data retention agreements with their AI providers. In plain terms, zero data retention means the AI company doesn’t store the text it receives.
+### On security, they say the same things
+
+Both state that they have SOC 2 Type II and zero data retention agreements with their AI providers:
+
+[shot gavel-exec-23] Gavel’s version. Zero data retention means the AI company doesn’t store the text it receives.
 
 What about where your data is kept? Gavel hosts it in the US unless you ask for the EU, Canada or Australia. We found no hosting region in the Spellbook pages we read, so ask if one of your clients requires it.
 
@@ -129,21 +159,37 @@ Check the terms before you agree, too. Unless your order says otherwise, fees ar
 
 [price gavel-exec]
 
-If you plan to stay, the yearly plan works out to $145 a month, which saves you $180 a year.
+[shot gavel-exec-0] Everything you need for a budget is on one page, including the monthly limit.
 
-You’ll also want to know what counts as a query. One chat message, one playbook run or one drafted document each counts as one. With 1,000 queries a month, a lawyer who works 20 days would have 50 each day.
+If you plan to stay, is the yearly plan worth it? Here’s the math for one lawyer:
+
+[shot svg-year] That’s $145 a month instead of $160, or $180 less over the year. The yearly plan pays off from the eleventh month.
+
+### Will you run out of queries?
+
+One chat message, one playbook run or one drafted document each counts as one. With 1,000 queries a month, a lawyer who works 20 days would have 50 each day. You’d have to be very chatty to reach that.
 
 ## How should you test them?
 
-Gavel Exec gives each user 25 queries, and they go fast if you spend them on chat. Put them into whole reviews instead. Ten playbook runs, ten questions and five drafts will tell you enough.
+The two trials run out in different ways. One is limited by the week, the other by how much you ask.
 
-Spellbook gives you seven days, and a larger organization can ask for more. Get your files and playbook ready before you start, so you spend the week reviewing and not setting up.
+### Spend the 25 queries on whole reviews
 
-To keep the comparison fair, run the same three contracts through each tool and count three things:
+Gavel Exec gives each user 25, and they go fast if you spend them on chat. Ten playbook runs, ten questions and five drafts will tell you enough.
+
+### Have your files ready before the seven days start
+
+[shot spellbook-3] A larger organization can ask Spellbook for more time. Everyone else should finish the setup before starting the clock.
+
+### Count the same three things in both
+
+To keep the comparison fair, run the same three contracts through each tool and count:
 
 1. The changes you kept
 2. The changes you rejected
 3. The problems you found that the tool didn’t
+
+The third number is the one that should worry you.
 
 ## Which should you choose?
 
@@ -159,9 +205,15 @@ If none of these is you, take a look at our list of the [best Word add-ins for l
 
 ## What if you also handle litigation?
 
-Neither of these products is made for it. If your firm reviews contracts but also prepares for depositions or answers discovery requests, Whitlock may be a better fit. It compares a contract with your playbook in Word, inserts tracked changes with the reason in a comment, and searches whole matter files.
+Neither of these products is made for it. If your firm reviews contracts but also prepares for depositions or answers discovery requests, Whitlock may be a better fit. That’s our product, so here’s what it does and where it stops.
 
-Our lowest plan is {starter} per person each month. But if contracts are your entire practice, Spellbook and Gavel Exec are the stronger candidates, particularly if you need Google Docs or clause benchmarks by industry.
+It compares a contract with your playbook in Word and inserts tracked changes with the reason in a comment:
+
+[shot w-spa-tracked] A purchase agreement after a buyer’s review in Whitlock. Survival goes from 6 to 18 months, and the basket comes down from $150,000 to $42,000.
+
+It also searches whole matter files. Our lowest plan is {starter} per person each month.
+
+But if contracts are your entire practice, Spellbook and Gavel Exec are the stronger candidates, particularly if you need Google Docs or clause benchmarks by industry.
 
 [faq]
 Q: Is Gavel Exec the same as Gavel Workflows?
@@ -169,7 +221,7 @@ A: No, they’re two separate products. Gavel Exec reviews and drafts contracts 
 Q: Does Spellbook cost more than Gavel Exec?
 A: You’d need a quote to find out, because Spellbook doesn’t publish a price. Once you have it, compare the total for one year with the same number of users, and add the repository if you plan to use it.
 Q: Do both products work on a Mac?
-A: Gavel states support for Word 2016 or later on a Mac, and for Word on the web. For Spellbook, ask about your version of Word before the trial starts.
+A: Gavel Exec does. Gavel states support for Word 2016 or later on a Mac, and for Word on the web. For Spellbook, ask about your version of Word before the trial starts.
 Q: Can either tool review a contract in another language?
 A: Spellbook says it supports more than 140 languages. If your contracts aren’t in English, Gavel asks you to contact it first.
 [/faq]

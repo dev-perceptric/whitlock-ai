@@ -2,7 +2,7 @@
 kind: list
 title: 11 Best Harvey AI Alternatives in 2027
 h1: 11 Best Harvey AI Alternatives in 2027
-description: Looking for a Harvey AI alternative? Compare 11 tools for law firms and in-house teams on document limits, prices and trials, and see when Harvey still wins.
+description: Legora is the closest match to Harvey. Whitlock and Claude show their price. Compare 11 alternatives on document limits, prices, trials and what you give up.
 figure: columns
 beside: switches, scales
 demo: search
@@ -10,21 +10,21 @@ next: harvey-ai-pricing, harvey-vs-legora, legora-alternatives
 checked: 2026-12-26
 ---
 
-Why are you looking for a Harvey alternative? For most firms, it comes down to one of three reasons:
+The closest alternative to Harvey is Legora, which does most of the same work and lets you start with one license. If you want to see a price first, look at Whitlock or Claude. If you want Westlaw behind the answers, look at CoCounsel Legal.
 
-- They want to see a price before they get on a sales call.
-- They want a trial they can start on their own.
-- They only need one part of what Harvey does.
+Most firms look around for one of three reasons. They want a price before a sales call, they want a trial they can start alone, or they only need one part of what Harvey does. The 11 tools below each replace some of Harvey, and a few of them replace most of it.
 
-Your reason matters, because it points to a different tool. Harvey covers document review, legal research and drafting for a whole firm. The 11 tools below each replace some of that, and a few of them replace most of it.
-
-For each one, we’ll look at what it takes over from Harvey, what it costs and where it stops. Or [answer four questions](#the-11-best-harvey-ai-alternatives) to get a shorter list first.
+For each one, you’ll see what it takes over, what it costs and where it stops. Or [answer four questions](#the-11-best-harvey-ai-alternatives) to get a shorter list first.
 
 ## What does Harvey do well?
 
 **Harvey is legal AI software for law firms and in-house teams, made for large sets of documents and rollouts across many lawyers.**
 
-Before you replace it, it helps to know what you’d be giving up. The big one is size. One vault holds up to 100,000 documents, and one review table takes 10,000 files at a time. Vaults can also sync folders each day from iManage, SharePoint, Google Drive, Box and Ansarada, so a deal team can work from the files it already has.
+### Size is the hard part to replace
+
+[shot harvey-9] 100,000 documents in one vault. Most of the tools below are smaller, or don’t give a number.
+
+One review table takes 10,000 files at a time. Vaults can also sync folders each day from iManage, SharePoint, Google Drive, Box and Ansarada, so a deal team can work from the files it already has.
 
 | Harvey | What its website says |
 | --- | --- |
@@ -34,7 +34,9 @@ Before you replace it, it helps to know what you’d be giving up. The big one i
 | Research | US case law, Ask LexisNexis, Wolters Kluwer and SEC filings |
 | Data location | EU or Switzerland, US, or Australia |
 
-If these points sound like your firm, you may be better off staying with Harvey:
+### When you should stay with Harvey
+
+You may be better off where you are if these points sound like your firm:
 
 - Your matters often go past 10,000 documents, and you need them all in one place.
 - You have to keep client data in a chosen region.
@@ -43,12 +45,21 @@ If these points sound like your firm, you may be better off staying with Harvey:
 
 ## Why do firms look for a Harvey alternative?
 
-We went through Harvey’s own pages, and four things stood out:
+We went through Harvey’s own pages, and four things stood out.
 
-- **You have to talk to someone to get a price:** Harvey quotes by seats, products and contract terms. If you do take that call, our article on [Harvey AI pricing](/blog/harvey-ai-pricing) lists what to ask.
-- **You can’t just try it:** We found no trial you can start alone, and the buttons on the website ask you to request a demo.
-- **Some litigation features are still new:** The Facts & Chronologies app is open by request. The case law citator and the brief check entered early access in December 2026, with general release planned for early 2027.
-- **It doesn’t manage cases:** Harvey says it has no case management software, so a small firm still has to pay for another system.
+### You have to talk to someone, twice
+
+Harvey quotes by seats, products and contract terms, so there’s no price until you’ve had a call. We also found no trial you can start alone, and the buttons on the website ask you to request a demo. If you do take that call, our article on [Harvey AI pricing](/blog/harvey-ai-pricing) lists what to ask.
+
+### Some litigation features are still new
+
+[shot harvey-32] The citator and the brief check entered early access in December 2026. General release is planned for early 2027, so confirm that your account has them.
+
+The Facts & Chronologies app is open by request too.
+
+### It doesn’t manage cases
+
+Harvey says it has no case management software, so a small firm still has to pay for another system.
 
 ## The 11 best Harvey AI alternatives
 
@@ -81,11 +92,21 @@ Q: How do you want to get started?
 
 **Best for:** Small and mid-sized firms that want cited answers from their files without going through a sales process.
 
-Let’s say your firm has 20 lawyers, and a data room with 600 supplier contracts just came in. With Whitlock, an associate uploads the folder to a Vault, asks which contracts end on a change of control, and opens each cited page right next to the answer. If the AI quotes words that aren’t in the file, the quotation gets marked.
+### 600 contracts and one question
 
-That works well for one question. For a full first pass, you’d build a review table, which puts up to 20 questions to every contract. The team splits the rows, comments on them and marks each one verified or flagged. When you export the table to Excel, it comes with a sheet of sources, so the supervising partner has something to check.
+Let’s say your firm has 20 lawyers, and a data room with 600 supplier contracts just came in. An associate uploads the folder to a Vault and asks which contracts end on a change of control. Each answer opens at the cited page, and if the AI quotes words that aren’t in the file, the quotation gets marked.
 
-And if you want the issues ranked by risk, the [due diligence workflow](/use-cases/diligence-issues-lists) takes it one step further.
+For a full first pass, you’d build a review table, which puts up to 20 questions to every contract. Here’s one for a sale, with an answer open:
+
+[shot w-coc] “Needed” is the answer. The sentence below it is why, and it’s the kind that hides in an assignment clause.
+
+The team splits the rows, comments on them and marks each one verified or flagged. When you export the table to Excel, it comes with a sheet of sources, so the supervising partner has something to check.
+
+### From the table to the list a partner wants
+
+The [due diligence workflow](/use-cases/diligence-issues-lists) takes it one step further and ranks the issues by risk:
+
+[shot w-dd] Three contracts need consent before closing. The last column says what to do about it, and that’s most of the memo.
 
 + The price is on the website, and you can buy just one seat
 + Trial of {trial} days on the Team plan, with no card
@@ -105,9 +126,17 @@ And if you want the issues ranked by risk, the [due diligence workflow](/use-cas
 
 **Best for:** Firms that want something close to Harvey but would rather start with a few licenses.
 
-Of all the tools here, Legora covers the widest share of what Harvey does. You get a drafting and redlining add-in for Word, another add-in for Outlook, review tables, research, and an agent that plans a task and checks its own output.
+### It covers the widest share of Harvey
 
-So what’s the practical difference? It’s how you begin. Legora says it has no seat minimum, so one practice group can run a trial through the sales team before the rest of the firm joins. It also follows your iManage permissions: if a lawyer can’t open a file there, they can’t reach it through Legora either.
+You get a drafting and redlining add-in for Word, another add-in for Outlook, review tables, research, and an agent that plans a task and checks its own output. For a deal lawyer, the Word side looks like this:
+
+[shot legora-24] It reads the share purchase agreement against the term sheet and flags what’s missing, changed or added.
+
+### The difference is how you begin
+
+[shot legora-2] No seat minimum. One practice group can go first, and the rest of the firm can watch.
+
+You arrange the trial through the sales team. Legora also follows your iManage permissions: if a lawyer can’t open a file there, they can’t reach it through Legora either.
 
 + One license is enough to start
 + Agent output in Word, Excel or PowerPoint
@@ -126,16 +155,26 @@ So what’s the practical difference? It’s how you begin. Legora says it has n
 
 **Best for:** Firms that need big review tables and Westlaw research from one supplier.
 
-If you like Harvey for the size of its tables, CoCounsel matches it, and it publishes both numbers: up to 100 questions across as many as 10,000 documents. You can also set a column to return the exact words of a clause, which comes in handy for disclosure schedules and privilege logs.
+### The table is as big as Harvey’s
 
-Behind it sits the law that Thomson Reuters owns. You describe the task, then follow the plan step by step. Deep Research comes back with a cited report from Westlaw and Practical Law, and KeyCite shows you whether an authority still stands.
+[shot cocounsel-13] It publishes both numbers: 100 questions across 10,000 documents. That’s five times as many questions as our own table allows.
+
+You can also set a column to return the exact words of a clause, which comes in handy for disclosure schedules and privilege logs.
+
+### Behind it is the law that Thomson Reuters owns
+
+You describe the task, then follow the plan step by step:
+
+[shot cocounsel-16] Deep Research comes back with a cited report from Westlaw and Practical Law.
+
+KeyCite then shows you whether an authority still stands. Harvey’s own citator is in early access, so this is where CoCounsel is ahead.
 
 + Up to 100 questions for each document
 + Westlaw, Practical Law and KeyCite behind the answers
 + Connections to iManage, NetDocuments, SharePoint and Box
 + Trial with no payment details
 ~ Firms with more than 10 attorneys have to contact sales, so a larger firm doesn’t get around the quote.
-~ The trial ends 24 hours after your first login, which doesn’t leave much time for a real matter.
+~ The trial ends 24 hours after your first login, so have a real matter ready before you sign in.
 
 [price cocounsel]
 
@@ -147,15 +186,21 @@ Behind it sits the law that Thomson Reuters owns. You describe the task, then fo
 
 **Best for:** Firms that are happy to set up their own tools to keep the license cost low.
 
-Would a general assistant be enough for you? It’s a fair question, because Anthropic, the maker of Claude, has added more legal features than most:
+### A general assistant with more legal features than most
 
-- **Review table:** Each answer links to the passage it came from.
-- **Playbook review:** Each clause gets marked as standard, fallback, deviation or missing.
-- **Citation check:** Citations are compared with their sources.
+Would a general assistant be enough for you? It’s a fair question, because Anthropic, the maker of Claude, now has a review table for agreements:
+
+[shot claude-7] One row for each agreement, and every answer links to its passage. It’s the same idea as Harvey’s table.
+
+There’s a playbook review too, which marks each clause as standard, fallback, deviation or missing. And there’s a citation check:
+
+[shot claude-9] It looks for the three things a judge would notice: a wrong quote, a wrong page and a source that doesn’t say that.
 
 Claude also works inside Word and Outlook, and it connects to iManage and NetDocuments. The Team plan covers 2 to 150 people, and your data isn’t used for training by default.
 
-What it leaves to you is the setup. Someone has to decide which connectors to allow, which playbook to load and who checks the results.
+### The setup is yours
+
+Someone has to decide which connectors to allow, which playbook to load and who checks the results. The license is cheap. That person’s time isn’t.
 
 + Public prices for individuals, teams and larger firms
 + Tracked changes in Word
@@ -172,9 +217,15 @@ What it leaves to you is the setup. Someone has to decide which connectors to al
 
 **Best for:** Large firms that want research, document tables and their own workflows from one vendor.
 
-You may know Vincent from vLex, the company that created it. Clio bought vLex in November 2025 and now sells Vincent to large firms and corporate legal teams. The choice between Vincent and Harvey often turns on content, because the company behind Vincent also publishes the law it searches.
+### The company behind it also publishes the law
 
-For example, a litigation team could ask a question that covers several states and open each authority. A feature called Authority Match then shows which citations are matched, close or not found. If the method works, the knowledge team can build it into a workflow in Vincent Studio without any code, and the next associate starts from there.
+You may know Vincent from vLex, the company that created it. Clio bought vLex in November 2025 and now sells Vincent to large firms and corporate legal teams. The choice between Vincent and Harvey often turns on content, because Vincent searches a library its own company publishes.
+
+A litigation team could ask a question that covers several states and open each authority. A feature called Authority Match then shows which citations are matched, close or not found.
+
+### One good method can become a workflow
+
+If the method works, the knowledge team can build it into a workflow in Vincent Studio without any code. The next associate starts from there.
 
 + Its own library of law, with daily updates
 + Tables with a source for each answer
@@ -193,9 +244,19 @@ For example, a litigation team could ask a question that covers several states a
 
 **Best for:** Disputes and investigations with hundreds of thousands of documents.
 
-Some matters outgrow a legal assistant, because part of the job is reviewing evidence and producing it to the other side. That’s what an ediscovery platform is for, and Relativity aiR is one. (It was called RelativityOne until September 2026.)
+### Some matters outgrow a legal assistant
 
-Its Case Strategy tool works on the evidence you’ve already loaded there. It extracts facts, scores them and builds a chronology that can change with the case. It also summarizes transcripts and points out contradictions in testimony. Next to Harvey, it does a lot more for discovery and a lot less for a transactional group.
+If part of the job is reviewing evidence and producing it to the other side, you need an ediscovery platform. Relativity aiR is one. (It was called RelativityOne until September 2026.)
+
+Its Case Strategy tool works on the evidence you’ve already loaded there. It extracts facts, scores them and builds a chronology that can change with the case. It also summarizes transcripts and points out contradictions in testimony.
+
+[shot relativity-8] Even here there’s a limit. A set of 20,000 documents would be four jobs, and more than 10,000 at a time may cost extra.
+
+Next to Harvey, it does a lot more for discovery and a lot less for a transactional group.
+
+### You pay for data, not for people
+
+[shot relativity-11] The AI is included once you commit to a data volume. So the figure to work out is how much data you’ll keep, and for how long.
 
 + Review, production and case analysis in one system
 + Chronologies and transcript summaries included with a committed data volume
@@ -214,9 +275,15 @@ Its Case Strategy tool works on the evidence you’ve already loaded there. It e
 
 **Best for:** Companies that sign a lot of contracts and want one record of what they agreed to.
 
-Is contract work the only reason your legal team is looking at Harvey? Then a narrower tool may suit you better. Luminance stores your signed contracts, links each amendment to its agreement and shows you which liability terms you accepted before from the same counterparty.
+### A narrower tool, if contracts are your only reason
 
-When a new draft arrives, it checks the terms against your standards and marks up the document in Word with wording you’ve already approved. It can also compare up to 10,000 contracts at once with your playbooks, which helps after an acquisition or a change of policy.
+Luminance stores your signed contracts, links each amendment to its agreement and shows you which liability terms you accepted before from the same counterparty.
+
+When a new draft arrives, it checks the terms against your standards and marks up the document in Word with wording you’ve already approved.
+
+### It can go back over everything you’ve signed
+
+[shot luminance-5] The same number as Harvey’s review table. It helps after an acquisition, or when your policy changes and the old contracts don’t.
 
 + History of past positions with each counterparty
 + Markups in Word, even without a formal playbook position
@@ -234,9 +301,13 @@ When a new draft arrives, it checks the terms against your standards and marks u
 
 **Best for:** Research-heavy firms that would use Harvey mostly for legal questions.
 
-Here’s something to think about: Harvey itself connects to LexisNexis for part of its research. So if that content is what you’re really after, you can go straight to the source. Protégé answers from primary law, secondary sources and Practical Guidance, and it runs Shepard’s checks on the citations.
+### You can go straight to the source
 
-You can work with documents too. Upload a client’s materials to a Vault, ask for a timeline or a counterargument, and draft a complaint from them. Your colleagues can share the work in Workrooms.
+Harvey itself connects to LexisNexis for part of its research. So if that content is what you’re really after, you can buy it directly. Protégé answers from primary law, secondary sources and Practical Guidance, and it runs Shepard’s checks on the citations.
+
+### It works with your documents too
+
+Upload a client’s materials to a Vault, ask for a timeline or a counterargument, and draft a complaint from them. Your colleagues can share the work in Workrooms.
 
 + Shepard’s inside research and drafting
 + Practice notes and forms for deals
@@ -252,9 +323,17 @@ You can work with documents too. Upload a client’s materials to a Vault, ask f
 
 **Best for:** Firms that already run on Microsoft and want AI for everyone.
 
-Rolling out one more system to 200 people is slow. With Copilot, there’s less to roll out, because it shows up in the Word, Outlook, Excel, PowerPoint and Teams your staff already use. It also follows the access rights you’ve set on your files.
+### There’s less to roll out
+
+Rolling out one more system to 200 people is slow. Copilot shows up in the Word, Outlook, Excel, PowerPoint and Teams your staff already use, and it follows the access rights you’ve set on your files.
 
 Microsoft has added legal tools for contract review as well. You supply a playbook, Copilot checks an agreement against it and suggests redlines, and you choose which ones to apply. It can also pull key terms from many documents, or turn an approved precedent into a template.
+
+### Microsoft is honest about what it can’t do
+
+[shot copilot-16] Its advice may not match the law where your client is, so name the state in every request.
+
+The rest of that list is worth reading before you rely on it.
 
 + Works for lawyers, paralegals and office staff
 + Follows existing permissions and sensitivity labels
@@ -271,14 +350,18 @@ Microsoft has added legal tools for contract review as well. You supply a playbo
 
 **Best for:** Firms of 25 or more lawyers that want AI in a private environment.
 
-A lot of AI projects end at the security review. Alexi has an answer for that. Next to Alexi Core, the shared online service, there’s Alexi Advanced, which runs in an isolated environment for one firm. The company suggests it for firms with at least 25 lawyers.
+### It has an answer for the security review
+
+A lot of AI projects end there. Next to Alexi Core, the shared online service, there’s Alexi Advanced, which runs in an isolated environment for one firm. The company suggests it for firms with at least 25 lawyers.
+
+### It connects to case management
 
 Alexi’s workflows prepare research memos with citations and build chronologies from case files. It connects to iManage and Outlook, and also to Litify, Actionstep and Filevine, which run a firm’s cases. That covers one of the gaps we mentioned earlier, since Harvey has no case management of its own.
 
 + Private environment for a single firm
 + Research memos for a chosen jurisdiction
 + Links to three case management systems
-~ We found no trial on its website, and its terms only allow one when the order form says so.
+~ We found no trial you can start on your own, and its terms only allow one when the order form says so.
 ~ Fees are in Canadian dollars unless your order form says otherwise, so confirm the currency in the quote.
 
 [price alexi]
@@ -291,12 +374,20 @@ Alexi’s workflows prepare research memos with citations and build chronologies
 
 **Best for:** Firms that want a general assistant, and selected firms with access to its legal version.
 
-OpenAI sells two things that matter here, and it’s easy to mix them up:
+### Two products that are easy to mix up
+
+OpenAI sells two things that matter here:
 
 - **ChatGPT Business:** A general assistant for up to 200 seats, with a public price.
 - **Astra for Law:** Announced in September 2026, it adds a search index of US law. It’s offered to selected law firms first.
 
-OpenAI also published a result that helps you set realistic expectations. On 200 legal research questions, Astra for Law passed the overall correctness check on 54.0%. That’s a good reason to treat any AI research memo as a draft.
+### OpenAI published its own score
+
+On 200 legal research questions, Astra for Law passed the overall correctness check on 54.0%:
+
+[shot halt-astra] Close to half didn’t pass. Credit to OpenAI for saying so.
+
+That’s a good reason to treat any AI research memo as a draft, whichever tool wrote it.
 
 + Clear prices for a small team
 + Business data left out of training by default
@@ -310,7 +401,7 @@ OpenAI also published a result that helps you set realistic expectations. On 200
 
 ## How many documents can each tool handle?
 
-If size is what drew you to Harvey, this is the table to look at. These are the figures each company publishes, and wherever a number is missing, you’ve got a question for the sales call.
+If size is what drew you to Harvey, this is the table to look at. These are the figures each company publishes. Where a number is missing, you’ve got a question for the sales call.
 
 | Tool | Published limit |
 | --- | --- |
@@ -321,7 +412,19 @@ If size is what drew you to Harvey, this is the table to look at. These are the 
 | Relativity aiR | 5,000 documents in one fact extraction job |
 | Legora | “Thousands of documents” in a table, with no exact figure |
 
+### The limit you’ll reach first is your own
+
+A big table still has to be checked by someone. Take the 600 supplier contracts from earlier:
+
+[shot halt-check] Nobody has 33 hours for that. Check the answers that would change the deal first, then a sample of the rest.
+
+So ask how fast you can check an answer, not only how many documents fit. One click to the sentence is quick. Reopening a PDF and searching for it isn’t.
+
 ## How do these Harvey AI alternatives compare?
+
+Four of the 11 publish a price that anyone can look up. Here’s what a team of five would pay:
+
+[shot halt-five] Three of these are general assistants. They cost less, and the setup is up to you.
 
 And here are all 11 next to each other, with prices and trials:
 
@@ -343,21 +446,25 @@ And here are all 11 next to each other, with prices and trials:
 
 Go back to the reason you started looking:
 
-- **You want a price today:** Whitlock for matter files, or Claude if you can configure it yourself.
-- **You want the nearest match:** Legora.
-- **You want research and large tables together:** CoCounsel Legal.
-- **You want one tool for one job:** Relativity aiR for evidence, or Luminance for company contracts.
-- **You want AI for all your staff:** Microsoft 365 Copilot.
+[shot halt-reason] Read the last column twice. If you can’t live without what’s in it, move to another row.
 
-Before you sign anything, run the same closed matter through two of them. You don’t need much for this: 50 documents, five questions you know the answers to, and one contract with an unusual clause.
+### Test two of them on the same closed matter
 
-Then write down three things for each tool. Which answers were right? How long did it take you to confirm each source? And what did the tool do when the answer wasn’t there?
+You don’t need much for this: 50 documents, five questions you know the answers to, and one contract with an unusual clause.
+
+Then write down three things for each tool:
+
+- Which answers were right?
+- How long did it take you to confirm each source?
+- What did the tool do when the answer wasn’t there?
+
+**Pro tip:** the third one tells you the most. A tool that says “I couldn’t find it” will save you more trouble than one that always has an answer.
 
 [faq]
 Q: Is there a free alternative to Harvey?
-A: Claude and ChatGPT both have free plans, but a free plan is a poor place for client documents. Read the terms on training and retention first, and use a business plan for real matters.
+A: Yes, Claude and ChatGPT both have free plans. But a free plan is a poor place for client documents. Read the terms on training and retention first, and use a business plan for real matters.
 Q: Which Harvey alternative is good for a small law firm?
-A: Whitlock and Legora both let you buy a single seat. Whitlock publishes its price, while Legora gives you a quote. CoCounsel Legal also shows a price online to firms with up to 10 attorneys.
+A: Whitlock or Legora, because both let you buy a single seat. Whitlock publishes its price, while Legora gives you a quote. CoCounsel Legal also shows a price online to firms with up to 10 attorneys.
 Q: Does Harvey have a minimum number of users?
 A: We didn’t find one on its website. Harvey says it suits firms of about 15 to 150 lawyers as well as larger ones, so ask for a quote at your real headcount.
 Q: Can a firm use Harvey and another tool together?

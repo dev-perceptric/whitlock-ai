@@ -10,11 +10,9 @@ next: best-contract-data-extraction-software, how-to-write-a-due-diligence-issue
 checked: 2026-12-26
 ---
 
-Pulling data out of one contract is easy. Pulling the same data out of 80 contracts, in a way that you can sort, filter and trust, takes a bit of planning.
+To extract contract data into Excel, set up one row for each contract and one column for each question, decide the format of every answer before you start, and record the section or page beside it. Let AI read the contracts and fill in the first draft. Let Excel do the date math. Then have a person compare the important cells with the contracts.
 
-The setup we recommend is one row for each contract and one column for each question. You decide the format of every answer before you start, and you record the section or page next to it. AI can read the contracts and fill in the first draft, Excel does the date math, and a person compares the important cells with the contracts.
-
-In this guide, we’ll build that spreadsheet together. You’ll get a column template, the formulas for notice dates, a filled example with four contracts and a prompt you can use in any AI tool.
+Pulling data out of one contract is easy. Pulling the same data out of 80, in a way you can sort, filter and trust, is where people get stuck. Below, we’ll build that spreadsheet together, with a column template, the formulas for notice dates, a filled example with four contracts and a prompt you can use in any AI tool.
 
 [demo]
 
@@ -22,9 +20,15 @@ In this guide, we’ll build that spreadsheet together. You’ll get a column te
 
 It’s tempting to open Excel and start typing headings. Hold off for a minute, and write down the questions first.
 
-Why? Because different readers need different spreadsheets. A finance team asks, “What do we pay, and when can we leave?” A buyer’s lawyer asks, “Which contracts need consent?” You’d build two different tables to answer those.
+Different readers need different spreadsheets. A finance team asks, “What do we pay, and when can we leave?” A buyer’s lawyer asks, “Which contracts need consent?” Those are two different tables.
 
-Once you have your questions, collect the files:
+### Every column costs you a check on every contract
+
+It’s easy to add a column because it might be useful. Here’s what it adds up to for a client with 80 contracts:
+
+[shot xls-cells] Three extra columns “just in case” mean 240 more cells to check. Ten to fifteen columns are enough for most reviews.
+
+### Collect the right files
 
 - **The signed version of each contract,** since a draft may have the same name
 - **Every amendment, order form and renewal letter**
@@ -34,7 +38,7 @@ Put each contract together with its amendments before you extract anything. If y
 
 ## Contract data template for Excel
 
-Here are the columns we’d start with. Copy the list and turn each line into a column heading. The Format column matters as much as the others, because setting the format first prevents most of the cleaning later.
+Copy the list and turn each line into a column heading. The Format column matters as much as the others, because setting the format first prevents most of the cleaning later.
 
 | Column | What to record | Format |
 | --- | --- | --- |
@@ -53,7 +57,7 @@ Here are the columns we’d start with. Copy the list and turn each line into a 
 | Source | Section and page for each key answer | Text |
 | Checked by | Initials and date | Text |
 
-One small habit makes a big difference here: write “Not stated” when a contract is silent. Then an empty cell can only mean one thing, which is that nobody has looked yet.
+**Pro tip:** write “Not stated” when a contract is silent. Then an empty cell can only mean one thing, which is that nobody has looked yet.
 
 ## How to extract contract data into Excel, step by step
 
@@ -61,7 +65,9 @@ One small habit makes a big difference here: write “Not stated” when a contr
 
 Choose a short contract, a long one and one with an amendment, then answer every question by hand. If you can’t answer one from the text, the question is unclear, and an AI tool will have the same trouble with it.
 
-Take “What is the term?” as an example. You could get back “three years”, “until August 31” or “see Section 9”, and you can’t sort a column like that. So ask for a number: “How many months is the current term, after all amendments?”
+Take “What is the term?” as an example. It sounds clear until you see what comes back:
+
+[shot xls-question] Three correct answers that you can’t sort, or one number that you can. The question decides which one you get.
 
 ### Step 2. Set up the sheet
 
@@ -75,11 +81,17 @@ Some columns only allow a few fixed choices, like the renewal type. For those, y
 
 ### Step 3. Extract the words, then the value
 
-Always ask for the quotation and the answer together. Let’s say the contract reads “sixty (60) days prior to the end of the then-current term”. The value is 60, and the quotation shows you what those 60 days count from. If all you have is the value, you’d never know that somebody read the clause wrong.
+Always ask for the quotation and the answer together. Here’s an example of why, from a software license:
+
+[shot w-doc-calder] The value is 60. The marked words tell you what those 60 days count from, and that silence means another year.
+
+If all you had was the value, you’d never know that somebody read the clause wrong. With the sentence beside it, you’d see it in five seconds.
 
 ### Step 4. Calculate the dates in Excel
 
-Ask AI for three things only: the effective date, the months and the days. Then do the arithmetic in the sheet, where anyone can inspect it.
+Ask AI for three things only: the effective date, the months and the days. Then do the arithmetic in the sheet, where anyone can inspect it. Here’s one row from the example further down:
+
+[shot xls-formula] Three cells are read from the contract. The two marked ones are Excel’s job.
 
 If the effective date is in D2, the months in E2 and the notice days in H2, you can use these formulas:
 
@@ -92,13 +104,13 @@ If the effective date is in D2, the months in E2 and the notice days in H2, you 
 
 ### Step 5. Check one column at a time
 
-When you check the table, read down a column instead of across a row. Your attention stays on one clause, and an odd value is easy to see among its neighbors.
+Read down a column instead of across a row. Your attention stays on one clause, and an odd value is easy to see among its neighbors.
 
 When you’ve finished a column, use the filter to show every “Not stated”, and search those contracts yourself.
 
-## Contract data extraction example
+## Contract data extraction example: four suppliers, one year to leave
 
-Now let’s see it filled in. Tilden Hardware has four supplier contracts and wants to know which ones it can leave during 2027. The first table holds the dates:
+Tilden Hardware has four supplier contracts and wants to know which ones it can leave during 2027. The first table holds the dates:
 
 | Contract | Effective date | Term in months | Term ends | Notice in days | Last day for notice | Source |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -116,14 +128,23 @@ And the second one holds the money and the consent terms for the same four contr
 | Orrin Packaging | $412,000 | No cap | Yes |
 | Hadley Janitorial | $31,200 | Not stated | Not stated |
 
-Two of these rows are worth a closer look:
+### Orrin Packaging: the amendment moves the date by two months
 
-- **Orrin Packaging:** This is why amendments belong in the same row. The original contract required 60 days of notice, which would put the last day at July 2, 2027. Amendment 1 changed that to 120 days, so the real date is May 3. If you’d built the table from the original alone, you’d be two months late on the largest contract.
-- **Hadley Janitorial:** This contract has no fixed term, so any calculated date would be wrong. Writing “Any time” tells the reader something that an empty formula would hide.
+This is why amendments belong in the same row. The original contract required 60 days of notice. Amendment 1 changed that to 120:
+
+[shot xls-orrin] Build the table from the original alone and you’d send the notice in June, feeling early. It would be too late, on the largest contract of the four.
+
+### Hadley Janitorial: some rows shouldn’t have a date
+
+This contract has no fixed term, so any calculated date would be wrong. Writing “Any time” tells the reader something that an empty formula would hide.
 
 ## How to fill the table with Whitlock
 
-If you’d rather not copy and paste between a chat and a spreadsheet, you can build the same table in Whitlock:
+If you’d rather not copy and paste between a chat and a spreadsheet, you can build the same table in Whitlock.
+
+### Put the contracts in one place
+
+[shot w-vault] Six vendor contracts in a Vault, each labeled by type. Word files and PDFs can sit side by side.
 
 1. Put the contracts in one Vault, because a review table reads every file in it. Combine each contract with its amendments in a single PDF first, since each file is one row.
 2. In the Vault, choose **New**, then **Review table**. Give it a name and start with the **Commercial contract** columns or an empty table. Select **Create table**.
@@ -132,9 +153,25 @@ If you’d rather not copy and paste between a chat and a spreadsheet, you can b
 5. Select a cell to see the quotation and the page. Use **Edit answer** to correct it, then **Mark row verified**.
 6. Choose **Download**, then **Excel, with a Sources sheet**. The second sheet lists the question, quotation and page behind each answer.
 
+Here are the same six contracts once the table is filled:
+
+[shot w-table] Four of the six renew by themselves, and one has no liability cap. That’s two emails to the client you can write already.
+
+### Check the answer against its sentence
+
+“No cap” is a strong thing to tell a client, so open that cell before you do:
+
+[shot w-table-cell] The sentence comes from the Calder license we read in step 3 above. You don’t have to take anybody’s word for it.
+
 Once the table is full, you can put questions to all the rows at once with **Ask about this table**. For example: “Which contracts have no liability cap?”
 
-There are a few limits to plan around:
+### See which date comes first
+
+A spreadsheet doesn’t tap you on the shoulder. Whitlock also puts the notice and end dates from your contracts in one list:
+
+[shot w-dates] The next 12 months in order, with the days left. January 31 comes first, and two leases share it.
+
+### Three limits to plan around
 
 - **Columns:** A table holds up to 20 questions.
 - **Formats:** Every answer arrives in Excel as text, and a date looks like March 4, 2027. Convert your dates and amounts before you calculate.
@@ -167,13 +204,15 @@ People will act on this table without opening the contracts, so go through these
 - **Scans:** Open the scanned contracts yourself, since faint text and handwritten changes are easy for software to misread.
 - **Your own record:** Write down who checked each row, and when.
 
-If your contracts are leases, you’ll need a different set of columns, so start with [the lease abstract template](/blog/how-to-abstract-a-lease). And if the table is for an acquisition, the next document you’ll be asked for is usually [a due diligence issues list](/blog/how-to-write-a-due-diligence-issues-list).
+### If your contracts are leases, or there’s a deal behind them
+
+Leases need a different set of columns, so start with [the lease abstract template](/blog/how-to-abstract-a-lease). And if the table is for an acquisition, the next document you’ll be asked for is usually [a due diligence issues list](/blog/how-to-write-a-due-diligence-issues-list).
 
 [faq]
 Q: Can Excel import a contract directly from a PDF?
 A: Partly. Excel can import tables from a PDF through Data, Get Data, From File and From PDF, which helps with a price schedule. It doesn’t read clauses, so for terms such as renewal and liability you still need a person or an AI tool.
 Q: How many columns should the table have?
-A: Ten to fifteen are enough for most reviews. Remember that every column adds a check for every contract: 12 columns and 80 contracts already mean 960 cells.
+A: Ten to fifteen for most reviews. Every column adds a check for every contract, so 12 columns and 80 contracts already mean 960 cells.
 Q: Should I put the full clause in the spreadsheet?
 A: Yes, but on a second sheet. Keep the value in the main table and the quotation on the other one, so the table stays readable and your reviewer can still see the exact words.
 Q: How do I keep the spreadsheet current?

@@ -10,15 +10,17 @@ next: best-discovery-response-software, best-case-chronology-software, best-depo
 checked: 2026-12-26
 ---
 
-It would be nice to buy one AI tool and use it from the complaint to the verdict. But no single product covers the whole lawsuit equally well.
+The best AI for litigation depends on the part of the case that takes your time. For motions, it’s CoCounsel Legal if your firm uses Westlaw and Lexis+ with Protégé if it uses Lexis. For discovery responses, depositions and everything else in the case file, look at Whitlock. For a large production, Relativity aiR or Everlaw. And if you’re in a small firm and want law and files in one subscription, Paxton or StrongSuit.
 
-That’s because the work keeps changing. Research products know the law. Ediscovery platforms hold the productions. Case workspaces connect the pleadings, the testimony and the drafts. So don’t be surprised if your team ends up needing two of the 11 tools below. Many do.
+It would be nice to buy one tool and use it from the complaint to the verdict. But no single product covers the whole lawsuit equally well:
 
-We’ve grouped the list with that in mind. You’ll find one workspace first, then five research tools, two evidence platforms, a cite checker, a case management system and a product for large firms. For each one, we’ll tell you where in the case it helps and where it stops.
+[shot lit-kinds] Don’t be surprised if your team ends up with one from two of these columns. Many do.
+
+Below, we go through all 11. For each one, you’ll see where in the case it helps, where it stops and what it costs.
 
 ## How can AI help at each stage of a lawsuit?
 
-AI can take on different work as your case moves forward, and what you need to check changes with it. Here’s what that looks like, stage by stage:
+AI can take on different work as your case moves forward, and what you need to check changes with it:
 
 | Stage | What AI can prepare | What the lawyer has to check |
 | --- | --- | --- |
@@ -30,14 +32,28 @@ AI can take on different work as your case moves forward, and what you need to c
 | Summary judgment | A statement of facts with record cites | That the cited page supports the sentence |
 | Trial | Exhibit lists, timelines and designations | Admissibility and the final order of proof |
 
+The right column never gets shorter. AI moves your time from writing the first version to checking it.
+
 ## What should you look for in AI for litigation?
 
-Your name goes on the filing, so look at how a tool helps you check its work before you look at anything else. These five points matter most:
+Your name goes on the filing. So look at how a tool helps you check its work before you look at anything else.
 
-- **Authority you can open:** When you sign a brief in federal court, [Rule 11(b)](https://www.law.cornell.edu/rules/frcp/rule_11) treats your signature as a certification that the legal contentions are warranted and the facts have support, after a reasonable inquiry. That inquiry goes faster when the tool opens each source for you.
-- **Citations to the record:** If a draft says “the pump failed twice in May”, it needs an exhibit or a page and line behind it.
-- **Terms that satisfy the protective order:** Many orders limit who may receive confidential documents. Read yours before you upload the other side’s production to any outside service.
-- **A signed agreement for medical records:** For injury, disability and malpractice files, you’ll usually need a vendor that will sign a HIPAA business associate agreement.
+### Can you open the authority?
+
+When you sign a brief in federal court, [Rule 11(b)](https://www.law.cornell.edu/rules/frcp/rule_11) treats your signature as a certification that the legal contentions are warranted and the facts have support:
+
+[shot rule-11] “The AI said so” isn’t an inquiry. Opening the source is, and it goes faster when the tool opens it for you.
+
+### Does every fact have a citation to the record?
+
+[shot lit-record] A good tool gives you the second sentence. If it only gives you the first, you still have all the work to do.
+
+### Will it hold up for this case?
+
+Three more things to settle before you upload anything:
+
+- **The protective order:** Many orders limit who may receive confidential documents. Read yours before you upload the other side’s production to any outside service.
+- **Medical records:** For injury, disability and malpractice files, you’ll usually need a vendor that will sign a HIPAA business associate agreement.
 - **Room for the whole case:** Limits differ by product and sometimes by plan, so ask how many documents one matter can hold.
 
 ## The 11 best AI tools for litigation
@@ -72,15 +88,41 @@ Q: How do you want to buy?
 
 **Best for:** Small and mid-sized litigation teams that work from the case file every day.
 
-Let’s say you represent a supplier in a contract dispute, and you’ve just been served with 22 interrogatories. In Whitlock, you choose the document and describe your client’s position. You get back a draft response to each request, with suggested objections and a mark on every fact your client has to confirm. You can see how one set is prepared on our [discovery responses page](/use-cases/discovery-responses).
+### Discovery responses with the gaps marked
 
-We have workflows for the other parts of the case too: the complaint, deposition outlines and summaries, and a chronology of the whole Vault. When a draft is ready, you can download it in court format, including California’s 28-line paper.
+Let’s say you’ve just been served with 22 interrogatories. In Whitlock, you choose the document and describe your client’s position. You get back a draft response to each request, with suggested objections and a mark on every fact your client has to confirm.
+
+Here’s a shorter set, served on the plaintiff in a crash case:
+
+[shot w-disc] See the [CONFIRM] in the third answer. It tells you what to ask the client, instead of filling the space with something that sounds right.
+
+You can see how one set is prepared on our [discovery responses page](/use-cases/discovery-responses). We have workflows for the other parts of the case too: the complaint, deposition outlines and summaries, and a chronology of the whole Vault.
+
+### A brief built from your own exhibits
+
+This one opposes a motion for summary judgment. The draft is on the right, and each number on the left opens the page it came from:
+
+[shot w-draft] The police report, the eyewitness and the driver’s own testimony, each with a source. That’s your statement of facts, ready to check.
+
+When it’s ready, you can download it in court format, including California’s 28-line paper.
+
+### It finds federal cases, and checks the ones you cite
+
+Whitlock searches about 1.7 million opinions from the US Supreme Court and the federal courts of appeals:
+
+[shot w-cases] The summary judgment standard, from three Supreme Court cases. Each number opens the opinion.
+
+And before you file, it looks up every case in your draft:
+
+[shot w-cites] Two found, one not. Better to learn that here than from the judge.
+
+That isn’t the same as a citator. It won’t tell you that a case has been overruled, so you still need a research service for that.
 
 + Workflows for complaints, discovery, depositions and chronologies in every plan
 + Answers that open the cited page of the case file
 + Court formatting for drafts
 + Ethical walls that can exclude any person from a matter
-~ It has no Westlaw or Lexis content and no citator, so your authorities have to come from a research service.
+~ It searches federal appeals court opinions, but it has no Westlaw or Lexis content, no library of state cases and no citator, so keep a research service.
 ~ It doesn’t calculate discovery deadlines, serve papers or file with a court, so your docketing process stays as it is.
 ~ We don’t sign a HIPAA agreement yet. Keep real medical records out of it, and use another tool on this list for injury files.
 
@@ -94,11 +136,19 @@ We have workflows for the other parts of the case too: the complaint, deposition
 
 **Best for:** Litigators who brief motions with Westlaw.
 
-A motion to exclude an expert starts with two things: the standard in your circuit and the cases that apply it. Ask CoCounsel Legal that question and it plans the research, then returns a report with citations to Westlaw and Practical Law.
+### Research that comes back as a report
+
+A motion to exclude an expert starts with two things: the standard in your circuit and the cases that apply it. Ask CoCounsel Legal that question and it plans the research first:
+
+[shot cocounsel-16] The sources are the ones you’d search yourself. That matters more than how well the report is written.
 
 From there, its Brief Builder drafts in stages. It stops at key points and waits for you to choose the arguments and authorities, so the strategy stays with you.
 
-It can handle evidence as well. One table can put up to 100 questions to 10,000 documents, and there’s a footnote behind each answer.
+### It can read the evidence as well
+
+One table can put up to 100 questions to 10,000 documents:
+
+[shot cocounsel-13] That’s up to a million answers, each with a footnote. Start with five questions.
 
 + Research reports based on Westlaw and Practical Law
 + Drafting that pauses for your choice of argument
@@ -117,7 +167,11 @@ It can handle evidence as well. One table can put up to 100 questions to 10,000 
 
 **Best for:** Litigators who depend on Shepard’s.
 
-Before a brief goes out, somebody has to confirm that none of the cited cases has been reversed. In Lexis+ with Protégé, Shepard’s is part of the research and the drafting, so you’re checking while you’re still writing the argument.
+### You check the cases while you write
+
+Before a brief goes out, somebody has to confirm that none of the cited cases has been reversed. It’s usually the last job of the night. In Lexis+ with Protégé, Shepard’s is part of the research and the drafting, so you’re checking while you’re still writing the argument.
+
+### It drafts from your documents too
 
 Protégé drafts complaints, motions and briefs from LexisNexis sources and from documents you upload. You can use those same documents for timelines and counterarguments. If your firm researches on Westlaw instead, CoCounsel Legal fills this role.
 
@@ -138,11 +192,19 @@ Protégé drafts complaints, motions and briefs from LexisNexis sources and from
 
 **Best for:** A solo or small litigation practice that wants law and case files in one subscription.
 
-When you write a motion in a small firm, you usually have two tabs open: the research service and the folder of exhibits. Paxton puts them together. You load the record, look for facts and contradictions, research state and federal law, and draft the motion from both.
+### One tab instead of two
 
-It also prepares discovery responses, deposition outlines and case timelines. And there’s some history behind it: the company says it was built by the team behind CoCounsel at Casetext.
+When you write a motion in a small firm, you usually have two tabs open: the research service and the folder of exhibits. Paxton puts them together:
 
-StrongSuit covers similar ground at a lower monthly rate. But if you pay for a year of Paxton in advance, it works out to about the same per month.
+[shot paxton-5] You load the record, look for contradictions, research state and federal law, and draft from both.
+
+There’s some history behind it, too. The company says it was built by the team behind CoCounsel at Casetext.
+
+### What its citator does
+
+[shot paxton-18] It reads the case and everything that cites it. A case with no warning still deserves a look, though.
+
+StrongSuit covers similar ground at a lower monthly rate. But pay for a year of Paxton in advance and the two are $11 apart.
 
 + State, federal and appellate cases, with statutes and regulations
 + Case timelines and evidence summaries in the Individual plan
@@ -160,9 +222,15 @@ StrongSuit covers similar ground at a lower monthly rate. But if you pay for a y
 
 **Best for:** Litigators who want research, testimony and drafting at one monthly price.
 
-StrongSuit, which used to be called Callidus Legal AI, follows the order of a case. It prepares a timeline with a statement of facts, summarizes the depositions, researches the law and drafts the brief.
+### It follows the order of a case
 
-The timeline step is a good example of how it works. You set a date range and describe the issues, and it proposes the events. You correct them, then download the statement of facts as a Word file. Once you’ve checked each record cite, that file can become the first section of your summary judgment motion.
+StrongSuit, which used to be called Callidus Legal AI, prepares a timeline with a statement of facts, summarizes the depositions, researches the law and drafts the brief. The timeline step is a good example of how it works:
+
+[shot strongsuit-5] You set the dates and the issues, and it proposes the events. A timeline of everything helps nobody.
+
+### The timeline turns into the first section of your motion
+
+[shot strongsuit-7] Correct the events, check each record cite, and you’ve got a statement of facts for summary judgment in Word.
 
 + More than 11 million federal and state cases in the Individual plan
 + Statement of facts written beside the timeline
@@ -180,16 +248,20 @@ The timeline step is a good example of how it works. You set a date range and de
 
 **Best for:** State court litigators who want to know how a judge has ruled before.
 
+### It answers the question appellate law can’t
+
 You can research appellate law all day and still not know how often your county judge grants a demurrer. That’s the question Trellis is for. It collects state trial court records and rulings, and its higher plans add analytics on judges.
 
-Its Case Strategy Report pulls together the risks, the likely defenses and the judge’s past rulings soon after a complaint is filed. There are smaller AI tools too, which assess a case, list the parties or build a timeline from a document.
+### A report soon after the complaint is filed
+
+Its Case Strategy Report pulls together the risks, the likely defenses and the judge’s past rulings. There are smaller AI tools too, which assess a case, list the parties or build a timeline from a document.
 
 No other product on this list concentrates on state trial courts, so Trellis works best next to a general research service.
 
 + State trial court records in a searchable database
 + Reports on a judge’s earlier rulings
 + Price covers up to three seats on the first plan
-~ Each search, view or download uses a content view, and the first plan has 1,200 a year.
+~ Each search, view or download uses a content view, and the first plan has 1,200 a year. That’s 100 a month.
 ~ Your card is charged when the 14-day trial ends, so cancel in time if it doesn’t suit you.
 ~ Judge analytics start with the second plan.
 
@@ -203,9 +275,15 @@ No other product on this list concentrates on state trial courts, so Trellis wor
 
 **Best for:** Large productions that need a formal review process.
 
-Picture a trade secrets case with 300,000 emails. Your first problem is finding the 200 that matter. Relativity aiR, which was named RelativityOne until September 2026, holds all of those documents, and its Case Strategy tool pulls the facts out of them. It scores each fact and sorts them into helpful and harmful.
+### It finds the 200 emails that matter
+
+Picture a trade secrets case with 300,000 emails. Relativity aiR, which was named RelativityOne until September 2026, holds all of them, and its Case Strategy tool pulls the facts out. It scores each fact and sorts them into helpful and harmful.
 
 You can then gather those facts into a chronology, a witness summary or a deposition outline. Case Strategy comes with a committed data volume, and it doesn’t need a separate AI license.
+
+### Narrow the set before you extract facts
+
+[shot relativity-8] At 5,000 documents a job, all 300,000 emails would take 60 jobs. So search first, then extract.
 
 + Facts ranked by importance, with helpful and harmful ones separated
 + Chronologies that can be updated as evidence arrives
@@ -224,14 +302,18 @@ You can then gather those facts into a chronology, a witness summary or a deposi
 
 **Best for:** Teams that want review, testimony and the first draft in one ediscovery product.
 
-When review ends, many teams export the hot documents and start over in another tool. With Everlaw, you can stay where you are. Storybuilder holds the facts, timelines, transcripts and drafts, and its Writing Assistant prepares case memos and briefs from the documents you select.
+### You don’t start over when review ends
 
-If you write the brief in Word, you can link its citations to the evidence in the platform. The quote includes unlimited users, which helps when you share the case with co-counsel.
+Many teams finish review, export the hot documents and begin again in another tool. With Everlaw, you can stay where you are. Storybuilder holds the facts, timelines, transcripts and drafts, and its Writing Assistant prepares case memos and briefs from the documents you select.
+
+### The brief stays tied to the evidence
+
+[shot everlaw-9] You write in Word, and the cites still open the documents. A partner can check your brief without asking you for the exhibits.
 
 How does it differ from Relativity aiR? Relativity aiR puts more weight on ranking facts, and Everlaw puts more on writing with them.
 
 + Memos, outlines and briefs drafted from selected evidence
-+ Unlimited users in the quoted price
++ Unlimited users in the quoted price, which helps when you share the case with co-counsel
 + Citations in Word that link to source documents
 ~ We didn’t find a tool for answering interrogatories, so you’ll need another product for written discovery.
 ~ There’s no public price or trial, so allow time for a demo.
@@ -246,9 +328,17 @@ How does it differ from Relativity aiR? Relativity aiR puts more weight on ranki
 
 **Best for:** Checking a brief against the record before you file it.
 
-Your brief is due at midnight and it has 74 citations. Clearbrief opens each cited source beside your draft in Word and marks the passage that should support the sentence. If a deposition cite points to the wrong page, you’ll see it right away.
+### 74 citations, due at midnight
 
-It also builds the table of authorities, the exhibits and a hyperlinked PDF. Its cite checks follow fixed rules and use no generative AI. And because your evidence can stay in Relativity, iManage, NetDocuments or Clio, it works alongside most of the products above.
+Clearbrief opens each cited source beside your draft in Word and marks the passage that should support the sentence. If a deposition cite points to the wrong page, you’ll see it right away.
+
+[shot clearbrief-4] The first marked line is the reason to trust the check. It follows fixed rules and uses no generative AI.
+
+It also builds the table of authorities, the exhibits and a hyperlinked PDF.
+
+### It works next to what you have
+
+Your evidence can stay in Relativity, iManage, NetDocuments or Clio, so Clearbrief sits alongside most of the products above.
 
 + Source and sentence shown together in Word
 + Table of authorities and linked exhibits
@@ -266,9 +356,15 @@ It also builds the table of authorities, the exhibits and a hyperlinked PDF. Its
 
 **Best for:** Firms that want AI inside the system that manages their cases.
 
-Your case management system already has the deadlines, notes, documents and messages for each case. Filevine’s AI assistant, LOIS, works from that information, and its Word add-in drafts and redlines with the context of the matter.
+### The AI already knows the case
 
-You can add products for [depositions](/blog/best-deposition-summary-software), from live transcript to summary, and for medical records. The medical one, MedChron, flags billed services without a record and gaps of 30 days or more in treatment. That’s why Filevine is a natural candidate for injury and malpractice firms.
+Your case management system has the deadlines, notes, documents and messages for each case. Filevine’s AI assistant, LOIS, works from that information, and its Word add-in drafts and redlines with the context of the matter.
+
+### Why injury firms look here first
+
+You can add products for [depositions](/blog/best-deposition-summary-software), from live transcript to summary, and for medical records. The medical one, MedChron, flags billed services without a record and gaps of 30 days or more in treatment:
+
+[shot filevine-7] A gap in treatment is the first thing an adjuster will ask about. It’s good to hear about it from your own software.
 
 + AI that uses the case file your staff already keeps
 + Deposition and medical record products from the same company
@@ -286,9 +382,19 @@ You can add products for [depositions](/blog/best-deposition-summary-software), 
 
 **Best for:** Larger litigation groups that handle research, documents and motions in one product.
 
-Harvey is made for long tasks with several steps, where a lawyer approves the work along the way. A motion to dismiss shows you what that means. Harvey proposes the grounds, researches each one through LexisNexis and drafts the motion for your review.
+### It’s made for long tasks
 
-It also has review tables and links to platforms such as Everlaw, and one vault takes up to 100,000 documents. A citator for US cases opened in early access in December 2026, with general release planned for early 2027, so confirm that your account includes it.
+Harvey works through jobs with several steps, and a lawyer approves the work along the way. A motion to dismiss shows you what that means:
+
+[shot harvey-19] It proposes the grounds, researches them and drafts. Its own answer ends by telling you to verify every citation.
+
+It also has review tables and links to platforms such as Everlaw, and one vault takes up to 100,000 documents.
+
+### The citator is new
+
+[shot harvey-31] This is Brief Cite Check. It opened in early access in December 2026 with the citator, and general release is planned for early 2027.
+
+So confirm that your account includes both before you count on them.
 
 + Motion to dismiss workflow with research on each ground
 + Plans that you can edit before the work begins
@@ -303,7 +409,11 @@ It also has review tables and links to platforms such as Everlaw, and one vault 
 
 ## How do these AI tools for litigation compare?
 
-This table shows where each tool is strongest and what it works from:
+Five of the 11 publish a price on their site. Here’s what that comes to for a year:
+
+[shot lit-price] Only three of these five include case law: Trellis, StrongSuit and Paxton.
+
+And here’s the full list, with the stage where each tool is strongest and what it works from:
 
 | Tool | Strongest stage | Works from | Public price | Trial |
 | --- | --- | --- | --- | --- |
@@ -321,15 +431,33 @@ This table shows where each tool is strongest and what it works from:
 
 ## Which AI tools should a litigation team combine?
 
-You probably pay for a research service already, so start there and add the part you’re missing. Here’s how we’d put it together for different practices:
+You probably pay for a research service already, so start there and add the part you’re missing.
 
-- **A small firm with contract and business disputes:** CoCounsel Legal or Lexis+ with Protégé for the law, and Whitlock for the file. If you’d rather have one subscription, Paxton or StrongSuit can cover both.
-- **A state court practice:** Trellis next to your research service.
-- **A case with a large production:** Relativity aiR or Everlaw, with Clearbrief for the final brief.
-- **An injury or malpractice firm:** Filevine, once it confirms in writing that it will sign a HIPAA business associate agreement.
-- **A large firm with many practice groups:** Harvey, with the ediscovery platform you use now.
+### A small firm with contract and business disputes
 
-A closed case makes the best test. Give your first candidate a motion you already won and ask for the best argument on the other side. Then compare its answer with the opposition brief you actually received.
+CoCounsel Legal or Lexis+ with Protégé for the law, and Whitlock for the file. If you’d rather have one subscription, Paxton or StrongSuit can cover both.
+
+### A state court practice
+
+Trellis next to your research service.
+
+### A case with a large production
+
+Relativity aiR or Everlaw, with Clearbrief for the final brief.
+
+### An injury or malpractice firm
+
+Filevine, once it confirms in writing that it will sign a HIPAA business associate agreement.
+
+### A large firm with many practice groups
+
+Harvey, with the ediscovery platform you use now.
+
+## How to test an AI tool for litigation
+
+Use a closed case. Give your first candidate a motion you already won and ask for the best argument on the other side. Then compare its answer with the opposition brief you actually received.
+
+**Pro tip:** also count the arguments opposing counsel missed and the tool found. You won that motion, so it’s a comfortable way to learn where you were exposed.
 
 And if you only need help with one job, we have separate lists of [discovery response software](/blog/best-discovery-response-software) and [case chronology software](/blog/best-case-chronology-software).
 
@@ -341,7 +469,7 @@ A: It depends on the court. Some judges and districts have their own orders on t
 Q: Which AI tools include case law?
 A: CoCounsel Legal, Lexis+ with Protégé, Paxton and StrongSuit all include it. Trellis covers state trial courts, and Harvey connects to legal databases, some of them licensed separately. Clearbrief only displays cases you’ve already cited.
 Q: Can AI replace an ediscovery platform?
-A: If you have a few hundred documents, a workspace that reads the files may be enough. For a large production, you still need the processing, tagging, Bates numbering and privilege review that an ediscovery platform gives you.
+A: Not for a large production. You still need the processing, tagging, Bates numbering and privilege review that an ediscovery platform gives you. If you have a few hundred documents, a workspace that reads the files may be enough.
 [/faq]
 
 ## Sources

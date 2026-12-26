@@ -10,17 +10,19 @@ next: how-to-review-an-nda, best-ai-for-in-house-counsel, best-ai-contract-revie
 checked: 2026-12-26
 ---
 
-Nobody plans their day around an NDA. It turns up without warning, it’s only a few pages long, and it’s usually holding up a call that someone wants to have today.
+The best NDA review tool depends on who opens the NDA first. If that’s a lawyer or a paralegal working for many clients, look at Whitlock, Gavel Exec or LegalSifter. If it’s someone in sales who won’t open Word, look at Wordsmith or SpotDraft. For approval and signature in the same process, it’s Ivo or Ironclad, and for a general counsel without a team, GC AI.
 
-NDA review software takes the routine part off your hands. It reads the agreement against your standard terms, marks what’s different and drafts the edits, so you only spend time on the NDAs that need you.
+Nobody plans their day around an NDA. It turns up without warning, it’s only a few pages long, and it’s usually holding up a call that someone wants to have today. The software below takes the routine part off your hands, so you only spend time on the NDAs that need you.
 
-Which tool is right for you depends on one question: who opens the NDA first? At a law firm, it’s probably a lawyer or a paralegal, working for many different clients. At a company, it may be someone in sales who wants to submit the NDA and hear back without ever opening Word.
-
-We’ve covered both in this list of 11 tools, and five of them publish their prices. You’ll also find what 120 NDAs a year would cost, and five clauses you can use to test any tool on the list.
+Five of the 11 tools publish their prices. You’ll also find what 120 NDAs a year would cost, and five clauses you can use to test any tool on the list.
 
 ## What is NDA review software?
 
 **NDA review software compares a confidentiality agreement with your accepted terms, reports each difference and suggests replacement wording for approval.**
+
+Here’s one in the middle of that job:
+
+[shot w-nda] One page of NDA turned into three decisions, in Whitlock. The duties never end, and the playbook asks for three years.
 
 You won’t find many products that only handle NDAs. Most are contract review tools with a playbook, or list of accepted terms, for this kind of agreement. So when you compare them, look for the parts that matter for NDAs:
 
@@ -32,7 +34,7 @@ You won’t find many products that only handle NDAs. Most are contract review t
 
 ## Which NDAs should you leave to software?
 
-Not all of them. Before you automate anything, sort your incoming NDAs into three groups, because each one needs a different amount of attention:
+Not all of them. Before you automate anything, sort your incoming NDAs into three groups:
 
 | Group | Typical NDA | Who decides |
 | --- | --- | --- |
@@ -40,7 +42,11 @@ Not all of them. Before you automate anything, sort your incoming NDAs into thre
 | Edit | A counterparty form with ordinary problems, such as a missing exclusion or an unlimited term | A lawyer or paralegal, starting from the suggested redline |
 | Stop | An NDA with a non-compete, an exclusivity clause, a license or an indemnity | A lawyer, before any markup goes out |
 
-Software is good at sorting the first two groups. The third is harder, because the answer depends on facts that aren’t in the document. For example, a tool can spot the non-compete, but it can’t tell you whether the other party is a competitor.
+Often, a single line decides it:
+
+[shot ndr-sort] The first two are work for software. The last two need someone who knows the deal.
+
+Software is good at sorting the first two groups. The third is harder, because the answer depends on facts that aren’t in the document. A tool can spot the non-compete, but it can’t tell you whether the other party is a competitor.
 
 ## The 11 best NDA review tools
 
@@ -68,11 +74,25 @@ Q: How soon do you want to get started?
 
 **Best for:** Law firms that review NDAs for clients with different positions.
 
-In Whitlock, NDA review is a ready-made workflow with two steps. The first lists the parties, the term, the exclusions, the return of information and any non-solicit, each with its section number. The second lists the risks, with a rating and replacement wording for each.
+### The first read is a ready-made workflow
 
-If you have to negotiate the NDA, open it in Word. The Whitlock panel checks it against a playbook, and the edits you apply become tracked changes. You can keep a separate playbook for each client or each side, so a client that shares information isn’t held to the same rules as one that receives it.
+You choose the NDA and run it. The first step lists the parties, the term, the exclusions, the return of information and any non-solicit, each with its section number. The second lists the risks, with a rating and replacement wording for each:
 
-Signed NDAs can go into a review table that asks when each one ends and whether it survives termination. If you’d like to see what comes out, there’s a sample on our [NDA review page](/use-cases/nda-review).
+[shot w-ndarun] Section 5 isn’t about confidentiality at all. It’s a hiring ban, and it’s in the list with the rest.
+
+### Each client keeps its own rules
+
+A client that shares information shouldn’t be held to the same rules as one that receives it. So you can keep a separate playbook for each client or each side:
+
+[shot w-playbooks] One playbook per position. Whoever opens the next NDA works from the same rules you wrote down.
+
+### The edits go into Word
+
+If you have to negotiate, open the NDA in Word. The Whitlock panel checks it against the playbook, and the edits you apply become tracked changes:
+
+[shot w-nda-tracked] Three changes, a few words each. The other side can accept them without a call.
+
+Signed NDAs can go into a review table that asks when each one ends and whether it survives termination. If you’d like to see what comes out, there’s a finished review on our [NDA review page](/use-cases/nda-review).
 
 + An NDA workflow in every plan
 + Missing terms reported as “Not stated”
@@ -91,11 +111,17 @@ Signed NDAs can go into a review table that asks when each one ends and whether 
 
 **Best for:** Offices that count their NDAs and want a price for each one.
 
-You can work out what one NDA costs with LegalSifter before you speak to anyone. Its volume plans have a rate per contract and unlimited seats, so a receptionist, a paralegal and a partner can all share the same subscription.
+### You know the price before you call anyone
+
+LegalSifter’s volume plans have a rate per contract and unlimited seats, so a receptionist, a paralegal and a partner can all share the same subscription:
+
+[shot legalsifter-1] The Basic plan covers 50 contracts a year and Team covers 150. That’s $55 and $50 each, if you use them all.
 
 NDAs are covered by one of its more than 100 standard playbooks. You open the agreement in Word or Google Docs, pick the playbook and get a redline with reasons.
 
-There’s a second way to use it, too. Turn redlining off, and the same review only explains the problems. That’s handy when a client asks, “Can we just sign this as it is?”
+### It can answer “can we just sign this?”
+
+There’s a second way to use it. Turn redlining off, and the same review only explains the problems. That’s handy when the client doesn’t want to negotiate and only wants to know what it’s agreeing to.
 
 + A public rate per contract
 + NDA playbook included
@@ -114,11 +140,17 @@ There’s a second way to use it, too. Turn redlining off, and the same review o
 
 **Best for:** Companies whose NDAs arrive in Slack or by email from the sales team.
 
+### The NDA never leaves Slack
+
 It’s 4 p.m., and a sales manager forwards you an NDA in Slack. They want to know whether the 5 p.m. call can go ahead. With Wordsmith, the document runs against your playbook, anything that departs from it gets flagged, and a reviewed version comes back.
 
-Legal stays in charge of the process. You write the standard, and you decide which results may go out without a lawyer.
+Legal stays in charge of the process. You write the standard, and you decide which results may go out without a lawyer. NDAs, data processing agreements and vendor agreements are supported from the start.
 
-NDAs, data processing agreements and vendor agreements are supported from the start. And if the other side sends a new draft, the review only covers what changed since the last one.
+### Round two is shorter than round one
+
+The other side always finds one more thing. When their new draft arrives, you choose how much of it to review:
+
+[shot wordsmith-14] The third option is the time saver. It skips everything you’ve already agreed.
 
 Ivo offers a similar path, with approval and signature attached.
 
@@ -138,11 +170,17 @@ Ivo offers a similar path, with approval and signature attached.
 
 **Best for:** Solo lawyers who negotiate NDAs in Word between other deals.
 
-You don’t need an NDA department to use Gavel Exec. Open the agreement in Word, choose **Use a Playbook** and run every rule. Each one passes or fails, and if it fails, you get the reason and a proposed change.
+### You don’t need an NDA department
 
-It’s also easy to try properly. One run counts as one query, however many rules your playbook has, so the 25 free queries can cover a fair number of NDAs before you pay.
+Open the agreement in Word, choose **Use a Playbook** and run every rule. Each one passes or fails, and if it fails, you get the reason and a proposed change. This is Gavel’s own guide to the job:
 
-Gavel makes a sensible point in its own guide to NDAs: the software only knows what the document says. The business facts still have to come from you.
+[shot gavel-exec-13] It’s a good routine whichever tool you buy. Don’t skip step 1, because your side and the type of NDA decide which playbook applies.
+
+Gavel makes a sensible point in the same guide: the software only knows what the document says. The business facts still have to come from you.
+
+### 25 free queries go a long way
+
+One run counts as one query, however many rules your playbook has. So the free queries can cover a fair number of NDAs before you pay.
 
 + One query for a full playbook run
 + Rules drafted from your own NDA templates
@@ -160,11 +198,17 @@ Gavel makes a sensible point in its own guide to NDAs: the software only knows w
 
 **Best for:** A general counsel who handles sales NDAs alone.
 
-When you’re the only lawyer at the company, you want to know three things about an NDA: what’s fine, what you can live with and what needs a closer look. GC AI sorts every provision in much the same way, as Pass, Fallback or Flag.
+### Fine, tolerable, or needs a closer look
 
-It includes a Mutual NDA Playbook you can change, or you can build one from your own template.
+When you’re the only lawyer at the company, that’s all you want to know about an NDA. GC AI sorts every provision in much the same way, as Pass, Fallback or Flag. It includes a Mutual NDA Playbook you can change, or you can build one from your own template.
 
-When an NDA comes in from sales, GC AI can look at the request as well as the document. It then prepares a short redline and names the exceptions that need approval. And if the governing law clause is one you don’t know, you can research it in the same product.
+### It can leave the small things alone
+
+When an NDA comes in from sales, GC AI can look at the request as well as the document. It then prepares a short redline and names the exceptions that need approval:
+
+[shot gc-ai-4] Read the second sentence. You can ask it to change only what’s material, which is how you’d want a colleague to mark up an NDA, too.
+
+And if the governing law clause is one you don’t know, you can research it in the same product.
 
 + Mutual NDA playbook ready to edit
 + Exceptions listed for approval
@@ -182,9 +226,15 @@ When an NDA comes in from sales, GC AI can look at the request as well as the do
 
 **Best for:** Procurement and sales teams that want to test NDA review at no cost.
 
-If you’re just curious what AI would do with an NDA, start here. Email one to DocJuris’s free agent, and you’ll get a summary and a markup back without creating an account. Use a blank public form for that, though, because a real NDA may itself be confidential.
+### You can try it with one email
 
-If you like the result, the full product adds your own positions. DocJuris names NDAs as a common first use, and they’re included in its more than 50 playbook templates. It doesn’t charge by the seat either, so everyone who receives NDAs can be a user.
+If you’re just curious what AI would do with an NDA, start here:
+
+[shot docjuris-14] No account and no call. Send a blank public form, though, because a real NDA may itself be confidential.
+
+### Everyone who gets NDAs can use it
+
+If you like the result, the full product adds your own positions. DocJuris names NDAs as a common first use, and they’re included in its more than 50 playbook templates. It doesn’t charge by the seat, so everyone who receives NDAs can be a user.
 
 + Free email agent with no login
 + NDA playbook template
@@ -202,11 +252,17 @@ If you like the result, the full product adds your own positions. DocJuris names
 
 **Best for:** In-house teams that don’t have a written NDA policy.
 
-How long should your NDAs last? Ask three colleagues and you may get three answers. With LegalOn, you don’t have to settle that before you begin. You can start from an NDA standard built by attorneys and swap in your own positions later, once everyone agrees.
+### You can start before everyone agrees
+
+How long should your NDAs last? Ask three colleagues and you may get three answers. With LegalOn, you don’t have to settle that before you begin. You can start from an NDA standard built by attorneys and swap in your own positions later:
+
+[shot legalon-6] NDAs are one of more than 135 playbooks. GC AI has a prepared NDA playbook too, but LegalOn has more for the contracts that come after.
 
 You review in Word or in the browser, and each issue is marked low, medium or high.
 
-There’s room to grow, too. A larger plan takes in requests from email, forms, Slack and Teams, so the same product can become your intake desk. GC AI also starts you off with a prepared NDA playbook, but LegalOn lists more than 135 of them for the contracts that come after NDAs.
+### It can become your intake desk
+
+A larger plan takes in requests from email, forms, Slack and Teams, so there’s room to grow.
 
 + NDA standards built by attorneys
 + Low, medium and high ratings
@@ -224,11 +280,15 @@ There’s room to grow, too. A larger plan takes in requests from email, forms, 
 
 **Best for:** Legal departments that want standard NDAs to reach signature by themselves.
 
-Imagine an NDA that meets all your rules and goes straight to signature without anyone in legal touching it. Ivo Collaborate can do that, because each kind of agreement gets its own steps, playbook and policy. If an NDA doesn’t meet the rules, it goes to the reviewer you’ve named.
+### A good NDA doesn’t need you
 
-It works for the NDAs you send as well. A colleague can start one from a template legal has approved, which often avoids the counterparty’s form altogether.
+Imagine an NDA that meets all your rules and goes straight to signature without anyone in legal touching it. Ivo Collaborate can do that, because each kind of agreement gets its own path:
 
-Once the negotiation begins, you make the redline in Word or Google Docs.
+[shot ivo-8] Low-risk agreements move on to signature. The rest go to the reviewer you’ve named, so write the rules with care.
+
+### It works for the NDAs you send
+
+A colleague can start one from a template legal has approved, which often avoids the counterparty’s form altogether. Once the negotiation begins, you make the redline in Word or Google Docs.
 
 + A separate path for NDAs
 + First drafts from approved templates
@@ -246,9 +306,15 @@ Once the negotiation begins, you make the redline in Word or Google Docs.
 
 **Best for:** Small businesses that draft as many NDAs as they receive.
 
-Some days you’re sending the NDA, and some days you’re the one receiving it. Genie AI covers both. It drafts a mutual or one-way NDA from your template, and it marks up the other party’s NDA against your playbook with a red, amber or green rating.
+### It covers both directions
 
-The plan you need depends on how many you handle:
+Some days you’re sending the NDA, and some days you’re the one receiving it:
+
+[shot genie-ai-10] Drafting is the first line and review is the second. Both start from paper you wrote.
+
+Each finding in a review gets a red, amber or green rating.
+
+### Count your NDAs before you pick a plan
 
 - **The $0 plan** lets one person try a single task.
 - **The Pro plan** is for one user, and Genie estimates about five documents a month on it.
@@ -270,11 +336,17 @@ The plan you need depends on how many you handle:
 
 **Best for:** Companies that want business staff to check an NDA before legal sees it.
 
+### Your answer becomes a link
+
 “Is this one all right to sign?” If you’re tired of answering that, SpotDraft lets you publish a review guide as a link. Your colleague opens it on a phone or a computer, no Word required, and sees where the document meets or misses each rule, and why.
 
 Your lawyers use the same guides in Word, where the edits show up as tracked changes. And you can make the playbook from your standard NDA.
 
-The feature is called AI Review, formerly VerifAI. It belongs to a full contract management system that also covers approval, signing and storage.
+### The review is part of something bigger
+
+The feature is called AI Review, formerly VerifAI. It belongs to a full contract management system that also covers approval, signing and storage. That’s also how it’s priced:
+
+[shot spotdraft-11] The quote follows your users or your contracts. Bring both numbers to the call.
 
 + Review guides shared by link
 + An explanation for every rule
@@ -292,9 +364,15 @@ The feature is called AI Review, formerly VerifAI. It belongs to a full contract
 
 **Best for:** Larger companies that run NDAs through a formal process.
 
+### Legal only joins when something changes
+
 At a large company, most NDAs don’t need any negotiation at all. Ironclad has a recipe for exactly that in its help center: an NDA workflow where legal only steps in when the other side makes changes.
 
-When they do, the Contract Review Agent takes over. It reads the counterparty’s paper against your NDA playbook and suggests redlines and comments. A lawyer can then switch each edit between the preferred position, a fallback and no change.
+### Then it looks at how you did it last time
+
+When they do, the Contract Review Agent takes over. It reads the counterparty’s paper against your NDA playbook and suggests redlines and comments. A lawyer can switch each edit between the preferred position, a fallback and no change.
+
+[shot ironclad-4] You can also give it an NDA you’ve already negotiated, and it uses that wording to shape its edits.
 
 Signed NDAs stay in the same system, where AI reads their main details.
 
@@ -338,17 +416,31 @@ Ten NDAs a month is a common reason to start looking for a tool, so we used that
 | GC AI | Individual, one seat | $5,000 per year |
 | LegalSifter | Team, 150 contracts, unlimited seats | $7,500 per year |
 
-Be careful when you compare these figures, because they don’t buy the same thing. LegalSifter’s price covers the whole office, while the ones for Gavel Exec and GC AI cover one person. Whitlock, GC AI and Genie AI also include work outside NDAs, up to the AI usage in each plan.
+### What that means for one NDA
+
+Divide each yearly price by 120, and it looks like this:
+
+[shot ndr-each] For comparison, think of what an hour of your time costs. Even the longest bar is a fraction of it.
+
+### They don’t buy the same thing
+
+LegalSifter’s price covers the whole office, while the ones for Gavel Exec and GC AI cover one person. It also includes 150 contracts, so at 120 you’d leave 30 of them unused. Whitlock, GC AI and Genie AI include work outside NDAs, up to the AI usage in each plan.
 
 ## Five clauses to test during a trial
 
-Take a blank NDA and add these five problems to it before your trial starts. They’re all easy for a person to miss late in the day, so they’ll show you what the tool is worth:
+Take a blank NDA and add these five problems to it before your trial starts. They’re all easy for a person to miss late in the day:
 
-1. **A non-solicit under “Miscellaneous”.** The heading doesn’t give anything away, but the tool should still find it.
-2. **Three exclusions where you’d expect four.** Leave out independent development and see whether the tool reports the gap.
-3. **A term of two years with a duty that has no end.** The first number can hide the second.
-4. **A residuals clause.** It lets staff use what they remember. If your client discloses technical information, they’ll want to know it’s there.
-5. **A missing whistleblower notice.** If the NDA is with an employee or contractor, [18 U.S.C. § 1833(b)](https://www.law.cornell.edu/uscode/text/18/1833) requires the employer to give notice of an immunity. An employer that leaves it out can’t recover exemplary damages or attorney fees under federal trade secret law from that person.
+[shot ndr-test] Give this page to the tool and count what comes back. Then give it to a colleague at 6 p.m.
+
+1. **Three exclusions where you’d expect four.** Leave out independent development and see whether the tool reports the gap.
+2. **A term of two years with a duty that has no end.** The first number can hide the second.
+3. **A residuals clause.** It lets staff use what they remember. If your client discloses technical information, they’ll want to know it’s there.
+4. **A non-solicit under “Miscellaneous”.** The heading doesn’t give anything away, but the tool should still find it.
+5. **A missing whistleblower notice.** If the NDA is with an employee or contractor, [18 U.S.C. § 1833(b)](https://www.law.cornell.edu/uscode/text/18/1833) requires the employer to give notice of an immunity.
+
+The fifth one is the hardest, because there’s nothing on the page to find. This is what the law asks for:
+
+[shot dtsa-notice] An employer that leaves it out can’t recover exemplary damages or attorney fees under federal trade secret law from that person.
 
 You’ll find the full list of terms in our guide on [how to review an NDA](/blog/how-to-review-an-nda).
 
@@ -356,9 +448,13 @@ You’ll find the full list of terms in our guide on [how to review an NDA](/blo
 
 Go back to the question we started with: who opens the NDA first?
 
-If it’s someone at a law firm, begin with Whitlock, Gavel Exec or LegalSifter. All three can keep separate positions for separate clients. LegalSifter makes the most sense when many people each review a few NDAs.
+### Someone at a law firm
 
-If it’s someone at a company, let that first reader decide:
+Begin with Whitlock, Gavel Exec or LegalSifter. All three can keep separate positions for separate clients. LegalSifter makes the most sense when many people each review a few NDAs.
+
+### Someone at a company
+
+Let that first reader decide:
 
 - **A team that lives in Slack:** Wordsmith
 - **Colleagues who will open a link:** SpotDraft
@@ -371,7 +467,7 @@ And if NDAs are only one part of a bigger pile of contracts, look at the wider g
 Q: Can AI approve an NDA without a lawyer?
 A: Software can tell you that an NDA meets your rules. Whether that’s enough to sign is a policy decision for the lawyer responsible, and most teams limit it to low-risk NDAs on forms they know.
 Q: Is it safe to upload an NDA to an AI tool?
-A: First check whether the NDA is itself confidential. Then read the provider’s terms on training, storage and deletion. One tool on this list may train on your content unless you opt out.
+A: It depends on the NDA and the tool. Check whether the NDA is itself confidential, then read the provider’s terms on training, storage and deletion. One tool on this list may train on your content unless you opt out.
 Q: Do I need separate playbooks for mutual and one-way NDAs?
 A: Usually, yes. A client that only receives information wants narrow duties, and one that only discloses wants broad ones. If you use a single set of rules, it’ll be wrong for one of them.
 Q: Is there free software to review an NDA?

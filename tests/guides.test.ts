@@ -5,6 +5,7 @@ import { pieces, readGuide, toBlocks, type Block } from "../lib/guide-text";
 import SCHEDULE from "../content/schedule.json";
 import { guidePath, GUIDES, GUIDES_PATH, guideText, liveGuide, liveText, nextGuides } from "../lib/guides";
 import { otherAddress } from "../lib/site";
+import { pictureOf, pictureSrc } from "../lib/pictures";
 import { matchTools } from "../lib/quick-match";
 import { TEMPLATES } from "../lib/templates";
 import { caseItem, USES_PATH } from "../lib/use-cases";
@@ -43,6 +44,18 @@ test("links and pictures inside the guides exist", () => {
       assert.ok(ok, `${slug} links to ${href}`);
     });
     assert.ok(!text.includes("{"), `${slug} has a value that was not filled in`);
+  });
+});
+
+test("each picture an article shows is in the list, once per article", () => {
+  texts.forEach(({ slug, text }) => {
+    const names = toBlocks(text.split("\n")).flatMap((b) => (b.kind === "shot" ? [b.name] : []));
+    names.forEach((n) => {
+      const { alt, phone } = pictureOf(n);
+      assert.ok(alt && [n, ...(phone ? [`${n}-phone`] : [])].every((f) => existsSync(`public${pictureSrc(f)}`)), `${slug}: ${n}`);
+    });
+    assert.equal(new Set(names).size, names.length, `${slug} shows a picture twice`);
+    assert.equal(text.split("[shot").length - 1, names.length, `${slug} has a picture without a caption`);
   });
 });
 
@@ -107,8 +120,8 @@ test("the workflows named in the how-tos exist", () => {
 });
 
 test("the reader finds each kind of block", () => {
-  const kinds = toBlocks(["Text", "", "### Step", "- a", "- b", "", "1. one", "2. two", "", "> note", "", "| A | B |", "| --- | --- |", "| 1 | 2 |", "", "```", "ask", "", "again", "```", "[demo]", "[match]", "Q: Where?", "- Word: A, B", "[/match]", "+ good", "~ bad", "![A page](/blog/a.webp)"]).map((b) => b.kind);
-  assert.deepEqual(kinds, ["p", "h3", "ul", "ol", "quote", "table", "prompt", "demo", "match", "weigh", "picture"]);
+  const kinds = toBlocks(["Text", "", "### Step", "- a", "- b", "", "1. one", "2. two", "", "> note", "", "| A | B |", "| --- | --- |", "| 1 | 2 |", "", "```", "ask", "", "again", "```", "[demo]", "[match]", "Q: Where?", "- Word: A, B", "[/match]", "+ good", "~ bad", "![A page](/blog/a.webp)", "[shot rule-33] Due in 30 days."]).map((b) => b.kind);
+  assert.deepEqual(kinds, ["p", "h3", "ul", "ol", "quote", "table", "prompt", "demo", "match", "weigh", "picture", "shot"]);
   assert.deepEqual(pieces("See **this** and [that](/x)."), [{ text: "See " }, { text: "this", bold: true }, { text: " and " }, { text: "that", href: "/x" }, { text: "." }]);
 });
 

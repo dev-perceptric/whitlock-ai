@@ -10,17 +10,21 @@ next: best-ai-for-mergers-and-acquisitions, best-legal-due-diligence-software, b
 checked: 2026-12-26
 ---
 
-Look at what’s on a corporate lawyer’s desk in a normal week. There’s a board consent for an option grant, a borrower’s comments on a credit agreement, and a supply contract that sales wants signed by Thursday.
+The right AI tool for a corporate lawyer depends on what lands on your desk most. For shareholder, loan and commercial agreements, start with Whitlock. If your questions are mostly about the law, it’s CoCounsel Legal. For public companies, look at Bloomberg Law or Harvey, and for lending and capital markets, at Legora. For supply contracts in Word all week, it’s Gavel Exec.
 
-That mix is what makes choosing an AI tool hard. No single product is the strongest at governance, financing and everyday commercial work, so the right one depends on which of those takes up most of your time.
+No single product is the strongest at all of those, which is annoying, because most corporate lawyers do three of them before lunch. So for each of the 11 tools below, we’ve picked one task from a normal month and looked at how it handles that. You’ll also see what it costs and where it stops.
 
-In this guide, we’ll go through 11 options, from broad assistants to small tools that do one job well. For each one, we’ll use a task that a corporate practice sees in a normal month, so you can picture it in your own work. If you spend most of your time on acquisitions, you’ll find more in our list of [AI tools for M&A lawyers](/blog/best-ai-for-mergers-and-acquisitions).
+Do you spend most of your time on acquisitions? Then our list of [AI tools for M&A lawyers](/blog/best-ai-for-mergers-and-acquisitions) will suit you better.
 
 ## What can AI do for corporate lawyers?
 
 **AI can summarize long agreements, compare them with your form or with public filings, prepare first drafts of routine documents and catch drafting mistakes before a client does.**
 
-What it can’t do is make the call. Here’s where the line usually falls:
+Here’s an example. A minority investor sends you a 70-page shareholder agreement and asks what she’s giving up. Somewhere in there is this clause:
+
+[shot corp-drag] A drag-along right with no minimum price. AI can find it in a minute. Whether she should sign anyway is a conversation between the two of you.
+
+That’s roughly where the line falls for the rest of your work, too:
 
 | Work | What AI can prepare | What still needs you |
 | --- | --- | --- |
@@ -30,11 +34,13 @@ What it can’t do is make the call. Here’s where the line usually falls:
 | Commercial contracts | A redline against your playbook | Which risks this client accepts |
 | Public company reports | Search and summaries of similar filings | Whether an event is material |
 
-You may notice public filings in that table and think they don’t concern your private clients. They can still help you, though. Under [Item 601(b)(10) of Regulation S-K](https://www.law.cornell.edu/cfr/text/17/229.601), companies that report to the SEC file certain material contracts as exhibits. That makes EDGAR, the SEC’s public database, a large collection of negotiated agreements you can learn from.
+### Public filings are useful for private clients too
+
+You may see public filings in that table and think they don’t concern you. But under [Item 601(b)(10) of Regulation S-K](https://www.law.cornell.edu/cfr/text/17/229.601), companies that report to the SEC file certain material contracts as exhibits. That makes EDGAR, the SEC’s public database, a large collection of agreements that somebody else paid to negotiate.
 
 ## Which type of AI tool fits a corporate practice?
 
-Before you look at features, ask where the tool gets its answers from, because that decides how useful those answers will be. There are four types:
+Before you look at features, ask where the tool gets its answers from. There are four types:
 
 - **Your matter files:** A workspace such as Whitlock, Harvey or Legora.
 - **A legal library:** CoCounsel Legal, Lexis Create+ or Bloomberg Law.
@@ -72,17 +78,31 @@ Q: How do you want to start?
 
 **Best for:** Corporate groups in small and mid-sized firms that handle ownership, lending and commercial agreements.
 
-A minority investor sends you a 70-page shareholder agreement and asks what she’s giving up. Whitlock has a workflow for exactly that document. You choose the file and type whom you represent, and it comes back with two things: the key terms with section numbers, then the issues for a minority holder with suggested wording. A drag-along right with no minimum price, for example, would show up there.
+### It reads the agreement for the side you’re on
+
+Back to that investor and her 70 pages. Whitlock has a workflow for exactly that document. You choose the file and type whom you represent, and it comes back with the key terms and their section numbers, then the issues for a minority holder with suggested wording. The drag-along would be on that list.
 
 You can run the same two-step review on [purchase agreements](/use-cases/purchase-agreement-review), credit agreements and guarantees.
 
-For commercial contracts, you’d probably stay in Word. A playbook review checks the contract against the terms your firm accepts and puts the edits in as tracked changes. And when a question goes beyond the file, Chat can search SEC filings, the US Code and federal regulations.
+### Four loans, one question
+
+A borrower wants to take on new debt, and you have to know what its lenders will say. Put the loan agreements in one place and ask:
+
+[shot w-finance-page] Three of the four loans limit new debt. Select a number in the answer, and the agreement opens at the marked sentence.
+
+### Sales wants the supply contract signed by Thursday
+
+For commercial contracts, you can check the draft against a playbook with the terms your firm accepts:
+
+[shot w-sup] Your client had no cap, and the supplier was capped at three months of fees. Now both are capped at twelve.
+
+You can do the same in Word, where the edits go in as tracked changes. And when a question goes beyond the file, Chat can search SEC filings, the US Code and federal regulations.
 
 + Reviews written for the side you represent
 + Separate workflows for credit agreements and guarantees
 + Officer’s certificates and board consents drafted from a term sheet
 + A clause library for wording your firm has approved
-~ It has no Westlaw or Lexis content and no citator, so you’ll need another service for research on fiduciary duties.
+~ It has no Westlaw or Lexis content and no citator, so you’ll need another service for state cases on fiduciary duties.
 ~ It doesn’t file with the SEC, a state or a court, so formation and annual filings stay with your current provider.
 
 [price whitlock]
@@ -95,11 +115,19 @@ For commercial contracts, you’d probably stay in Word. A playbook review check
 
 **Best for:** General corporate practices that meet an unfamiliar question every week.
 
-Let’s say a client in Ohio wants to redeem a departing founder’s shares, and you haven’t done one of those in a while. You need the statute, a form and a way to check your draft. CoCounsel Legal includes both Practical Law and Westlaw Advantage, so you can get the research report, the standard document and the drafting from one Thomson Reuters plan.
+### A founder is leaving, and the company wants the shares back
+
+The client is in Ohio, and you haven’t done a redemption in a while. You need the statute, a form and a way to check your draft. CoCounsel Legal includes both Practical Law and Westlaw Advantage, so all three come from one Thomson Reuters plan. The statute part looks like this:
+
+[shot cocounsel-16] You ask the question, it shows the steps as it works, and you get a report with citations to Westlaw and Practical Law.
 
 In Word, it reads the source documents of the matter, redlines against your team’s standard and cites authority for a change. Its review tables also have a Verbatim column that returns the exact words of a clause, which is what you want for a schedule of notice provisions.
 
-If you only need the document tools, ask about CoCounsel Essentials, the smaller plan.
+### There’s a smaller plan
+
+If you already have a research service, you may only need the document tools:
+
+[shot cocounsel-8] CoCounsel Essentials covers analysis, review and drafting. The research library is what you give up.
 
 + Practical Law and Westlaw Advantage are part of the plan
 + Works in Word, Outlook and Teams
@@ -117,11 +145,25 @@ If you only need the document tools, ask about CoCounsel Essentials, the smaller
 
 **Best for:** Larger corporate departments with public company clients.
 
-When a public client signs a material agreement, an 8-K is due soon after, and somebody has to summarize that agreement. Harvey can draft the Item 1.01 summary from the signed document.
+### The client signed, and now an 8-K is due
 
-It can also show you how others handled it. Its EDGAR source covers every type of SEC filing, so you can filter by form and ask how other companies described a similar event.
+When a public client signs a material agreement, somebody has to summarize it, and soon. Harvey can draft the Item 1.01 summary from the signed document. It can also show you how others handled it, because its EDGAR source covers every type of SEC filing. You can filter by form and ask how other companies described a similar event.
 
-For a complex task, Harvey proposes a plan first, and you can edit or approve it before it starts. The Word add-in proofreads and translates as well. If you’re weighing it against Bloomberg Law, the main difference is the source: Harvey works more from your own files and less from an editorial library.
+For a complex task, it proposes a plan first, and you can edit or approve it before it starts. The Word add-in proofreads and translates as well.
+
+If you’re weighing it against Bloomberg Law, the main difference is the source. Harvey works more from your own files and less from an editorial library.
+
+### What does it cost?
+
+There’s no price list. There is a hint, though:
+
+[shot harvey-3] “Several hundred dollars per user per month” is an average from Harvey’s own help center. The quote for your group depends on seats, products and terms.
+
+### Keep your citator for now
+
+Harvey is adding one of its own, but it’s early:
+
+[shot harvey-32] Early access opened on December 9, for workspaces that have US Case Law. Everyone else waits until early 2027.
 
 + A plan to approve before a long task begins
 + Search and drafting for SEC disclosure
@@ -140,9 +182,17 @@ For a complex task, Harvey proposes a plan first, and you can edit or approve it
 
 **Best for:** Finance and capital markets lawyers who move terms from one document to the next.
 
-The term sheet is signed, and the first draft of the loan agreement is due tomorrow. A lot of that draft is copying: the margin, the maturity, the borrower’s details. In Word, Legora can fill a template from other documents, so those terms come across from the term sheet and you check them instead of typing them.
+### The term sheet is signed, the loan agreement is due tomorrow
 
-If you work on offerings, look at its Lists feature. It can take a draft prospectus and set out each statement in its own row for verification, linked to its place in the draft. No other tool on this list describes that task.
+A lot of that first draft is copying: the margin, the maturity, the borrower’s details. In Word, Legora can fill a template from other documents, so those terms come across from the term sheet and you check them instead of typing them.
+
+### Then come the conditions precedent
+
+There can be dozens of them, and each one needs an owner and a status:
+
+[shot legora-14] This one is a loan: promissory notes, legal opinions, good standing certificates. Every row links to the clause that asks for it.
+
+If you work on offerings, the same Lists feature can take a draft prospectus and set out each statement in its own row for verification, linked to its place in the draft. No other tool on this list describes that task.
 
 Legora also has more than 250 ready-made skills in over 20 practice areas.
 
@@ -163,9 +213,13 @@ Legora also has more than 250 ready-made skills in over 20 practice areas.
 
 **Best for:** Firms with a Lexis subscription that want past clauses while they draft.
 
-First, a note on the name. Henchman was a Belgian clause search product that LexisNexis bought in 2024. It’s now offered within Lexis Create+, so use that name when you ask for a demo.
+### First, the name
 
-What does it do? Imagine you’re writing a deadlock clause for a joint venture, and you’re sure the firm has done a good one before. Lexis Create+ searches your document system from inside Word, shows how often each version appears in your files, and lets you see how your colleagues worded it. It can also build a full contract from your earlier agreements, and its Practical Guidance playbooks give you advice clause by clause.
+Henchman was a Belgian clause search product that LexisNexis bought in 2024. It’s now offered within Lexis Create+, so use that name when you ask for a demo.
+
+### “We’ve done a good deadlock clause before”
+
+You’re drafting a joint venture, and you’re sure of it. You just can’t say which matter it was in. Lexis Create+ searches your document system from inside Word, shows how often each version appears in your files, and lets you see how your colleagues worded it. It can also build a full contract from your earlier agreements, and its Practical Guidance playbooks give you advice clause by clause.
 
 NetDocuments searches past work too. What Lexis Create+ adds is the LexisNexis library.
 
@@ -186,9 +240,13 @@ NetDocuments searches past work too. What Lexis Create+ adds is the LexisNexis l
 
 **Best for:** Lawyers who advise public companies and draft from filed agreements.
 
-A client asks you whether a 24-month standstill is long. You could give your opinion, but the best answer is a set of examples. With Bloomberg Law’s Draft Analyzer, you upload an agreement and see each paragraph compared with similar wording in public filings.
+### Is a 24-month standstill long?
+
+You could give the client your opinion, but the best answer is a set of examples. With Bloomberg Law’s Draft Analyzer, you upload an agreement and see each paragraph compared with similar wording in public filings.
 
 Once you know what others agreed to, Clause Adviser helps with the next step. It explains which party a clause favors and why, and it can shift the wording.
+
+### The rest of the subscription
 
 You also get a Practical Guidance section with forms, checklists and drafting guides on corporate governance and commercial transactions, and the service includes news coverage.
 
@@ -208,11 +266,17 @@ You also get a Practical Guidance section with forms, checklists and drafting gu
 
 **Best for:** Firms whose corporate records are already in NetDocuments.
 
-Somebody asks for a list of officers across fifteen subsidiaries, each with its own minutes, bylaws and consents. That’s a long afternoon for a paralegal.
+### Who are the officers of all fifteen subsidiaries?
 
-ndMAX is the AI suite inside the NetDocuments document system, and this is the kind of work it can take on. Its Tabular Review reads a folder you choose, puts the answers in a table with links to the source, and exports it to Excel. You don’t have to upload anything somewhere else, and the firm’s permissions still apply.
+Each one has its own minutes, bylaws and consents, so that’s a long afternoon for a paralegal. ndMAX is the AI suite inside the NetDocuments document system, and this is the kind of work it can take on:
 
-There’s more to it than tables. Ready-made apps include an issues list generator and a contract risk analysis. PatternBuilder can fill standard Word and PDF documents from answers, which works well for formation packages.
+[shot netdocuments-6] Choose the folder, describe what you want, check the table. Each finding links back to its source.
+
+You don’t have to upload anything somewhere else, the firm’s permissions still apply, and the table exports to Excel.
+
+### There’s more to it than tables
+
+Ready-made apps include an issues list generator and a contract risk analysis. PatternBuilder can fill standard Word and PDF documents from answers, which works well for formation packages.
 
 + AI over documents that are already filed by matter
 + Corporate records are among the documents it reads
@@ -230,11 +294,23 @@ There’s more to it than tables. Ready-made apps include an issues list generat
 
 **Best for:** Commercial contracts in Word, with a price you can approve today.
 
-When a distribution agreement comes in on the customer’s paper, you want to turn it quickly and take the same positions you took last time. With Gavel Exec, you open it in Word and set three things: the party you represent, the governing state, and a light, market or aggressive style. It returns tracked changes, each with a priority and a reason.
+### The same positions you took last time
+
+A distribution agreement comes in on the customer’s paper, and you want to turn it quickly. With Gavel Exec, you open it in Word and set three things: the party you represent, the governing state, and a light, market or aggressive style. It returns tracked changes, each with a priority and a reason.
+
+If you have a playbook, it’s even simpler:
+
+[shot gavel-exec-11] A rule that passes gets an explanation too. That’s easy to skip in a demo, and it’s what you’ll want when a client asks why you left a clause alone.
 
 A paid seat includes 1,000 queries a month. That lasts longer than you’d expect, because one playbook run counts as one query, however many rules it holds.
 
-There’s also a web feature that labels each clause as on-market, off-market or missing for a chosen industry and company size. Microsoft 365 Copilot costs less per seat, but Gavel Exec was written for lawyers from the start.
+### On-market or not?
+
+There’s a second feature that answers this for each clause:
+
+[shot gavel-exec-18] Look at the first line. The benchmarking works in the web app, and the Word add-in doesn’t include it.
+
+Microsoft 365 Copilot costs less per seat, but Gavel Exec was written for lawyers from the start.
 
 + Monthly billing without a sales call
 + Style, party and jurisdiction set before the redline
@@ -252,9 +328,17 @@ There’s also a web feature that labels each clause as on-market, off-market or
 
 **Best for:** Knowing exactly what the other side changed in any file type.
 
-Lender’s counsel sends version six as a clean PDF and says the changes are minor. You’d like to believe that, but you should check. Litera Compare sets it against your version five and shows every difference, including numbering, tables and footnotes.
+### “Clean version attached. Changes are minor.”
 
-It isn’t limited to Word files, either. It handles PDF, Excel and PowerPoint, so you can compare a changed covenant model or fee schedule the same way. When you’re done, you can send the full redline, only the changed pages or a Word file with tracked changes. Litera’s assistant can also explain what a change means and where the risk is.
+Lender’s counsel sends version six as a PDF with that note. You’d like to believe it, but you should check. Litera Compare sets it against your version five and shows every difference, including numbering, tables and footnotes.
+
+There’s one thing to know before you compare PDFs:
+
+[shot litera-compare-5] Start from Litera Compare for Word, and use the PDF version for files with tables, images or an unusual layout. A fee schedule is often one of those.
+
+### It isn’t limited to contracts
+
+It handles PDF, Excel and PowerPoint, so you can compare a changed covenant model the same way. When you’re done, you can send the full redline, only the changed pages or a Word file with tracked changes. Litera’s assistant can also explain what a change means and where the risk is.
 
 It’s a narrow tool, so most firms would use it beside a drafting assistant.
 
@@ -274,11 +358,21 @@ It’s a narrow tool, so most firms would use it beside a drafting assistant.
 
 **Best for:** Cleaning up long agreements before they leave the office.
 
-Nobody wants the client to be the one who notices, at signing, that “Permitted Transferee” is used nine times and defined nowhere. BoostDraft helps you catch that earlier. It runs in Word on Windows and lists proofreading issues, and it repairs the indentation, numbering and layout of a document that six people have edited.
+### “Permitted Transferee” is used nine times and defined nowhere
 
-In 2026, it added AI that gives a first review and suggests edits as tracked changes.
+Nobody wants the client to be the one who notices that at signing. BoostDraft runs in Word on Windows and helps you catch it earlier:
 
-BoostDraft also has a comparison product, which runs on your own computer, so your documents aren’t uploaded. You can try it free for 14 days. Litera Compare is the one to look at if you need a connection to your document system.
+[shot boostdraft-3] All the problems in one list, so you work through them from top to bottom and don’t have to hunt for them.
+
+It also repairs the indentation, numbering and layout of a document that six people have edited. In 2026, it added AI that gives a first review and suggests edits as tracked changes.
+
+### Compare two versions without uploading either
+
+BoostDraft’s comparison product runs on your own computer, and you can try it for free:
+
+[shot boostdraft-12] The 14 days start when you first install it, so wait until you have two versions of something to compare.
+
+Litera Compare is the one to look at if you need a connection to your document system.
 
 + Formatting repair as well as proofreading
 + Comparison without an upload
@@ -297,9 +391,21 @@ BoostDraft also has a comparison product, which runs on your own computer, so yo
 
 **Best for:** Firms that want modest help across Word, Excel, Outlook and Teams.
 
-A corporate practice also runs on plain office work: the summary of a call, a table of option holders, a reminder about signature pages. Copilot works in the Microsoft apps where you already do those things, and it follows the access permissions you’ve set.
+### It’s good at the work around the legal work
 
-It has legal tools as well. They review an agreement against your playbook, suggest redlines and explain each tracked change, and Copilot can turn approved precedents into templates. Just don’t expect a specialist. Microsoft itself states the limits of the review, and you’ll find them in the cons below.
+A corporate practice also runs on plain office tasks: the summary of a call, a table of option holders, a reminder about signature pages. Copilot works in the Microsoft apps where you already do those things, and it follows the access permissions you’ve set.
+
+### It has legal tools as well
+
+They review an agreement against your playbook, suggest redlines and explain each tracked change, and Copilot can turn approved precedents into templates. It also copes with a document that has been around the table already:
+
+[shot copilot-17] Your edits stay apart from the ones that were there before, so you can still see who asked for what.
+
+### Microsoft tells you where it stops
+
+We wish everyone published a list like this one:
+
+[shot copilot-16] It doesn’t account for jurisdiction by default, and it may miss clauses in long documents. A credit agreement is both long and full of clauses.
 
 + Published prices, billed monthly or yearly
 + Help in Excel and Teams as well as Word
@@ -330,6 +436,12 @@ Here are all 11, with the corporate work each one suits best:
 | BoostDraft | Proofreading and formatting | {boostdraft.price} | {boostdraft.trial} |
 | Microsoft 365 Copilot | General office work and simple reviews | {copilot.price} | {copilot.trial} |
 
+### What would a group of five pay?
+
+Only three of the 11 publish a price you can multiply. We did:
+
+[shot corp-five] Copilot is cheapest, but it sits on top of a Microsoft 365 plan you pay for separately. Gavel Exec is shown at its yearly rate.
+
 ## Which AI tool should a corporate lawyer choose?
 
 Find the line that sounds most like your practice:
@@ -341,13 +453,17 @@ Find the line that sounds most like your practice:
 - **Years of good precedent:** Lexis Create+ or NetDocuments, depending on what you already pay for.
 - **Errors that reach the client:** BoostDraft on Windows. You’ll find other options in our list of [Word add-ins for lawyers](/blog/best-word-add-ins-for-lawyers).
 
-When you’re ready to test one, use a shareholder agreement you negotiated last year. Ask for every matter that needs investor approval, with section numbers. A schedule at the back often adds two or three more, and a careful tool will find those as well.
+### Test it with a question that has a hidden half
+
+Take a shareholder agreement you negotiated last year, and ask for every matter that needs investor approval, with section numbers. Most tools will find the main list. Then look at the back:
+
+[shot corp-vetoes] A schedule often adds two or three more. A careful tool will find those as well, and now you know which kind you’re looking at.
 
 [faq]
 Q: Can AI draft board resolutions?
 A: Yes, as a first version. You still have to check the governing statute, the certificate of incorporation and the bylaws for the required vote, and confirm the names and dates against the minute book.
 Q: Can AI review a credit agreement?
-A: It can list the covenants, baskets, cure periods and events of default with their sections. Test the financial covenants against the client’s own numbers, though, because the agreement alone doesn’t show how tight they are.
+A: Yes, up to a point. It can list the covenants, baskets, cure periods and events of default with their sections. Test the financial covenants against the client’s own numbers, though, because the agreement alone doesn’t show how tight they are.
 Q: Should a corporate lawyer use EDGAR for precedent?
 A: It’s useful for wording and for ranges. Just read who the parties were and when they signed, since terms from a public company in a different market may not suit a private client.
 Q: Does a corporate practice need a legal research subscription as well as AI?

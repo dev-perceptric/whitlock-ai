@@ -10,33 +10,37 @@ next: best-legal-due-diligence-software, best-ai-for-mergers-and-acquisitions, h
 checked: 2026-12-26
 ---
 
-Your client is about to buy a company, and you’ve just spent a week in its data room. Now they want to know what you found. What they don’t want is a summary of every document in it.
+A due diligence issues list records only the findings that could change the price, the terms or the decision to buy. To write one, quote the clause, say what it means for this deal, rate it High, Medium or Low, propose an action and give it an owner. The most serious ones go first. AI can read the data room and draft the rows. Your deal team sets the ratings and decides what to ask for.
 
-That’s what a due diligence issues list is for. It records only the findings that could change the price, the terms or the decision to buy. Each one gets its document and section, the reason it matters, a risk rating, a proposed action and an owner, and the most serious ones go first.
-
-AI can read the data room and draft the rows for you. Your deal team still sets the ratings and decides what to ask for. In this guide, we’ll go through how to do both parts well, with a risk scale, a template, five filled rows and a prompt you can copy.
+Below, you’ll find a risk scale, a template, five filled rows from one deal and a prompt you can copy.
 
 [demo]
 
-## What is a due diligence issues list for?
+## What the client wants to know
 
-Think about the partner who opens it. They have three questions: “Can we still close? What do we ask the seller for? Who is doing it?” A list of exceptions answers those much faster than a summary of every contract.
+You’ve just spent a week in a data room, and the client wants to hear what you found. What they don’t want is a summary of every document in it.
 
-You might be wondering how that’s different from a diligence memo. The memo is longer and describes everything that was reviewed. Many teams keep the list going during the deal, then write the memo from it at the end.
+They have three questions: “Can we still close? What do we ask the seller for? Who is doing it?” So every entry has to answer them. Here’s the same finding, written twice:
 
-## What should you agree on before you start reading?
+[shot ddi-entry] Both entries are true. Only the second one tells the client what to do on Monday.
 
-A short conversation with the client and the deal team now will save you from rating everything twice. Settle these five things first:
+### The list isn’t the memo
 
-- **The structure:** In a stock purchase, the contracts stay with the company, so change of control clauses matter most. In an asset purchase, the contracts are transferred, so you’ll be looking at assignment clauses instead.
-- **The client’s priorities:** Ask what would make the client walk away, and what it plans to change after closing.
-- **The threshold:** Agree on an amount below which you won’t report a contract or claim.
-- **The request list:** Without it, you can’t tell what the seller hasn’t provided.
-- **Permission:** Check that the confidentiality agreement and the data room’s own rules allow you to put the files in an AI tool.
+The memo is longer and describes everything that was reviewed. Many teams keep the list going during the deal, then write the memo from it at the end.
 
-## How do you rate the risk of each issue?
+## Settle five things before you start reading
 
-Three levels are enough. Just write the scale at the top of the list, because otherwise two reviewers will use “High” for different things.
+A short conversation with the client and the deal team now will save you from rating everything twice:
+
+- **The structure.** In a stock purchase, the contracts stay with the company, so change of control clauses matter most. In an asset purchase, the contracts are transferred, so you’ll be looking at assignment clauses instead.
+- **The client’s priorities.** Ask what would make the client walk away, and what it plans to change after closing.
+- **The threshold.** Agree on an amount below which you won’t report a contract or claim.
+- **The request list.** Without it, you can’t tell what the seller hasn’t provided.
+- **Permission.** Check that the confidentiality agreement and the data room’s own rules allow you to put the files in an AI tool.
+
+## How to rate the risk of each issue
+
+Three levels are enough. Write the scale at the top of the list, because otherwise two reviewers will use “High” for different things.
 
 | Rating | Meaning | Usual response |
 | --- | --- | --- |
@@ -44,11 +48,13 @@ Three levels are enough. Just write the scale at the top of the list, because ot
 | Medium | A real cost or a right at risk that can be measured and allocated | Special indemnity, escrow, covenant or price adjustment |
 | Low | Untidy, with little effect on value | Fix after closing, or record it on a disclosure schedule |
 
-And remember to rate the effect on this particular buyer. For example, a non-compete that binds the target may be Low for a financial buyer. For a competitor in the same market, the same clause could be High.
+### The same clause can be Low for one buyer and High for another
+
+Rate the effect on this particular buyer. A non-compete that binds the target may be Low for a financial buyer. For a competitor in the same market, it could be High.
 
 ## Due diligence issues list template
 
-Here’s a template you can use. Copy these headings into Word or Excel:
+Copy these headings into Word or Excel:
 
 | Column | What to write |
 | --- | --- |
@@ -61,6 +67,8 @@ Here’s a template you can use. Copy these headings into Word or Excel:
 | Owner and date | One name and one day |
 | Status | Open, With seller, Agreed or Closed |
 
+**Pro tip:** one name in the Owner column, not two. An issue with two owners usually has none.
+
 ## How to write a due diligence issues list, step by step
 
 ### Step 1. Match the files to the request list
@@ -71,7 +79,7 @@ A gap like that is a finding too, so put it on the list.
 
 ### Step 2. Read the documents that carry the value first
 
-Start with the largest customers, the main suppliers, the key intellectual property, the debt and the disputes. That way, if you run short of time, only the small contracts are left.
+Start with the largest customers, the main suppliers, the key intellectual property, the debt and the disputes. If you run short of time, only the small contracts are left.
 
 ### Step 3. Record the fact before your opinion
 
@@ -89,17 +97,23 @@ A finding without an action just worries the client. Most actions have a natural
 | An exception to a representation | A disclosure schedule |
 | A task the seller controls until closing | A covenant between signing and closing |
 
+Here’s an example of where they end up. Kestrel Holdings is buying Alder Tools, and three of Alder’s contracts need consent:
+
+[shot w-doc-spa] The three consents became section 5, a condition to closing. The marked line is worth a row of its own: the buyer has six months to find any other problem.
+
 ### Step 5. Join the duplicates
 
-If twelve contracts have the same consent clause, that’s one issue with a schedule of twelve contracts. Listing it twelve times only buries everything else.
+If twelve contracts have the same consent clause, that’s one issue with a schedule of twelve contracts. Listing it twelve times only buries everything else:
+
+[shot ddi-join] The client reads one row. The associate who sends the letters works from the schedule.
 
 ### Step 6. Send it early and keep it current
 
 Don’t wait until the list is perfect. Send the first version as soon as the High items are clear, because getting a customer’s consent can take weeks, and the seller is usually the one who has to ask for it.
 
-## Due diligence issues list example
+## Due diligence issues list example: a $24 million stock purchase
 
-Now let’s see those steps on a deal. Crestline Tool Group is buying all the stock of Fenwick Sensors, Inc. for $24 million. What it cares about most is the largest customer and the sensor software, and here’s what its lawyers found:
+Crestline Tool Group is buying all the stock of Fenwick Sensors, Inc. for $24 million. What it cares about most is the largest customer and the sensor software. Here’s what its lawyers found:
 
 | # | Document and section | Issue | Why it matters | Risk | Action |
 | --- | --- | --- | --- | --- | --- |
@@ -111,13 +125,37 @@ Now let’s see those steps on a deal. Crestline Tool Group is buying all the st
 
 **Missing from the data room:** Halden Amendment No. 2, which the invoices mention, and the insurance policy for 2026.
 
-Look at item 1 again. A weaker version would say, “Halden agreement contains a change of control clause. Recommend further review.” That leaves out the trigger, the revenue and the next step, which are the three things the client needs.
+Three of these deserve a closer look.
 
-Item 2 is worth a closer look too, because it rests on federal law. Under [17 U.S.C. § 204(a)](https://www.law.cornell.edu/uscode/text/17/204), a transfer of copyright ownership, other than by operation of law, is only valid if it’s in writing and signed by the owner of the rights or that owner’s agent. The lawyer also has to decide whether the firmware was a “work made for hire” under [§ 101](https://www.law.cornell.edu/uscode/text/17/101).
+### Item 1: a customer who can walk away with 31% of the revenue
+
+Section 14.2 never mentions a sale of the company. It says “ownership”, and that’s enough:
+
+[shot ddi-halden] Crestline is buying 100% of the stock, so the trigger is certain. The only open question is whether Halden will sign a waiver.
+
+That’s why the action is a condition to closing and not “further review”.
+
+### Item 2: paying for software doesn’t mean owning it
+
+Ruiz was paid to write the firmware, and nobody thought to ask for an assignment. It happens a lot. The problem is federal law, which asks for a signature:
+
+[shot copyright-transfer] No signed writing, no transfer. An invoice marked “paid” won’t do it.
+
+Under [17 U.S.C. § 204(a)](https://www.law.cornell.edu/uscode/text/17/204), a transfer of copyright ownership, other than by operation of law, is only valid if it’s in writing and signed by the owner of the rights or that owner’s agent. The lawyer also has to decide whether the firmware was a “work made for hire” under [§ 101](https://www.law.cornell.edu/uscode/text/17/101).
+
+### Item 4: a right that can disappear between signing and closing
+
+The lease looks like the smallest item in the table. It’s also the only one with a date that won’t wait for the deal:
+
+[shot ddi-lease] Six months before August 31 is February 28. Until closing, only Fenwick can send that notice, so the agreement has to say that it will.
 
 ## How to draft the list with Whitlock
 
-If you’d rather edit a draft than start from an empty table, Whitlock has a workflow for this. Here’s how to run it:
+If you’d rather edit a draft than start from an empty table, Whitlock has a workflow for this.
+
+### Tell it what the client cares about
+
+[shot w-dd-plan] Two steps on the left, two answers from you on the right. The second box does the most for the result.
 
 1. Create a Vault for the data room, choose **Add files**, then **Upload a folder**. Your subfolders are kept.
 2. Go to **Workflows** and open **Due diligence issues list**.
@@ -126,9 +164,25 @@ If you’d rather edit a draft than start from an empty table, Whitlock has a wo
 5. Read both steps, because the second may have joined one issue with another.
 6. Choose **Download Word**, then add the owner, the date and the status.
 
-If consents are your main worry, run **Change of control check** on the same Vault as well. It gives you the trigger, notice period and effect for each contract. You can see both on our page about [due diligence with Whitlock](/use-cases/diligence-issues-lists).
+Here’s the finished list for the Alder data room:
 
-There are two limits to know about before you start:
+[shot w-dd] Five documents, five rows, the three consents on top. What’s left for you is checking the quotes and changing the ratings you disagree with.
+
+### Check the consents one by one
+
+If consents are your main worry, run **Change of control check** on the same Vault as well. It gives you the trigger, notice period and effect for each contract:
+
+[shot w-coc] A consent for a share sale, found under “Assignment”. Select **Open in document** and you’re on the page.
+
+### After signing, the list becomes a checklist
+
+The consents you asked for are now conditions, and somebody has to collect them. Whitlock can turn the signed purchase agreement into a closing checklist:
+
+[shot w-closing] Merrow has signed, Calder has been asked, and Dunmore is still open. That’s Friday’s client call, answered in one look.
+
+You can see all of this on our page about [due diligence with Whitlock](/use-cases/diligence-issues-lists).
+
+### Two limits to know about
 
 - **Length:** One run of the issues list reads up to 400,000 characters, which is about 130 pages of plain text. For a larger data room, choose **New** and **Due diligence memo** in the Vault, then **Approve and run**. That builds a review table first and then a memo with citations.
 - **Outside records:** The list only covers the files in the Vault, so lien, court and public record searches are still yours to order.

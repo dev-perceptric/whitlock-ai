@@ -1,6 +1,7 @@
-// Reads a guide's text into blocks. The guides are our own files, so this covers only the Markdown they use, with two
-// additions: [demo] on its own line, + and ~ for pros and cons, questions between [faq] and [/faq], and a quick match
-// between [match] and [/match], where a line such as "- Contracts: Whitlock, Spellbook" is an answer and its tools.
+// Reads a guide's text into blocks. The guides are our own files, so this covers only the Markdown they use, with a few
+// additions: [demo] on its own line, [shot name] and a caption for a picture from content/pictures.json, + and ~ for
+// pros and cons, questions between [faq] and [/faq], and a quick match between [match] and [/match], where a line such
+// as "- Contracts: Whitlock, Spellbook" is an answer and its tools.
 import type { MatchQuestion } from "./quick-match";
 
 export type Block =
@@ -11,6 +12,7 @@ export type Block =
   | { kind: "prompt"; text: string }
   | { kind: "weigh"; pros: string[]; cons: string[] }
   | { kind: "picture"; src: string; alt: string }
+  | { kind: "shot"; name: string; caption: string }
   | { kind: "match"; questions: MatchQuestion[] }
   | { kind: "demo" };
 
@@ -29,6 +31,9 @@ const isWeighed = (l: string) => l.startsWith("+ ") || l.startsWith("~ ");
 // Matches a picture on its own line: ![Legora's website](/blog/legora.webp).
 // https://regex101.com/?regex=%5E!%5C%5B(.%2B)%5C%5D%5C((.%2B)%5C)%24&testString=!%5BA%20page%5D(%2Fblog%2Fa.webp)
 const PICTURE = /^!\[(.+)\]\((.+)\)$/;
+// Matches a picture by its name, with its caption: [shot rule-33] The answers are due in 30 days.
+// https://regex101.com/?regex=%5E%5C%5Bshot%20(%5B%5Cw-%5D%2B)%5C%5D%20(.%2B)%24&testString=%5Bshot%20rule-33%5D%20The%20answers%20are%20due%20in%2030%20days.
+const SHOT = /^\[shot ([\w-]+)\] (.+)$/;
 
 /** The lines from `start` for as long as they pass, and where they end. */
 function run(lines: string[], start: number, pass: (line: string) => boolean): [string[], number] {
@@ -54,6 +59,7 @@ export function toBlocks(lines: string[]): Block[] {
   while (i < lines.length) {
     const line = lines[i];
     const picture = line.match(PICTURE);
+    const shot = line.match(SHOT);
     if (!line.trim()) i++;
     else if (line === "[demo]") {
       out.push({ kind: "demo" });
@@ -64,6 +70,9 @@ export function toBlocks(lines: string[]): Block[] {
       i = end + 1;
     } else if (picture) {
       out.push({ kind: "picture", alt: picture[1], src: picture[2] });
+      i++;
+    } else if (shot) {
+      out.push({ kind: "shot", name: shot[1], caption: shot[2] });
       i++;
     } else if (isWeighed(line)) {
       const [items, end] = run(lines, i, isWeighed);

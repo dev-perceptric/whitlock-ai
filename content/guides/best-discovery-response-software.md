@@ -10,28 +10,28 @@ next: how-to-respond-to-discovery-requests, best-ai-for-litigation, best-ai-for-
 checked: 2026-12-26
 ---
 
-Answering a set of 35 discovery requests is really four jobs in one. You copy the requests into a response, collect the client’s answers, decide on objections and gather the documents.
+The best discovery response software is the one that takes over the job that slows you down. For large sets with a production, that’s Briefpoint. For clients who don’t answer, EsquireTek. For plaintiff firms, Eve. If discovery is only one part of a varied practice, look at Whitlock, or at Paxton if you also need case law.
 
-Here’s the catch: discovery response software usually does one or two of those jobs well, not all four. So the best tool for you is the one that takes over the job that slows you down the most.
+Why isn’t there one winner? Because answering a set of 35 requests is really four jobs: you copy the requests into a response, collect the client’s answers, decide on objections and gather the documents. Most of these tools do one or two of them well.
 
-For each of the 11 tools, you’ll see which types of request it handles, which part of the work it’s good at, what it costs and where it stops. Two things to know about the list before you start:
+For each of the 11, you’ll see which requests it handles, what it costs and where it stops. Two things to know first:
 
-- **It only covers written discovery.** Ediscovery platforms such as Everlaw and Relativity review and produce large collections of documents. That’s a different job, so we left them out.
+- **The list only covers written discovery.** Ediscovery platforms such as Everlaw and Relativity review and produce large collections of documents. That’s a different job, so we left them out.
 - **Four of the 11 tools are made for plaintiff firms,** and three of those concentrate on injury cases. If you do defense work, you can skip past them.
 
 ## What does discovery response software do?
 
 **Discovery response software reads the requests you were served and prepares a response document, with each request, the objections and a draft answer.**
 
-How much of that document it fills in depends on the product. There are three levels of help:
+How much of that document it fills in depends on the product. Here’s the same interrogatory at each of the three levels:
 
-- **A shell:** The software copies each request into a formatted document and leaves space for the answer.
-- **Objections:** It suggests or inserts objections, often from a list your firm has approved.
-- **Answers:** It drafts the answer from the client’s facts or the case file, and marks what’s missing.
+[shot drs-levels] Each level saves you something. Ask which one you’re paying for.
+
+The objections often come from a list your firm has approved. The answers come from the client’s facts or the case file.
 
 ## Which types of request does each tool cover?
 
-Some products only cover one or two types of request, so ask about the exact type you need before you book a demo. This is what we found for each one:
+Some products only cover one or two types, so ask about the exact type you need before you book a demo. This is what we found:
 
 | Tool | Interrogatories | Requests for production | Requests for admission |
 | --- | --- | --- | --- |
@@ -49,15 +49,29 @@ Some products only cover one or two types of request, so ask about the exact typ
 
 ## What should you look for in discovery response software?
 
-Looking for a way to judge a draft? The federal rules already give you a practical test:
+Looking for a way to judge a draft? The federal rules already give you one.
 
-- **Objections with a reason:** Under [Rule 33(b)(4)](https://www.law.cornell.edu/rules/frcp/rule_33), the grounds must be stated with specificity. If a product adds the same three objections to every request, somebody on your team has to take them out again.
-- **A statement about withheld documents:** [Rule 34(b)(2)(C)](https://www.law.cornell.edu/rules/frcp/rule_34) requires each objection to state whether anything responsive is being withheld because of it. Check whether the draft has a sentence for this.
+### Objections with a reason
+
+Under [Rule 33(b)(4)](https://www.law.cornell.edu/rules/frcp/rule_33), the grounds must be stated with specificity. If a product adds the same three objections to every request, somebody on your team has to take them out again.
+
+### A sentence about what you’re withholding
+
+For document requests, an objection isn’t finished until it says this:
+
+[shot rule-34] It’s [Rule 34(b)(2)(C)](https://www.law.cornell.edu/rules/frcp/rule_34). Search the draft for “withholding”. If the word isn’t there, you’ll be adding it to every objection by hand.
+
+### Partial admissions and marked gaps
+
 - **Partial admissions:** [Rule 36(a)(4)](https://www.law.cornell.edu/rules/frcp/rule_36) has a party admit the part that is true and qualify or deny the rest. A tool that only knows “admitted” and “denied” isn’t enough.
 - **Marked gaps:** When a fact is missing, a blank that says “ask the client” is safer than an answer that sounds right.
 - **Your court’s format:** State courts differ on captions, verifications and form interrogatories, so name your state on the first call.
 
-One part of the job never moves to the software. A lawyer still signs the responses under [Rule 26(g)](https://www.law.cornell.edu/rules/frcp/rule_26), and that signature follows a reasonable inquiry that no tool can make for you.
+### The part no software can do
+
+[shot rule-26g] A lawyer signs, after a reasonable inquiry. None of the 11 tools can make that inquiry for you.
+
+That’s [Rule 26(g)](https://www.law.cornell.edu/rules/frcp/rule_26), and it applies whichever tool you buy.
 
 ## The 11 best discovery response software tools
 
@@ -90,11 +104,21 @@ Q: How do you want to buy?
 
 **Best for:** Firms that answer discovery as part of a varied litigation practice.
 
-Say your client is a flooring contractor with 18 interrogatories and 12 document requests to answer. You upload the set and describe the client’s position in a few paragraphs. Whitlock then lists every request by number and type, and drafts a response to each one, with possible objections and one line of reasoning for them.
+### What you give it
 
-Wherever your client still has to supply a fact, the draft says [CONFIRM]. You can download the draft for Word, or in court format with a caption, like this [sample set of responses](/use-cases/discovery-responses).
+Say your client is a flooring contractor with 18 interrogatories and 12 document requests to answer. You upload the set and describe the client’s position in a few paragraphs:
 
-The steps behind the workflow are written in plain English. If there’s an objection your firm never uses, you can edit the steps to leave it out.
+[shot w-disc-plan] The two boxes on the right are all it asks for: the requests, and your client’s side of the story.
+
+The steps on the left are written in plain English. If there’s an objection your firm never uses, you can edit the steps to leave it out.
+
+### What comes back
+
+Whitlock lists every request by number and type, then drafts a response to each one, with possible objections and one line of reasoning for them:
+
+[shot w-disc] Look at number 3. It objects, narrows the question to five years and writes [CONFIRM] instead of guessing the addresses.
+
+You can download the draft for Word, or in court format with a caption. There’s a longer [set of responses](/use-cases/discovery-responses) you can read before you sign up.
 
 + Handles interrogatories, production requests and admissions in one run
 + Gives a reason next to each suggested objection
@@ -115,13 +139,22 @@ The steps behind the workflow are written in plain English. If there’s an obje
 
 **Best for:** Litigation teams that answer large sets every week.
 
-Most drafting tools leave the document production to you. Briefpoint includes it. For each request, it finds the responsive files, cites them by Bates number in the Word response and builds the production at the same time. Files marked as privileged stay out.
+### Your objections, applied for you
+
+[shot briefpoint-1] The playbook is the part to ask about. If your firm has never written down its objections, plan some time for that first.
 
 It helps with the other parts too:
 
-- **Objections** come from your firm’s playbook.
 - **Interrogatory answers** come from the case file, with a page cite for each fact.
 - **Missing facts** go to the client, who can reply through a secure link in English or Spanish.
+
+### It builds the production as well
+
+Most drafting tools leave the documents to you. For each request, Briefpoint finds the responsive files, cites them by Bates number in the Word response and builds the production at the same time. Files marked as privileged stay out.
+
+### One plan, one price
+
+[shot briefpoint-8] Responses, client questions and productions are all in the base plan. The small print under the $150 is the figure for your budget.
 
 + Response and production prepared together
 + Objections from your own playbook
@@ -140,11 +173,17 @@ It helps with the other parts too:
 
 **Best for:** Plaintiff firms in employment, injury and similar work.
 
+### It reads the file before it asks the client
+
 Every plaintiff firm knows the 60-question set that asks for ten years of jobs, addresses and doctors. Eve reads the client’s intake notes, records and earlier answers, and fills in what it can find.
 
-What it can’t find becomes a bracketed blank, and you can turn those blanks into a short questionnaire for the client. That way, they only see the questions you still need answered.
+What it can’t find becomes a bracketed blank, and you can turn those blanks into a short questionnaire. That way, the client only sees the questions you still need answered.
 
-To learn your style, Eve uses two sets of responses your firm has already completed. The company says a large set takes 15 to 20 minutes to process.
+### It learns how your firm objects
+
+Eve uses two sets of responses your firm has already completed. The company says a large set takes 15 to 20 minutes to process.
+
+[shot eve-10] Responses are in the first column. The other three show how much further it goes, so check how much of that you’d use.
 
 + Answers drawn from the case files you select
 + Questionnaire with only the unanswered questions
@@ -163,12 +202,16 @@ To learn your style, Eve uses two sets of responses your firm has already comple
 
 **Best for:** Litigation departments that divide the work between paralegals and attorneys.
 
+### One tool for the paralegal, one for the attorney
+
 In many offices, a paralegal prepares the shell and an attorney adds the substance. LegalMation is split the same way, into two tools:
 
 - **The first** creates the shell.
 - **The second** identifies the type of discovery, suggests objections and answers, and writes a first draft from the ones you select.
 
-It can also draw on responses your firm has served in the past, which helps when similar cases bring similar questions. If you’re comparing it with EsquireTek, the next tool, LegalMation puts more into the lawyer’s draft and less into the client’s replies.
+### It can reuse what you’ve served before
+
+It can draw on responses your firm has served in the past, which helps when similar cases bring similar questions. If you’re comparing it with EsquireTek, the next tool, LegalMation puts more into the lawyer’s draft and less into the client’s replies.
 
 + Separate tools for shells and full drafts
 + You choose the objection for each request
@@ -186,9 +229,21 @@ It can also draw on responses your firm has served in the past, which helps when
 
 **Best for:** Firms whose clients are slow to answer.
 
-Your responses are due next week, and the client still hasn’t opened the attachment. Sound familiar? EsquireTek turns the requests into an online form instead. You choose which questions the client should see, send them by text and email, and let the software do the reminding.
+### It does the chasing
 
-On the drafting side, you can add saved objections with a click. And if you don’t have the staff to prepare the responses at all, a service called Omega has EsquireTek’s own people do it. Briefpoint also collects client answers, but EsquireTek adds that option of having the whole set done for you.
+Your responses are due next week, and the client still hasn’t opened the attachment. Sound familiar? EsquireTek turns the requests into an online form instead. You choose which questions the client should see and send them by text and email:
+
+[shot esquiretek-3] The marked line is the reason to buy it. Somebody has to send the third reminder, and it doesn’t have to be your paralegal.
+
+On the drafting side, you can add saved objections with a click.
+
+### The client can sign on a phone, in some states
+
+[shot esquiretek-11] Read the note at the bottom right first. If your state requires a notary, this step won’t help you.
+
+### Or its people can do the whole set
+
+If you don’t have the staff to prepare the responses at all, a service called Omega has EsquireTek’s own people do it. Briefpoint also collects client answers, but EsquireTek adds that option.
 
 + Questions sent by text and email with reminders
 + Clients can sign verifications on a phone
@@ -206,11 +261,21 @@ On the drafting side, you can add saved objections with a click. And if you don�
 
 **Best for:** Small litigation firms that want research next to the response.
 
+### Research the objection, then write it
+
 Is a request for five years of tax returns proper in your state? You may need a case before you write that objection. Paxton includes state and federal law, so you can do the research and the response in one place.
 
-It has a ready-made skill for responding to discovery. There’s another that answers any numbered document in order, with the positions you set, and that’s a good fit for a mixed set.
+### It has a skill for this exact job
 
-It’s useful on the receiving end as well. When the other side serves its own responses, Paxton can sort them into admitted, denied, objected to or evaded.
+[shot paxton-19] Respond to Discovery is one of its ready-made skills. Discovery Request, two lines up, is for the sets you send.
+
+There’s another skill that answers any numbered document in order, with the positions you set. That’s a good fit for a mixed set. And when the other side serves its own responses, Paxton can sort them into admitted, denied, objected to or evaded.
+
+### Do the math before you pick monthly
+
+You can pay $499 a month or $2,999 a year:
+
+[shot drs-paxton] If you expect to need it for more than six months, the yearly plan costs less.
 
 + Legal research for a disputed objection
 + Skill that follows the numbering of the requests
@@ -228,9 +293,15 @@ It’s useful on the receiving end as well. When the other side serves its own r
 
 **Best for:** Teams that have already organized the facts of the case.
 
-By the second or third set of answers, the main risk is contradicting yourself. Casefleet keeps a [chronology of approved facts](/blog/best-case-chronology-software), each with its source, and its workflows can draft discovery responses from it. So it’s easier to give the same date in October that you gave in March.
+### It keeps you from contradicting yourself
 
-The company is open about where it stops. It has no library of objections, and its own website says Briefpoint is the better tool for large sets with many objections.
+By the second or third set of answers, that’s the main risk. Casefleet keeps a [chronology of approved facts](/blog/best-case-chronology-software), each with its source, and its workflows can draft discovery responses from it. So it’s easier to give the same date in October that you gave in March.
+
+### It tells you when to buy something else
+
+It isn’t often that a company’s own website sends you to a competitor:
+
+[shot casefleet-7] No library of objections, and Briefpoint is “the sharper tool” for large sets. You can plan around a limit when somebody tells you about it.
 
 + Answers based on facts your team has approved
 + Requests as well as responses
@@ -248,9 +319,15 @@ The company is open about where it stops. It has no library of objections, and i
 
 **Best for:** Personal injury firms that already use it for demands or medical chronologies.
 
-In an injury case, the defense asks about earlier injuries, treatment and lost wages. Many of those answers are sitting in records your firm has already collected. EvenUp drafts from those records with citations to the line, and marks what the client still has to answer.
+### The answers are already in the records
 
-You can bring your own objections and tone, or start from EvenUp’s templates. It also covers all three request types. We couldn’t find that stated for Supio on the pages we read.
+In an injury case, the defense asks about earlier injuries, treatment and lost wages. Many of those answers are sitting in records your firm has already collected.
+
+[shot evenup-0] The second half of that sentence matters more than the first. A tool that marks what it doesn’t know is a tool you can check.
+
+Each draft cites the case record down to the line. You can bring your own objections and tone, or start from EvenUp’s templates.
+
+It also covers all three request types. We couldn’t find that stated for Supio on the pages we read.
 
 + Interrogatories, production and admissions
 + Line citations to the case record
@@ -268,9 +345,15 @@ You can bring your own objections and tone, or start from EvenUp’s templates. 
 
 **Best for:** Plaintiff injury firms that have to answer bills of particulars.
 
-New York practice asks for a document that most of these products don’t even mention: the bill of particulars. Anytime AI lists it right alongside interrogatories and requests for production.
+### It covers the document most tools forget
 
-The draft comes with a reference table that links each answer to a document and page, so a second person can check the set quickly. If you have a format you prefer, upload an example to show it. For production requests, it writes the response, and an attorney selects and attaches the files.
+New York practice asks for a bill of particulars, and most of these products don’t even mention it. Anytime AI lists it right alongside interrogatories and requests for production.
+
+### Every answer comes with its source
+
+The draft includes a reference table that links each answer to a document and page, so a second person can check the set quickly. If you have a format you prefer, upload an example to show it.
+
+For production requests, it writes the response, and an attorney selects and attaches the files.
 
 + Bills of particulars
 + Reference table for every answer
@@ -288,9 +371,15 @@ The draft comes with a reference table that links each answer to a document and 
 
 **Best for:** Injury and mass tort firms that keep their case data in Supio.
 
+### The same questions, for many plaintiffs
+
 In mass tort work, many plaintiffs may receive nearly the same interrogatories, and each one still needs their own answers. Supio’s Response Builder identifies each question in the defense document and looks in the case data for the answer.
 
-It suggests objections too. Then it compares the answers with the pleadings and earlier discovery, which can catch a date that has changed between two documents. If you’re an injury firm weighing your options, EvenUp is the closest alternative.
+### It checks one document against the others
+
+[shot supio-3] The first column is the one for discovery. It suggests objections, and comparing the answers with the pleadings can catch a date that has changed between two documents.
+
+If you’re an injury firm weighing your options, EvenUp is the closest alternative.
 
 + Tailored answer to each interrogatory
 + Check against pleadings and earlier discovery
@@ -308,9 +397,15 @@ It suggests objections too. Then it compares the answers with the pleadings and 
 
 **Best for:** California lawyers with requests for production in state court.
 
-This is the narrowest tool on the list. CaseMark’s California Discovery Response Builder does one thing: it drafts responses to requests for production under the state’s Code of Civil Procedure. If you give it a federal case, it’s written to warn you and stop.
+### It does one thing, in one state
 
-You get it through the Workspace plan, which gives you access to CaseMark’s library of legal skills. The company also sells [deposition summaries](/blog/best-deposition-summary-software) one at a time.
+This is the narrowest tool on the list. CaseMark’s California Discovery Response Builder drafts responses to requests for production under the state’s Code of Civil Procedure. If you give it a federal case, it’s written to warn you and stop. We wish more software did that.
+
+### You buy the library, not the tool
+
+[shot casemark-10] Pro is the one with a price. It’s for a single user, and it includes access to CaseMark’s library of legal skills.
+
+The company also sells [deposition summaries](/blog/best-deposition-summary-software) one at a time.
 
 + Made for California state court
 + Stops when the case is in federal court
@@ -324,7 +419,11 @@ You get it through the Workspace plan, which gives you access to CaseMark’s li
 
 ## How do these discovery response tools compare?
 
-Once you know which requests you have to answer, use this table to compare what’s left on your list:
+Five of the 11 publish a price. Here’s what they cost one lawyer for a year:
+
+[shot drs-year] Whitlock, CaseMark and Casefleet cover less of the discovery work than Briefpoint does, so compare the jobs as well as the bars.
+
+And here’s the full list:
 
 | Tool | Best for | Public price | Trial |
 | --- | --- | --- | --- |
@@ -342,24 +441,34 @@ Once you know which requests you have to answer, use this table to compare what�
 
 ## How to test discovery response software
 
-Take a set you answered last year and pick ten requests from it. Go for the awkward ones: one that’s overbroad, one with several subparts, one that asks for privileged material and one you could only answer in part. Then run them through the tool:
+Take a set you answered last year and pick ten requests from it. You already know what the right answers looked like. Go for the awkward ones:
 
-1. **Give it the same facts you had back then.**
+[shot drs-test] Start with these. The other six will tell you less.
+
+Then run them through:
+
+1. **Give it the same facts you had back then.** Leave one out on purpose, and see whether the draft marks the gap.
 2. **Count the objections you’d remove.** If it’s more than a few, you’ll be doing that extra editing on every set.
 3. **Look at the partial answer.** It should say what you’re providing and what you’re not.
-4. **Leave out one fact on purpose.** See whether the draft marks the gap.
-5. **Compare the numbering and definitions** with the original requests.
+4. **Compare the numbering and definitions** with the original requests.
 
 ## Which discovery response software should you choose?
 
-Go back to the job that slows you down the most, and then to the kind of firm you are:
+### You defend cases
 
-- **Defense firms with steady volume:** Briefpoint, or LegalMation if shells and attorney drafts are separate jobs.
-- **General litigation practices:** Whitlock if you want drafts within a wider set of tools, or Paxton if you also need case law.
-- **Clients who don’t reply:** EsquireTek.
-- **Plaintiff firms:** Eve. If you do injury work, compare it with EvenUp, Anytime AI and Supio.
-- **Cases with a careful chronology:** Casefleet.
-- **California production requests:** CaseMark.
+Go with Briefpoint if you have steady volume, or LegalMation if shells and attorney drafts are separate jobs in your office. If the hard part is getting an answer out of the client, it’s EsquireTek.
+
+### You represent plaintiffs
+
+Start with Eve. If you do injury work, compare it with EvenUp, Anytime AI and Supio.
+
+### Discovery is only part of what you do
+
+Whitlock gives you drafts within a wider set of tools, and Paxton adds case law. Casefleet makes sense if you already keep a careful chronology.
+
+### You only need California production requests
+
+CaseMark.
 
 Whichever one you choose, put the due date in your own calendar on the day you’re served. If you’re not sure how to count it in federal court, our guide on [how to respond to discovery requests](/blog/how-to-respond-to-discovery-requests) walks you through it.
 

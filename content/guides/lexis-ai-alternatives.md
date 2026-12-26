@@ -10,14 +10,13 @@ next: cocounsel-alternatives, cocounsel-pricing, best-ai-for-litigation
 checked: 2026-12-26
 ---
 
-If you’ve gone looking for Lexis+ AI and landed on something called Lexis+ with Protégé, you’re in the right place. It’s the same product. It got the new name in February 2026.
+The closest alternative to Lexis+ AI is CoCounsel Legal, because it has a direct match for both halves of it: Westlaw for the library and KeyCite for Shepard’s. For deals and filings, look at Bloomberg Law. For research across states or countries, Vincent AI. For one litigator who wants to see a price first, Paxton or StrongSuit. And if you’re happy with the law but not the workspace, keep Lexis and use it inside Harvey.
 
-Finding a replacement for it is harder, because you’d be replacing two things at once: the LexisNexis library and Shepard’s. Few products can stand in for both. So before you compare any features, ask two questions about each tool:
+By the way, if you went looking for Lexis+ AI and landed on something called Lexis+ with Protégé, you’re in the right place. It’s the same product, with a new name since February 2026.
 
-1. Which law does it search?
-2. How does it tell you that a case can still be cited?
+[shot lex-ways] The first row is the big move. Make sure you need it before you go there.
 
-We’ve used those two questions to compare the 11 tools below. Some come close to replacing Lexis completely. Some let you keep Lexis content and use it in a different workspace. And some handle only part of the job, which may be the part you need.
+So for each of the 11 tools below, we asked two questions. Which law does it search? And how does it tell you that a case can still be cited?
 
 ## What does Lexis+ with Protégé include?
 
@@ -32,16 +31,22 @@ Here’s what you’d be giving up, or trying to match:
 - Links to iManage, SharePoint and NetDocuments
 - A trial of {lexis-protege.trial}
 
-For some firms, that’s reason enough to stay. Keep it if your lawyers rely on treatises that only LexisNexis publishes. Keep it too if your practice uses CourtLink, Lex Machina, Intelligize or Law360, because you can connect content from all four inside the product. And if your firm requires a Shepard’s report before every filing, you have little reason to move.
+### When you should keep it
+
+For some firms, that list is reason enough to stay. Keep it if:
+
+- Your lawyers rely on treatises that only LexisNexis publishes.
+- Your practice uses CourtLink, Lex Machina, Intelligize or Law360, because you can connect content from all four inside the product.
+- Your firm requires a Shepard’s report before every filing.
 
 ## Why look for a Lexis+ AI alternative?
 
 If none of that describes your firm, these are the reasons to look around:
 
-- **You don’t know the cost until you ask:** LexisNexis says the price varies with the size of the organization, the features and the content.
-- **Two days is a short test:** You request the trial through a form, so the clock may start in a busy week.
-- **Drafting in Microsoft 365 is sold separately:** For Word and Outlook, the product is Lexis Create+.
-- **The document limit is unclear:** LexisNexis pages give several figures for a Vault, from 500 documents to 100,000. If you plan to load a large production, ask which one applies to your account.
+- **You don’t know the cost until you ask.** LexisNexis says the price varies with the size of the organization, the features and the content.
+- **Two days is a short test.** You request the trial through a form, so the clock may start in a busy week.
+- **Drafting in Microsoft 365 is sold separately.** For Word and Outlook, the product is Lexis Create+.
+- **The document limit is unclear.** LexisNexis pages give several figures for a Vault, from 500 documents to 100,000. That’s 200 times apart, so ask which one applies to your account.
 
 ## The 11 best Lexis+ AI alternatives
 
@@ -73,13 +78,17 @@ Q: How does your firm approve a budget?
 
 **Best for:** Firms ready to move their research from Lexis to Westlaw.
 
-Almost every part of Protégé has a counterpart here:
+### Almost every part has a counterpart
 
-- **The library:** Westlaw stands in for LexisNexis content.
-- **The guides:** Practical Law stands in for Practical Guidance.
-- **The citator:** KeyCite stands in for Shepard’s.
+[shot lex-swap] The last row is a small win for CoCounsel. The first three are a matter of which books you grew up with.
 
-KeyCite also has a warning called Overruling Risk. It marks a decision whose reasoning rests on a case that was later overruled, even when no court has said so directly. And when you’re ready to draft, the Word add-in is part of the product, while LexisNexis sells Create+ separately.
+The research works the way you’d expect, too. You ask a question and get a report back:
+
+[shot cocounsel-16] “Grounded in Westlaw and Practical Law” is what you’re paying for. The AI is only the way in.
+
+### KeyCite warns you about the case behind the case
+
+One of its warnings is called Overruling Risk. It marks a decision whose reasoning rests on a case that was later overruled, even when no court has said so directly.
 
 Just don’t rush the switch. Your lawyers will have to learn another citator and another set of guides, so give them time.
 
@@ -97,9 +106,13 @@ Just don’t rush the switch. Your lawyers will have to learn another citator an
 
 **Best for:** Transactional and regulatory lawyers who also need dockets and news.
 
+### Filings and cases, side by side
+
 If you’re a securities lawyer, you read filings as often as you read cases. Bloomberg Law puts both beside its legal news. You can take your draft wording and compare it with similar paragraphs that public companies filed on EDGAR, then narrow the results by deal size, year, law firm or industry.
 
-There’s something here for litigators as well. The citator is BCite, and you’ll see its treatment next to each case name. The AI Assistant and Bloomberg Law Answers come with the subscription, so you don’t have to negotiate an extra AI license.
+### You don’t negotiate an extra AI license
+
+The AI Assistant and Bloomberg Law Answers come with the subscription. There’s something here for litigators as well: the citator is BCite, and you’ll see its treatment next to each case name.
 
 + Clause comparison against public filings
 + Practical Guidance forms and checklists for corporate work
@@ -115,9 +128,11 @@ There’s something here for litigators as well. The citator is BCite, and you�
 
 **Best for:** Large firms that research in several states or countries.
 
+### One question, ten states
+
 Say a client asks how a rule works in ten different states. You can ask Vincent to compare them, and each point in the answer leads to an authority you can open. Vincent came from vLex, a publisher of law from many countries, and it now belongs to Clio.
 
-You also get two checks with the research:
+### Two checks, and they aren’t the same
 
 - **Authority Match** tells you whether a citation matches a source, comes close or wasn’t found.
 - **Cert** is the citator. It flags US decisions that later courts reversed or criticized.
@@ -140,11 +155,25 @@ Then there’s Docket Insights, which shows how a judge has treated similar issu
 
 **Best for:** Larger firms that want to keep LexisNexis content and change where they use it.
 
-Maybe you’re happy with the law and tired of the workspace. That’s the case for Harvey. It connects to Ask LexisNexis, and its motion to dismiss workflow researches each ground there. You can also get Wolters Kluwer content, Harvey’s own US case law and SEC filings.
+### You can keep Lexis and leave the workspace
 
-The other reason to look at it is your documents. Harvey states a limit of 100,000 for one vault, so there’s room for a large case right beside the research.
+Maybe you’re happy with the law and tired of the screen it comes on. Harvey connects to Ask LexisNexis, and its motion to dismiss workflow researches each ground there:
 
-It has a citator too, in early access since December 2026. When a case is flagged, it reads the later decision and tells you whether that affects your point.
+[shot harvey-19] The research behind the motion comes from LexisNexis. Only the place you ask for it changes.
+
+You can also get Wolters Kluwer content, Harvey’s own US case law and SEC filings. Harvey states a limit of 100,000 documents for one vault, so there’s room for a large case right beside the research.
+
+### But Lexis isn’t in the box
+
+[shot harvey-36] Section 5.5 of the service terms. Ask for both prices before you compare.
+
+### Its citator reads the later case
+
+When a case is flagged, it reads the later decision and tells you whether that affects your point. A second tool does the tedious part:
+
+[shot harvey-31] You don’t upload the cases. Harvey pulls each one and compares your quote with the opinion.
+
+Both have been in early access since December 2026.
 
 + Several legal databases behind one assistant
 + Brief Cite Check for quotes, page numbers and descriptions
@@ -162,9 +191,13 @@ It has a citator too, in early access since December 2026. When a case is flagge
 
 **Best for:** Lexis subscribers who write briefs in Word.
 
-Think of the last hour before a filing, when someone has to open every case to check a quotation. Clearbrief does that work in Word. It puts the cited source next to your sentence and marks the passage that supports it.
+### The last hour before a filing
 
-As a Lexis subscriber, you can see the law through LexisNexis. Everyone else sees it through Fastcase vLex. Clearbrief also builds the table of authorities and a hyperlinked PDF. Its cite checks use fixed rules in place of generative AI, so the result doesn’t depend on how you phrase a request.
+That’s when someone has to open every case to check a quotation. Clearbrief does that work in Word. It puts the cited source next to your sentence and marks the passage that supports it:
+
+[shot clearbrief-4] Read the small print under the screen. Lexis subscribers see the law through LexisNexis, and everyone else through Fastcase vLex.
+
+Its cite checks use fixed rules in place of generative AI, so the result doesn’t depend on how you phrase a request. Clearbrief also builds the table of authorities and a hyperlinked PDF.
 
 + Facts and law checked in one draft
 + Evidence from Relativity, iManage, NetDocuments and Clio
@@ -182,9 +215,17 @@ As a Lexis subscriber, you can see the law through LexisNexis. Everyone else see
 
 **Best for:** A litigator working alone who wants to leave Lexis and see the price first.
 
+### Cases and statutes, but no treatises
+
 Paxton searches state, federal and appellate decisions together with statutes and regulations. It’s narrower than Lexis, though. We didn’t find any treatises or practice notes in its description.
 
-Its citator is the part to look at closely. Suppose you’re relying on an older negligence case. You select Check case status, and Paxton reads the case along with every decision that cites it, then lists the ones that matter. A red mark means the case was overruled or vacated, and yellow means a later court limited it.
+### Look closely at the citator
+
+Suppose you’re relying on an older negligence case. You select **Check case status**, and this happens:
+
+[shot paxton-18] It explains why a later case matters, instead of leaving you with a colored flag and a list.
+
+A red mark means the case was overruled or vacated, and yellow means a later court limited it.
 
 + Research and drafting in a single plan
 + The reasons behind a warning, with the later cases
@@ -202,9 +243,17 @@ Its citator is the part to look at closely. Suppose you’re relying on an older
 
 **Best for:** Litigators who want research, drafting and citation checks for a monthly fee.
 
-If Lexis+ with Create+ is the full set, StrongSuit is a smaller version for one lawyer. The individual plan gives you case research, a drafting tool and a Word add-in that flags abrogated cases while you edit.
+### A smaller Lexis+ with Create+, for one lawyer
 
-It covers more than 11 million precedential decisions. You can draft motions, complaints and demand letters with it, and a deposition tool compares the testimony of several witnesses. When you pay month by month, it costs less than Paxton.
+The individual plan gives you case research, a drafting tool and a Word add-in that flags abrogated cases while you edit:
+
+[shot strongsuit-10] More than 11 million precedential decisions. Notice that the list says “cases”, and doesn’t mention statutes.
+
+You can draft motions, complaints and demand letters with it, and a deposition tool compares the testimony of several witnesses.
+
+### Pay by the month and it’s half the price of Paxton
+
+It’s $249 a month against $499. If you pay Paxton for the year, though, the gap almost disappears: $2,988 for 12 months of StrongSuit, $2,999 for Paxton.
 
 + Cancel at any time
 + Citation checks inside Word
@@ -220,9 +269,13 @@ It covers more than 11 million precedential decisions. You can draft motions, co
 
 **Best for:** Small firms that would like research and practice management from one company.
 
-Remember Vincent, from earlier in this list? Clio Work is the version of that engine for smaller firms. It searches law from more than 100 countries, checks US authority through Clio’s citator, and applies the result to the matter you have open.
+### The same engine as Vincent, for smaller firms
 
-What saves you time is that you don’t have to explain the facts again. Clio Work can start from the notes, emails and deadlines your firm has already saved. It also watches the courts for new filings in your matters.
+Remember Vincent, from earlier in this list? Clio Work searches law from more than 100 countries, checks US authority through Clio’s citator, and applies the result to the matter you have open.
+
+### You don’t have to explain the facts again
+
+That’s what saves you time. Clio Work can start from the notes, emails and deadlines your firm has already saved. It also watches the courts for new filings in your matters.
 
 + Can be bought with or without Clio Manage
 + Fills in supported court forms
@@ -240,9 +293,15 @@ What saves you time is that you don’t have to explain the facts again. Clio Wo
 
 **Best for:** In-house counsel who research a little and review contracts a lot.
 
-As a company lawyer, you may only open Lexis twice a month. The rest of your time goes to other things: a vendor agreement, a policy question from sales, a summary for the board. GC AI starts from those tasks, and its citations open the source at the quoted words.
+### If you open Lexis twice a month
 
-When you do need case law, it’s there, with more than 14 million US opinions and material from over 33 countries. It’s an extra on the plan for one person, while a Team plan includes one of the two databases.
+As a company lawyer, the rest of your time goes to other things: a vendor agreement, a policy question from sales, a summary for the board. GC AI starts from those tasks, and its citations open the source at the quoted words.
+
+### Case law is there when you need it
+
+There are more than 14 million US opinions and material from over 33 countries. Check which plan you’d be on, though:
+
+[shot gc-ai-11] One lawyer pays extra for case law. A team picks one of the two databases and gets it included.
 
 + Contract playbooks and research in one assistant
 + A 14-day trial with no card
@@ -260,9 +319,17 @@ When you do need case law, it’s there, with more than 14 million US opinions a
 
 **Best for:** First questions and plain-language drafts, with research confirmed elsewhere.
 
-Do you ever ask a general assistant before you open a legal database? Some lawyers do, and it can help you find the right terms to search. OpenAI also has its own legal version, Astra for Law, which goes further with an index of US cases, statutes, court rules and agency decisions.
+### Good for finding the words to search
 
-Before you depend on it, though, read the test results. OpenAI reports that Astra for Law was fully correct on 54.0% of 200 research questions. The company says the index complements licensed content from legal publishers, and that’s a fair description of its place beside Lexis.
+Do you ever ask a general assistant before you open a legal database? Some lawyers do, and it can help you find the right terms. OpenAI also has its own legal version, Astra for Law, which goes further with an index of US cases, statutes, court rules and agency decisions.
+
+### Read the test results first
+
+OpenAI reports that Astra for Law was fully correct on 54.0% of 200 research questions:
+
+[shot lex-astra] It’s to OpenAI’s credit that it published this. It’s also why you look up every authority.
+
+The company says the index complements licensed content from legal publishers, and that’s a fair description of its place beside Lexis.
 
 + Useful for client letters and summaries
 + Free Law Project’s collection of published decisions, in Astra for Law
@@ -280,20 +347,35 @@ Before you depend on it, though, read the test results. OpenAI reports that Astr
 
 **Best for:** What you’d put in a Protégé Vault, meaning the matter’s own files.
 
-We’ll be upfront here: Whitlock covers one part of this job. It reads the documents in a matter, answers from them and drafts from them. Its legal sources are public ones, such as the US Code and federal regulations. There’s no Lexis or Westlaw content and no citator, so keep a research service for the law.
+### What it does, and what it doesn’t
 
-Here’s how the two work together. Let’s say you have a lease dispute:
+We’ll be upfront here: Whitlock covers one part of this job. It reads the documents in a matter, answers from them and drafts from them. For the law, it searches public sources: about 1.7 million opinions from the US Supreme Court and the federal courts of appeals, the US Code and federal regulations. There’s no Lexis or Westlaw content, no library of state cases and no citator, so keep a research service for those.
+
+[shot w-cases] A quick question of federal law. You get the cases with their years, and a number that opens each opinion.
+
+What you get in return is an answer you can open. Here’s one about a client’s contracts:
+
+[shot w-cited-page] Select a number and the clause opens on the right, marked. That’s the part a law library can’t do for you.
+
+### How the two work together
+
+Let’s say you have a lease dispute:
 
 1. You ask Whitlock what the lease and the emails say about notice, and open the pages it cites.
 2. You have it draft the statement of facts.
 3. You find the authorities in Lexis, Shepardize them and add them to the draft.
+4. You check the finished draft. Whitlock compares each quotation with your file and flags any it can’t locate.
 
-When a draft quotes your file, Whitlock checks the quotation against it and flags any it can’t locate. You can upload PDF, Word, Excel, PowerPoint, text or email files, up to 200 MB each. Storage starts at 10 GB for the firm and reaches 1,000 GB.
+It also looks up each case in the draft, which catches a citation that doesn’t lead anywhere:
+
+[shot w-cites] “Found” means the case exists and the name matches. It doesn’t mean good law, so step 3 still belongs to Lexis.
+
+You can upload PDF, Word, Excel, PowerPoint, text or email files, up to 200 MB each. Storage starts at 10 GB for the firm and reaches 1,000 GB.
 
 + The limit for files and storage is on the pricing page
 + A public price for each of three plans
 + Works in Word 2021 or later and Word for the web
-~ It can’t find or validate a case for you, so you’ll still pay for a research service.
+~ Its case library stops at the federal appeals courts, and it can’t tell you whether a case is still good law, so you’ll still pay for a research service.
 ~ There’s no agreement for HIPAA data, so health records stay out.
 
 [price whitlock]
@@ -302,7 +384,11 @@ When a draft quotes your file, Whitlock checks the quotation against it and flag
 
 ## How does each alternative check a citation?
 
-This was the second of our two questions, so here are all the answers in one place:
+This was the second of our two questions. The answers are hard to compare, because the makers use the same words for different checks:
+
+[shot lex-checks] The third one is the check that ends up in front of the judge.
+
+For the middle one, whether the case is still good law, here’s what each product uses:
 
 | Tool | Check for good law | What the maker adds |
 | --- | --- | --- |
@@ -340,20 +426,22 @@ And here they are by price and trial:
 
 It comes down to what’s bothering you.
 
-**Replace it** when the library itself no longer fits:
+### Replace it when the library no longer fits
 
 - **The closest full substitute:** CoCounsel Legal
 - **Deal and regulatory work:** Bloomberg Law
 - **Research across borders:** Vincent AI
 - **A solo litigator who needs cases more than treatises:** Paxton or StrongSuit, so compare the two
 
-**Add to it** when the law is fine and something else is slow:
+### Add to it when the law is fine and something else is slow
 
 - **Checking briefs in Word:** Clearbrief
 - **Reading and drafting from case files:** Whitlock for a smaller firm, Harvey for a larger one
 - **Contracts in a legal department:** GC AI
 
-Before you decide, spend one week running the same five research questions in Lexis and in the new tool. Include one case that was reversed in part and one statute that changed recently. Then compare the authorities each tool missed, because a missing case is harder to notice than a wrong one.
+### Run both for one week before you decide
+
+Put the same five research questions to Lexis and to the new tool. Include one case that was reversed in part and one statute that changed recently. Then compare the authorities each tool missed, because a missing case is harder to notice than a wrong one.
 
 [faq]
 Q: Is Lexis+ AI the same as Protégé?

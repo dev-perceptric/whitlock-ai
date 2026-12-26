@@ -2,7 +2,7 @@
 kind: list
 title: 11 Best Word Add-Ins for Lawyers in 2027
 h1: 11 Best Word Add-Ins for Lawyers in 2027
-description: We compare 11 Microsoft Word add-ins that help lawyers draft, review, check citations and proofread, with the limits, prices and trials for each one.
+description: We compare 11 Word add-ins that help lawyers draft, review, check citations and proofread, with pictures, limits, Mac support, prices and trials for each.
 figure: puzzle
 beside: clause, letter
 demo: word
@@ -10,26 +10,34 @@ next: best-ai-legal-drafting-software, spellbook-alternatives, how-to-redline-a-
 checked: 2026-12-26
 ---
 
-Think about everything a brief or a contract goes through in Word before it leaves your firm. Someone drafts it. Someone else reviews it. Then, usually late in the day, someone checks the citations, the definitions and the formatting.
+The best Word add-in for a lawyer depends on where your documents get stuck. For marking up contracts, look at Whitlock, Spellbook or Gavel Exec. For citations and evidence, it’s Clearbrief or CoCounsel Legal. For long agreements full of definitions, Definely. And for a last read of anything, PerfectIt, which costs $120 a year.
 
-There’s an add-in for each of those stages, but most of them are only good at one or two. That’s why two add-ins that work well together often serve a firm better than one that claims to do everything.
+Most of these are good at one or two stages, so two add-ins often serve a firm better than one that claims to do everything. We start with the ones that review and draft, and end with the ones that check a finished document.
 
-We’ve put 11 of them in this guide. The list starts with the add-ins that review and draft, and ends with the ones that check a finished document. Where the maker says which versions of Word it supports, we’ve included that too, because it rules out some products right away if your firm is on Mac.
+If anyone at your firm uses a Mac, read [the next part](#check-this-first-does-it-run-on-your-computer) before you fall for a demo.
 
 ## What is a Word add-in for lawyers?
 
 **A Word add-in for lawyers is software that opens inside Microsoft Word and works on the document in front of you, for example to mark up a clause or check a citation.**
 
-Before you compare features, it helps to know that there are two technical kinds:
+You keep typing in the document you already have. The add-in sits in a panel beside it:
+
+[shot w-word-check] Whitlock’s add-in next to a supply agreement. The clause and the reason it fails are on one screen, so you don’t have to copy anything into another window.
+
+## Check this first: does it run on your computer?
+
+There are two technical kinds, and the names matter more than they should:
 
 - **Office Add-ins:** The newer, web-based kind. Microsoft says [Office Add-ins](https://learn.microsoft.com/en-us/office/dev/add-ins/overview/office-add-ins) can run on Windows, Mac, iPad and in a browser.
 - **COM add-ins:** The older kind, which only works on Windows.
 
-So if anyone in your office isn’t on Windows, ask the maker which one you’re buying.
+So if anyone in your office isn’t on Windows, ask the maker which one you’re buying. Here’s where five of our 11 stand:
+
+[shot wa-mac] One partner with a MacBook can take a product off your list. It’s better to find out now than after you’ve signed.
 
 ## What can a Word add-in do for you?
 
-It depends on the stage you need help with. Here are the six stages, and the add-ins on this list that cover each one:
+It depends on the stage you need help with. There are six:
 
 | Stage | What the add-in does | Add-ins on this list |
 | --- | --- | --- |
@@ -38,7 +46,11 @@ It depends on the stage you need help with. Here are the six stages, and the add
 | Read | Shows a definition or cross-reference beside the clause | Definely, BoostDraft |
 | Verify | Opens the source behind a citation | Clearbrief, CoCounsel Legal, Henchman (now Lexis Create+) |
 | Compare | Marks every difference between two files | Litera Compare, BoostDraft |
-| Proofread | Finds inconsistent terms, numbers and style | PerfectIt, Definely, BoostDraft |
+| Proofread | Finds inconsistent terms, numbers and style | PerfectIt, Definely, BoostDraft, Spellbook, Whitlock |
+
+The last stage is the one people skip, usually because it’s 7 p.m. See how many of these you’d catch:
+
+[shot wa-errors] None of them would lose you the deal. Together, they tell the other side that nobody read the final draft.
 
 ## The 11 best Word add-ins for lawyers
 
@@ -69,11 +81,15 @@ Q: How do you want to buy?
 
 **Best for:** Firms that want the matter’s files within reach while they edit in Word.
 
+### It knows the other files in the matter
+
 Let’s say a supplier’s contract calls its delivery dates “estimates only,” and you want to know what your client accepted last year. Normally you’d leave Word and go looking for the old agreement.
 
-With our add-in, you ask from the pane instead. It looks at the clause you’ve selected and searches the matter’s Vault, which is its folder of files, at the same time.
+With our add-in, you ask from the pane instead. It looks at the clause you’ve selected and searches the matter’s Vault, which is its folder of files, at the same time. Each answer leads to a page:
 
-The rest of the add-in follows the way you’d work through a contract:
+[shot w-cited-page] A question about six vendor contracts, here in the web app. Click a number and the clause opens, already marked, so you can check the answer in seconds.
+
+### It follows the way you work through a contract
 
 - **Review:** One button runs a combined review of the open contract and lists playbook failures, risks and proofreading points by importance. You apply or skip each edit, and anything you apply shows up as a tracked change with its reason in a comment.
 - **Draft:** Get new wording at your cursor, or insert an approved clause from your firm’s library.
@@ -98,11 +114,17 @@ If you like it, a Microsoft 365 administrator can install it for the whole firm.
 
 **Best for:** Contract lawyers who often receive drafts that are already full of redlines.
 
-By the third turn of a contract, the page is a mess of tracked changes, and they all belong to different arguments. Spellbook sorts that out for you. It groups the redlines that relate to each other and recommends what to do with each, so you can decide on the liability cap once and move on.
+### It sorts out a messy draft
 
-It can also run your playbook, check for risk and proofread, all from a single click. Failed rules and serious risks come first. And if you’re wondering whether a term is normal, you can put it next to data from other contracts, which Spellbook says covers more than 270 clause types.
+By the third turn of a contract, the page is a mess of tracked changes, and they all belong to different arguments. Spellbook groups the redlines that relate to each other and recommends what to do with each, so you can decide on the liability cap once and move on.
 
-Your team drafts in Google Docs? There’s a separate add-in for that.
+### The serious problems come first
+
+It can also run your playbook, check for risk and proofread, all from a single click:
+
+[shot spellbook-7] “Everything else stays collapsed.” On a long agreement, that one design choice saves more reading than another ten findings would.
+
+Wondering whether a term is normal? You can put it next to data from other contracts, which Spellbook says covers more than 270 clause types. And if your team drafts in Google Docs, there’s a separate add-in for that.
 
 + Groups existing redlines and suggests a response
 + Market data beside your clause
@@ -120,9 +142,15 @@ Your team drafts in Google Docs? There’s a separate add-in for that.
 
 **Best for:** Small transactional teams on a mix of Windows and Mac computers.
 
-If half your office is on MacBooks, compatibility is the first thing to check, and Gavel Exec is very clear about it. It lists Word for Windows, Word for Mac from 2016, Word on the web and Microsoft 365. Everyone gets the same add-in.
+### Everyone gets the same add-in
 
-Before it marks anything up, you tell it three things: which party you represent, which jurisdiction applies, and how hard to push, from light to aggressive. Its suggestions then go in as tracked changes, each with a priority and a reason.
+Gavel Exec is very clear about what it runs on. It lists Word for Windows, Word for Mac from 2016, Word on the web and Microsoft 365.
+
+### It drafts as well as marks up
+
+[shot gavel-exec-19] A blank page, a single clause or a template with gaps. You see the draft before it goes into the document.
+
+For a markup, you tell it three things first: which party you represent, which jurisdiction applies, and how hard to push, from light to aggressive. Its suggestions then go in as tracked changes, each with a priority and a reason.
 
 There’s a small detail here that matters a lot in a negotiation. If the other side has already marked the draft, their changes keep the original author names, so nobody’s edits get mixed up when the file goes back.
 
@@ -142,9 +170,15 @@ There’s a small detail here that matters a lot in a negotiation. If the other 
 
 **Best for:** Firms on Westlaw that want its authority inside the document.
 
+### Your Westlaw tab, inside Word
+
 Do you keep a Westlaw tab open next to Word all day? Then you already understand why this add-in exists. CoCounsel reads the source documents for the matter, edits against your team’s standard and cites controlling authority right in the draft.
 
-It handles contracts too. You can check the open agreement against a Practical Law playbook or one of your own, and it’ll summarize where the document departs from it. It also works in Outlook and Teams.
+[shot cocounsel-18] It’s in Outlook and Teams too, which helps when the question arrives by email and the answer belongs in the brief.
+
+### It checks contracts against Practical Law
+
+You can check the open agreement against a Practical Law playbook or one of your own, and it’ll summarize where the document departs from it.
 
 Just keep in mind that the add-in makes the most sense when your firm already uses the research side.
 
@@ -164,11 +198,15 @@ Just keep in mind that the add-in makes the most sense when your firm already us
 
 **Best for:** Lexis users who draft from their firm’s earlier work.
 
+### The clause search moved to Lexis
+
 You may remember Henchman as a clause search tool from Belgium. LexisNexis bought it in 2024, and its search now lives in Lexis Create+, an add-in for Word and Outlook. It finds a clause across your document system and shows you how common that wording is in your own files.
+
+### It builds the table of authorities
 
 The rest of the product is aimed at litigators. It adds linked citations with Shepard’s signals, formats them in Bluebook or a state style, and generates the table of authorities.
 
-That last one can save you a painful evening. Under [Appellate Rule 28](https://www.law.cornell.edu/rules/frap/rule_28), an appellate brief in federal court must have a table of authorities, with the pages where each one is cited.
+That last one can save you a painful evening. Under [Appellate Rule 28](https://www.law.cornell.edu/rules/frap/rule_28), an appellate brief in federal court must have a table of authorities, with the pages where each one is cited. Change one paragraph the night before filing, and those pages move.
 
 + Searches for clauses across your firm’s documents
 + Shepard’s checks and citation formatting in Word
@@ -186,11 +224,19 @@ That last one can save you a painful evening. Under [Appellate Rule 28](https://
 
 **Best for:** Lawyers who read long finance and acquisition agreements with nested definitions.
 
-What does “Permitted Acquisition” mean, and which covenants rely on it? In a 180-page credit agreement, finding out can cost you your place three times. Definely fixes that by opening the definition and the related clauses beside the text you’re reading.
+### You stop losing your place
 
-It’s just as useful when you change something. Narrow a definition, and it follows that edit through the clauses and references that depend on it.
+What does “Permitted Acquisition” mean, and which covenants rely on it? In a 180-page credit agreement, finding out can cost you your place three times. Definely opens the definition and the related clauses beside the text you’re reading:
 
-Before the document goes out, you can run a proofread. It flags terms that are unused, duplicated or never defined, along with broken cross-references and leftover drafting notes. Nothing goes into the document until you accept it.
+[shot definely-2] The number at the bottom is a nice touch. It shows how many times the term appears, so you know what an edit to it would reach.
+
+### It follows your edit through the contract
+
+Narrow a definition, and it traces that edit through the clauses and references that depend on it. Then run a proofread before the document goes out:
+
+[shot definely-4] A reference to “Termination” that now lands on “Assignment” is easy to create and very hard to spot.
+
+It also flags terms that are unused, duplicated or never defined, along with leftover drafting notes. Nothing goes into the document until you accept it.
 
 + Definitions and linked clauses beside the text
 + Traces a changed definition through the contract
@@ -209,9 +255,13 @@ Before the document goes out, you can run a proofread. It flags terms that are u
 
 **Best for:** Windows offices that spend evenings on numbering, definitions and formatting.
 
-Some of the most tedious work in a law firm needs no legal judgment at all. Move one clause, for example, and somebody has to repair the numbering. BoostDraft is made for jobs like that: it shows a defined term in a pop-up, checks the drafting and fixes the format inside Word.
+### It does the work nobody went to law school for
 
-Two features are worth knowing about if confidentiality is a concern:
+Move one clause, and somebody has to repair the numbering. BoostDraft is made for jobs like that: it shows a defined term in a pop-up, checks the drafting and fixes the format inside Word.
+
+[shot boostdraft-3] You can read the errors in the text or in one list. The list is the one to give to a paralegal.
+
+### Two features for careful clients
 
 - **AI review:** BoostDraft added this in 2026. It suggests revisions as tracked changes, and a setting masks names, addresses and dates before the text goes to the AI.
 - **Compare:** This tool runs on your own computer and doesn’t upload the files.
@@ -234,9 +284,13 @@ The nearest alternative is Definely, which does more with clause relationships a
 
 **Best for:** Deal teams that negotiate from what the firm agreed before.
 
+### It answers “that’s unusual” with your own deals
+
 The other side says your cap on liability is unusual. Is it? DraftWise can show you how your firm settled that point in earlier deals, using the contracts in iManage, NetDocuments or SharePoint. When you find wording you like, it goes straight into the open document.
 
-You can also rewrite a clause, compare it with others and apply a playbook from the same pane. To build a playbook, you upload example contracts and describe the client you represent.
+### Your examples become the playbook
+
+[shot draftwise-3] You give it contracts you’re happy with and say who you represent. The rules come back for you to edit.
 
 If this sounds a lot like Henchman’s search in Lexis Create+, you’re right, they do a similar job. DraftWise is the one to look at if your firm doesn’t use Lexis.
 
@@ -256,9 +310,13 @@ If this sounds a lot like Henchman’s search in Lexis Create+, you’re right, 
 
 **Best for:** Litigators who want each factual statement tied to an exhibit before filing.
 
+### “Says who?” gets an answer
+
 “Defendant knew of the defect by March.” Says who? With Clearbrief, you select that sentence and see the evidence that may support it, then link the citation to the page. The source opens beside your draft with the supporting passage marked.
 
-Once the draft is ready, Clearbrief also takes care of the filing copy. It builds the table of authorities, gathers the exhibits and makes a hyperlinked PDF.
+### It prepares the filing copy
+
+Once the draft is ready, Clearbrief builds the table of authorities, gathers the exhibits and makes a hyperlinked PDF.
 
 And if a client limits your use of generative AI, here’s some good news: the cite checks follow rules and don’t use it. The timelines and fact sections do, though, so leave those out for that client.
 
@@ -278,11 +336,15 @@ And if a client limits your use of generative AI, here’s some good news: the c
 
 **Best for:** Firms that send a redline with nearly every document.
 
-Nobody wants to hear from a client that the redline missed a changed table. Litera Compare looks well beyond the text: it covers tables, images, footnotes, headers and numbering, and it works with Word, PDF, Excel and PowerPoint files.
+### It looks beyond the text
 
-Running one takes a few clicks. From the Litera tab in Word, you choose two open documents and compare them. You can also right-click a file in iManage or NetDocuments and start from there.
+Nobody wants to hear from a client that the redline missed a changed table. Litera Compare covers tables, images, footnotes, headers and numbering, and it works with Word, PDF, Excel and PowerPoint files.
 
-Then you pick what to send: a PDF redline, a Word file with tracked changes, or only the pages that changed.
+[shot litera-compare-5] There’s a Word version and a PDF version, and they suit different files. Put this paragraph in the email when you roll it out.
+
+### Three ways to send the result
+
+From the Litera tab in Word, you choose two open documents and compare them. You can also right-click a file in iManage or NetDocuments and start from there. Then you pick what to send: a PDF redline, a Word file with tracked changes, or only the pages that changed.
 
 + Reads tables, images and footnotes as well as text
 + Several output formats for the client and the other side
@@ -300,11 +362,19 @@ Then you pick what to send: a PDF redline, a Word file with tracked changes, or 
 
 **Best for:** Anyone who wants a last consistency check at a low yearly price.
 
-By the final read, you’ve seen the document so many times that your eye skips right over “Agreement” in one paragraph and “agreement” in the next. PerfectIt catches that kind of slip. It checks capitals, hyphens, italics, numbers and abbreviations across the document, and shows you each problem to fix or leave.
+### It reads what your eye skips
+
+By the final read, you’ve seen the document so many times that you go right past “Agreement” in one paragraph and “agreement” in the next. PerfectIt checks capitals, hyphens, italics, numbers and abbreviations across the document, and shows you each problem to fix or leave.
 
 For legal work, it comes with American Legal Style, which draws on the Bluebook, Garner’s Red Book and Black’s Law Dictionary.
 
-It’s also the easiest add-in here to explain to a client who has banned AI tools. PerfectIt doesn’t use AI, and the maker says the document stays on your computer.
+### It’s easy to explain to a careful client
+
+[shot perfectit-10] PerfectIt doesn’t use AI, and the document stays on your computer. For a client who has banned AI tools, that’s the whole conversation.
+
+### The monthly price is a yearly bill
+
+[shot perfectit-8] You see $10 a month and pay $120 once a year. It’s still the cheapest thing on this list.
 
 + Legal style sheet for American documents
 + Works on Windows and Mac
@@ -317,6 +387,12 @@ It’s also the easiest add-in here to explain to a client who has banned AI too
 **Consider something else if** you want suggestions about what a clause should say.
 
 ## How do these Word add-ins compare?
+
+Four of the 11 show law firms a price:
+
+[shot wa-year] Whitlock’s figure is the Starter plan at $39 a month. Clearbrief’s is $300 a month, sold as a yearly subscription.
+
+You’ll probably want two of them, so add them up. Gavel Exec for the markup and PerfectIt for the last read come to $1,860 a year for one lawyer.
 
 Here are all 11 again, with the stage each one suits best:
 
@@ -336,14 +412,27 @@ Here are all 11 again, with the stage each one suits best:
 
 ## Which Word add-in should you choose?
 
-Our advice is to pick two: one that helps with judgment, and one that checks the finished document. Which two depends on your practice:
+Our advice is to pick two: one that helps with judgment, and one that checks the finished document. Which two depends on your practice.
 
-- **Contract practice:** Gavel Exec or Spellbook for markup, with PerfectIt for the last read. If your agreements are long and heavily defined, Definely is a better fit.
-- **Litigation practice:** Clearbrief for evidence and tables, or CoCounsel Legal if your firm already pays for Westlaw. If you’re on Lexis, look at Lexis Create+.
-- **Mixed practice:** Whitlock, because the add-in opens the same matter files for a contract and for a case.
-- **A large firm with years of precedent:** DraftWise, with Litera Compare for redlines.
+### Contract practice
 
-Install each trial on one computer first and open your longest document, since that’s where problems show up. Watch how quickly the pane loads and whether it disturbs your numbering. Then send the file to someone without the add-in and see what it looks like on their side.
+Gavel Exec or Spellbook for markup, with PerfectIt for the last read. If your agreements are long and heavily defined, Definely is a better fit.
+
+### Litigation practice
+
+Clearbrief for evidence and tables, or CoCounsel Legal if your firm already pays for Westlaw. If you’re on Lexis, look at Lexis Create+.
+
+### A bit of both
+
+Whitlock, because the add-in opens the same matter files for a contract and for a case.
+
+### A large firm with years of precedent
+
+DraftWise, with Litera Compare for redlines.
+
+## How to test an add-in before the whole firm gets it
+
+[shot wa-test] The third step is the one people forget. The file leaves your office. The add-in doesn’t.
 
 Happy with it? An administrator can [assign it to a test group](https://learn.microsoft.com/en-us/microsoft-365/admin/manage/manage-deployment-of-add-ins) from the Microsoft 365 admin center before everyone gets it.
 
@@ -355,7 +444,7 @@ A: Some do. Gavel Exec and PerfectIt list Word for Mac, while BoostDraft and the
 Q: Will the other side see that I used an add-in?
 A: They’ll see whatever stays in the file: the tracked changes, the author name and the comments. Read every comment before you send the document, because one of them may give away your reasoning or your client’s position.
 Q: Is Microsoft Copilot enough for legal work in Word?
-A: It can help with general writing. You’ll want a legal add-in when you need a playbook, a citation check, your firm’s own clauses or a table of authorities.
+A: For general writing, it can be. You’ll want a legal add-in when you need a playbook, a citation check, your firm’s own clauses or a table of authorities.
 Q: Can I use two add-ins on the same document?
 A: Usually, yes. Just finish and save your work in one before you start the other, because two sets of automatic edits in one paragraph are hard to untangle.
 [/faq]

@@ -10,17 +10,25 @@ next: cocounsel-pricing, lexis-ai-alternatives, best-ai-for-litigation
 checked: 2026-12-26
 ---
 
-Can your firm live without Westlaw? Settle that question first, because it decides which of these alternatives will work for you.
+The closest alternative to CoCounsel is Lexis+ with Protégé, because it comes with a full law library and Shepard’s, its own answer to KeyCite. If you practice alone and want to pay by the month, look at StrongSuit, Paxton or NexLaw. And if you’re keeping Westlaw anyway and only need AI for your own files, Whitlock or Claude will do that at a monthly price.
 
-CoCounsel Legal answers research questions from Westlaw and Practical Law. If you want to replace all of it, the new tool needs its own body of law and its own way to show you that a case has been overruled. That’s a lot to ask, and only some tools have both.
+So settle one question first: can your firm live without Westlaw? CoCounsel Legal answers research questions from Westlaw and Practical Law. If you want to replace all of it, the new tool needs its own body of law and its own way to show you that a case has been overruled. That’s a lot to ask, and only some tools have both.
 
-We put those at the top of this list. The others cover only the documents and the drafting, which may be all you need if you’re keeping a research library anyway. For each of those, we’ll tell you exactly which part is missing.
+We put those near the top of this list. For the others, we’ll tell you exactly which part is missing.
 
 ## What is CoCounsel good at?
 
 **CoCounsel Legal is AI software from Thomson Reuters that researches, reads documents and drafts, with Westlaw and Practical Law as its sources.**
 
-Let’s say you’re a litigator with a motion to write. You ask for a research report, check the authorities in KeyCite and draft in Westlaw Brief Builder, which stops at each main decision so you pick the arguments. The same product also reads up to 10,000 documents in one table.
+### It does the research
+
+Let’s say you’re a litigator with a motion to write. You ask for a research report, check the authorities in KeyCite and draft in Westlaw Brief Builder, which stops at each main decision so you pick the arguments.
+
+[shot cocounsel-16] The marked line is what you’d be giving up. The report is based on Westlaw and Practical Law, and no other tool here comes with either.
+
+### And it reads the documents
+
+[shot cocounsel-13] Up to 100 questions across as many as 10,000 documents, in one table. That’s the other half of the product.
 
 Here are the basics:
 
@@ -31,20 +39,32 @@ Here are the basics:
 | Trial | {cocounsel.trial} |
 | Works in | Web, Word, Outlook, Teams and Claude |
 
-So before you switch, make sure you aren’t one of the firms that should stay. CoCounsel still makes sense if:
+### Three signs you should stay
 
 - Your lawyers use KeyCite and Practical Law every day.
 - You file often in federal court and want the brief and its authorities checked in one place.
 - Your case files are in Smokeball, Litify, iManage or NetDocuments, which CoCounsel connects to.
 
+If that’s you, spend your energy on the price instead. We go through the plans in [CoCounsel pricing](/blog/cocounsel-pricing).
+
 ## Why do firms look for a CoCounsel alternative?
 
-You may be perfectly happy with the research and still have trouble with the terms. These are the reasons to look around:
+You may be perfectly happy with the research and still have trouble with the terms:
 
-- **The plans are long:** They run for one, two or three years, and a shorter term costs more. That’s hard to accept for a tool your lawyers have used for one day.
-- **The trial is short:** It ends 24 hours after your first login.
-- **The price depends on who’s asking:** You can only see prices online if you’re a new customer with up to 10 attorneys. If your firm is larger or already a customer, you talk to sales. We go through the plans in [CoCounsel pricing](/blog/cocounsel-pricing).
+- **The plans are long:** They run for one, two or three years, and a shorter term costs more.
+- **The trial is short:** It ends 24 hours after your first login. One day to try it, one year at the very least to live with it.
+- **The price depends on who’s asking:** You can only see prices online if you’re a new customer with up to 10 attorneys. If your firm is larger or already a customer, you talk to sales.
 - **You may already pay for another library:** Two research subscriptions are hard to justify when your caseload is small.
+
+## Which alternatives can replace KeyCite?
+
+This is the part most lists skip. A tool can find you a perfect case and still not know that it was overruled last spring. Here’s how the 11 divide:
+
+[shot cca-citator] The first group can replace Westlaw. The second can help you leave it, with a check by hand. The third works beside it.
+
+A lot of products say they “check citations”, and it sounds like the same thing. It isn’t:
+
+[shot cca-checks] You need both before you file. Ask every vendor which one it means.
 
 ## The 11 best CoCounsel alternatives
 
@@ -75,7 +95,11 @@ Q: What kind of contract can you accept?
 
 **Best for:** Litigators who want another full law library, with Shepard’s in place of KeyCite.
 
-This is the most direct swap you can make. LexisNexis has its own cases, statutes and secondary sources, and Shepard’s does the work that KeyCite does on Westlaw. There’s also Shepard’s Verify, which reads your draft, finds the citations and flags any it can’t match to a real authority.
+### The most direct swap you can make
+
+LexisNexis has its own cases, statutes and secondary sources, and Shepard’s does the work that KeyCite does on Westlaw. There’s also Shepard’s Verify, which reads your draft, finds the citations and flags any it can’t match to a real authority.
+
+### It drafts from the client’s documents
 
 Say you have a new complaint to write. You upload the client’s documents, add your instructions and review the draft that comes back. If the judge matters as much as the law, you can also connect dockets from CourtLink and analytics from Lex Machina.
 
@@ -93,7 +117,11 @@ Say you have a new complaint to write. You upload the client’s documents, add 
 
 **Best for:** Firms whose litigation touches companies, regulators and the docket.
 
-What did the other side leave out of their brief? Upload it to Brief Analyzer and you’ll find out quickly. It lists every authority cited, then suggests cases the brief doesn’t mention.
+### It finds what the other side left out
+
+Upload an opponent’s brief to Brief Analyzer. It lists every authority cited, then suggests cases the brief doesn’t mention. Reading your opponent’s omissions is one of the better parts of this job, and here you get them as a list.
+
+### The citator is in there, too
 
 Bloomberg Law has its own citator, BCite, and you’ll see the treatment beside each case name. You can ask its AI Assistant questions in plain language, and that’s part of the subscription. For filings, Docket Search+ finds them and follows them.
 
@@ -115,9 +143,17 @@ One thing you’d give up is the big document table. We didn’t see anything li
 
 **Best for:** Solo and small litigation practices that want research and the case file together.
 
-There’s a CoCounsel connection here. Paxton says its product was built by the team behind CoCounsel at Casetext, the company Thomson Reuters later bought. It’s still focused on litigation, and it sells to one lawyer at a time.
+### It has a family connection to CoCounsel
 
-Take an opposition to summary judgment. Paxton reads the record for facts and gaps, searches state and federal law and drafts the argument. Its AI citator uses colors as you go: red if a later court overruled the case, yellow if a court narrowed it.
+Paxton says its product was built by the team behind CoCounsel at Casetext, the company Thomson Reuters later bought. It’s still focused on litigation, and it sells to one lawyer at a time.
+
+Take an opposition to summary judgment. Paxton reads the record for facts and gaps, searches state and federal law and drafts the argument.
+
+### Its citator shows you why
+
+The AI citator uses colors as you go: red if a later court overruled the case, yellow if a court narrowed it. Then you can ask for more:
+
+[shot paxton-18] It lists the later cases that matter and explains the relationship. Their example is Roe and Dobbs, which is about as clear as “overturned” gets.
 
 + A single seat, billed by the month or year
 + Discovery responses and deposition outlines from the record
@@ -136,9 +172,19 @@ Take an opposition to summary judgment. Paxton reads the record for facts and ga
 
 **Best for:** Litigators who want a monthly plan with a case database and a Word add-in.
 
-You may remember this product as Callidus Legal AI. Under its new name, the individual plan includes more than 11 million federal and state cases, with a citator that flags the ones that were overturned.
+### You may know it by its old name
 
-Its deposition work goes further than a summary. StrongSuit reads all the transcripts in a matter together, puts conflicting testimony side by side with page and line, and writes questions for the next witness. And when you have a hearing coming up, you can practice with Case Coach, which plays a judge and asks you follow-up questions.
+This used to be Callidus Legal AI. Under its new name, the individual plan includes more than 11 million federal and state cases, with a citator that flags the ones that were overturned:
+
+[shot strongsuit-14] “Every citation” is a big promise. Give it a case you know was overruled and see whether it gets flagged.
+
+### It reads the transcripts against each other
+
+A deposition summary tells you what one witness said. StrongSuit reads all the transcripts in a matter together, and that’s where the good material is:
+
+[shot strongsuit-3] The conflicting lines sit side by side, with page and line. You can take that straight into a cross-examination.
+
+It also writes questions for the next witness. And when you have a hearing coming up, you can practice with Case Coach, which plays a judge and asks you follow-up questions.
 
 + No yearly contract for an individual
 + Word add-in in the lower plan, unlike Paxton
@@ -154,9 +200,15 @@ Its deposition work goes further than a summary. StrongSuit reads all the transc
 
 **Best for:** Trial lawyers who want research, chronology and trial preparation in one license.
 
-Ask NexLaw a research question and the answer starts with a table: each case, its facts, the holding and the reasoning. A memo comes after that, and it names the points where authority is missing. If NexLaw can’t trace a case to a source, it tells you.
+### The answer starts with a table
 
-You also get ChronoVault in the same license. It builds a timeline from emails, records and even audio or video. So if a witness gives you one date and an email gives you another, you can compare both against the event.
+[shot nexlaw-14] Each case gets its facts, its holding and the reasoning. You can throw out half of them before you read a single opinion.
+
+A memo comes after that, and it names the points where authority is missing. If NexLaw can’t trace a case to a source, it tells you.
+
+### The chronology is in the same license
+
+ChronoVault builds a timeline from emails, records and even audio or video. So if a witness gives you one date and an email gives you another, you can compare both against the event.
 
 + One plan with every module
 + Deposition summaries by page, topic or narrative
@@ -173,9 +225,13 @@ You also get ChronoVault in the same license. It builds a timeline from emails, 
 
 **Best for:** Firms that want their AI to know the matter already.
 
-With CoCounsel, someone has to bring the documents in. Clio Work skips that step if you already use Clio Manage. It reads the documents, notes and deadlines in there, then researches the law against those facts. The research comes from Vincent AI, which Clio acquired with vLex.
+### Nothing to upload
 
-In practice, your associate can build the timeline, look for weak points in the argument and see new docket activity in the same place. A built-in citator checks whether an authority is current. You can buy Clio Work without the practice management system too.
+With CoCounsel, someone has to bring the documents in. Clio Work skips that step if you already use Clio Manage. It reads the documents, notes and deadlines in there, then researches the law against those facts.
+
+### The research came with an acquisition
+
+It comes from Vincent AI, which Clio acquired with vLex. Your associate can build the timeline, look for weak points in the argument and see new docket activity in the same place. A built-in citator checks whether an authority is current. You can buy Clio Work without the practice management system too.
 
 + Matter files, billing and research from one company
 + Search across federal and state court filings
@@ -194,9 +250,15 @@ In practice, your associate can build the timeline, look for weak points in the 
 
 **Best for:** Large litigation groups with more documents than one research tool can hold.
 
-Harvey matches the document half of CoCounsel at the same scale, and it’s adding to the research half. Its motion to dismiss workflow, for example, proposes grounds, researches each one through LexisNexis and drafts the motion.
+### It matches the document half
 
-The newest part is the check at the end. Brief Cite Check compares every quote and page number in a brief with the opinion, and you can run it on your own draft or your opponent’s. Both this check and the citator opened in early access in December 2026.
+Harvey works at the same scale as CoCounsel’s tables, and it’s adding to the research half. Its motion to dismiss workflow, for example, proposes grounds, researches each one through LexisNexis and drafts the motion.
+
+### The newest part is the check at the end
+
+[shot harvey-31] Every quote and page number is compared with the opinion. Run it on your own draft first, then on your opponent’s.
+
+Brief Cite Check and the citator both opened in early access in December 2026.
 
 + Transcript review with exhibits set against testimony
 + A plan you can edit before the work begins
@@ -212,9 +274,13 @@ The newest part is the check at the end. Brief Cite Check compares every quote a
 
 **Best for:** Firms that want research memos and control over where the software runs.
 
-Alexi’s main product is the memo. You ask a legal question, choose the jurisdiction and get an answer with citations to check. It can also turn case files into a chronology.
+### You ask, it writes the memo
 
-But the hosting is what makes it different from everything else on this list. Your firm can use the shared service, or it can have its own isolated copy, which some client security terms require.
+The memo is Alexi’s main product. You ask a legal question, choose the jurisdiction and get an answer with citations to check. It can also turn case files into a chronology.
+
+### You choose where it runs
+
+This is what makes it different from everything else on the list. Your firm can use the shared service, or it can have its own isolated copy, which some client security terms require. If a bank’s outside counsel guidelines have ever ruined your week, you know why that matters.
 
 + Prompts and documents kept out of global model training
 + Filevine, Litify and Actionstep connections
@@ -224,7 +290,7 @@ But the hosting is what makes it different from everything else on this list. Yo
 
 [price alexi]
 
-**Consider something else if** you want to try it without a contract.
+**Consider something else if** you want to see a price before you talk to anyone.
 
 ## 9. Legora
 
@@ -232,9 +298,19 @@ But the hosting is what makes it different from everything else on this list. Yo
 
 **Best for:** Firms with both deals and disputes that want one shared workspace.
 
-Legora publishes a detailed account of what its US law covers. Federal and state appellate cases are updated every 24 hours, and you get statutes, regulations and agency guidance beside them. The same page also lists what’s missing, including dockets and most trial court opinions.
+### It tells you what it covers
 
-For a dispute, look at Fact Intelligence. It links each reported fact to a person, a date and a source, then uses them to support your statement of facts and witness outline. Meanwhile, your transactional colleagues can use the same licenses for redlines in Word.
+[shot legora-27] Appellate cases, updated every 24 hours. Read the same page to the end, because it also lists what’s missing.
+
+What’s missing includes dockets and most trial court opinions. It’s good to know that from the vendor, and not from a judge.
+
+### It ties each fact to a source
+
+For a dispute, look at Fact Intelligence. It links each reported fact to a person, a date and a source, then uses them to support your statement of facts and witness outline. It’ll also show you where the accounts disagree:
+
+[shot legora-40] A list of inconsistencies, with the most serious first. That’s your cross-examination outline, half written.
+
+Meanwhile, your transactional colleagues can use the same licenses for redlines in Word.
 
 + A public list of courts, dates and gaps
 + Facts that carry into witness preparation
@@ -252,9 +328,15 @@ For a dispute, look at Fact Intelligence. It links each reported fact to a perso
 
 **Best for:** Firms that will keep one research library and want a flexible assistant beside it.
 
-You may not have to choose between the two. If you qualify, you can use CoCounsel inside Claude, so your Westlaw research stays and a general assistant does the rest. Claude has other connectors too, and Bloomberg Law is one of them.
+### You may not have to choose
 
-It’s still useful for the case file without any connector. Its cite check compares a brief with the sources you supply, then marks wrong page numbers, altered quotes and claims the source doesn’t support. What it can’t tell you is that a later court overruled the case.
+If you qualify, you can use CoCounsel inside Claude, so your Westlaw research stays and a general assistant does the rest. Claude has other connectors too, and Bloomberg Law is one of them.
+
+### Its cite check does one job of the two
+
+Claude is useful for the case file without any connector. Give it a brief and the sources you relied on:
+
+[shot claude-9] It catches a wrong page number or an altered quote. It can’t tell you that a later court overruled the case.
 
 + Low entry price for a small team
 + Works with the documents you already have
@@ -272,22 +354,54 @@ It’s still useful for the case file without any connector. Its cite check comp
 
 **Best for:** The part of CoCounsel’s work that starts from the matter’s own files.
 
-Let’s be clear about this one: Whitlock doesn’t replace Westlaw. It has no Westlaw or Lexis content and no citator, so it can’t tell you whether a decision still stands. We built it to work beside whichever library you keep.
+### It doesn’t replace Westlaw
 
-Where it helps is the case file. Load the pleadings, transcripts and correspondence, then ask who approved the shipment and when. The answer cites the page, and you open it to read the passage in place. After that, our workflows can prepare a [deposition summary](/use-cases/deposition-digests), a [chronology](/use-cases/case-chronologies) or draft [responses to discovery requests](/use-cases/discovery-responses).
+Let’s be clear about this one, because it’s ours. Whitlock can search opinions from the US Supreme Court and the federal courts of appeals. But it has no Westlaw or Lexis content and no citator, so it can’t tell you whether a decision still stands. We built it to work beside whichever library you keep.
 
-You can draft a motion from the same file too, and set it in standard court paper or California’s 28-line format. You’d add the authorities from your research tool.
+[shot w-cases] Good for a first look at a federal question. Then take the three names to KeyCite.
+
+### What it does with the case file
+
+Load the pleadings, transcripts and correspondence, then ask the question your case turns on. In this file, a truck with soft brakes hit a car, and the question is when the company knew:
+
+[shot w-knew] Four days before the crash, and two documents say so. Select a source to open the page and read it for yourself.
+
+After that, our workflows can prepare a [deposition summary](/use-cases/deposition-digests), a [chronology](/use-cases/case-chronologies) or draft [responses to discovery requests](/use-cases/discovery-responses):
+
+[shot w-disc] Draft answers to interrogatories. Where the file doesn’t have the fact, you get [CONFIRM] instead of a guess.
+
+### What it does with a brief
+
+You can draft a motion from the same file and set it in standard court paper or California’s 28-line format. You’d add the authorities from your research tool, and then Whitlock can look each one up:
+
+[shot w-cites] Two cases exist and one doesn’t. It’s the one embarrassment you can rule out before you check good law in KeyCite or Shepard’s.
 
 + Monthly billing for each person
 + Deposition, chronology and discovery workflows in all three plans
 + A two-week trial, compared with one day for CoCounsel
-~ Every case citation has to come from another product, so budget for that subscription too.
+~ State cases and a citator have to come from another product, so budget for that subscription too.
 ~ It doesn’t calculate discovery deadlines, serve papers or file with a court.
 ~ HIPAA records aren’t allowed, so injury firms can’t use it for real treatment records yet.
 
 [price whitlock]
 
 **Consider something else if** you want one product for research and documents.
+
+## What do CoCounsel alternatives cost for one lawyer?
+
+Six of the 11 publish a price, and five of those let you compare it directly. Here’s a full year for one person, on the cheapest paid plan each one sells to an individual:
+
+[shot cca-year] The first two don’t come with a case law library. The other three do. That’s most of the difference.
+
+Clio is the sixth. We left it out because its public price is for practice management, not for Clio Work.
+
+### Read the monthly price twice
+
+Paxton and NexLaw let you pay by the month, and that’s worth something when you’re unsure. But look at what it’s worth to Paxton:
+
+[shot cca-six] Stay for a seventh month and you’ve paid more than the full year costs.
+
+With NexLaw, eight months at $375 come to $3,000, and the whole year is $2,999. So test for a month or two, then decide. Don’t drift.
 
 ## Which alternatives can you leave after a month?
 
@@ -333,13 +447,17 @@ Go back to that first question about Westlaw, then find the line that sounds lik
 - **You have thousands of documents for each case:** Harvey.
 - **You’ll keep Westlaw or Lexis for research:** Whitlock or Claude for the file, at a monthly price.
 
-Whichever one you pick, your signature on a brief carries the same duty. In federal court, [Rule 11(b)](https://www.law.cornell.edu/rules/frcp/rule_11) makes it a certification, after reasonable inquiry, that the legal contentions are warranted by existing law or by a nonfrivolous argument for changing it.
+### Whichever one you pick, you still sign the brief
 
-So give the research tools a hard test. Use a case that was overruled on one point only, because that’s where a simple flag tells you the least.
+In federal court, [Rule 11(b)](https://www.law.cornell.edu/rules/frcp/rule_11) makes your signature a certification that the legal contentions are warranted by existing law or by a nonfrivolous argument for changing it:
+
+[shot rule-11] Somebody has to make that inquiry, and it can’t be the software.
+
+**Pro tip:** give the research tools a hard test. Use a case that was overruled on one point only, because that’s where a simple flag tells you the least.
 
 [faq]
 Q: Is there a cheaper alternative to CoCounsel?
-A: It depends on the price Thomson Reuters gives your firm, so get that figure first. Then compare the yearly totals with StrongSuit, Paxton, NexLaw, Claude and Whitlock, which all publish their prices.
+A: Probably, but get your CoCounsel price first, because it depends on your firm. Then compare the yearly totals with StrongSuit, Paxton, NexLaw, Claude and Whitlock, which all publish their prices.
 Q: Can I use CoCounsel without Westlaw?
 A: Yes, there’s a smaller plan. Thomson Reuters lists CoCounsel Essentials for document analysis and drafting. The full CoCounsel Legal plan includes Westlaw Advantage and the Practical Law tool set.
 Q: What happened to Casetext?

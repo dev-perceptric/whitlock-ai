@@ -2,7 +2,7 @@
 kind: list
 title: 11 Best AI Legal Drafting Software Tools (2027)
 h1: 11 Best AI Legal Drafting Software Tools (2027)
-description: We compare 11 AI legal drafting tools for motions, contracts and client forms, by what each one drafts from, where it works, its price and its trial.
+description: We compare 11 AI legal drafting tools for motions, contracts and client forms, with pictures, what each one drafts from, its limits, price and trial.
 figure: letter
 beside: prompt, stamp
 demo: drafting
@@ -10,21 +10,25 @@ next: best-word-add-ins-for-lawyers, best-ai-contract-redlining-tools, best-ai-f
 checked: 2026-12-26
 ---
 
-Any AI tool can write you something that looks like a motion. Whether you can use it depends on what the tool was reading when it wrote it.
+The best AI legal drafting software depends on what your draft should start from. For briefs built on case law, look at CoCounsel Legal, Lexis+ with Protégé or Paxton. For contracts, Gavel Exec, Spellbook or DraftWise. For the same forms again and again, Gavel Workflows. And if you draft letters, court papers and contracts from a client’s file, that’s what we built Whitlock for.
 
-A motion needs the record and current law. A supply agreement needs your firm’s own wording. An estate plan needs the client’s answers, in a form you already trust. So the first question to ask about AI legal drafting software is a simple one: where does the draft come from?
+Any AI tool can write you something that looks like a motion. Whether you can use it depends on what the tool was reading when it wrote it. So for each of the 11 tools below, we tell you where the draft comes from, which documents it suits and what you’ll still have to do by hand.
 
-That’s how we’ve organized this guide. For each of the 11 tools below, you’ll see which documents it drafts well, what it draws on and what you’ll still have to do by hand. You’ll see the price too, although only five of the 11 publish one for law firms.
+You’ll see the price too, although only five of the 11 publish one for law firms. The other six would like to have a chat first.
 
 ## What is AI legal drafting software?
 
 **AI legal drafting software writes a first version of a legal document from your instructions and from a source, such as case files, a law library, past contracts or a questionnaire.**
 
-The source matters because it decides how much checking you’ll have to do. When a tool writes from your own file, for example, you can compare each fact with a page.
+The source matters because it decides how much checking you’ll have to do. When a tool writes from your own file, for example, you can compare each fact with a page. Here’s what that looks like in a demand letter in Whitlock:
+
+[shot w-demand-source] The letter says the driver had the phone in his hand. Click the number beside that sentence, and his own testimony opens with the words marked.
+
+The alternative is an afternoon with the transcript.
 
 ## What types of AI legal drafting software are there?
 
-There are four main types, and most firms only need one or two of them. Look at the documents you send out most, find them in the middle column, and you’ll know which type to focus on:
+There are four, and most firms only need one or two. Look at the documents you send out most, find them in the middle column, and you’ll know which type to focus on:
 
 | What the draft starts from | Suits | Tools with this strength |
 | --- | --- | --- |
@@ -35,9 +39,19 @@ There are four main types, and most firms only need one or two of them. Look at 
 
 ## What should you check in an AI legal draft?
 
-Whichever type you choose, somebody has to check the draft before it goes out, and in court that somebody is whoever signs it. In federal civil cases, [Rule 11(b)](https://www.law.cornell.edu/rules/frcp/rule_11) treats a signed filing as a certification, made after a reasonable inquiry, that the legal contentions are warranted and the factual contentions have evidentiary support. The rule doesn’t make an exception for text that software wrote.
+Whichever type you choose, somebody has to check the draft before it goes out. In court, that somebody is whoever signs it.
 
-How deep you go depends on where the document is headed, but these are the three things to look at:
+### Your signature says you looked
+
+In federal civil cases, [Rule 11(b)](https://www.law.cornell.edu/rules/frcp/rule_11) treats a signed filing as a certification that the legal contentions are warranted and the factual contentions have evidentiary support:
+
+[shot rule-11] The marked words are the ones to remember. The rule makes no exception for text that software wrote.
+
+### Authorities, facts and gaps
+
+How deep you go depends on where the document is headed. These are the three things to look at every time:
+
+[shot ld-check] The third one would hurt the most. It looks like a normal citation, and nothing on the page tells you to worry.
 
 - **Authorities:** Open each case. Does it really say what the draft claims? And is it still good law?
 - **Facts:** Trace each date, amount and quotation back to a page in the record.
@@ -54,7 +68,7 @@ Q: What do you draft most often?
 - The same forms for many clients: Gavel Workflows
 Q: What should your draft start from?
 - Statutes and case law: CoCounsel Legal, Lexis+ with Protégé, Harvey, Paxton
-- The documents in the matter: Whitlock, CoCounsel Legal, Lexis+ with Protégé, Legora, Paxton
+- The documents in the matter: Whitlock, Harvey, CoCounsel Legal, Lexis+ with Protégé, Legora, Paxton
 - Our own templates or past contracts: Legora, Gavel Exec, DraftWise, Genie AI, Gavel Workflows
 Q: Where do you like to write?
 - Microsoft Word: Whitlock, CoCounsel Legal, Harvey, Legora, Spellbook, Gavel Exec, DraftWise, Genie AI
@@ -72,19 +86,37 @@ Q: How do you want to get started?
 
 **Best for:** Firms that draft both court papers and contracts from the files in a matter.
 
-Think about an opposition to summary judgment. Most of it is facts, and those facts are already sitting in your case file. In Whitlock, you describe the document you need, and the draft opens in an editor with a source beside each fact. You revise it there, apply standard court paper or California’s 28-line format, and download it for Word.
+### Your facts are already in the case file
 
-Deals work in a similar way. You can start from a term sheet and prepare the purchase agreement, disclosure schedules, officer’s certificate and board consent. A few details help the result look like it came from your firm:
+Think about an opposition to summary judgment. Most of it is facts, and somebody has already collected them: they’re in the police report, the witness statement and the deposition.
+
+In Whitlock, you describe the document you need. The draft opens in an editor, with a source beside each fact:
+
+[shot w-draft] The opposition on the right, and the conversation on the left. Want a stronger introduction? Ask for it there, or type it yourself in the document.
+
+### Then it goes on court paper
+
+[shot w-court] Pick standard court paper or California’s 28-line format, fill in the case and the signer, and download the brief for Word. Nobody has to fight with line numbers at 11 p.m.
+
+### It looks for cases that don’t exist
+
+Remember the citation from the drawing above? We can look up each case citation in a brief and mark the ones we can’t find:
+
+[shot w-cites] Two of the cases exist and support their sentences. The third one isn’t there, and it’s better to hear that from us than from the judge.
+
+That tells you a citation is wrong. It doesn’t tell you whether a case has been overruled, so you’d still check that in Westlaw or Lexis.
+
+### Deals work in a similar way
+
+You can start from a term sheet and prepare the purchase agreement, disclosure schedules, officer’s certificate and board consent. Two details help the result look like it came from your firm:
 
 - **Your standard form:** The purchase agreement can follow the form your firm has marked as its standard.
 - **Your approved wording:** A clause library holds it, and a clause you insert takes on the party names of the open contract.
 
-We can also look up the case citations in a brief and mark the ones we can’t find. That tells you a citation is wrong. It doesn’t tell you whether a case has been overruled, so you’d still check that in Westlaw or Lexis.
-
 + Facts in a draft link to the documents they came from
 + Court paper formats and deal documents in one product
 + {trial}-day trial, and you don’t need a credit card
-~ It has no Westlaw or Lexis content and no citator, so you’ll need to research the legal argument somewhere else.
+~ It has no Westlaw or Lexis content and no citator, so finish the research for a legal argument somewhere else.
 ~ Court formatting leaves out tables of contents, tables of authorities, certificates of service and the federal courts in California, so you’d add those by hand.
 
 [price whitlock]
@@ -97,9 +129,19 @@ We can also look up the case citations in a brief and mark the ones we can’t f
 
 **Best for:** Litigators who want a brief built step by step on Westlaw.
 
+### You choose the arguments
+
 Some tools hand you a finished brief and leave you to work out how it got there. CoCounsel Legal keeps you in charge of the argument. Its Westlaw Brief Builder pauses along the way so you can choose the arguments and authorities, then carries on with the draft. KeyCite, the Westlaw citator, is part of that process.
 
-If you do transactional work, there’s a drafting agent in Word. It works from Practical Law, the Thomson Reuters library of standard documents and drafting notes, and its edits can go in as tracked changes. Thomson Reuters says this agent won’t answer when it can’t verify the answer in the open document or in Practical Law.
+For other tasks, you describe the job in a sentence:
+
+[shot cocounsel-12] The last words are what you’re paying for. Work with citations is work you can check.
+
+### In Word, it sticks to what it can verify
+
+If you do transactional work, there’s a drafting agent in Word. It works from Practical Law, the Thomson Reuters library of standard documents and drafting notes, and its edits can go in as tracked changes.
+
+Thomson Reuters says this agent won’t answer when it can’t verify the answer in the open document or in Practical Law. We all know people who could learn from that.
 
 The closest alternative is Lexis+ with Protégé. If you can’t decide between the two, the better library may simply be the one your lawyers already know how to search.
 
@@ -119,11 +161,19 @@ The closest alternative is Lexis+ with Protégé. If you can’t decide between 
 
 **Best for:** Lawyers who want Shepard’s checks while the brief is being written.
 
-A citation can be real and still be bad law. That’s why it helps to see Shepard’s signals while you’re drafting, and Lexis+ with Protégé puts them right there. You find out how later courts treated a case before it makes its way into your argument.
+### A real case can still be bad law
 
-Let’s say you’re working on a new complaint. You upload the client’s materials, add your instructions for the case and get a draft to review. The same prompt box also handles agreements, motions and client messages, with primary law, secondary sources and Practical Guidance behind it. If you keep a matter’s files in a Vault, they can feed later drafts too.
+That’s why it helps to see Shepard’s signals while you’re drafting, and Lexis+ with Protégé puts them right there. You find out how later courts treated a case before it makes its way into your argument.
 
-One thing to know before you buy: drafting inside Microsoft 365 belongs to a separate LexisNexis product, Lexis Create+. If your lawyers rarely leave Word, ask for both prices.
+### It starts from what the client gave you
+
+Let’s say you’re working on a new complaint. You upload the client’s materials, add your instructions for the case and get a draft to review.
+
+The same prompt box also handles agreements, motions and client messages, with primary law, secondary sources and Practical Guidance behind it. If you keep a matter’s files in a Vault, they can feed later drafts too.
+
+### Word is a separate purchase
+
+Drafting inside Microsoft 365 belongs to another LexisNexis product, Lexis Create+. If your lawyers rarely leave Word, ask for both prices.
 
 + Shepard’s treatment shown during drafting
 + Complaints drafted from the client materials you upload
@@ -141,11 +191,23 @@ One thing to know before you buy: drafting inside Microsoft 365 belongs to a sep
 
 **Best for:** Firms that want an assistant to plan and draft a long document in stages.
 
+### You see the plan before the draft
+
 You wouldn’t let a new associate write a long motion without talking through the outline first. Harvey works on the same principle. Before it writes a complex document, it shows you a plan, and you can change the steps or approve them. The finished work lists each source it used.
 
-For a motion to dismiss, for instance, it proposes the grounds, researches each one through LexisNexis and then drafts the motion. It also drafts in Word, where changes to an existing document come in as tracked changes.
+A motion to dismiss has its own workflow:
 
-What about size? Harvey says it suits firms of about 15 to 150 lawyers as well as larger ones. If there are three of you, Legora is clearer about selling a single license.
+[shot harvey-19] Grounds first, then research, then the draft. You can drop a weak ground before anyone writes three pages about it.
+
+It also drafts in Word, where changes to an existing document come in as tracked changes.
+
+### Ask about the citator before you rely on it
+
+[shot harvey-32] “Rolling out gradually” means that your account may not have it yet. General release is planned for early 2027.
+
+### It isn’t only for the giants
+
+Harvey says it suits firms of about 15 to 150 lawyers as well as larger ones. If there are three of you, Legora is clearer about selling a single license.
 
 + A plan you can edit before the drafting begins
 + A motion to dismiss workflow that researches each ground
@@ -163,7 +225,15 @@ What about size? Harvey says it suits firms of about 15 to 150 lawyers as well a
 
 **Best for:** Finance and deal teams that fill long agreements from a term sheet.
 
-A big part of drafting a loan agreement is mechanical: you take the terms everyone agreed on and move them into the right blanks. Legora’s Word add-in can do that for you. Give it the term sheet, and it completes the agreement from it.
+### It moves the terms into the blanks
+
+A big part of drafting a loan agreement is mechanical: you take the terms everyone agreed on and move them into the right places. Legora’s Word add-in can do that for you. Give it the term sheet, and it completes the agreement from it.
+
+It can also check whether the two still match:
+
+[shot legora-24] A term sheet beside a share purchase agreement. It looks for terms that are missing, changed or added, which is usually where the argument starts.
+
+### Old contracts become templates
 
 It works in the other direction as well. You can take a signed contract and turn it into a template, with placeholders for the names, addresses and dates.
 
@@ -185,9 +255,19 @@ For bigger requests, there’s an agent. It proposes a plan, carries out the ste
 
 **Best for:** Transactional lawyers who draft a set of related contracts in Word or Google Docs.
 
-In a financing, one change can touch six documents. Move the maturity date, and you have to fix it in the note, the guaranty and the security agreement as well. Spellbook’s Associate drafts and redlines across a set of files at once, so you can make that change in one task.
+### One change can touch six documents
 
-When you’re working in a single contract, the add-in proposes language in the document itself. Then its proofread looks for broken section references, missing definitions and leftover placeholder text. If you’ve ever put a contract together from pieces of old ones, you know how easily those slip through.
+Let’s say the maturity date in a financing moves. Here’s what happens when only one document hears about it:
+
+[shot ld-date] The note is right, and the other two are now wrong. Nobody will notice until it matters.
+
+Spellbook’s Associate drafts and redlines across a set of files at once, so you can make that change in one task.
+
+### It proofreads the contract you stitched together
+
+When you’re working in a single contract, the add-in proposes language in the document itself. Then its proofread goes through what’s there:
+
+[shot spellbook-8] “Internal comments” is the item to be grateful for. If you’ve ever built a contract from pieces of old ones, you know how easily these slip through.
 
 Gavel Exec covers similar ground in Word at a published price. Spellbook adds Google Docs.
 
@@ -207,11 +287,15 @@ Gavel Exec covers similar ground in Word at a published price. Spellbook adds Go
 
 **Best for:** Lawyers who want whole agreements and single clauses drafted in Word at a fixed monthly price.
 
-You can use Gavel Exec at whatever point you’re stuck. It writes a full agreement from a blank page, drafts one clause, or fills the placeholders in a template you already use. Before it starts, you choose the country and the state or province, and the draft takes that into account.
+### It helps at whatever point you’re stuck
 
-The pricing is easy to follow too. Drafting one document counts as one query, and a paid plan includes 1,000 queries per user each month.
+[shot gavel-exec-19] You can start from nothing, from one missing clause or from a template you already trust.
 
-When the contract comes back for another round, you can switch to its redlining and pick a light, market or aggressive style.
+Before it starts, you choose the country and the state or province, and the draft takes that into account. When the contract comes back for another round, you can switch to its redlining and pick a light, market or aggressive style.
+
+### The limit is hard to reach
+
+Drafting one document counts as one query, and a paid plan includes 1,000 queries per user each month. With 22 working days in a month, that’s about 45 a day. You’ll run out of coffee first.
 
 + Published price with no long commitment
 + Fills your own templates
@@ -229,9 +313,13 @@ When the contract comes back for another round, you can switch to its redlining 
 
 **Best for:** Firms whose best drafting is already in their document system.
 
+### It finds the clause you know you wrote
+
 You need an earn-out clause, and you’re fairly sure your firm wrote a good one three years ago. The trouble is finding it. DraftWise searches the precedent your firm keeps in iManage, NetDocuments or SharePoint, and brings the language into the Word document you’re writing.
 
-It respects the permissions in your document system, so each lawyer only sees the deals they’re allowed to open. And if you want a view beyond your own files, you can compare a term with public filings in EDGAR.
+### Everyone sees only their own deals
+
+DraftWise respects the permissions in your document system, so each lawyer only sees the deals they’re allowed to open. And if you want a view beyond your own files, you can compare a term with public filings in EDGAR.
 
 + Drafts from your firm’s own past deals
 + Follows the access rules of your document system
@@ -249,11 +337,19 @@ It respects the permissions in your document system, so each lawyer only sees th
 
 **Best for:** Small litigation practices that want research and drafting for one published price.
 
+### The file, the law and the draft in one place
+
 CoCounsel Legal and Lexis+ with Protégé both ask for details before you see a price. Paxton shows its price to everyone, and that alone makes it easier to plan around if you run a small practice.
 
-It drafts motions, briefs, discovery responses and deposition outlines from two things: the case record and the relevant law. Its library covers state and federal cases, statutes and regulations, so the file, the law and the draft all stay in one subscription.
+[shot paxton-5] Look at the second card too. Ask for gaps and contradictions before you commit to a statement of facts, while they’re still your secret.
 
-You can also point it at a large file and have it look for gaps and contradictions. That’s a good thing to do before you commit to a statement of facts.
+Its library covers state and federal cases, statutes and regulations.
+
+### Pay by the month only for a short case
+
+[shot paxton-1] The yearly price is about the same as six single months. From the seventh month on, paying monthly costs you more.
+
+Twelve single months would come to $5,988, almost twice the yearly price. So use the seven-day trial to decide how long you’ll need it.
 
 + Motions and discovery responses drafted from the record
 + Published monthly and yearly prices
@@ -271,11 +367,19 @@ You can also point it at a large file and have it look for gaps and contradictio
 
 **Best for:** Solo lawyers and small companies that draft a handful of contracts each month.
 
+### It’s made for about five contracts a month
+
 Not everyone drafts contracts all day. If you do about five a month, that’s roughly what Genie AI expects from someone on its Pro plan.
 
-It drafts from your own template, such as a mutual or one-way NDA. It can also write a playbook from your past agreements, and later drafts are measured against it.
+[shot genie-ai-10] For NDAs, it covers both sides of the table: it drafts yours from your template and marks up theirs against your playbook.
 
-If there are a few of you, look at the Business plan. It covers up to five users for one price, so you can work out the cost without a call. Genie AI stores data in the UK and the EU, so check that against your client’s terms.
+It can also write that playbook from your past agreements, and later drafts are measured against it.
+
+### Five people pay less each than one
+
+Business covers up to five users for $3,108 a year. With all five seats in use, that’s about $622 per person, and Pro costs $708 for one. With four, it’s $777 each, so count heads before you upgrade.
+
+Genie AI stores data in the UK and the EU. Check that against your client’s terms.
 
 + A free plan that lets you try one task
 + One price for up to five users on Business
@@ -293,11 +397,25 @@ If there are a few of you, look at the Business plan. It covers up to five users
 
 **Best for:** Estate planning, family law and other practices that prepare the same documents for each client.
 
-Have you typed the same client’s name into nine documents this week? Then you need a different kind of tool. Gavel Workflows asks a set of questions and fills a complete document set from one set of answers. It handles the variations too, so a clause about minor children only appears when the client has them.
+### Type the client’s name once
 
-AI helps with the setup. You upload Word files or fillable PDFs, and it suggests the questions for you to approve. After that, the output follows your template and your rules.
+Have you typed the same client’s name into nine documents this week? Then you need a different kind of tool. Gavel Workflows asks a set of questions and fills a complete document set from one set of answers.
 
-You don’t have to type in the answers yourself, either. Clients can fill them in through a portal over several sittings, and Clio Manage can supply contacts and matter details.
+It handles the variations too, so a clause about minor children only appears when the client has them.
+
+### The words stay yours
+
+This is document automation, and it isn’t the same thing as AI drafting:
+
+[shot ld-auto] For a will you’ve prepared 200 times, the one on the left is what you want. You approved that sentence years ago.
+
+AI helps with the setup, though:
+
+[shot gavel-workflows-6] You upload the form you already use, and it suggests the questions. You accept or reject each one.
+
+### The client can do the typing
+
+Clients can fill in the answers through a portal over several sittings, and Clio Manage can supply contacts and matter details.
 
 + A complete document set from one questionnaire
 + Wording that stays exactly as your template has it
@@ -311,7 +429,11 @@ You don’t have to type in the answers yourself, either. Clients can fill them 
 
 ## How do these AI legal drafting tools compare?
 
-This table puts what each tool drafts best next to its price and trial:
+If you want to know the cost before you talk to anyone, these are your five:
+
+[shot ld-year] Whitlock’s figure is the Starter plan at $39 a month. They don’t all do the same job, so check what each one drafts before you go for the shortest bar.
+
+Here’s the whole list, with what each tool drafts best next to its price and trial:
 
 | Tool | Drafts best | Public price | Trial |
 | --- | --- | --- | --- |
@@ -329,7 +451,7 @@ This table puts what each tool drafts best next to its price and trial:
 
 ## Which AI legal drafting tool should you choose?
 
-Here’s an easy way to decide. Pull up the last ten documents your firm sent out and sort them by type. The biggest pile tells you where to look:
+Pull up the last ten documents your firm sent out and sort them by type. The biggest pile tells you where to look:
 
 - **Mostly briefs with authority:** CoCounsel Legal or Lexis+ with Protégé. If you want a published price, go with Paxton.
 - **Mostly contracts:** Gavel Exec for a clear monthly cost, Spellbook for sets of documents, or DraftWise if your firm has years of precedent to draw on.
@@ -337,7 +459,11 @@ Here’s an easy way to decide. Pull up the last ten documents your firm sent ou
 - **A mix of letters, court papers and contracts from the client’s file:** Whitlock.
 - **Large teams with a budget for a rollout:** Harvey or Legora.
 
-To give a tool a fair trial, take a document your firm finished last month and ask the tool to draft it again from the same materials. Then compare the two versions line by line. You already know what good looks like, so the gaps will be easy to spot.
+### Test it on something you’ve already finished
+
+Take a document your firm finished last month and ask the tool to draft it again from the same materials. Then compare the two versions line by line. You already know what good looks like, so the gaps will be easy to spot.
+
+**Pro tip:** remove your finished version from the files first. Otherwise you’re testing how well it can copy.
 
 The first draft is only the beginning, of course. For the edits that come after it, take a look at the [Word add-ins for lawyers](/blog/best-word-add-ins-for-lawyers). And if interrogatories and document requests are what’s on your desk, read [how to respond to discovery requests](/blog/how-to-respond-to-discovery-requests).
 
