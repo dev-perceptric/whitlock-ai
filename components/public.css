@@ -57,7 +57,7 @@
   .s-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .s-table tr { padding: 18px 0; border-bottom: 1px solid var(--rule); }
   .s-table tbody :is(th, td) { width: auto; padding: 2px 0; border: 0; }
-  .s-table td::before { content: attr(data-label) ": "; color: var(--soft); }
+  .s-table td[data-label]::before { content: attr(data-label) ": "; color: var(--soft); }
 }
 @media (max-width: 520px) {
   .s-facts { grid-template-columns: minmax(0, 1fr); gap: 24px; }
