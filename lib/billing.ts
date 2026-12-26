@@ -1,17 +1,21 @@
 import "server-only";
 import { outbound } from "./outbound";
 import crypto from "node:crypto";
-import { query, withOrg } from "./db";
+import { isUuid, query, withOrg, withTx, type Db } from "./db";
 import { audit } from "./audit";
 import { BAD_GATEWAY, BAD_REQUEST, HttpError } from "./errors";
+import { escapeHtml, sendEmail } from "./email";
 import { enqueue } from "./jobs";
-import { GRACE_DAYS, isPlanId, PLAN_ORDER, PLANS, planForPrice, storageBytes, stripePrice, TRIAL_PLAN, type Feature, type Plan, type PlanId } from "./plans";
+import { staffEmails } from "./staff";
+import { GRACE_DAYS, isPlanId, PLAN_ORDER, PLANS, planForPrice, storageBytes, stripePrice, TRIAL_DAYS, TRIAL_PLAN, type Feature, type Plan, type PlanId } from "./plans";
 
 // Billing with Stripe. Without STRIPE_SECRET_KEY billing is off: no trial clock, no limits
 // from plans, nothing read-only (for self-hosting and development).
 
 const FIRM_CLOSING = 423;
 const PAYMENT_REQUIRED = 402;
+const NOT_FOUND = 404;
+const CONFLICT = 409;
 const DAY_MS = 86_400_000;
 const SECOND_MS = 1000;
 const SIGNATURE_TOLERANCE_S = 300;
@@ -57,8 +61,9 @@ export type BillingInfo = {
   periodEnd: Date | null;
 };
 
-async function orgBilling(orgId: string): Promise<OrgBilling> {
-  const rows = await query<OrgBilling>(
+async function orgBilling(orgId: string, db?: Db): Promise<OrgBilling> {
+  const read = db ? async (sql: string, args: unknown[]) => (await db.query<OrgBilling>(sql, args)).rows : query<OrgBilling>;
+  const rows = await read(
     `SELECT plan, billing_status, trial_ends_at, past_due_since, stripe_customer_id, stripe_subscription_id, stripe_item_id, seats, period_end
        FROM organizations WHERE id = $1`,
     [orgId],
@@ -191,8 +196,12 @@ export async function storageProblem(orgId: string, addBytes: number): Promise<s
 // Stripe
 // ---------------------------------------------------------------------------
 
+/** The version of Stripe's API this code was written for, so a change in the Stripe account's own version breaks nothing. */
+const STRIPE_VERSION = "2026-12-16.endive";
+const PAGE = "limit=100";
+
 export class StripeError extends HttpError {
-  constructor(message: string) {
+  constructor(message: string, readonly answer: number) {
     super(BAD_GATEWAY, message);
   }
 }
@@ -200,11 +209,11 @@ export class StripeError extends HttpError {
 async function stripe<T>(path: string, form: Record<string, string> = {}, method = "POST"): Promise<T> {
   const res = await outbound(`${stripeApi()}${path}`, {
     method,
-    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY ?? ""}`, "Content-Type": "application/x-www-form-urlencoded" },
+    headers: { Authorization: `Bearer ${process.env.STRIPE_SECRET_KEY ?? ""}`, "Content-Type": "application/x-www-form-urlencoded", "Stripe-Version": STRIPE_VERSION },
     body: method === "GET" ? undefined : new URLSearchParams(form),
   });
   const data = (await res.json().catch(() => ({}))) as T & { error?: { message?: string } };
-  if (!res.ok) throw new StripeError(`Stripe: ${(data.error?.message ?? res.statusText).slice(0, ERROR_MAX)}`);
+  if (!res.ok) throw new StripeError(`Stripe: ${(data.error?.message ?? res.statusText).slice(0, ERROR_MAX)}`, res.status);
   return data;
 }
 
@@ -212,28 +221,86 @@ function requireStripe(): void {
   if (!billingEnabled()) throw new HttpError(BAD_REQUEST, "Billing is not set up on this server.");
 }
 
+/** One billing change at a time for a firm. What was saved before an error stays saved. Use only `db` inside: a second connection could wait forever. */
+async function oneAtATime<T>(orgId: string, fn: (db: Db) => Promise<T>): Promise<T> {
+  const done = await withTx(async (db) => {
+    await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`billing:${orgId}`]);
+    try {
+      return { value: await fn(db) };
+    } catch (error) {
+      return { error };
+    }
+  });
+  if ("error" in done) throw done.error;
+  return done.value;
+}
+
+/** The firm's Stripe customer, made the first time or when Stripe no longer has it. */
+async function firmCustomer(db: Db, orgId: string, saved: string | null, email: string): Promise<string> {
+  if (saved) {
+    const found = await stripe<{ deleted?: boolean }>(`/v1/customers/${saved}`, {}, "GET").catch((err) => {
+      if (err instanceof StripeError && err.answer === NOT_FOUND) return { deleted: true };
+      throw err;
+    });
+    if (!found.deleted) return saved;
+  }
+  const firm = await db.query<{ name: string }>("SELECT name FROM organizations WHERE id = $1", [orgId]);
+  const made = await stripe<{ id: string }>("/v1/customers", { email, name: firm.rows[0]?.name ?? "", "metadata[org_id]": orgId });
+  await db.query("UPDATE organizations SET stripe_customer_id = $2 WHERE id = $1", [orgId, made.id]);
+  return made.id;
+}
+
+/** Close checkout pages left open in other tabs, so a firm cannot pay twice. */
+async function closeOpenCheckouts(customer: string): Promise<void> {
+  const open = await stripe<{ data: { id: string }[] }>(`/v1/checkout/sessions?customer=${customer}&status=open&${PAGE}`, {}, "GET");
+  try {
+    await Promise.all(open.data.map((s) => stripe(`/v1/checkout/sessions/${s.id}/expire`)));
+  } catch (err) {
+    console.error("Could not close a checkout page", err);
+    throw new HttpError(CONFLICT, "A payment for this firm may already be in progress. Wait a minute, refresh this page and try again.");
+  }
+}
+
+/** Stripe Tax works only after a head office address and tax registrations are set in Stripe, so it has its own switch. */
+const taxOn = () => process.env.STRIPE_TAX === "on";
+
 /** A Stripe Checkout page for a plan, with one seat per member. */
 export async function startCheckout(orgId: string, user: { id: string; email: string }, planId: PlanId): Promise<string> {
   requireStripe();
   const price = stripePrice(planId);
   if (!price) throw new HttpError(BAD_REQUEST, `No Stripe price is set for the ${PLANS[planId].name} plan.`);
-  const b = await orgBilling(orgId);
-  if (b.stripe_subscription_id && b.billing_status !== "canceled") throw new HttpError(BAD_REQUEST, "The firm already has a subscription. Change plans in Manage billing.");
-  const customer: Record<string, string> = b.stripe_customer_id ? { customer: b.stripe_customer_id } : { customer_email: user.email };
-  const session = await stripe<{ url: string }>("/v1/checkout/sessions", {
-    mode: "subscription",
-    "line_items[0][price]": price,
-    "line_items[0][quantity]": String(Math.max(1, await memberCount(orgId))),
-    client_reference_id: orgId,
-    "subscription_data[metadata][org_id]": orgId,
-    "metadata[org_id]": orgId,
-    allow_promotion_codes: "true",
-    success_url: `${appUrl()}/settings?billing=done#billing`,
-    cancel_url: `${appUrl()}/settings#billing`,
-    ...customer,
+  const members = Math.max(1, await memberCount(orgId));
+  const url = await oneAtATime(orgId, async (db) => {
+    const customer = await firmCustomer(db, orgId, (await orgBilling(orgId, db)).stripe_customer_id, user.email);
+    // Ask Stripe, not our own row: a payment made a moment ago may not have reached us yet.
+    const subs = await stripe<{ data: Subscription[] }>(`/v1/subscriptions?customer=${customer}&status=all&${PAGE}`, {}, "GET");
+    const live = subs.data.find((s) => SUB_STATUS[s.status] && SUB_STATUS[s.status] !== "canceled");
+    if (live) {
+      await saveSubscription(db, orgId, live);
+      return null;
+    }
+    await closeOpenCheckouts(customer);
+    const session = await stripe<{ url: string }>("/v1/checkout/sessions", {
+      mode: "subscription",
+      customer,
+      "line_items[0][price]": price,
+      "line_items[0][quantity]": String(members),
+      client_reference_id: orgId,
+      "subscription_data[metadata][org_id]": orgId,
+      "metadata[org_id]": orgId,
+      allow_promotion_codes: "true",
+      "tax_id_collection[enabled]": "true",
+      "customer_update[name]": "auto",
+      "customer_update[address]": "auto",
+      ...(taxOn() ? { "automatic_tax[enabled]": "true" } : {}),
+      success_url: `${appUrl()}/settings?billing=done#billing`,
+      cancel_url: `${appUrl()}/settings#billing`,
+    });
+    return session.url;
   });
+  if (!url) throw new HttpError(BAD_REQUEST, "The firm already has a subscription. Change plans in Manage billing.");
   await withOrg(orgId, (db) => audit(db, orgId, user.id, "billing.checkout_started", PLANS[planId].name));
-  return session.url;
+  return url;
 }
 
 /** Stripe's customer portal: cards, invoices, tax ids, plan changes. */
@@ -263,7 +330,18 @@ type Subscription = {
   current_period_end?: number;
   items?: { data?: { id: string; quantity?: number; price?: { id?: string }; current_period_end?: number }[] };
 };
-type StripeEvent = { id: string; type: string; data: { object: Record<string, unknown> } };
+/** The parts of the objects in Stripe's messages that we read. */
+type StripeObject = {
+  id?: string;
+  customer?: unknown;
+  metadata?: { org_id?: string };
+  client_reference_id?: unknown;
+  subscription?: string;
+  parent?: { subscription_details?: { subscription?: string } };
+  charge?: unknown;
+  payment_intent?: unknown;
+};
+type StripeEvent = { id: string; type: string; data: { object: StripeObject } };
 
 const SUB_STATUS: Record<string, OrgBilling["billing_status"]> = {
   active: "active",
@@ -274,52 +352,95 @@ const SUB_STATUS: Record<string, OrgBilling["billing_status"]> = {
   incomplete_expired: "canceled",
 };
 
-async function orgForStripe(obj: { metadata?: { org_id?: string }; customer?: unknown; client_reference_id?: unknown }): Promise<string | null> {
-  const fromMeta = obj.metadata?.org_id ?? (typeof obj.client_reference_id === "string" ? obj.client_reference_id : "");
-  if (fromMeta) return fromMeta;
-  const rows = await query<{ id: string }>("SELECT id FROM organizations WHERE stripe_customer_id = $1", [String(obj.customer ?? "")]);
-  return rows[0]?.id ?? null;
+/** The firm a Stripe object belongs to: by its customer, or by the firm id we put on it when the customer is new to us. */
+async function orgForStripe(obj: StripeObject): Promise<string | null> {
+  const known = await query<{ id: string }>("SELECT id FROM organizations WHERE stripe_customer_id = $1", [String(obj.customer ?? "")]);
+  if (known.length) return known[0].id;
+  const tagged = obj.metadata?.org_id ?? obj.client_reference_id;
+  if (!isUuid(tagged)) return null;
+  return (await query<{ id: string }>("SELECT id FROM organizations WHERE id = $1", [tagged]))[0]?.id ?? null;
 }
 
-async function applySubscription(sub: Subscription): Promise<void> {
-  const orgId = await orgForStripe(sub);
-  if (!orgId) return;
+/** Save what Stripe says about a subscription. Returns the plan and status when something changed. */
+async function saveSubscription(db: Db, orgId: string, sub: Subscription): Promise<{ text: string; seats: number } | null> {
+  const status = SUB_STATUS[sub.status];
+  const before = await orgBilling(orgId, db);
+  if (!status || !before) return null;
+  // An old subscription that fails or ends says nothing about the one the firm pays for now.
+  if (before.stripe_subscription_id && before.stripe_subscription_id !== sub.id && status !== "active") return null;
   const item = sub.items?.data?.[0];
-  const status = SUB_STATUS[sub.status] ?? null;
-  if (!status) return;
+  const seats = item?.quantity ?? 0;
   const plan = planForPrice(item?.price?.id ?? "");
+  if (!plan) console.error(`Stripe price ${item?.price?.id} belongs to no plan. The firm keeps its ${before.plan} plan. Check STRIPE_PRICE_*.`, { orgId });
   const periodEnd = sub.current_period_end ?? item?.current_period_end;
-  await query(
+  await db.query(
     `UPDATE organizations SET billing_status = $2, plan = coalesce($3, plan), stripe_customer_id = $4, stripe_subscription_id = $5,
        stripe_item_id = $6, seats = $7, period_end = $8,
        past_due_since = CASE WHEN $2 = 'past_due' THEN coalesce(past_due_since, now()) ELSE NULL END
      WHERE id = $1`,
-    [orgId, status, plan, sub.customer, sub.id, item?.id ?? null, item?.quantity ?? 0, periodEnd ? new Date(periodEnd * SECOND_MS) : null],
+    [orgId, status, plan, sub.customer, sub.id, item?.id ?? null, seats, periodEnd ? new Date(periodEnd * SECOND_MS) : null],
   );
-  await withOrg(orgId, (db) => audit(db, orgId, null, "billing.subscription_changed", `${plan ?? "plan"} ${status}`, { seats: item?.quantity ?? 0 }));
+  const same = before.billing_status === status && before.seats === seats && (!plan || before.plan === plan) && before.stripe_subscription_id === sub.id;
+  return same ? null : { text: `${plan ?? before.plan} ${status}`, seats };
 }
 
-const HANDLERS: Record<string, (obj: Record<string, unknown>) => Promise<void>> = {
+/** Bring a firm up to date with a subscription. Stripe can send messages late or out of order, so this always asks for its current state. */
+async function syncSubscription(orgId: string, subId: string): Promise<void> {
+  const change = await oneAtATime(orgId, async (db) => saveSubscription(db, orgId, await stripe<Subscription>(`/v1/subscriptions/${subId}`, {}, "GET")));
+  if (change) await withOrg(orgId, (db) => audit(db, orgId, null, "billing.subscription_changed", change.text, { seats: change.seats }));
+}
+
+async function subscriptionEvent(obj: StripeObject): Promise<void> {
+  const orgId = await orgForStripe(obj);
+  if (orgId) await syncSubscription(orgId, String(obj.id));
+}
+
+/** The subscription an invoice is for. Null for an invoice sent by hand. */
+const invoiceSubscription = (obj: StripeObject) => obj.parent?.subscription_details?.subscription ?? obj.subscription ?? null;
+
+/** Tell the Whitlock team about money taken back or at risk. A person decides what to do; the firm is not locked. */
+async function tellStaff(what: string, charge: StripeObject, orgId: string | null): Promise<void> {
+  const firm = orgId ? (await query<{ name: string }>("SELECT name FROM organizations WHERE id = $1", [orgId]))[0]?.name : null;
+  const text = `${what} for ${firm ?? `Stripe customer ${String(charge.customer ?? "unknown")}`}.\n\nSee it in Stripe: https://dashboard.stripe.com/payments/${String(charge.payment_intent ?? charge.id)}`;
+  console.warn(text);
+  await Promise.all(staffEmails().map((to) => sendEmail({ to, subject: `${what}: ${firm ?? "unknown firm"}`, text, html: `<p>${escapeHtml(text).replaceAll("\n\n", "</p><p>")}</p>` })));
+}
+
+/** A dispute or fraud warning names a charge; the charge names the customer. */
+const chargeEvent = (what: string, action: string | null) => async (obj: StripeObject): Promise<void> => {
+  const charge = typeof obj.charge === "string" ? await stripe<StripeObject>(`/v1/charges/${obj.charge}`, {}, "GET") : obj;
+  const orgId = await orgForStripe(charge);
+  if (orgId && action) await withOrg(orgId, (db) => audit(db, orgId, null, action));
+  await tellStaff(what, charge, orgId);
+};
+
+const HANDLERS: Record<string, (obj: StripeObject) => Promise<void>> = {
   "checkout.session.completed": async (obj) => {
     const orgId = await orgForStripe(obj);
     if (!orgId || typeof obj.subscription !== "string") return;
-    await query("UPDATE organizations SET stripe_customer_id = $2, stripe_subscription_id = $3 WHERE id = $1", [orgId, String(obj.customer), obj.subscription]);
-    await applySubscription(await stripe<Subscription>(`/v1/subscriptions/${obj.subscription}`, {}, "GET"));
+    await syncSubscription(orgId, obj.subscription);
+    // Someone may have joined while the payment page was open.
+    await queueSeatSync(orgId);
   },
-  "customer.subscription.created": (obj) => applySubscription(obj as unknown as Subscription),
-  "customer.subscription.updated": (obj) => applySubscription(obj as unknown as Subscription),
-  "customer.subscription.deleted": (obj) => applySubscription({ ...(obj as unknown as Subscription), status: "canceled" }),
+  "customer.subscription.created": subscriptionEvent,
+  "customer.subscription.updated": subscriptionEvent,
+  "customer.subscription.deleted": subscriptionEvent,
   "invoice.payment_failed": async (obj) => {
     const orgId = await orgForStripe(obj);
-    if (!orgId) return;
-    await query("UPDATE organizations SET billing_status = 'past_due', past_due_since = coalesce(past_due_since, now()) WHERE id = $1 AND billing_status <> 'canceled'", [orgId]);
+    const subId = invoiceSubscription(obj);
+    if (!orgId || !subId) return;
+    await syncSubscription(orgId, subId);
     await withOrg(orgId, (db) => audit(db, orgId, null, "billing.payment_failed"));
   },
   "invoice.paid": async (obj) => {
     const orgId = await orgForStripe(obj);
-    if (!orgId) return;
-    await query("UPDATE organizations SET billing_status = 'active', past_due_since = NULL WHERE id = $1 AND billing_status = 'past_due'", [orgId]);
+    const subId = invoiceSubscription(obj);
+    if (orgId && subId) await syncSubscription(orgId, subId);
   },
+  "charge.refunded": chargeEvent("Payment refunded", "billing.refunded"),
+  "charge.dispute.created": chargeEvent("Payment disputed", "billing.disputed"),
+  // Not in the firm's audit log: it is a warning for us, and nothing is proven yet.
+  "radar.early_fraud_warning.created": chargeEvent("Possible card fraud", null),
 };
 
 /** Handle one webhook. Each event id is handled once. Returns false for a bad signature. */
@@ -364,7 +485,7 @@ export const dollars = (n: number) => `$${(Math.round(n * CENTS) / CENTS).toLoca
 export async function setRenewal(orgId: string, renew: boolean): Promise<void> {
   if (!billingEnabled()) return;
   const b = await orgBilling(orgId);
-  if (!b.stripe_subscription_id) return;
+  if (!b.stripe_subscription_id || b.billing_status === "canceled") return;
   await stripe(`/v1/subscriptions/${b.stripe_subscription_id}`, { cancel_at_period_end: renew ? "false" : "true" });
 }
 
@@ -372,6 +493,16 @@ export async function setRenewal(orgId: string, renew: boolean): Promise<void> {
 export async function cancelNow(orgId: string): Promise<void> {
   if (!billingEnabled()) return;
   const b = await orgBilling(orgId);
-  if (!b.stripe_subscription_id) return;
+  if (!b.stripe_subscription_id || b.billing_status === "canceled") return;
   await stripe(`/v1/subscriptions/${b.stripe_subscription_id}`, {}, "DELETE");
+}
+
+/** The first time billing is on: firms still on a trial get a full one from today, so nobody is locked out without warning. */
+export async function openBilling(): Promise<void> {
+  if (!billingEnabled()) return;
+  await withTx(async (db) => {
+    const first = await db.query("INSERT INTO billing_start DEFAULT VALUES ON CONFLICT DO NOTHING RETURNING 1");
+    if (!first.rowCount) return;
+    await db.query("UPDATE organizations SET trial_ends_at = greatest(trial_ends_at, now() + make_interval(days => $1)) WHERE billing_status = 'trialing'", [TRIAL_DAYS]);
+  });
 }

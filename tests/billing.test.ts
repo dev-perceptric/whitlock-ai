@@ -4,6 +4,7 @@ import { test, before, after } from "node:test";
 import assert from "node:assert/strict";
 import http from "node:http";
 import crypto, { randomUUID } from "node:crypto";
+import { readdirSync, readFileSync } from "node:fs";
 import type { AddressInfo } from "node:net";
 
 const url = process.env.TEST_DATABASE_URL;
@@ -14,6 +15,7 @@ const OLD_SECONDS = 600;
 const KB = 1024;
 const GB = KB * KB * KB;
 const OK = 200;
+const NOT_FOUND = 404;
 const SEATS = 2;
 const OVER_STARTER_GB = 11;
 const TEAM_TOKENS = 2_000_000;
@@ -25,10 +27,44 @@ process.env.STRIPE_WEBHOOK_SECRET = SECRET;
 process.env.STRIPE_PRICE_STARTER = "price_starter";
 process.env.STRIPE_PRICE_TEAM = "price_team";
 process.env.STRIPE_PRICE_FIRM = "price_firm";
+process.env.RESEND_API_KEY = "re_test";
+process.env.STAFF_EMAILS = "team@example.com";
 
 const org = randomUUID();
 const users = [randomUUID(), randomUUID()];
-const stripeCalls: { path: string; body: string }[] = [];
+const stripeCalls: { method: string; path: string; body: string }[] = [];
+type FakeSub = { id: string; customer: string; status: string; metadata: { org_id?: string }; items: { data: { id: string; quantity: number; price: { id: string }; current_period_end: number }[] } };
+/** What the fake Stripe holds. Messages may be old or out of order; this is the truth. */
+const held = { subs: new Map<string, FakeSub>(), customers: new Set<string>(), sessions: new Map<string, "open" | "complete" | "expired">(), charges: new Map<string, object>() };
+const emails: { to: string; subject: string; text: string }[] = [];
+const last = (path: string) => path.split("/").at(-1) ?? "";
+let made = 0;
+
+/** Answers like Stripe for the calls billing makes. */
+function fakeStripe(method: string, address: string): { status: number; body: unknown } {
+  const { pathname: path, searchParams } = new URL(address, "http://x");
+  const missing = { status: NOT_FOUND, body: { error: { message: "No such object" } } };
+  if (path === "/v1/customers") {
+    const id = `cus_new${++made}`;
+    held.customers.add(id);
+    return { status: OK, body: { id } };
+  }
+  if (path.startsWith("/v1/customers/")) return held.customers.has(last(path)) ? { status: OK, body: { id: last(path) } } : missing;
+  if (path === "/v1/subscriptions") return { status: OK, body: { data: [...held.subs.values()].filter((s) => s.customer === searchParams.get("customer")) } };
+  if (path.startsWith("/v1/subscriptions/")) return held.subs.has(last(path)) ? { status: OK, body: held.subs.get(last(path)) } : missing;
+  if (path === "/v1/checkout/sessions" && method === "GET") return { status: OK, body: { data: [...held.sessions].filter(([, st]) => st === "open").map(([id]) => ({ id })) } };
+  if (path === "/v1/checkout/sessions") {
+    const id = `cs_${++made}`;
+    held.sessions.set(id, "open");
+    return { status: OK, body: { id, url: `https://stripe.test/${id}` } };
+  }
+  if (path.endsWith("/expire")) {
+    held.sessions.set(path.split("/").at(-2) ?? "", "expired");
+    return { status: OK, body: {} };
+  }
+  if (path.startsWith("/v1/charges/")) return { status: OK, body: held.charges.get(last(path)) };
+  return { status: OK, body: { id: "x" } };
+}
 let server: http.Server;
 
 type Lib = { db: typeof import("../lib/db"); billing: typeof import("../lib/billing") };
@@ -45,13 +81,16 @@ before(async () => {
     let body = "";
     req.on("data", (c) => (body += c));
     req.on("end", () => {
-      stripeCalls.push({ path: req.url ?? "", body });
-      res.writeHead(OK, { "Content-Type": "application/json" });
-      res.end(JSON.stringify({ id: "x", url: "https://stripe.test/session" }));
+      if (req.url === "/emails") emails.push(JSON.parse(body));
+      else stripeCalls.push({ method: req.method ?? "", path: req.url ?? "", body });
+      const answer = fakeStripe(req.method ?? "", req.url ?? "");
+      res.writeHead(answer.status, { "Content-Type": "application/json" });
+      res.end(JSON.stringify(answer.body));
     });
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   process.env.STRIPE_API_URL = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  process.env.RESEND_API_URL = `${process.env.STRIPE_API_URL}/emails`;
   const { migrate } = await import("../scripts/migrate");
   await migrate(url);
   lib = { db: await import("../lib/db"), billing: await import("../lib/billing") };
@@ -89,22 +128,29 @@ test("trial: open with a banner, then read-only when it ends", opts, async () =>
   await assert.rejects(lib.billing.assertWritable(org), statusOf(PAYMENT_REQUIRED));
 });
 
+/** Set what Stripe holds, without telling Whitlock. */
+function hold(id: string, status: string, price = "price_team", customer = "cus_1"): FakeSub {
+  const sub = { id, customer, status, metadata: { org_id: org }, items: { data: [{ id: `si_${id}`, quantity: SEATS, price: { id: price }, current_period_end: PERIOD_END }] } };
+  held.subs.set(id, sub);
+  held.customers.add(customer);
+  return sub;
+}
+async function send(type: string, object: object) {
+  const body = event(type, object as Record<string, unknown>);
+  assert.equal(await lib.billing.handleWebhook(body, sign(body)), true);
+}
+const renewal = (subId: string) => ({ customer: "cus_1", parent: { subscription_details: { subscription: subId } } });
+const count = async (action: string) => (await lib.db.withOrg(org, (db) => db.query("SELECT 1 FROM audit_events WHERE action = $1", [action]))).rowCount;
+
 test("webhooks turn the plan on, are handled once, and track failed payments", opts, async () => {
-  const sub = {
-    id: "sub_1",
-    customer: "cus_1",
-    status: "active",
-    metadata: { org_id: org },
-    current_period_end: PERIOD_END,
-    items: { data: [{ id: "si_1", quantity: SEATS, price: { id: "price_firm" } }] },
-  };
-  const body = event("customer.subscription.updated", sub);
+  const body = event("customer.subscription.updated", hold("sub_1", "active", "price_firm"));
   assert.equal(await lib.billing.handleWebhook(body, "t=1,v1=bad"), false);
   assert.equal(await lib.billing.handleWebhook(body, sign(body)), true);
   const on = await lib.billing.getBilling(org);
   assert.equal(on.status, "active");
   assert.equal(on.plan.id, "firm");
   assert.equal(on.paidSeats, SEATS);
+  assert.equal(on.periodEnd?.getTime(), PERIOD_END * SECOND_MS);
   assert.equal(on.locked, false);
   assert.equal(await lib.billing.hasFeature(org, "saml"), true);
 
@@ -114,21 +160,110 @@ test("webhooks turn the plan on, are handled once, and track failed payments", o
   assert.equal(await lib.billing.hasFeature(org, "saml"), false);
   await assert.rejects(lib.billing.requireFeature(org, "scim", "SCIM"), statusOf(PAYMENT_REQUIRED));
 
-  const failed = event("invoice.payment_failed", { customer: "cus_1" });
-  await lib.billing.handleWebhook(failed, sign(failed));
+  hold("sub_1", "past_due", "price_firm");
+  await send("invoice.payment_failed", renewal("sub_1"));
   const late = await lib.billing.getBilling(org);
   assert.equal(late.status, "past_due");
   assert.equal(late.locked, false);
   assert.equal(late.banner?.kind, "warn");
   await setOrg("past_due_since = now() - interval '15 days'");
   assert.equal((await lib.billing.getBilling(org)).locked, true);
-  const paid = event("invoice.paid", { customer: "cus_1" });
-  await lib.billing.handleWebhook(paid, sign(paid));
+  hold("sub_1", "active", "price_firm");
+  await send("invoice.paid", renewal("sub_1"));
   assert.equal((await lib.billing.getBilling(org)).locked, false);
 
-  const ended = event("customer.subscription.deleted", { ...sub, status: "canceled" });
-  await lib.billing.handleWebhook(ended, sign(ended));
+  await send("invoice.payment_failed", { customer: "cus_1" });
+  assert.equal((await lib.billing.getBilling(org)).status, "active", "an invoice sent by hand does not touch the plan");
+
+  await send("customer.subscription.deleted", hold("sub_1", "canceled", "price_firm"));
   assert.equal((await lib.billing.getBilling(org)).locked, true);
+});
+
+test("a late message cannot bring back an old plan", opts, async () => {
+  const old = structuredClone(hold("sub_2", "active", "price_starter"));
+  hold("sub_2", "active", "price_team");
+  await send("customer.subscription.updated", held.subs.get("sub_2")!);
+  await send("customer.subscription.updated", old);
+  assert.equal((await lib.billing.getBilling(org)).plan.id, "team");
+});
+
+test("an old subscription that ends does not lock a firm that pays for a new one", opts, async () => {
+  await send("customer.subscription.deleted", hold("sub_1", "canceled"));
+  await send("customer.subscription.updated", hold("sub_1", "past_due"));
+  const now = await lib.billing.getBilling(org);
+  assert.equal(now.status, "active");
+  assert.equal(now.locked, false);
+});
+
+test("checkout: one open page at a time, and never a second subscription", opts, async () => {
+  const owner = { id: users[0], email: "o@example.com" };
+  held.subs.clear();
+  held.customers.clear();
+  await setOrg("billing_status = 'canceled', stripe_customer_id = 'cus_gone'");
+  stripeCalls.length = 0;
+  await Promise.all([lib.billing.startCheckout(org, owner, "team"), lib.billing.startCheckout(org, owner, "firm")]);
+  assert.equal([...held.sessions.values()].filter((s) => s === "open").length, 1, "opening a page closes the one before it");
+  assert.equal(held.customers.size, 1, "a customer Stripe no longer has is made again, once");
+  const form = new URLSearchParams(stripeCalls.filter((c) => c.path === "/v1/checkout/sessions" && c.method === "POST")[0].body);
+  assert.equal(form.get("customer"), [...held.customers][0]);
+  assert.equal(form.get("line_items[0][quantity]"), String(SEATS));
+  assert.equal(form.get("tax_id_collection[enabled]"), "true");
+  assert.equal(form.get("automatic_tax[enabled]"), null);
+
+  process.env.STRIPE_TAX = "on";
+  stripeCalls.length = 0;
+  await lib.billing.startCheckout(org, owner, "team");
+  delete process.env.STRIPE_TAX;
+  assert.ok(stripeCalls.some((c) => new URLSearchParams(c.body).get("automatic_tax[enabled]") === "true"));
+
+  // Paid a moment ago; the message from Stripe has not arrived.
+  hold("sub_3", "active", "price_firm", [...held.customers][0]);
+  await assert.rejects(lib.billing.startCheckout(org, owner, "team"), /already has a subscription/);
+  assert.equal((await lib.billing.getBilling(org)).plan.id, "firm", "and the plan is turned on");
+});
+
+test("the team hears about refunds, disputes and fraud warnings", opts, async () => {
+  const customer = [...held.customers][0];
+  held.charges.set("ch_1", { id: "ch_1", customer, payment_intent: "pi_1" });
+  emails.length = 0;
+  await send("charge.refunded", { id: "ch_1", customer, payment_intent: "pi_1" });
+  await send("charge.dispute.created", { id: "dp_1", charge: "ch_1" });
+  await send("radar.early_fraud_warning.created", { id: "issfr_1", charge: "ch_1" });
+  assert.deepEqual(emails.map((e) => e.subject), ["Payment refunded: Billing firm", "Payment disputed: Billing firm", "Possible card fraud: Billing firm"]);
+  assert.ok(emails.every((e) => e.to === "team@example.com" && e.text.includes("/payments/pi_1")));
+  assert.equal(await count("billing.refunded"), 1);
+  assert.equal(await count("billing.disputed"), 1);
+  assert.equal((await lib.billing.getBilling(org)).locked, false, "a person decides, so the firm keeps working");
+});
+
+test("closing a firm whose plan already ended does not ask Stripe for anything", opts, async () => {
+  await setOrg("billing_status = 'canceled'");
+  stripeCalls.length = 0;
+  await lib.billing.setRenewal(org, false);
+  await lib.billing.cancelNow(org);
+  assert.equal(stripeCalls.length, 0);
+});
+
+test("turning billing on gives firms on an old trial a full new one, once", opts, async () => {
+  await lib.db.query("DELETE FROM billing_start");
+  await setOrg("billing_status = 'trialing', trial_ends_at = now() - interval '90 days'");
+  assert.equal((await lib.billing.getBilling(org)).locked, true);
+  await lib.billing.openBilling();
+  assert.equal((await lib.billing.getBilling(org)).daysLeft, 14);
+  await setOrg("trial_ends_at = now() - interval '1 day'");
+  await lib.billing.openBilling();
+  assert.equal((await lib.billing.getBilling(org)).locked, true, "only the first time");
+});
+
+test("every Stripe setting the code reads reaches the server", () => {
+  const code = readdirSync("lib").filter((f) => f.endsWith(".ts")).map((f) => readFileSync(`lib/${f}`, "utf8")).join("\n");
+  // Matches a Stripe setting name, as in "STRIPE_PRICE_TEAM". Rejects "stripe_events".
+  // https://regex101.com/?regex=%5CbSTRIPE_%5BA-Z_%5D%2B%5Cb&flags=g&testString=STRIPE_PRICE_TEAM
+  const names = new Set(code.match(/\bSTRIPE_[A-Z_]+\b/g));
+  ["STRIPE_VERSION", "STRIPE_API_URL", "STRIPE_PRICE_"].forEach((n) => names.delete(n)); // a constant, a test address, and words in a message
+  const compose = readFileSync("deploy/docker-compose.yaml", "utf8");
+  assert.ok(names.size >= 6, [...names].join());
+  assert.deepEqual([...names].filter((n) => !compose.includes(`${n}: "\${${n}:-}"`)), []);
 });
 
 test("plan limits: AI allowance per member, storage per firm", opts, async () => {
@@ -151,6 +286,4 @@ test("seats follow the member count, with proration", opts, async () => {
   assert.equal(form.get("proration_behavior"), "create_prorations");
   await lib.billing.syncSeats(org);
   assert.equal(stripeCalls.length, 1, "no call when seats already match");
-  const url2 = await lib.billing.startCheckout(org, { id: users[0], email: "o@example.com" }, "team").catch((e: Error) => e.message);
-  assert.ok(String(url2).includes("already has a subscription"));
 });

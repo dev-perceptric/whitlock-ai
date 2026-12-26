@@ -54,6 +54,10 @@ services:
       # Billing (Stripe), error reports (Sentry), the staff numbers page and SEC requests.
       STRIPE_SECRET_KEY: "${STRIPE_SECRET_KEY:-}"
       STRIPE_WEBHOOK_SECRET: "${STRIPE_WEBHOOK_SECRET:-}"
+      STRIPE_PRICE_STARTER: "${STRIPE_PRICE_STARTER:-}"
+      STRIPE_PRICE_TEAM: "${STRIPE_PRICE_TEAM:-}"
+      STRIPE_PRICE_FIRM: "${STRIPE_PRICE_FIRM:-}"
+      STRIPE_TAX: "${STRIPE_TAX:-}"
       SENTRY_DSN: "${SENTRY_DSN:-}"
       STAFF_EMAILS: "${STAFF_EMAILS:-}"
       SEC_USER_AGENT: "${SEC_USER_AGENT:-}"
