@@ -2,16 +2,18 @@
 kind: pricing
 title: Spellbook Pricing in 2027: Plans and Costs
 h1: Spellbook Pricing in 2027: Plans and Costs
-description: Spellbook sells by quote. See what the quote covers, its renewal, refund and repository terms, and contract tools that publish a price.
+description: Spellbook doesn’t publish a price. See what goes into a quote, how renewals, refunds and trials work, what to ask, and which tools show a price.
 figure: coins
 beside: playbook, certificate
 next: spellbook-alternatives, spellbook-vs-gavel-exec, legal-ai-pricing
 checked: 2026-12-26
 ---
 
-Spellbook does not publish a price. Its [pricing page](https://spellbook.com/pricing) offers a custom quote, based on how many people will use it and which products you need.
+You won’t find a number on Spellbook’s [pricing page](https://spellbook.com/pricing). What you’ll find is an offer of a custom quote, based on how many people will use it and which products you need.
 
-The terms around that price are public, and they deserve as much attention as the number. By default, an order renews for 12 months at a time, fees are not refunded, and you cannot reduce the order during the term.
+But the terms around that number are public, and they deserve just as much of your attention. By default, an order renews for 12 months at a time, the fees aren’t refunded, and you can’t reduce the order during the term.
+
+So in this guide, we’ll look at what goes into a Spellbook quote, what those terms mean for your firm and what to ask before you sign. If you need a price today, we also list six tools that publish one.
 
 ## How much does Spellbook cost?
 
@@ -19,13 +21,13 @@ The terms around that price are public, and they deserve as much attention as th
 
 [price spellbook]
 
-The number of users is one part of the quote. Spellbook says the repository and its contract management product are priced as separate options, and that your past contract volume and the size of your organization can matter too.
+Your number of users is only one part of the quote. Spellbook says the repository and its contract management product are priced as separate options, and that your past contract volume and the size of your organization can matter too.
 
-Two firms with four lawyers each could therefore receive different quotes. One may want review in Word and nothing else. The other may also want a repository that tracks the terms of its signed contracts.
+That means two firms of the same size can end up with different quotes. Picture two firms with four lawyers each. One only wants contract review in Word. The other also wants a repository that tracks the terms of its signed contracts, so there’s more in its quote.
 
-## Spellbook plans and products
+## What plans and products does Spellbook offer?
 
-There are no plans with names and prices to choose from. The pricing page describes one suite and two options that are quoted on their own.
+There are no plans with names and prices to pick from. Instead, the pricing page describes one suite, plus two options that are quoted on their own:
 
 | Part | What it covers | How it is sold |
 | --- | --- | --- |
@@ -33,33 +35,37 @@ There are no plans with names and prices to choose from. The pricing page descri
 | Repository | A table of your contracts, with their terms extracted and tracked | Quoted as a separate option |
 | Autonomous Contract Management | Intake, review and routing of incoming contracts | Quoted separately, for in-house legal teams |
 
-The page names the Word add-in and Associate as the current contents of the suite. If your clients send Google Docs, ask for the Google Docs add-in to be written into the order as well.
+Look closely at the first row. The page names the Word add-in and Associate as what’s in the suite today. So if your clients send you Google Docs, ask for the Google Docs add-in to be written into the order as well.
 
-A law firm can usually leave contract management out of the discussion, because Spellbook offers it to in-house teams.
+If you’re a law firm, you can usually leave contract management out of the conversation, because Spellbook offers it to in-house teams.
 
-## Spellbook repository limit and cost
+## How many documents can you keep in the Spellbook repository?
 
-Spellbook’s [help center](https://help.spellbook.legal/en/articles/16042055-tabular-reports) gives a limit of 500 documents per account at no extra cost. The whole account shares that number, so it does not grow with each lawyer you add. The pricing page lists the repository as a separate option, so ask whether the 500 documents are part of your order.
+Spellbook’s [help center](https://help.spellbook.legal/en/articles/16042055-tabular-reports) gives a limit of 500 documents per account at no extra cost. Your whole account shares that number, so it doesn’t grow with each lawyer you add. And since the pricing page lists the repository as a separate option, ask whether the 500 documents are part of your order.
 
-Example: five lawyers each load 120 signed agreements from recent deals. That makes 600 documents, which is 100 over the limit.
+It’s easier to reach that limit than it sounds. If five lawyers each load 120 signed agreements from recent deals, that’s 600 documents, and you’re already 100 over.
 
-We found no public price for documents above 500. Count the agreements you would want to track on the first day, add a year of new ones, and ask for a price at that number.
+We found no public price for documents above 500. To get one, count the agreements you’d want to track on the first day, add a year of new ones, and ask for a price at that number.
 
-## Spellbook renewal terms
+## How does a Spellbook renewal work?
 
-Your order can change these terms, so read it first. Where the order is silent, the [terms of service](https://spellbook.com/legal/terms-of-service) apply.
+Your order can change these terms, so read it first. Where it doesn’t say anything, the [terms of service](https://spellbook.com/legal/terms-of-service) apply:
 
-- **First term.** An order with no stated length runs for one year from its date.
-- **Renewal.** It renews for 12 months at a time unless either side gives written notice at least 30 days before the term ends.
-- **Price at renewal.** Spellbook may raise the fee for a renewal term with at least 30 days’ notice.
+- **First term:** An order with no stated length runs for one year from its date.
+- **Renewal:** It renews for 12 months at a time, unless either side gives written notice at least 30 days before the term ends.
+- **Price at renewal:** Spellbook may raise the fee for a renewal term with at least 30 days’ notice.
 
-The last two periods are the same length, and that can catch a busy firm. A notice of a higher price can arrive on the final day you are allowed to cancel.
+Did you notice that the last two periods are the same length? A busy firm can get caught by that, because the notice of a higher price can arrive on the last day you’re allowed to cancel.
 
-Example: a term ends on December 31, 2027. Your written notice is due by December 1, and a price notice sent on that same day would be in time. Ask for 90 days’ notice of any increase, or for a limit on it, before you sign the first order.
+Let’s say your term ends on December 31, 2027. Your written notice is due by December 1, and a price notice sent that same day would still be in time. That leaves you no time to think it over.
 
-## Spellbook refunds and cancellation
+The best moment to fix this is before you sign the first order. Ask for 90 days’ notice of any increase, or for a limit on how big it can be.
 
-The [refund policy](https://spellbook.com/legal/refund-policy) treats a trial, a monthly subscription and an annual one differently. The pricing page does not say which billing periods a new customer can choose, so ask which one your quote uses.
+## Can you cancel Spellbook and get a refund?
+
+It depends on what you’re canceling. The [refund policy](https://spellbook.com/legal/refund-policy) treats a trial, a monthly subscription and an annual one differently. The pricing page doesn’t say which billing periods a new customer can choose, so ask which one your quote uses.
+
+Here’s what happens in each situation:
 
 | Situation | What Spellbook’s pages say |
 | --- | --- |
@@ -70,31 +76,36 @@ The [refund policy](https://spellbook.com/legal/refund-policy) treats a trial, a
 | You end an order early by choice | All remaining fees for the term become due at once |
 | You need fewer users during the term | The order cannot be reduced until it ends, unless it says otherwise |
 
-The last line matters most to a firm that is growing or losing people. Start with the lawyers who draft contracts every week, and add others when you know they will use it.
+If your firm is growing or losing people, the last row is the one to remember. Start with the lawyers who draft contracts every week, then add the others once you know they’ll use it.
 
-## Spellbook free trial
+## Does Spellbook have a free trial?
 
-Spellbook advertises a trial of seven days, and larger organizations can ask for a longer one. How you start it affects what happens on day eight.
+Yes. Spellbook advertises a seven-day trial, and larger organizations can ask for a longer one. What happens on day eight depends on how you started it, according to its [help center](https://help.spellbook.legal/en/articles/15031605-cancelling-your-trial-or-paid-subscription):
 
-According to its [help center](https://help.spellbook.legal/en/articles/15031605-cancelling-your-trial-or-paid-subscription), a trial you start on the website ends without a charge. A trial arranged by the sales team may turn into a paid subscription. If sales sets yours up, send your decision by email before the last day and keep the reply.
+- **You started it on the website:** It ends without a charge.
+- **The sales team arranged it:** It may turn into a paid subscription. Send your decision by email before the last day, and keep the reply.
 
-The refund policy also says that monthly subscriptions renew after the trial, so confirm in writing which kind of trial you have.
+The refund policy also says that monthly subscriptions renew after the trial, so get written confirmation of which kind of trial you have.
 
-Use the week on work you can judge:
+Once that’s settled, use the week on work where you already know the right answer:
 
 1. Review a signed services agreement and see whether Spellbook flags the points you negotiated.
-2. Run your own playbook on a contract from the other side, and count the edits you would accept.
+2. Run your own playbook on a contract from the other side, and count the edits you’d accept.
 3. Give Associate a set of closing documents and ask for the parties, dates and governing law in one table.
 4. Download anything you want to keep before the trial ends.
 
-## Other costs in a Spellbook contract
+## What other costs come with a Spellbook contract?
 
-- **Sales tax** is added to the subscription fee.
-- **Late payment** carries interest of up to 2% a month, and invoices are due within 30 days.
-- **Unused seats** still cost money, because fees follow what you bought and do not fall with use.
-- **Training and playbook help** depend on your package. Spellbook’s own page suggests that you have them listed in the proposal.
+A few more things can end up on the bill, so put them in your budget from the start:
 
-## Questions to ask Spellbook
+- **Sales tax:** It’s added on top of the subscription fee.
+- **Late payment:** Invoices are due within 30 days, and late ones carry interest of up to 2% a month.
+- **Unused seats:** You pay for what you bought, so fees don’t go down when people stop using it.
+- **Training and playbook help:** What you get depends on your package. Spellbook’s own page suggests having them listed in the proposal.
+
+## What should you ask Spellbook before you sign?
+
+Send these questions to the sales team before the call, so the answers are ready when you talk:
 
 1. What is the yearly total for our number of users, with tax shown?
 2. Can we pay by the month, and how does that change the price?
@@ -105,11 +116,11 @@ Use the week on work you can judge:
 7. Can we lower the number of users at renewal?
 8. Does our document system connect to the products in this quote?
 
-The last question has a reason. Spellbook lists many connections, including iManage and SharePoint, but not every connection works in every product.
+Don’t skip the last one. Spellbook lists many connections, including iManage and SharePoint, but not every connection works in every product.
 
-## Spellbook alternatives with a published price
+## Which Spellbook alternatives publish a price?
 
-All of these review or draft contracts, and each shows a price before a call. Compare the billing period as well as the amount. Our guides to [Spellbook alternatives](/blog/spellbook-alternatives) and [Spellbook and Gavel Exec](/blog/spellbook-vs-gavel-exec) look at them more closely.
+These six tools all review or draft contracts, and they all show you a price before a call. When you compare them, look at the billing period as well as the amount:
 
 | Tool | Best fit | Public price | Trial |
 | --- | --- | --- | --- |
@@ -120,29 +131,31 @@ All of these review or draft contracts, and each shows a price before a call. Co
 | Claude | General drafting, with a Word add-in | {claude.price} | {claude.trial} |
 | Whitlock | Contracts and litigation files in one place | {whitlock.price} | {whitlock.trial} |
 
-Three of these have a condition to check.
+Three of these come with a condition you should know about first:
 
-- **LegalSifter:** a firm that reviews contracts for clients has to use the pay-by-contract plan.
-- **Genie AI:** it may train its AI on your content unless you email to opt out.
-- **Microsoft 365 Copilot:** the price is added to a Microsoft 365 plan that you pay for separately.
+- **LegalSifter:** If your firm reviews contracts for clients, you have to use the pay-by-contract plan.
+- **Genie AI:** It may train its AI on your content unless you email to opt out.
+- **Microsoft 365 Copilot:** The price comes on top of a Microsoft 365 plan that you pay for separately.
 
-Whitlock reviews a contract in Word against your playbook and marks edits as tracked changes. It does not compare clauses with market data, which Spellbook does, so a lawyer who often argues about what is standard should test Spellbook too.
+The last tool in the table is ours. Whitlock reviews a contract in Word against your playbook and marks its edits as tracked changes. What it doesn’t do is compare clauses with market data, and Spellbook does. So if you often argue about what’s standard, test Spellbook too.
 
-## Should you ask for a Spellbook quote?
+For a closer look at the rest, read our guides to [Spellbook alternatives](/blog/spellbook-alternatives) and [Spellbook and Gavel Exec](/blog/spellbook-vs-gavel-exec).
 
-Ask for one if contracts fill most of your week, you work in Word or Google Docs, and market comparisons would help you negotiate. Bring your document count and your renewal terms to the first call, because both are easier to settle before the order is signed.
+## Is it worth asking for a Spellbook quote?
 
-If you need a figure today for a budget meeting, start with a tool from the table. You can still run the Spellbook trial on the same contract and compare the edits.
+Yes, if contracts fill most of your week, you work in Word or Google Docs, and market comparisons would help you negotiate. Bring your document count and your renewal terms to the first call. Both are much easier to settle before you sign the order than after.
+
+But if your budget meeting is today and you need a figure for it, start with a tool from the table above. You can still run the Spellbook trial on the same contract later and compare the edits.
 
 [faq]
 Q: Does Spellbook have a free plan?
-A: We found no free plan on its pricing page. It offers a seven-day trial, and eligible academic institutions can ask for academic access.
+A: We didn’t find one on its pricing page. What it does offer is a seven-day trial, and eligible academic institutions can ask for academic access.
 Q: Can you buy Spellbook for one lawyer?
-A: Its pricing page says it serves teams of all sizes and states no minimum. Ask for a quote for one user and confirm that no minimum applies.
+A: Its pricing page says it serves teams of all sizes, and it doesn’t state a minimum. Ask for a quote for one user, and have them confirm that no minimum applies.
 Q: Can Spellbook raise the price during the year?
-A: Its terms describe increases for a renewal term, with at least 30 days’ notice. The fee for your current term is the one in your order.
+A: The increases in its terms are for a renewal term, with at least 30 days’ notice. For your current term, the fee is the one in your order.
 Q: What happens if a firm pays late?
-A: Interest can apply from the due date, and Spellbook may suspend access when a fee is overdue by 30 days or more. The firm still owes the fees for that period.
+A: Interest can apply from the due date, and once a fee is 30 days or more overdue, Spellbook may suspend your access. You’d still owe the fees for that period.
 [/faq]
 
 ## Sources

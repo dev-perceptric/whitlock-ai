@@ -2,7 +2,7 @@
 kind: how-to
 title: How to Write a Case Chronology With AI
 h1: How to Write a Case Chronology With AI
-description: Turn case documents into one dated table with sources, conflicts and gaps. Includes the columns to use, a worked example and a prompt to copy.
+description: Learn how to turn case documents into one dated table with sources, conflicts and gaps. Includes the columns, a worked example and a prompt to copy.
 figure: clock
 beside: files, timeline
 demo: events
@@ -10,13 +10,23 @@ next: best-case-chronology-software, how-to-write-a-deposition-outline, how-to-s
 checked: 2026-12-26
 ---
 
-To write a case chronology, collect the documents, list every dated event with its source, combine duplicates into one table in date order, and mark the points where documents disagree. Add new events as discovery continues. AI can extract the events from a large set of documents. A person should confirm the important dates and decide which events matter.
+Every case has a story, but it rarely arrives in order. It’s scattered across emails, contracts, calendars and testimony, and some of those documents disagree with each other. A case chronology puts all of it into one table, so anyone on the team can see what happened, when, and which document says so.
+
+Building one takes five moves:
+
+1. Collect the documents.
+2. List every dated event with its source.
+3. Combine the duplicates into one table, in date order.
+4. Mark the points where documents disagree.
+5. Keep adding events as discovery continues.
+
+AI is a big help with the second one, because it can pull events out of a large set of documents. You still have to confirm the important dates and decide which events matter. We’ll show you how to do both, using a late delivery case as the example.
 
 [demo]
 
-## What does a case chronology contain?
+## What does a case chronology include?
 
-A case chronology is a table with one row for each event. Four columns are enough for most cases, and three more help when the facts are disputed.
+A case chronology is a table with one row for each event. For most cases, the first four columns below are all you need. Add the other three when the facts are disputed.
 
 | Column | What to record |
 | --- | --- |
@@ -28,52 +38,56 @@ A case chronology is a table with one row for each event. Four columns are enoug
 | Disputed (optional) | Who disputes it, and the source for the other version |
 | Bates number (optional) | The production number, so the exhibit is easy to find |
 
-Keep legal arguments and strategy out of the table. A neutral table can be given to an expert or used to prepare a witness, and a table with your comments cannot.
+You may be tempted to add your legal arguments and strategy while you’re in there. Keep them out. You can give a neutral table to an expert or use it to prepare a witness, but you can’t do that with a table full of your own comments.
 
 ## What to collect first
 
-- The pleadings, contracts, emails, reports, records and testimony. Include text messages and calendars, which often fix a date that nobody remembers.
-- The names of the main people and companies, with the other names used for each.
-- The first and last dates that matter to the claims, including any limitations period.
-- A list of documents that may be privileged, so their contents do not enter a version you share.
+Before you log a single event, get these four things together:
 
-Remove exact duplicates where you can. An email thread that was produced by five people will otherwise create the same event five times.
+- **The documents:** Pleadings, contracts, emails, reports, records and testimony. Don’t forget text messages and calendars, which often settle a date that nobody remembers.
+- **The names:** The main people and companies, plus any other names used for each.
+- **The time frame:** The first and last dates that matter to the claims, including any limitations period.
+- **A privilege list:** Documents that may be privileged, so their contents don’t end up in a version you share.
 
-## How to build a case chronology
+Remove exact duplicates where you can, too. If five people produced the same email thread, you’ll otherwise get the same event five times.
 
-### 1. Extract the events
+## How to build a case chronology, step by step
 
-Go through one document at a time and record every dated event that could matter. Include events that seem minor, such as a missed call. They can explain a gap later.
+### 1. Pull out the events
+
+Go through one document at a time and record every dated event that could matter. That includes the ones that seem minor, like a missed call. A missed call can explain a gap you find later.
 
 ### 2. Separate the event from the document
 
-This is the step that most often goes wrong. An email dated May 6 may describe a meeting on May 2. The meeting belongs on May 2. The email is a separate row on May 6 if it matters who knew what, and when.
+This is where chronologies most often go wrong. Say an email dated May 6 describes a meeting on May 2. The meeting goes in on May 2. The email gets its own row on May 6, but only if it matters who knew what, and when.
 
-AI makes the same mistake, because the date at the top of a document is the easiest one to find. Look for several events on one date, and check whether they are descriptions of earlier ones.
+AI makes the same mistake, because the date at the top of a document is the easiest one to find. To catch it, look for several events on one date and check whether they’re really descriptions of earlier ones.
 
-### 3. Keep the certainty of the date
+### 3. Keep the date as certain as the source
 
-Write “about March 2025” when the source says “in early spring”. The other side can attack an exact date that no document supports. For sorting, place the row at the start of the period and leave the words as they are.
+If the source says “in early spring”, write “about March 2025”. Don’t turn it into an exact date, because the other side can attack an exact date that no document supports.
 
-### 4. Combine duplicates
+You still need to sort that row somewhere. Place it at the start of the period, and leave the words as they are.
 
-If three documents describe the same event, use one row and list all three sources. Independent sources make a fact stronger, so note when two of them only repeat the third.
+### 4. Combine the duplicates
 
-### 5. Record conflicts
+When three documents describe the same event, use one row and list all three sources. A fact gets stronger with each independent source, so make a note if two of them are only repeating the third.
 
-If documents give different dates or accounts, show both and mark the conflict. Leave it open until there is a reason to prefer one, because the conflict may be the most important fact in the case.
+### 5. Record the conflicts
+
+What if two documents give different dates, or different accounts? Show both and mark the conflict. Then leave it open until you have a reason to prefer one, because that conflict may turn out to be the most important fact in the case.
 
 ### 6. Look for gaps
 
-Read the dates alone, without the events. A long gap can point to missing documents, and it gives you questions for the next deposition.
+Now read down the date column on its own and ignore the events. Long gaps will stand out. A gap can point to missing documents, and it gives you questions for the next deposition.
 
 ### 7. Prepare a short version
 
-The full table is a working document. For a judge, mediator or client, choose the 15 to 25 events that explain the case, and keep the source in each row.
+The full table is a working document for your team. A judge, a mediator or a client needs something shorter, so choose the 15 to 25 events that explain the case. Keep the source in each row.
 
-## Example of a case chronology
+## Case chronology example
 
-A buyer sued its supplier for late delivery of equipment. The table is prepared for the supplier, whose operations manager is Ito.
+Here’s how it all looks in a finished table. A buyer sued its supplier for late delivery of equipment, and we’re preparing the chronology for the supplier. Its operations manager is Ito.
 
 | Date | Event | People | Source |
 | --- | --- | --- | --- |
@@ -84,26 +98,27 @@ A buyer sued its supplier for late delivery of equipment. The table is prepared 
 | Apr. 1, 2025 | Delivery date passes. | None named | Agreement, p. 3 |
 | Apr. 15, 2025 | Goods delivered, 14 days late. | Walsh | Delivery note, p. 1 |
 
-**Conflict:** The complaint says that the buyer first learned of the delay on April 1 (paragraph 22). Walsh testified to a call on March 20 (44:3–17), and the email of March 21 supports that date.
+With the events in order, two things jump out:
 
-**Gap:** There are no messages between January 13 and March 18, which is 64 days. Request the project updates for that period.
+- **A conflict:** The complaint says that the buyer first learned of the delay on April 1 (paragraph 22). Walsh testified to a call on March 20 (44:3–17), and the email of March 21 supports that date.
+- **A gap:** There are no messages between January 13 and March 18, which is 64 days. The next step is to request the project updates for that period.
 
-The email of March 21 is a good test of the method. If the call had been entered on the date of the email, the table would show two calls, and the 12 days of notice before April 1 would become 11.
+The March 21 email also shows why step 2 matters so much. If you’d entered the call on the date of the email, the table would show two calls. The 12 days of notice before April 1 would become 11, and in a case about late delivery, that’s a number people will argue over.
 
-## How to use a chronology in federal court
+## How can you use a chronology in federal court?
 
-A chronology made for a case is usually an internal document, so plan its use before you share it.
+A chronology you make for a case is usually an internal document. The moment you share it or show it to someone, different rules come into play, so plan for these four situations first:
 
-- **Protection.** [Rule 26(b)(3)](https://www.law.cornell.edu/rules/frcp/rule_26) ordinarily protects documents prepared in anticipation of litigation or for trial. The other side can still obtain them on a showing of substantial need and undue hardship.
-- **Witnesses.** If a witness uses the chronology to refresh memory, [Federal Rule of Evidence 612](https://www.law.cornell.edu/rules/fre/rule_612) can give the adverse party a right to see it. For use before the testimony, the court decides whether justice requires it.
-- **A summary as evidence.** [Rule 1006](https://www.law.cornell.edu/rules/fre/rule_1006) allows a summary or chart that proves the content of voluminous admissible records. The originals must be made available to the other parties.
-- **A timeline as an aid.** A timeline that only helps the jury follow the evidence falls under [Rule 107](https://www.law.cornell.edu/rules/fre/rule_107), in force since December 1, 2024. It is not evidence, and it goes to the jury room only if all parties consent or the court orders it for good cause.
+- **Keeping it protected:** [Rule 26(b)(3)](https://www.law.cornell.edu/rules/frcp/rule_26) ordinarily protects documents prepared in anticipation of litigation or for trial. The other side can still get them if it shows substantial need and undue hardship.
+- **Showing it to a witness:** If a witness uses the chronology to refresh memory, [Federal Rule of Evidence 612](https://www.law.cornell.edu/rules/fre/rule_612) can give the adverse party a right to see it. When the witness used it before testifying, the court decides whether justice requires that.
+- **Offering it as evidence:** [Rule 1006](https://www.law.cornell.edu/rules/fre/rule_1006) allows a summary or chart that proves the content of voluminous admissible records. You have to make the originals available to the other parties.
+- **Using it as a visual aid:** A timeline that only helps the jury follow the evidence falls under [Rule 107](https://www.law.cornell.edu/rules/fre/rule_107), in force since December 1, 2024. It isn’t evidence, and it goes to the jury room only if all parties consent or the court orders it for good cause.
 
-State rules on work product and exhibits may differ.
+If you’re in state court, check your own rules on work product and exhibits, because they may differ.
 
-## How to write a chronology with Whitlock
+## How to write a case chronology with Whitlock
 
-Whitlock offers two ways, and the number of documents decides between them.
+You can do this two ways in Whitlock. Which one you pick depends on how many documents you have.
 
 **For a small set of documents**
 
@@ -112,20 +127,24 @@ Whitlock offers two ways, and the number of documents decides between them.
 3. Choose the Vault, select **Review plan**, then **Run workflow**. The first step lists the dated events in each document. The second combines them into one table and lists the conflicts.
 4. Choose **Download Word**, then check the dates and edit the table there.
 
-A run reads the whole Vault, up to 400,000 characters. If the Vault is larger, Whitlock asks for fewer or smaller files. Do not add records with protected health information, because Whitlock has no HIPAA business associate agreement yet.
+A run reads the whole Vault, up to 400,000 characters. If yours is larger, Whitlock will ask you for fewer or smaller files.
 
 **For a full case file**
 
-1. Open the Vault, choose the **Facts** tab and select **Read files**. Each event is saved with its people, quotation and page. Whitlock reads the first 150,000 characters of each file here, so split a long transcript or report before you upload it.
+1. Open the Vault, choose the **Facts** tab and select **Read files**. Whitlock saves each event with its people, quotation and page. It reads the first 150,000 characters of each file here, so split a long transcript or report before you upload it.
 2. Open **Timeline**, and filter it by person or issue.
-3. Correct any event on the page, then choose **Word chronology** to download the table.
-4. When a production arrives, add it to the Vault and select **Read new files**. The events you changed or added are kept.
+3. Correct any event right on the page, then choose **Word chronology** to download the table.
+4. When a production arrives, add it to the Vault and select **Read new files**. Whitlock keeps the events you changed or added.
 
-The view **Who knew what, when** answers questions such as “Who knew about the delay before April 1?” and shows the earliest source. Whitlock cannot tell you which events a judge will find important, so the short version remains your work.
+While you’re in there, try the view called **Who knew what, when**. You can ask it something like “Who knew about the delay before April 1?” and it’ll show you the earliest source.
 
-See the [case chronology page](/use-cases/case-chronologies) for a sample, or [case chronology software](/blog/best-case-chronology-software) for other tools.
+Two things to keep in mind. We don’t have a HIPAA business associate agreement yet, so don’t add records with protected health information. And Whitlock can’t tell you which events a judge will find important, so writing the short version is still up to you.
 
-## Prompt for a case chronology
+You can see a sample on our [case chronology page](/use-cases/case-chronologies), or compare other tools in our list of [case chronology software](/blog/best-case-chronology-software).
+
+## A case chronology prompt you can copy
+
+Using a different AI tool? Give it your documents and this prompt. It covers the trickiest steps above: the event date, the duplicates, the conflicts and the gaps.
 
 ```
 From these documents, list every dated event as a table with four columns: Date, Event, People, Source.
@@ -138,24 +157,26 @@ Write "Date not stated" for an important event without a date. Do not add anythi
 
 ## What to check before you share the chronology
 
-- Open the source behind each event that you plan to use.
-- Check dates written in numbers. 04/05 can mean April 5 or May 4.
-- Confirm that people with similar names have not been combined.
-- Search the documents for key names, and look for events that are missing.
-- Read each row for an opinion or a legal conclusion, such as “negligently”, and replace it with the fact.
-- Remove privileged and confidential material.
+Someone is going to rely on this table, so give it one last read with this list next to you:
 
-Testimony usually adds the most rows after the first draft. A [deposition summary with page and line](/blog/how-to-summarize-a-deposition) gives you the source for each one.
+- **Sources:** Open the source behind each event you plan to use.
+- **Number-only dates:** 04/05 can mean April 5 or May 4, so check which one the document meant.
+- **Similar names:** Make sure two people with similar names haven’t been combined into one.
+- **Missing events:** Search the documents for key names and look for events that didn’t make it into the table.
+- **Opinions:** Read each row for an opinion or a legal conclusion, such as “negligently”, and replace it with the fact.
+- **Privilege:** Take out privileged and confidential material.
+
+After the first draft, most of your new rows will usually come from testimony. That’s when a [deposition summary with page and line](/blog/how-to-summarize-a-deposition) pays off, because it already gives you the source for each one.
 
 [faq]
 Q: What is the difference between a chronology and a timeline?
-A: A chronology is usually a detailed table with sources, used by the legal team. A timeline is often a short visual version for a judge, jury or mediator.
+A: A chronology is usually a detailed table with sources, and the legal team uses it. A timeline is often a short visual version made for a judge, jury or mediator.
 Q: When should I start a chronology?
-A: At the start of the case. A first version made from the client’s documents helps you plan discovery and prepare for depositions.
+A: Right at the start of the case. Even a first version made from the client’s documents helps you plan discovery and prepare for depositions.
 Q: Is a case chronology privileged?
-A: It may be protected as work product when it is prepared for litigation, but the answer depends on the facts and the jurisdiction. Sharing it can affect that protection, so decide with care who receives it.
+A: It may be protected as work product when you prepare it for litigation, but the answer depends on the facts and the jurisdiction. Sharing it can affect that protection, so think carefully about who receives it.
 Q: Should a chronology include facts that hurt the client?
-A: Yes, in the internal version. The legal team needs to see them early, and a gap where a harmful event belongs will be noticed by the other side.
+A: Yes, in the internal version. Your team needs to see those facts early. If you leave a gap where a harmful event belongs, the other side will notice it.
 [/faq]
 
 ## Sources

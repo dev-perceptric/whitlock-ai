@@ -2,7 +2,7 @@
 kind: list
 title: 11 Best Contract Comparison Software Tools (2027)
 h1: 11 Best Contract Comparison Software Tools (2027)
-description: Compare 11 contract comparison tools that make redlines or explain differences, with file types, scans, privacy, prices and a short test.
+description: We compare 11 contract comparison tools for Word, PDFs and scans, with pros, cons, public prices and a six-step test you can run on your own files.
 figure: scales
 beside: clause, lens
 demo: word
@@ -10,17 +10,28 @@ next: how-to-compare-two-contracts, best-ai-contract-redlining-tools, best-word-
 checked: 2026-12-26
 ---
 
-The other side returns a contract as a clean PDF and writes that only the notice address changed. Contract comparison software tells you whether that is true. It sets your last version against theirs and marks each word that was added, removed or moved.
+The other side sends your contract back as a clean PDF. According to the email, only the notice address changed. Do you take their word for it?
 
-Eight of the tools below do that job, and two of those begin with something you may already own. The last three compare meaning, which helps when the documents are different contracts and a redline would be a page of red ink.
+With contract comparison software, you don’t have to. It sets your last version against theirs and marks each word that was added, removed or moved, so you can see for yourself.
+
+Eight of the 11 tools on this list do that job, and two of those begin with something you may already own. The last three compare meaning instead. They’re for the times when you have two different contracts and a redline would just be a page of red ink.
+
+Below, you’ll find what each tool can read, what it costs and where it stops, plus a short test you can run on your own files.
 
 ## What is contract comparison software?
 
 **Contract comparison software reads two versions of a contract, or two different contracts, and shows how they differ.**
 
-A text comparison follows fixed rules, so the same two files give the same result each time. An AI comparison reads for meaning and explains the effect of a change. For the final check before signature, use a text comparison, because an AI summary can pass over a deleted “not” in a sentence that still reads well.
+There are two ways to do that, and they’re good at different things:
 
-## Types of contract comparison software
+- **A text comparison** follows fixed rules, so the same two files give you the same result each time.
+- **An AI comparison** reads for meaning and explains the effect of a change.
+
+For the final check before signature, go with a text comparison. An AI summary can pass over a deleted “not” in a sentence that still reads well.
+
+## Which type of contract comparison software do you need?
+
+That depends on the files you have in front of you:
 
 | Your task | What you need | Tools |
 | --- | --- | --- |
@@ -30,9 +41,9 @@ A text comparison follows fixed rules, so the same two files give the same resul
 | Their paper and your standard form | A comparison by clause | Definely, Spellbook, Whitlock |
 | Files that may not leave your computer | A desktop app | Draftable, Diffchecker, BoostDraft |
 
-## What to test in contract comparison software
+## How do you test contract comparison software?
 
-Sales demos use tidy files. Make a pair of your own from a closed matter, then change six things in the second copy.
+Sales demos use tidy files, so they won’t tell you much. Make your own test pair from a closed matter. Take the contract, save a second copy, and make these six changes to it:
 
 1. Change one number inside a table.
 2. Move a clause to a new section without editing it.
@@ -41,28 +52,30 @@ Sales demos use tidy files. Make a pair of your own from a closed matter, then c
 5. Change the font of a paragraph and nothing else.
 6. Save the second copy as a PDF, then print and scan a page of it.
 
-Run the pair through each tool. A good result finds the first four, keeps the font change separate and reads the scanned page. Our guide to [comparing two contracts](/blog/how-to-compare-two-contracts) explains how to work through the differences once you have them.
+Now run the pair through each tool. A good one finds the first four changes, keeps the font change separate and reads the scanned page.
+
+Finding the differences is only half of the work, of course. Our guide to [comparing two contracts](/blog/how-to-compare-two-contracts) explains what to do with them once you have them.
 
 ## The 11 best contract comparison tools
 
-Choose an answer to each question and see which tools remain.
+Pick an answer to each question, and we’ll show you which tools are left.
 
 [match]
-Q: What are you comparing?
+Q: What do you need to compare?
 - Two Word versions: Microsoft Word, Litera Compare, Draftable, Diffchecker, Clausul, Version Story, BoostDraft
 - Word against PDF, or a scan: Litera Compare, Draftable, Diffchecker, Version Story, BoostDraft
 - Two PDFs: Litera Compare, Draftable, Diffchecker, Version Story, Adobe Acrobat, BoostDraft
 - A contract against our own form: Definely, Spellbook, Whitlock
-Q: What do you need at the end?
-- A redline to send: Microsoft Word, Litera Compare, Draftable, Diffchecker, Clausul, Version Story
+Q: What do you want to end up with?
+- A redline I can send: Microsoft Word, Litera Compare, Draftable, Diffchecker, Clausul, Version Story
 - A list of what changed: Adobe Acrobat, Clausul, Litera Compare
 - An explanation of each difference: Definely, Spellbook, Whitlock, Litera Compare
-Q: Which computers do you use?
+Q: Which computers does your office use?
 - Windows desktops: Microsoft Word, Litera Compare, Draftable, Diffchecker, BoostDraft
 - Mac desktops: Diffchecker
-- A web browser is fine: Clausul, Version Story, Whitlock, Draftable, Diffchecker
-Q: What is your budget?
-- We already pay for it: Microsoft Word, Adobe Acrobat
+- Anything with a web browser: Clausul, Version Story, Whitlock, Draftable, Diffchecker
+Q: What’s your budget?
+- Something we already pay for: Microsoft Word, Adobe Acrobat
 - A published price: Draftable, Diffchecker, Clausul, Adobe Acrobat, Whitlock
 - A quote is fine: Litera Compare, BoostDraft, Definely, Spellbook
 [/match]
@@ -71,39 +84,39 @@ Q: What is your budget?
 
 [picture word-compare]
 
-**Best for:** two Word drafts, compared now, at no extra cost.
+**Best for:** Two Word drafts, compared now, at no extra cost.
 
-You can begin with the tool that is already open. On the Review tab in Word, choose Compare, pick the original and the revised document, and Word opens a third document with every difference marked. Your two files stay as they were.
+Let’s start with the tool you probably have open already. On the Review tab in Word, choose Compare, then pick the original and the revised document. Word opens a third document with every difference marked, and your two files stay as they were.
 
-You decide whether changes appear by character or by whole word, and whether comments and formatting count. Whole words are easier to read when a date or an amount moves. If either file still holds tracked changes, Word asks before it treats them as accepted, so look at them first.
+You can have the changes shown by character or by whole word, and you decide whether comments and formatting count. We’d go with whole words, because they’re easier to read when a date or an amount moves. And if either file still holds tracked changes, look at them first. Word asks before it treats them as accepted.
 
-For a firm that compares a few drafts a week, this is often enough. The paid tools earn their price on PDFs, scans, complicated tables and large volumes.
+If your firm compares a few drafts a week, this is often all you need. The paid tools below earn their price on PDFs, scans, complicated tables and large volumes.
 
 + Included in the software most firms already have
 + Changes shown by character or by word
 + The sources are left as they were
-~ The Compare command takes Word documents, so a PDF has to be converted first and may lose its layout.
+~ The Compare command takes Word documents, so you’d have to convert a PDF first, and it may lose its layout.
 ~ Microsoft’s instructions cover desktop Word on Windows, so test the command first if your office uses Macs.
 
 [price word-compare]
 
-**Consider something else if** the other side sends PDFs.
+**Consider something else if** the other side sends you PDFs.
 
 ## 2. Litera Compare
 
 [picture litera-compare]
 
-**Best for:** firms that compare every kind of file and keep documents in iManage or NetDocuments.
+**Best for:** Firms that compare every kind of file and keep documents in iManage or NetDocuments.
 
-Where Word stops at Word files, Litera Compare continues with PDF, Excel and PowerPoint. A redline can show changes in tables, images, footnotes, headers and numbering, which are the places a quick comparison tends to miss.
+Word stops at Word files. Litera Compare keeps going, with PDF, Excel and PowerPoint. Its redlines can also show changes in tables, images, footnotes, headers and numbering, which are the places a quick comparison tends to miss.
 
-An associate can right-click two versions in iManage, run the comparison and save the pages that changed as a short PDF for the client. The same result can go to opposing counsel as a Word file with tracked changes. Litera’s assistant, Lito, can then explain what changed and what the risk is.
+Here’s how an associate might use it. They right-click two versions in iManage, run the comparison, and save only the pages that changed as a short PDF for the client. Opposing counsel gets the same result as a Word file with tracked changes. If the client then asks what it all means, Litera’s assistant, Lito, can explain what changed and what the risk is.
 
 + Word, PDF, Excel and PowerPoint
 + A file with only the changed pages
 + Starts from iManage, NetDocuments or SharePoint
-~ Its Word and PDF versions behave differently, and only the Word one reads scans, so train people on which to open.
-~ We could not confirm a public price, so a small firm cannot weigh it against the next two tools without a call.
+~ Its Word and PDF versions behave differently, and only the Word one reads scans, so show your team which one to open.
+~ We couldn’t confirm a public price, so a small firm can’t weigh it against the next two tools without a call.
 
 [price litera-compare]
 
@@ -115,14 +128,16 @@ An associate can right-click two versions in iManage, run the comparison and sav
 
 **Best for:** Windows firms that want legal redlines on their own computers.
 
-Before you sign, one question matters: is the signed PDF the same as the final Word draft? Draftable reads scanned pages with built-in text recognition, so it can compare the two directly.
+Is the signed PDF really the same as the final Word draft? It’s a question you want answered before you sign, and Draftable can answer it directly. It has built-in text recognition, so it reads the scanned pages and compares them with your Word file.
 
-The desktop app works on your computer and does not upload the documents. The legal plan exports tracked changes and connects to iManage, NetDocuments and SharePoint. A smaller plan for other business teams costs about half as much, and it leaves out redlines, so a law firm should look at the legal plan.
+If you’re worried about confidentiality, the desktop app works on your own computer and doesn’t upload the documents.
+
+There are two plans to choose from. The legal plan exports tracked changes and connects to iManage, NetDocuments and SharePoint. The smaller plan, made for other business teams, costs about half as much but leaves out redlines, so as a law firm you’ll want the legal one.
 
 + Signed scan compared with the Word original
 + Documents stay on your computer in the desktop app
 + Free web tool for two PDF or Word files
-~ There is no Mac app, and the price page lists one for late 2027, so a mixed office needs another tool until then.
+~ There’s no Mac app. The price page lists one for late 2027, so a mixed office needs another tool until then.
 ~ The trial lasts five days, so have your test files ready on the first one.
 
 [price draftable]
@@ -133,17 +148,19 @@ The desktop app works on your computer and does not upload the documents. The le
 
 [picture diffchecker]
 
-**Best for:** offices with Windows, Mac and Linux computers that need offline comparison.
+**Best for:** Offices with Windows, Mac and Linux computers that need offline comparison.
 
-An office with a mix of computers has few choices for desktop comparison. Diffchecker Legal runs on Windows, Mac and Linux. It compares Word, PDF, Excel and scanned files, then exports the redline as a PDF, a Word file or tracked changes.
+If half of your office is on Macs, your choices for desktop comparison are limited. Diffchecker Legal is one of them, and it runs on Windows, Mac and Linux. It compares Word, PDF, Excel and scanned files, and it exports the redline as a PDF, a Word file or tracked changes.
 
-The desktop app works offline, so a confidential draft stays on the machine. It can also compare whole folders, which helps when a closing binder arrives with 40 documents and a note that nothing has changed. Draftable has more connections to document systems, while Diffchecker covers Mac and Linux.
+The desktop app works offline, so a confidential draft stays on the machine. It can compare whole folders as well. Think of a closing binder that arrives with 40 documents and a note saying that nothing has changed. You can check all of them in one go.
+
+Compared with Draftable, it has fewer connections to document systems. What you get in return is Mac and Linux.
 
 + Redlines as PDF, Word or tracked changes
 + Compares folders and batches of files
 + 14-day trial of the Legal version with no card
 ~ The free website sends Word and PowerPoint files to a conversion service first, so use the desktop app for client documents.
-~ Only the Legal and Enterprise plans connect to iManage, so the cheaper plans mean saving files by hand.
+~ Only the Legal and Enterprise plans connect to iManage. On the cheaper plans, you’ll be saving files by hand.
 
 [price diffchecker]
 
@@ -153,17 +170,17 @@ The desktop app works offline, so a confidential draft stays on the machine. It 
 
 [picture clausul]
 
-**Best for:** small firms that exchange Word drafts and want to know what was changed without tracking.
+**Best for:** Small firms that exchange Word drafts and want to know what was changed without tracking.
 
-Suppose the other side tracked four edits and made a fifth without tracking it. Clausul is built around that situation. You upload the version you sent and the draft you received, and it lists the tracked changes, the untracked ones and what happened to each proposal you made.
+Imagine that the other side tracked four edits and made a fifth without tracking it. That’s the situation Clausul is built for. You upload the version you sent and the draft you received, and it gives you three things: the tracked changes, the untracked ones, and what happened to each proposal you made.
 
-It separates formatting from content, so a new font does not hide a new liability cap. A clause that moved is labeled as moved, with its old and new places linked. A full deletion and insertion would say much less.
+It’s also careful about what counts as a change. Formatting is kept apart from content, so a new font can’t hide a new liability cap. And if a clause moved, Clausul labels it as moved and links the old place to the new one, which tells you a lot more than a full deletion and insertion would.
 
 + Untracked changes listed on their own
 + Formatting kept apart from wording
 + Free tool for two Word files, with no account
-~ It reads Word files only, so a signed PDF needs one of the tools above.
-~ It works on the web and keeps files for up to 14 days unless you delete them, so check client terms on uploads.
+~ It only reads Word files, so you’ll need one of the tools above for a signed PDF.
+~ It works on the web and keeps files for up to 14 days unless you delete them, so check your client’s terms on uploads.
 
 [price clausul]
 
@@ -173,17 +190,19 @@ It separates formatting from content, so a new font does not hide a new liabilit
 
 [picture version-story]
 
-**Best for:** long negotiations in which someone keeps asking when a clause changed.
+**Best for:** Long negotiations in which someone keeps asking when a clause changed.
 
-Round six of a contract raises questions about round two. Version Story keeps the history and compares any two versions, including ones that are several rounds apart. It handles Word, PDF and scanned PDF files in any pairing.
+By round six of a negotiation, someone will ask what the clause said in round two. Version Story keeps the whole history, so you can compare any two versions, even ones that are several rounds apart. It takes Word, PDF and scanned PDF files, in any pairing.
 
-Comments are part of the comparison. Each one is labeled as added, removed, edited or unchanged, so you can see that a question was deleted without an answer. The redline downloads as a PDF or a Word file with tracked changes, and the tool also works inside Claude and ChatGPT.
+It follows the comments too. Each one is labeled as added, removed, edited or unchanged, so if somebody deleted your question without answering it, you’ll see that.
+
+When you’re done, the redline downloads as a PDF or as a Word file with tracked changes. The tool also works inside Claude and ChatGPT.
 
 + Compares versions that are not next to each other
 + Tracks what happened to each comment
 + Reads scanned PDFs
-~ We found no price on its website, so ask what happens after the free start.
-~ We found no iManage connection, so ask how versions get in and out of your document system.
+~ We didn’t find a price on its website, so ask what happens after the free start.
+~ We didn’t find an iManage connection either, so ask how versions get in and out of your document system.
 
 [price version-story]
 
@@ -195,35 +214,35 @@ Comments are part of the comparison. Each one is labeled as added, removed, edit
 
 **Best for:** PDF contracts with plans, exhibits or drawings.
 
-A lease with a site plan is awkward for tools that look only at words. Compare Files in Acrobat sets two PDFs side by side, opens with a summary and can include pictures or ignore them.
+Tools that only look at words have a hard time with something like a lease with a site plan. Compare Files in Acrobat sets the two PDFs side by side and opens with a summary, and you choose whether it includes the pictures or ignores them.
 
-Acrobat Studio adds AI Assistant, which can recognize a contract, pull out key terms and look for differences across up to 10 contracts, with links to the source. That is useful for a set of similar supplier agreements. It answers a different question from Compare Files, which looks for every change between two versions.
+There’s a second feature here that’s easy to confuse with the first. Acrobat Studio adds AI Assistant, which can recognize a contract, pull out the key terms and look for differences across up to 10 contracts, with links to the source. Use that one for a set of similar supplier agreements. When you need every change between two versions, use Compare Files.
 
 + Side-by-side view with a summary
 + Pictures included or left out, as you choose
 + Seven-day trial of Acrobat Pro
-~ For scanned pages it compares the image, so a slightly crooked scan can show changes that are not real.
-~ Acrobat Standard does not include Compare Files, so check which plan your firm has.
+~ For scanned pages it compares the image, so a slightly crooked scan can show changes that aren’t real.
+~ Acrobat Standard doesn’t include Compare Files, so check which plan your firm has.
 
 [price adobe-acrobat]
 
-**Consider something else if** the reply has to be a Word file with tracked changes.
+**Consider something else if** your reply has to be a Word file with tracked changes.
 
 ## 8. BoostDraft
 
 [picture boostdraft]
 
-**Best for:** contract teams on Windows that want comparison beside proofreading.
+**Best for:** Contract teams on Windows that want comparison beside proofreading.
 
-BoostDraft Compare handles Word, PDF, Excel and PowerPoint files, and a Word file can be set against a PDF. The comparison runs on your own computer, with nothing uploaded, so it suits a client who does not allow cloud tools.
+Some clients simply don’t allow cloud tools. BoostDraft Compare suits them, because the comparison runs on your own computer and nothing is uploaded. It handles Word, PDF, Excel and PowerPoint files, and you can set a Word file against a PDF.
 
-You can try Compare alone for 14 days without a card. The wider product fixes numbering and layout and shows defined terms in Word, so it makes more sense for a team that will use both. If comparison is all you need, Draftable and Diffchecker publish their prices.
+You can try Compare on its own for 14 days without a card. But the wider product does more than that. It fixes numbering and layout, and it shows defined terms in Word, so it makes the most sense for a team that will use both. If comparison is all you’re after, Draftable and Diffchecker publish their prices.
 
 + Runs on your computer with no upload
 + Word compared with PDF
 + No minimum number of users
 ~ It needs Windows 10 or later, so Mac users are left out.
-~ The company does not publish what it charges per user, so budget approval waits for a quote.
+~ The company doesn’t publish what it charges per user, so budget approval has to wait for a quote.
 
 [price boostdraft]
 
@@ -233,17 +252,19 @@ You can try Compare alone for 14 days without a card. The wider product fixes nu
 
 [picture definely]
 
-**Best for:** checking a draft against your standard form or a term sheet in Word.
+**Best for:** Checking a draft against your standard form or a term sheet in Word.
 
-A redline is little help when the other side sends its own form. Every line differs, and most of the differences are harmless. Definely compares the two by substance, even when the clauses are worded or ordered differently, and quotes both documents for each point.
+From here on, the tools compare meaning. You’ll want one of them when the other side sends its own form, because then every line differs from yours, and most of those differences are harmless.
 
-If they left out your usual carve-outs from the liability cap, that appears in the panel in Word. It can also check a purchase agreement against the term sheet and point to an earn-out period that no longer matches. Changes you accept enter the draft as tracked changes.
+Definely compares the two documents by substance, even when the clauses are worded or ordered differently, and it quotes both of them for each point. Did they leave out your usual carve-outs from the liability cap? You’ll see it in the panel in Word. It can also check a purchase agreement against the term sheet, and point to something like an earn-out period that no longer matches.
+
+If you accept a change, it goes into the draft as a tracked change.
 
 + Works when the clauses are in a different order
 + Quotes from both documents
 + Finds missing clauses against a precedent
-~ It is made for complex deals and has no public price, so it is a large step for a firm with a few NDAs.
-~ We found a demo and no trial on its website, so ask to see your own form compared.
+~ It’s made for complex deals and has no public price, so it’s a big step for a firm with a few NDAs.
+~ We found a demo but no trial on its website, so ask to see your own form compared.
 
 [price definely]
 
@@ -253,17 +274,19 @@ If they left out your usual carve-outs from the liability cap, that appears in t
 
 [picture spellbook]
 
-**Best for:** contract lawyers who want the comparison and the reply in the same place.
+**Best for:** Contract lawyers who want the comparison and the reply in the same place.
 
-You have the other side’s services agreement open and your own template on file. In Word, Spellbook compares the open document with that one reference document, so you can go from a difference to new wording without changing programs.
+Finding a difference is one thing. You still have to write the answer, and Spellbook lets you do both without leaving Word. Let’s say you have the other side’s services agreement open and your own template on file. Spellbook compares the open document with that one reference document, and you can go straight from a difference to new wording.
 
-Its Associate product compares versions across a larger set, together with key terms and risks. When a draft comes back with redlines, Spellbook groups those that belong together and recommends an answer to each. Definely stays closer to pure checking, while Spellbook continues into drafting.
+For a larger set, there’s its Associate product, which compares versions together with key terms and risks. And when a draft comes back with redlines in it, Spellbook groups the ones that belong together and recommends an answer to each.
+
+So how do you choose between this and Definely? Definely stays closer to pure checking, and Spellbook continues into drafting.
 
 + Compares the open document with a reference
 + Suggests a response to existing redlines
 + Word and Google Docs add-ins
-~ One reference document at a time in the add-in, so a comparison of ten contracts needs Associate.
-~ There is no public price, so get a quote before you set it against the cheaper tools above.
+~ The add-in takes one reference document at a time, so you’d need Associate to compare ten contracts.
+~ There’s no public price, so get a quote before you set it against the cheaper tools above.
 
 [price spellbook]
 
@@ -273,25 +296,29 @@ Its Associate product compares versions across a larger set, together with key t
 
 [demo]
 
-**Best for:** law firms that need the differences explained, and already have a redline tool.
+**Best for:** Law firms that need the differences explained, and already have a redline tool.
 
-Whitlock is last because it does part of this job. It does not produce a redline of two files that you could send to the other side. It explains how two agreements differ, and it lets you mark up the contract in Word afterwards.
+We put our own tool last on this list, because it only does part of the job. Whitlock doesn’t produce a redline of two files that you could send to the other side. What it does is explain how two agreements differ, and then let you mark up the contract in Word.
 
-The **Compare two agreements** workflow puts both contracts in a table by topic, with section numbers, and includes any clause that appears in only one. A second step names the five most important differences, says which agreement is better for each side and lists what to ask for next. A related screen sets the other side’s paper beside your firm’s standard form and labels each clause as the same, changed, missing or added.
+You can compare in three ways:
 
-When you upload a new version of a file, Whitlock can show the words added and removed on screen. That view covers the text of the first 200,000 characters and ignores formatting.
+- **Two agreements:** The **Compare two agreements** workflow puts both contracts in a table by topic, with section numbers, and includes any clause that appears in only one of them. A second step names the five most important differences, says which agreement is better for each side and lists what to ask for next.
+- **Their paper and your form:** This screen sets the other side’s paper next to your firm’s standard form, and labels each clause as the same, changed, missing or added.
+- **Two versions of one file:** When you upload a new version, Whitlock can show you the words added and removed on screen. This view covers the text of the first 200,000 characters and ignores formatting.
 
 + A memo on the differences, with section numbers
 + Clause-by-clause view against your standard form
 + Included in every plan with contract review and matter search
-~ There is no redline file to download, so keep Word’s Compare or another tool for the version you send.
+~ There’s no redline file to download, so keep Word’s Compare or another tool for the version you send.
 ~ The explanation comes from AI, so read both clauses before you rely on a line in the table.
 
 [price whitlock]
 
 **Consider something else if** you need proof that two versions are identical.
 
-## Contract comparison software compared
+## How do these contract comparison tools compare?
+
+Here’s what each one can read, with its price and trial:
 
 | Tool | Compares | Public price | Trial |
 | --- | --- | --- | --- |
@@ -309,25 +336,27 @@ When you upload a new version of a file, Whitlock can show the words added and r
 
 ## Which contract comparison software should you choose?
 
-Let the files you receive decide.
+Look at the files that land in your inbox, and let them decide:
 
-- **Word files only:** begin with Word’s own Compare. Move to Clausul if untracked edits are your main worry.
-- **PDFs and signed scans:** Draftable on Windows, or Diffchecker on a Mac.
+- **Word files only:** Begin with Word’s own Compare. Move to Clausul if untracked edits are your main worry.
+- **PDFs and signed scans:** Draftable if you’re on Windows, or Diffchecker if you’re on a Mac.
 - **All file types in a large document system:** Litera Compare.
 - **PDFs with plans and exhibits:** Adobe Acrobat.
 - **The other side’s form:** Definely, Spellbook or Whitlock, with a redline tool beside it.
 
-Whichever you pick, make one rule for the firm. Before anyone signs, compare the signature version with the last draft the client approved, and save that comparison in the matter. For the markup that comes before that point, see [how to redline a contract in Word](/blog/how-to-redline-a-contract-in-word).
+Whichever you pick, make it a rule at your firm to run one last comparison. Before anyone signs, compare the signature version with the last draft your client approved, and save the result in the matter.
+
+And for the markup that comes before that point, see [how to redline a contract in Word](/blog/how-to-redline-a-contract-in-word).
 
 [faq]
 Q: Can I compare two contracts for free?
-A: Yes. Compare is part of Word. Draftable, Diffchecker and Clausul also have free web tools, but read how each one handles uploads before you use a client’s contract.
+A: Yes. If you have Word, Compare is already part of it. Draftable, Diffchecker and Clausul also have free web tools, but read how each one handles uploads before you use a client’s contract.
 Q: Can ChatGPT compare two contracts?
-A: It can describe the main differences. It may also miss a small edit, so use a text comparison when you need to find every change.
+A: It can describe the main differences, but it may miss a small edit. When you need to find every change, use a text comparison.
 Q: How do I compare a signed PDF with a Word draft?
 A: Use a tool that reads scans and accepts both file types, such as Draftable, Litera Compare, Diffchecker or Version Story. Then check the signature page, the exhibits and any handwritten change yourself.
 Q: What is the difference between a redline and tracked changes?
-A: Tracked changes record edits as someone makes them. A comparison redline is built afterward from two files, so it also shows edits that were made with tracking turned off.
+A: Tracked changes record edits as someone makes them. A comparison redline is built afterward from two files, so it also shows the edits that were made with tracking turned off.
 [/faq]
 
 ## Sources

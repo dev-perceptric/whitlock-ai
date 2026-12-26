@@ -2,7 +2,7 @@
 kind: how-to
 title: How to Summarize a Deposition With AI
 h1: How to Summarize a Deposition With AI
-description: Choose a format, record testimony with page and line, and list the admissions. Includes a template, a worked example, a prompt and final checks.
+description: How to summarize a deposition, step by step: pick a format, record testimony with page and line, and pull out the admissions. Template and prompt included.
 figure: transcript
 beside: microphone, lens
 demo: deposition
@@ -10,11 +10,17 @@ next: best-deposition-summary-software, how-to-write-a-deposition-outline, how-t
 checked: 2026-12-26
 ---
 
-To summarize a deposition, read the transcript once for the story. Then record the testimony by topic, with the page and line for each point and the witness’s own words for important answers. Finish with a list of admissions, inconsistencies and follow-up questions. AI can prepare the first draft in minutes. A person should check every reference before anyone relies on it.
+A full-day deposition can fill hundreds of pages, and only some of them will matter to your case. A good summary tells you which ones, and it lets you find the exact line when you need it in a motion or in front of a witness.
+
+Here’s the short version of how to write one. Read the transcript once for the story. Then record the testimony by topic, with the page and line for each point and the witness’s own words for the important answers. Finish with a list of admissions, inconsistencies and follow-up questions.
+
+AI can prepare that first draft in minutes, but a person still has to check every reference before anyone relies on it. In this guide, we’ll walk through the whole process, with a template, a worked example and a prompt you can copy.
 
 [demo]
 
-## Deposition summary formats
+## Which deposition summary format should you use?
+
+There are three common formats, and each one suits a different reader:
 
 | Format | What it is | When to use it |
 | --- | --- | --- |
@@ -22,21 +28,23 @@ To summarize a deposition, read the transcript once for the story. Then record t
 | Page-line summary | Testimony in transcript order, with references | Detailed records and cross-examination |
 | Narrative summary | A short account in paragraphs | Reports to a client or insurer |
 
-If the assigning lawyer has not said which one to use, write a topic summary. It answers the question a partner usually asks first, which is what the witness said about one issue.
+If the assigning lawyer hasn’t told you which one they want, go with a topic summary. It answers the question a partner usually asks first: what did the witness say about this issue?
 
-## What to collect first
+## What you need before you start
 
-- **The final transcript, in full size.** A rough draft may have different page and line numbers. A condensed copy, with four transcript pages on one sheet, can lead AI to give the wrong page.
-- **The exhibits.** An answer such as “Yes, that is my signature” means little without the document.
-- **The issues in the case.** The complaint, the answer and the jury instructions for each claim give you most of the topics.
-- **The status of the witness.** Record whether the person testified as a party, an officer, an employee, a Rule 30(b)(6) designee or an outsider.
-- **The errata sheet, if there is one.** It lists the changes the witness made after the deposition.
+Gather these five things first. They’ll save you from redoing the work later:
 
-The status matters because it affects how the testimony can be used. In federal court, [Rule 32(a)(3)](https://www.law.cornell.edu/rules/frcp/rule_32) lets an adverse party use the deposition of a party, or of its officer, director, managing agent or designee, for any purpose. For another employee, look at [Federal Rule of Evidence 801(d)(2)(D)](https://www.law.cornell.edu/rules/fre/rule_801), which covers statements on a matter within the scope of the job, made while the person held it.
+- **The final transcript, in full size:** A rough draft may have different page and line numbers. A condensed copy, with four transcript pages on one sheet, can also lead AI to give you the wrong page.
+- **The exhibits:** An answer like “Yes, that is my signature” doesn’t mean much without the document.
+- **The issues in the case:** The complaint, the answer and the jury instructions for each claim will give you most of your topics.
+- **The status of the witness:** Write down whether the person testified as a party, an officer, an employee, a Rule 30(b)(6) designee or an outsider.
+- **The errata sheet, if there is one:** It lists the changes the witness made after the deposition.
+
+Why does the witness’s status matter? Because it affects how you can use the testimony. In federal court, [Rule 32(a)(3)](https://www.law.cornell.edu/rules/frcp/rule_32) lets an adverse party use the deposition of a party, or of its officer, director, managing agent or designee, for any purpose. For any other employee, look at [Federal Rule of Evidence 801(d)(2)(D)](https://www.law.cornell.edu/rules/fre/rule_801), which covers statements on a matter within the scope of the job, made while the person held it.
 
 ## Deposition summary template
 
-Copy these headings into Word. The first four fit on half a page, and many readers will stop there.
+Here’s a template you can copy into Word. Keep the first four parts to half a page, because that’s where many readers will stop.
 
 | Part | What to write |
 | --- | --- |
@@ -48,48 +56,50 @@ Copy these headings into Word. The first four fit on half a page, and many reade
 | Follow-up | Questions, documents and witnesses to pursue |
 | Corrections | Changes on the errata sheet and the lines they affect |
 
-## How to write a deposition summary
+## How to write a deposition summary, step by step
 
-### 1. Read for the story
+### Step 1. Read the transcript for the story
 
-Read or skim the whole transcript and mark the passages that matter. Hold off on writing, because a witness often returns to a subject after a break and changes the answer.
+Read or skim the whole thing once and mark the passages that matter. Don’t write anything yet. Witnesses often come back to a subject after a break and change the answer, so notes you take too early may turn out wrong.
 
-### 2. Set up the topics
+### Step 2. Set up your topics
 
-Use the elements of each claim and defense, then add background, key events, documents, damages and credibility. Six to ten topics are enough for most witnesses.
+Start with the elements of each claim and defense. Then add background, key events, documents, damages and credibility. Six to ten topics are enough for most witnesses.
 
-### 3. Record one fact at a time
+### Step 3. Record one fact at a time
 
-Begin with the fact, then give the reference. The form 45:12–18 means page 45, lines 12 to 18. Start the range at the question, because an answer such as “Correct” has no meaning alone.
+Write the fact first, then the reference. The form 45:12–18 means page 45, lines 12 to 18.
 
-### 4. Quote the answers that matter
+Start each range at the question, because an answer like “Correct” doesn’t mean anything on its own.
 
-Paraphrase routine testimony. Quote admissions, denials and any answer that turns on a single word. “I do not recall” leaves room for a later memory, and “No” does not.
+### Step 4. Quote the answers that matter
 
-### 5. Mark the objections
+You can paraphrase routine testimony. But quote admissions, denials and any answer that turns on a single word. “I do not recall” leaves room for a later memory, and “No” doesn’t.
 
-Add “objection, form” beside the testimony it affects. Under [Rule 32(d)(3)(B)](https://www.law.cornell.edu/rules/frcp/rule_32), an objection to the form of a question is waived if it is not made during the deposition, so the record of who objected can decide a later dispute.
+### Step 5. Mark the objections
 
-### 6. Add the corrections
+Add “objection, form” next to the testimony it affects. Under [Rule 32(d)(3)(B)](https://www.law.cornell.edu/rules/frcp/rule_32), an objection to the form of a question is waived if nobody makes it during the deposition. So your note of who objected can decide a dispute months later.
 
-This is the step that is easiest to miss, because the errata sheet arrives weeks after the transcript. Under [Rule 30(e)](https://www.law.cornell.edu/rules/frcp/rule_30), if review is requested before the deposition is completed, the witness has 30 days after notice that the transcript is available to sign a statement of changes, with reasons.
+### Step 6. Add the corrections
 
-Suppose the reporter gives notice on March 20, 2026. Day 30 is Sunday, April 19, so the period runs to Monday, April 20 under [Rule 6(a)](https://www.law.cornell.edu/rules/frcp/rule_6). Put that date in the calendar and update the summary when the changes arrive. Keep the original answer beside the changed one.
+This is the easiest step to miss, because the errata sheet shows up weeks after the transcript does. Under [Rule 30(e)](https://www.law.cornell.edu/rules/frcp/rule_30), if review is requested before the deposition is completed, the witness has 30 days after notice that the transcript is available to sign a statement of changes, with reasons.
 
-### 7. List what comes next
+Let’s say the reporter gives notice on March 20, 2026. Day 30 is Sunday, April 19, so the period runs to Monday, April 20 under [Rule 6(a)](https://www.law.cornell.edu/rules/frcp/rule_6). Put that date in your calendar and update the summary when the changes arrive. Keep the original answer next to the changed one, so the reader can see both.
 
-End with the admissions, the inconsistent or evasive answers, and the questions or documents to request. If another witness is next, these points go into the [deposition outline](/blog/how-to-write-a-deposition-outline).
+### Step 7. List what comes next
 
-## Example of a deposition summary
+End with the admissions, the inconsistent or evasive answers, and the questions or documents to request. If you have another witness coming up, these points go straight into your [deposition outline](/blog/how-to-write-a-deposition-outline).
 
-The plaintiff, Elena Ruiz, fell on a wet floor in aisle 6 of a grocery store. Her lawyer deposed the store manager. This is part of the transcript.
+## Deposition summary example
+
+Let’s put those steps to work. The plaintiff, Elena Ruiz, fell on a wet floor in aisle 6 of a grocery store, and her lawyer deposed the store manager. Here’s part of the transcript:
 
 > **41:19** Q. What did you do after the customer told you about the water?
 > **41:21** A. I meant to send someone. We were short that day.
 > **41:23** Q. Did anyone go to aisle 6?
 > **41:24** A. Not before she fell. No.
 
-A weak entry says, “Ortega did not respond to the spill (41).” It leaves out the staffing explanation, which the defense will use, and it gives no lines. The entry in the table below keeps both.
+A weak entry would say, “Ortega did not respond to the spill (41).” That gives no lines, and it leaves out the staffing explanation, which the defense is going to use. The entry in the table below keeps both:
 
 > **Witness:** Daniel Ortega, store manager
 > **Date:** March 4, 2026
@@ -104,27 +114,35 @@ A weak entry says, “Ortega did not respond to the spill (41).” It leaves out
 | Inspections | The checklist requires an hourly inspection. None was recorded between noon and 3 p.m. | 52:3–53:9 |
 | Warning signs | Did not recall whether a sign was put out. | 57:16–20 |
 
-**Key admission:** He knew about the water about 15 minutes before the fall and sent nobody (38:7–15, 41:19–25, 44:6–13).
+Below the table, we pull out the three things a trial lawyer will look for:
 
-**Inconsistency:** He first said that the inspections were done every hour (29:11–14). He later agreed that three hours were not recorded (52:3–53:9).
-
-**Follow-up:** Request the staff schedule for that day and the original checklist. Ask the assistant manager who was assigned to aisle 6.
+- **Key admission:** He knew about the water about 15 minutes before the fall and sent nobody (38:7–15, 41:19–25, 44:6–13).
+- **Inconsistency:** He first said that the inspections were done every hour (29:11–14). He later agreed that three hours were not recorded (52:3–53:9).
+- **Follow-up:** Request the staff schedule for that day and the original checklist. Ask the assistant manager who was assigned to aisle 6.
 
 ## How to summarize a deposition with Whitlock
 
+If you’d rather start from a draft, Whitlock has a workflow for this. Here’s how to run it:
+
 1. Open a Vault, choose **Add files**, then **Upload files**, and add the transcript.
 2. Go to **Workflows** and open **Deposition summary**.
-3. Under **Vault file**, choose the transcript, then select **Review plan**. The plan shows the two steps and an estimate of the time.
+3. Under **Vault file**, choose the transcript, then select **Review plan**. You’ll see the two steps and an estimate of the time.
 4. Select **Run workflow**. The first step writes the summary by topic. The second lists admissions, inconsistent or evasive answers, and follow-up questions.
 5. Choose **Download Word**, then check the references and edit the text in Word.
 
-One run reads up to 400,000 characters, so split a very long transcript by volume. To compare the testimony with the rest of the file, ask in a thread, for example, “Where does this testimony conflict with the incident report?” The [deposition summary page](/use-cases/deposition-digests) shows the result on a sample.
+You can see the result on a sample on our [deposition summary page](/use-cases/deposition-digests). And if you want to compare the testimony with the rest of the file, just ask in a thread: “Where does this testimony conflict with the incident report?”
 
-Whitlock works from a finished transcript and does not record or transcribe a deposition. It has no HIPAA business associate agreement, so keep transcripts that contain protected health information out of it. If you need either one, see the [deposition summary software](/blog/best-deposition-summary-software) that other companies offer.
+There are a few limits to know about before you start:
 
-## Prompt for a deposition summary
+- **Length:** One run reads up to 400,000 characters, so split a very long transcript by volume.
+- **Transcription:** Whitlock works from a finished transcript. It doesn’t record or transcribe a deposition.
+- **Medical records:** We don’t have a HIPAA business associate agreement, so keep transcripts with protected health information out of it.
 
-This prompt works in any AI tool. Confirm first that the tool’s terms protect client information.
+If you need either of those last two, take a look at the [deposition summary software](/blog/best-deposition-summary-software) that other companies offer.
+
+## A deposition summary prompt you can copy
+
+You can use this prompt in any AI tool. Just make sure the tool’s terms protect client information first.
 
 ```
 Summarize this deposition transcript for the lawyer representing [party].
@@ -138,22 +156,25 @@ Then list: (1) key admissions, (2) inconsistent or evasive answers, with both re
 
 ## What to check before you rely on the summary
 
-- Open every reference behind a key admission. AI can give a correct quotation with the wrong line.
-- Compare the page numbers with the printed ones. Page 45 of the transcript may be page 47 of the PDF if there is a cover and an index.
-- Read the page before and after each quotation. If one party offers part of a deposition, [Rule 32(a)(6)](https://www.law.cornell.edu/rules/frcp/rule_32) lets the other side require the parts that in fairness belong with it.
-- Confirm who is speaking. Statements by counsel are easy to mistake for testimony.
-- Search the transcript for names, dates and exhibit numbers that the summary does not mention.
-- Quote from the certified transcript in anything you file.
+AI gets you to a draft quickly, but these are the mistakes we’d look for before the summary goes to anyone else:
+
+- **Wrong lines:** Open every reference behind a key admission. AI can give you a correct quotation with the wrong line.
+- **Wrong pages:** Compare the page numbers with the printed ones. Page 45 of the transcript may be page 47 of the PDF if there’s a cover and an index.
+- **Missing context:** Read the page before and after each quotation. If one party offers part of a deposition, [Rule 32(a)(6)](https://www.law.cornell.edu/rules/frcp/rule_32) lets the other side require the parts that in fairness belong with it.
+- **Wrong speaker:** Confirm who’s talking. It’s easy to mistake a statement by counsel for testimony.
+- **Gaps:** Search the transcript for names, dates and exhibit numbers that the summary doesn’t mention.
+
+And when you file something, quote from the certified transcript, not from the summary.
 
 [faq]
 Q: How long should a deposition summary be?
-A: Long enough to cover the issues and short enough to read before a hearing. A witness who speaks to one issue may need only a page. A main witness may need several.
+A: Long enough to cover the issues and short enough to read before a hearing. If the witness speaks to one issue, a page may be all you need. A main witness may need several.
 Q: What is the difference between a deposition summary and a digest?
-A: Many firms use the two words for the same thing. Others use “digest” for a page-line record in transcript order, so ask which one the lawyer expects.
+A: Many firms use the two words for the same thing. Others use “digest” for a page-line record in transcript order, so ask the lawyer which one they expect.
 Q: Who can write a deposition summary?
-A: A paralegal, a junior lawyer or an outside service often prepares it. The lawyer who relies on it should check the important parts.
+A: Usually a paralegal, a junior lawyer or an outside service prepares it. The lawyer who relies on it should still check the important parts.
 Q: How many pages is a full-day deposition?
-A: It varies with the pace of the questions, and a full day can fill hundreds of pages. Federal Rule 30(d)(1) limits a deposition to one day of seven hours unless the parties agree or the court orders otherwise.
+A: It depends on the pace of the questions, but a full day can fill hundreds of pages. Federal Rule 30(d)(1) limits a deposition to one day of seven hours unless the parties agree or the court orders otherwise.
 [/faq]
 
 ## Sources

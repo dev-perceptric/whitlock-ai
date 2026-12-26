@@ -2,7 +2,7 @@
 kind: how-to
 title: How to Compare Two Contracts With AI
 h1: How to Compare Two Contracts With AI
-description: Find every change between two drafts with Word, then judge what each one does. Also covers two different agreements, with tables and a prompt.
+description: How to compare two contracts: find every change with Word, then judge what each one does. Also covers two different agreements, with a prompt.
 figure: lens
 beside: clause, scales
 demo: purchase
@@ -10,11 +10,20 @@ next: best-contract-comparison-software, how-to-redline-a-contract-in-word, how-
 checked: 2026-12-26
 ---
 
-To compare two contracts, first decide what kind of comparison you need. For two drafts of the same contract, use Word’s **Compare** command to find every changed word, then use AI to explain what the changes do. For two different contracts, compare them by topic in a table, with the section from each. In both cases, a lawyer reads the clauses behind the differences that matter.
+“Minor comments attached.” If you’ve ever received a contract with a note like that, you’ve probably asked yourself: are they really minor? And are they all there?
+
+How you find out depends on what you’re comparing:
+
+- **Two drafts of the same contract:** Use Word’s **Compare** command to find every changed word, then use AI to explain what the changes do.
+- **Two different contracts:** Compare them by topic in a table, with the section from each.
+
+In both cases, a lawyer still has to read the clauses behind the differences that matter. We’ll walk through both methods here, using a $6 million purchase agreement as the example, and you’ll find a prompt you can copy near the end.
 
 [demo]
 
-## Which comparison do you need?
+## Which type of contract comparison do you need?
+
+Find your documents in the first column, and the table will point you to the right method:
 
 | Your documents | Best method | What AI adds |
 | --- | --- | --- |
@@ -23,41 +32,50 @@ To compare two contracts, first decide what kind of comparison you need. For two
 | The other side’s form and your own form | A table by topic | A first draft of the table, and clauses that one side lacks |
 | Two offers, or an old agreement and a new one | A table by topic | The same |
 
-Word compares the text itself, so it shows every changed word. An AI model reads for meaning, and it can pass over a small edit because the sentence still sounds right. A single “not” can be that edit.
+You might be wondering why we don’t just hand both drafts to AI. It’s because Word and AI look at different things. Word compares the text itself, so it shows you every changed word. An AI model reads for meaning, and it can pass over a small edit because the sentence still sounds right. That small edit could be a single “not”.
 
 ## How to compare two drafts of the same contract
 
-### 1. Collect the right two files
+### Step 1. Collect the right two files
 
-Use the last draft you sent, taken from the email that carried it. The copy on your drive may include later edits. Save the draft you received without opening it for editing.
+You need the last draft you sent and the draft you got back. Take yours from the email that carried it, because the copy on your drive may include later edits. As for theirs, save it without opening it for editing.
 
-### 2. Run the comparison in Word
+### Step 2. Run the comparison in Word
 
-Go to **Review**, then **Compare**, and select **Compare** again. Choose the draft you sent under **Original document** and the draft you received under **Revised document**. Under **Show changes at**, choose **Word level**, and under **Show changes in**, choose **New document**.
+Here’s where to click:
 
-Word opens a third document with the differences as tracked changes. The two sources stay as they were. If either file contains tracked changes, Word asks whether to treat them as accepted.
+1. Go to **Review**, then **Compare**, and select **Compare** again.
+2. Choose the draft you sent under **Original document** and the draft you received under **Revised document**.
+3. Under **Show changes at**, choose **Word level**.
+4. Under **Show changes in**, choose **New document**.
+
+Word opens a third document with the differences as tracked changes, and your two source files stay as they were. If either file already contains tracked changes, Word asks whether to treat them as accepted.
 
 > **Combine** is on the same menu and does a different job. It merges edits from several reviewers into one file.
 
-### 3. Compare the result with the changes you were shown
+### Step 3. Look for changes you weren’t shown
 
-Place the draft you received beside your comparison. Any difference that appears only in your comparison was made without tracking, so read it first. It is often an accident, such as text pasted from another file.
+Put the draft you received next to your comparison. If a difference appears only in your comparison, it was made without tracking, so read that one first.
 
-### 4. Sort the differences
+Don’t assume the worst, though. It’s often an accident, such as text pasted from another file.
 
-Put each one in a group: commercial, legal, drafting or formatting. Work through the first two in detail. For drafting changes, check that no meaning moved with them, especially in a definition.
+### Step 4. Sort the differences
 
-### 5. Follow the changes that travel
+Put each difference in one of four groups: commercial, legal, drafting or formatting. Work through the first two in detail. For the drafting changes, check that no meaning moved with them, especially in a definition.
 
-A definition may be used in twenty places. When it changes, read each clause that uses it. Then check that every cross-reference still points to the right section.
+### Step 5. Follow the changes that travel
 
-### 6. Write the response
+Some changes don’t stay where they were made. A definition may be used in twenty places, so when it changes, you need to read each clause that uses it. Then check that every cross-reference still points to the right section.
 
-For each difference, record whether you accept it, reject it or offer something else. This table becomes the agenda for the next call.
+### Step 6. Write your response
 
-## Example of a contract comparison
+For each difference, write down whether you accept it, reject it or offer something else. By the end, you’ll have a table that doubles as the agenda for your next call.
 
-Ashby Marine Supply is buying the assets of a boat parts distributor for $6 million. The seller returned the purchase agreement with two tracked changes and a note that said, “Minor comments attached.” The comparison in Word found four.
+## Contract comparison example
+
+Let’s see those six steps at work. Ashby Marine Supply is buying the assets of a boat parts distributor for $6 million. The seller returned the purchase agreement with two tracked changes and a note that said, “Minor comments attached.”
+
+The comparison in Word found four:
 
 | Section | Our draft | Their draft | Tracked? | Effect on Ashby | Response |
 | --- | --- | --- | --- | --- | --- |
@@ -66,17 +84,20 @@ Ashby Marine Supply is buying the assets of a boat parts distributor for $6 mill
 | 1.1 “Knowledge of Seller” | “actual knowledge after reasonable inquiry” | “actual knowledge” | No | Six representations use this term, and each one is now weaker | Reject, and ask about the missing mark |
 | 7.4 Basket | Once claims exceed $50,000, Seller pays from the first dollar | Seller pays only the amount above $50,000 | No | On an $80,000 claim, Ashby recovers $30,000 where it would have recovered $80,000 | Reject |
 
-The untracked edits matter as much as the tracked ones. The new basket is only a few words long, and it takes $50,000 from Ashby’s total recovery once claims pass the threshold.
+As you can see, the untracked edits matter as much as the tracked ones. The new basket is only a few words long, yet it takes $50,000 from Ashby’s total recovery once claims pass the threshold.
 
-**Weak summary:** “Section 7.4 was revised to clarify the basket.”
+How you write that up matters too. Compare these two summaries of the same change:
 
-**Useful summary:** “Section 7.4 changes the basket from first-dollar to a deductible. This costs Ashby up to $50,000 in total. The change was not tracked.”
+- **Weak summary:** “Section 7.4 was revised to clarify the basket.”
+- **Useful summary:** “Section 7.4 changes the basket from first-dollar to a deductible. This costs Ashby up to $50,000 in total. The change was not tracked.”
+
+The first one makes the change sound harmless. The second tells your client what it costs.
 
 ## How to compare two different agreements
 
-Word’s Compare is a poor fit here, because almost every line will differ. Use a table with one row for each topic, and write the substance of each side in a few words.
+Word’s Compare isn’t much help here, because almost every line will differ. A table works better. Give each topic its own row, and write the substance of each side in a few words.
 
-Ashby also wants to know how this deal differs from its last purchase.
+Let’s stay with Ashby. The company also wants to know how this deal differs from its last purchase:
 
 | Topic | Last purchase | This purchase | Difference | Better for Ashby |
 | --- | --- | --- | --- | --- |
@@ -86,47 +107,51 @@ Ashby also wants to know how this deal differs from its last purchase.
 | Seller’s non-compete | 3 years (6.7) | Not stated | Missing from this agreement | Last purchase |
 | Governing law | Delaware (11.2) | Florida (10.2) | Florida law would decide whether a new non-compete can be enforced | Lawyer to decide |
 
-The non-compete is the most useful row, and this agreement has no text for it. Always ask what one agreement contains that the other lacks.
+The non-compete turns out to be the most useful row, and this agreement doesn’t even have text for it. That’s why you should always ask what one agreement contains that the other one lacks. A clause that isn’t there is easy to miss when you’re reading what is.
 
-## Topics for a contract comparison
+## What topics should a contract comparison cover?
 
-Copy this list and remove what does not apply.
+You can copy this list and remove what doesn’t apply:
 
-- parties, signatories and guarantors
-- scope of work, goods or assets
-- price, payment dates and increases
-- term, renewal and notice
-- termination, and what survives it
-- warranties or representations, and how they are qualified
-- limits on liability, with the exceptions
-- indemnities, thresholds, caps and process
-- confidentiality, data and intellectual property
-- assignment and change of control
-- governing law, courts or arbitration
-- schedules, exhibits and documents included by reference
+- Parties, signatories and guarantors
+- Scope of work, goods or assets
+- Price, payment dates and increases
+- Term, renewal and notice
+- Termination, and what survives it
+- Warranties or representations, and how they are qualified
+- Limits on liability, with the exceptions
+- Indemnities, thresholds, caps and process
+- Confidentiality, data and intellectual property
+- Assignment and change of control
+- Governing law, courts or arbitration
+- Schedules, exhibits and documents included by reference
 
 ## How to compare contracts with Whitlock
 
-**Two drafts of one contract**
+Whitlock can help with both kinds of comparison, and with a third one: the other side’s form against your own.
+
+### Two drafts of one contract
 
 1. Open the earlier draft in its Vault. Choose **More**, then **Upload new version**, and select the later draft.
 2. In the **Versions** card, choose the two versions beside **Compare** and select **Show changes**.
 3. Read the page. Added words are green, removed words are red and struck through, and the total of each is at the top.
 
-**Two different agreements**
+Two limits apply here. This view covers words and not formatting, and it reads the first 200,000 characters of each version. So use Word’s comparison as well before anyone signs.
+
+### Two different agreements
 
 1. Add both files to a Vault. Go to **Workflows** and open **Compare two agreements**.
 2. Under **Two agreements**, mark the two files. Select **Review plan**, then **Run workflow**.
-3. The first step gives a table by topic with section numbers. The second lists the five most important differences, says which agreement is better for each side, and suggests what to ask for.
+3. Read the result. The first step gives you a table by topic with section numbers. The second lists the five most important differences, says which agreement is better for each side, and suggests what to ask for.
 4. Compare the table with the contracts, then choose **Download Word**.
 
-**The other side’s form and yours**
+### The other side’s form and yours
 
-Once an administrator has marked your form as the standard for its contract type, open the other side’s document. Choose **Check**, **Compare with our form** and **Compare** to see the clauses side by side.
-
-**Limits:** The version comparison covers words and not formatting, and it reads the first 200,000 characters of each version. Use Word’s comparison as well before signing.
+For this one, an administrator first has to mark your form as the standard for its contract type. Once that’s done, open the other side’s document and choose **Check**, **Compare with our form** and **Compare**. You’ll see the clauses side by side.
 
 ## A contract comparison prompt for any AI tool
+
+Not using Whitlock? This prompt asks for the same kind of table, and it tells the AI not to call any change “minor”:
 
 ```
 We represent [client], the [buyer, seller, customer or supplier].
@@ -138,26 +163,28 @@ Then list every defined term that is defined differently, and each clause that u
 End with the five differences our client should discuss first, and the reason for each.
 ```
 
-For two drafts, paste the output of Word’s comparison as well. The model then explains a complete list of changes and does not have to find them.
+If you’re comparing two drafts, paste the output of Word’s comparison as well. That way, the model explains a complete list of changes instead of having to find them.
 
 ## What to check after the comparison
 
-- Confirm which draft is which from the file names, dates and page counts.
-- Look at the exhibits, footnotes, headers and signature pages. Changes there are easy to overlook.
-- If a draft arrived as a PDF, compare the numbers by eye. Converting or scanning a page can alter a digit.
-- Recalculate each amount in the table. In the example, $600,000 is 10% of $6 million.
-- Open both contracts at every row where AI wrote “Not stated”, and search for the topic under another name.
-- Run Word’s Compare once more between the final agreed draft and the signature version. The result should show no differences.
+Before you send your response, take one more look at the places where a comparison can go wrong:
 
-Once you know what to change, see [how to redline a contract in Word](/blog/how-to-redline-a-contract-in-word). To test the contract against your client’s needs, use the [contract review checklist](/blog/how-to-review-a-contract-with-ai).
+- **The drafts themselves:** Confirm which one is which from the file names, dates and page counts.
+- **The edges of the document:** Look at the exhibits, footnotes, headers and signature pages, where changes are easy to overlook.
+- **Numbers in a PDF:** If a draft arrived as a PDF, compare the numbers by eye. Converting or scanning a page can alter a digit.
+- **The math:** Recalculate each amount in the table. In our example, $600,000 is 10% of $6 million.
+- **“Not stated” rows:** Wherever AI wrote this, open both contracts and search for the topic under another name.
+- **The signature version:** Run Word’s Compare once more between the final agreed draft and the version you’re about to sign. It should show no differences.
+
+Once you know what you want to change, our guide on [how to redline a contract in Word](/blog/how-to-redline-a-contract-in-word) takes it from there. And if you’d like to test the contract against your client’s needs, use the [contract review checklist](/blog/how-to-review-a-contract-with-ai).
 
 [faq]
 Q: Can ChatGPT compare two contracts?
-A: It can explain differences in meaning. It may miss a small edit, so do not use it alone to confirm that two drafts match. Check first how your account stores and uses the files.
+A: It can explain differences in meaning, but it may miss a small edit. So don’t rely on it alone to confirm that two drafts match, and check how your account stores and uses the files before you upload them.
 Q: How do I compare two PDF contracts?
-A: Ask for the Word files first. If you have only PDFs, Word can open and convert them, and you can then compare the results. Expect false differences from line breaks and page numbers.
+A: Ask for the Word files first. If PDFs are all you have, Word can open and convert them, and you can then compare the results. Expect some false differences from line breaks and page numbers.
 Q: What should I do about a change that was not tracked?
-A: Point to the section and ask about it in neutral words. Most have an ordinary cause. Keep both files and your comparison, and compare every later draft from the same person.
+A: Point to the section and ask about it in neutral words, since most of these have an ordinary cause. Keep both files and your comparison, and compare every later draft you get from the same person.
 Q: Is a blackline the same as a comparison?
 A: Usually, yes. Word calls its own feature “legal blackline”, and many lawyers use blackline, redline and comparison for the same document.
 [/faq]

@@ -2,7 +2,7 @@
 kind: how-to
 title: How to Respond to Discovery Requests With AI
 h1: How to Respond to Discovery Requests With AI
-description: The federal deadlines with a worked count, seven steps from the request to service, and model answers and objections for each type of request.
+description: How to respond to discovery requests in federal court: count the deadline, follow seven steps to service, and see model answers and objections.
 figure: stamp
 beside: binder, calendar
 demo: discovery
@@ -10,13 +10,19 @@ next: best-discovery-response-software, best-ai-for-litigation, how-to-write-a-c
 checked: 2026-12-26
 ---
 
-To respond to discovery requests, record the deadline, list every request, collect the facts and documents from the client, and draft a separate response to each request. State each objection with its reason, and answer the part you do not object to. AI can prepare the list, the first drafts and the questions for the client. A lawyer decides on the objections, confirms the facts and signs.
+A set of discovery requests lands in your inbox, and the clock is already running. In federal court, you usually have 30 days to collect the facts from your client, find the documents, decide what to object to and get everything signed.
+
+A lot of that time goes into work that isn’t really legal judgment, and that’s where AI can help. It can list the requests, write the first drafts and prepare the questions for your client. You still decide on the objections, confirm the facts and sign.
+
+In this guide, we’ll go from the day the requests arrive to the day you serve your responses. Along the way, you’ll see how to draft a separate response to each request, and how to write an objection that gives its reason and still answers the rest.
 
 [demo]
 
 > The rules below are the Federal Rules of Civil Procedure. State rules, local rules and court orders can differ, so check the ones that apply to your case.
 
-## Federal deadlines and rules
+## How long do you have to respond to discovery requests?
+
+Under the federal rules, it’s 30 days after service for all three types of request. What differs is what each response needs, and what you lose if you’re late:
 
 | Request | Time to respond | Points to remember |
 | --- | --- | --- |
@@ -24,11 +30,17 @@ To respond to discovery requests, record the deadline, list every request, colle
 | Requests for production, [Rule 34](https://www.law.cornell.edu/rules/frcp/rule_34) | 30 days after service | State objections with specificity, and say whether responsive material is being withheld because of them |
 | Requests for admission, [Rule 36](https://www.law.cornell.edu/rules/frcp/rule_36) | 30 days after service | A matter is admitted if there is no written answer or objection in time |
 
-A request for production can be delivered early, more than 21 days after service of the summons and complaint. [Rule 26(d)(2)](https://www.law.cornell.edu/rules/frcp/rule_26) treats it as served at the first Rule 26(f) conference, so the 30 days run from that conference.
+There’s one exception to watch for. The other side can deliver a request for production early, more than 21 days after service of the summons and complaint. [Rule 26(d)(2)](https://www.law.cornell.edu/rules/frcp/rule_26) treats that request as served at the first Rule 26(f) conference, so your 30 days run from the conference.
 
 ### How to count the 30 days
 
-[Rule 6](https://www.law.cornell.edu/rules/frcp/rule_6) excludes the day of service and counts every day after it, including weekends. If the last day is a Saturday, Sunday or legal holiday, the period runs to the next day that is not one. Service by mail adds three days. Service by email, with written consent, adds none.
+[Rule 6](https://www.law.cornell.edu/rules/frcp/rule_6) tells you how to count:
+
+- Leave out the day of service, then count every day after it, weekends included.
+- If the last day is a Saturday, Sunday or legal holiday, the period runs to the next day that isn’t one.
+- Add three days if you were served by mail. Service by email, with written consent, adds none.
+
+Let’s try it on a set served on January 12, 2027. The method of service alone moves the due date by five days:
 
 | Requests served on Tuesday, January 12, 2027 | Count | Response due |
 | --- | --- | --- |
@@ -37,91 +49,105 @@ A request for production can be delivered early, more than 21 days after service
 
 ## What to collect first
 
-- The requests in a form you can copy, with their definitions and instructions.
-- The certificate of service, which shows the date and the method.
-- The scheduling order, any stipulation on discovery, and the protective order.
-- The pleadings and earlier responses, because a new answer should agree with them.
-- The client’s facts, documents and the names of the people who hold them.
+Have all of this open before you start drafting:
 
-## How to respond to discovery requests
+- **The requests:** Get them in a form you can copy, with their definitions and instructions.
+- **The certificate of service:** It shows the date and the method, and you need both to count the deadline.
+- **The orders in the case:** The scheduling order, any stipulation on discovery, and the protective order.
+- **The pleadings and earlier responses:** Your new answers should agree with them.
+- **The client’s side:** Facts, documents and the names of the people who hold them.
 
-### 1. Record the deadline
+## How to respond to discovery requests in seven steps
 
-Enter the due date and show how you counted it. Set a date for the client’s answers at least ten days earlier.
+### Step 1. Record the deadline
 
-If you need more time, ask early and confirm the agreement in writing. Under [Rule 29(b)](https://www.law.cornell.edu/rules/frcp/rule_29), an extension needs court approval if it would interfere with the time set for completing discovery, hearing a motion or trial.
+Put the due date in your calendar and show how you counted it, so anyone can check your math. Then set a second date for the client’s answers, at least ten days earlier.
 
-### 2. List every request
+Need more time? Ask early and confirm the agreement in writing. Under [Rule 29(b)](https://www.law.cornell.edu/rules/frcp/rule_29), an extension needs court approval if it would interfere with the time set for completing discovery, hearing a motion or trial.
 
-Make one row for each request with its number, full text and type. Mark requests that contain several questions. Rule 33(a)(1) limits a party to 25 interrogatories, including discrete subparts, unless the parties agree or the court orders otherwise.
+### Step 2. List every request
 
-### 3. Send the client clear questions
+Give each request its own row with its number, full text and type. While you’re at it, mark the ones that pack in several questions. Rule 33(a)(1) limits a party to 25 interrogatories, including discrete subparts, unless the parties agree or the court orders otherwise.
 
-Turn the requests into plain questions, and group them so that the client answers each one once. “Who approved the change order, and when?” will bring a better answer than the text of Interrogatory 4. Remind the client to keep all related documents and messages.
+### Step 3. Send your client questions they can answer
 
-### 4. Decide on objections
+Clients don’t speak discovery. Turn the requests into plain questions, and group them so the client only has to answer each one once.
 
-For each request, ask whether it is relevant, proportional to the needs of the case, clear and free of privileged material. If you object to part of it, say which part and respond to the rest.
+For example, “Who approved the change order, and when?” will get you a better answer than the text of Interrogatory 4. In the same message, remind the client to keep all related documents and messages.
 
-### 5. Draft the responses
+### Step 4. Decide on your objections
 
-Restate each request, then give the objection, then the answer. Use facts that you can support. If the client does not know, describe the search that was made.
+Go through the requests one by one and ask four questions about each. Is it relevant? Is it proportional to the needs of the case? Is it clear? Is it free of privileged material?
 
-### 6. Describe what is withheld as privileged
+If you object to only part of a request, say which part and respond to the rest.
 
-[Rule 26(b)(5)(A)](https://www.law.cornell.edu/rules/frcp/rule_26) requires you to claim the privilege expressly and describe the material well enough for the other side to assess the claim. Since December 1, 2025, Rule 26(f)(3)(D) has asked the parties to address the timing and method for this in their discovery plan. Look there before you build a document-by-document log.
+### Step 5. Draft the responses
 
-### 7. Verify, sign and serve
+Keep the same order every time: restate the request, give the objection, then give the answer. Only use facts you can support. And if the client doesn’t know the answer, describe the search that was made.
 
-The person who answers the interrogatories signs them under oath, and the lawyer signs the objections. In federal court, a declaration under [28 U.S.C. § 1746](https://www.law.cornell.edu/uscode/text/28/1746) can replace a notarized oath: “I declare under penalty of perjury that the foregoing is true and correct. Executed on [date].”
+### Step 6. Describe what you’re withholding as privileged
 
-Under Rule 26(g), the lawyer’s signature certifies, after a reasonable inquiry, that the response is consistent with the rules, has no improper purpose and is not unreasonable. A first draft from AI does not satisfy that duty.
+You can’t hold a document back quietly. [Rule 26(b)(5)(A)](https://www.law.cornell.edu/rules/frcp/rule_26) requires you to claim the privilege expressly and describe the material well enough for the other side to assess the claim.
 
-Then serve the responses. Under [Rule 5(d)(1)(A)](https://www.law.cornell.edu/rules/frcp/rule_5), these discovery papers are not filed until they are used in the proceeding or the court orders it.
+Before you build a document-by-document log, though, look at the discovery plan. Since December 1, 2025, Rule 26(f)(3)(D) has asked the parties to address the timing and method for this there.
 
-## Examples of discovery responses
+### Step 7. Verify, sign and serve
 
-Brandt Construction is the defendant. A school district says that the roof of a new building leaks.
+There are two signatures to collect. The person who answers the interrogatories signs them under oath, and the lawyer signs the objections.
 
-### Interrogatory
+In federal court, the oath doesn’t have to be notarized. A declaration under [28 U.S.C. § 1746](https://www.law.cornell.edu/uscode/text/28/1746) can take its place: “I declare under penalty of perjury that the foregoing is true and correct. Executed on [date].”
+
+Don’t treat your own signature as a formality, either. Under Rule 26(g), it certifies, after a reasonable inquiry, that the response is consistent with the rules, has no improper purpose and is not unreasonable. A first draft from AI doesn’t satisfy that duty.
+
+Then serve the responses. Under [Rule 5(d)(1)(A)](https://www.law.cornell.edu/rules/frcp/rule_5), you don’t file these discovery papers until they’re used in the proceeding or the court orders it.
+
+## Discovery response examples
+
+What does a good response look like on the page? Let’s take one request of each type from the same case. A school district says that the roof of a new building leaks, and we’re answering for the defendant, Brandt Construction.
+
+### An interrogatory
 
 > **Interrogatory 4.** Identify each person who approved Change Order 12.
 > **Too general:** “See documents produced.”
 > **Better:** “Marta Quinn, project manager, approved Change Order 12 for Defendant on March 6, 2025. Defendant is not aware of any other person who approved it on Defendant’s behalf.”
 
-Rule 33(d) does allow a party to point to business records, but only if the burden of finding the answer is substantially the same for both sides. The response must also identify the records in enough detail to locate them.
+You might be thinking that Rule 33(d) lets a party point to its business records. It does, but only if the burden of finding the answer is substantially the same for both sides. You also have to identify the records in enough detail for the other side to locate them, and “See documents produced” doesn’t do that.
 
-### Request for production
+### A request for production
 
 > **Request 7.** Produce all documents about the Project.
 > **Too general:** “Defendant objects to this request as overbroad, unduly burdensome and vague.”
 > **Better:** “Defendant objects to this request because it has no limit in time and covers about 40 employees, most of whom had no role in the events in the complaint. Defendant will produce documents from the files of the three project managers, dated January 1, 2024 to June 30, 2025, by March 15, 2027. Defendant is withholding documents outside those limits on the basis of this objection.”
 
-The second version gives the reason, the limits, the date of production and the statement on withholding that Rule 34(b)(2)(C) requires.
+The first version could be pasted under any request. The second one gives the reason, the limits and the date of production, plus the statement on withholding that Rule 34(b)(2)(C) requires.
 
-### Request for admission
+### A request for admission
 
 > **Request 3.** Admit that Defendant received notice of the roof defects on June 3, 2025.
 > **Too general:** “Denied.”
 > **Better:** “Defendant admits that it received a letter from Plaintiff dated June 3, 2025. Defendant denies that the letter gave notice of defects in the roof, because it refers only to a delay in the schedule.”
 
-Rule 36(a)(4) requires a party to admit the part that is true and deny or qualify the rest.
+A flat denial doesn’t work here, because part of the request is true. Rule 36(a)(4) requires a party to admit that part and deny or qualify the rest.
 
 ## How to draft discovery responses with Whitlock
 
+Whitlock can take you from the served requests to a draft you can edit in Word:
+
 1. Go to **Workflows** and open **Discovery request responses**.
 2. Under **Discovery requests**, choose a Vault file or select **Paste text**.
-3. In **Client facts and position**, describe what the client says happened and any limits you have agreed. The box holds up to 5,000 characters.
+3. In **Client facts and position**, describe what the client says happened and any limits you’ve agreed on. The box holds up to 5,000 characters.
 4. Select **Review plan**, then **Run workflow**. The first step lists each request. The second drafts a response, with suggested objections and a line of reasoning for each.
-5. Choose **Court format** to add the caption and signature block, and pick the draft responses as the part to download. For a plain file, choose **Download Word**.
-6. In Word, search for **[CONFIRM]**. It marks the facts that the client must supply.
-7. Remove each objection that does not apply. Add the limits and the statement on withheld documents to the ones that stay.
+5. Choose **Court format** to add the caption and signature block, and pick the draft responses as the part to download. If you only want a plain file, choose **Download Word**.
+6. In Word, search for **[CONFIRM]**. It marks the facts your client has to supply.
+7. Remove each objection that doesn’t apply. For the ones you keep, add the limits and the statement on withheld documents.
 
-Step 7 takes the most care, because the draft suggests objections broadly and the lawyer has to defend the ones that remain. The [discovery responses page](/use-cases/discovery-responses) shows a sample.
+Take your time with step 7. The draft suggests objections broadly, and you’re the one who has to defend whatever stays in. If you’d like to see what the draft looks like first, there’s a sample on our [discovery responses page](/use-cases/discovery-responses).
 
-Whitlock does not calculate the deadline, sign the responses, serve them or file them with a court. Some [discovery response software](/blog/best-discovery-response-software) covers more of those steps.
+A few steps are still yours: Whitlock doesn’t calculate the deadline, sign the responses, serve them or file them with a court. Some [discovery response software](/blog/best-discovery-response-software) covers more of those.
 
-## Prompt for discovery responses
+## A discovery response prompt you can copy
+
+If you’re working in another AI tool, start with this prompt. It tells the AI to mark every missing fact instead of filling it in.
 
 ```
 You are helping counsel for [party] respond to these discovery requests in [court].
@@ -137,23 +163,25 @@ Client facts: [facts]
 
 ## What to check before you serve the responses
 
-- Every request has a response, with the correct number.
-- Every objection has a reason, and none is included by habit.
-- Withheld privileged material is described in the way the parties or the court agreed.
-- The answers match the pleadings, the documents and the client’s earlier statements. A [case chronology](/blog/how-to-write-a-case-chronology) makes the dates quick to compare.
-- The client has read the final answers and signed the verification where one is needed.
-- No **[CONFIRM]** mark remains.
-- A date is set to review the responses again, because Rule 26(e) requires a party to correct or supplement them if they prove incomplete or incorrect in a material respect, unless the other parties already know the new information.
+Go through this list once the draft feels finished:
+
+- **Every request has a response,** with the correct number.
+- **Every objection has a reason,** and none of them is there out of habit.
+- **Withheld privileged material is described** the way the parties or the court agreed.
+- **The answers match** the pleadings, the documents and the client’s earlier statements. If you have a [case chronology](/blog/how-to-write-a-case-chronology), you can compare the dates quickly.
+- **The client has read the final answers** and signed the verification where one is needed.
+- **No [CONFIRM] mark is left** anywhere in the document.
+- **There’s a date to review the responses again.** Rule 26(e) requires a party to correct or supplement them if they prove incomplete or incorrect in a material respect, unless the other parties already know the new information.
 
 [faq]
 Q: Can AI draft objections to discovery requests?
-A: It can suggest them and give reasons. A lawyer must decide whether each one is justified. The same general objection repeated in every response can be criticized or rejected by the court.
+A: Yes, it can suggest objections and give reasons for them. You still have to decide whether each one is justified. If you repeat the same general objection in every response, the court can criticize or reject it.
 Q: What happens if we miss the deadline?
-A: The result depends on the request. Under the federal rules, matters in requests for admission are treated as admitted, and objections to interrogatories can be waived. If a deadline is at risk, contact the other side immediately and check the court’s rules.
+A: It depends on the request. Under the federal rules, matters in requests for admission are treated as admitted, and objections to interrogatories can be waived. If a deadline is at risk, contact the other side right away and check the court’s rules.
 Q: Can an admission be withdrawn?
 A: In federal court, only with the court’s permission. Rule 36(b) allows it if withdrawal would help present the merits of the case and the court is not persuaded that it would prejudice the party that obtained the admission.
 Q: Should we send client documents to an AI tool?
-A: Only if its terms protect confidential information, and the client’s instructions and your professional rules allow it. Check the protective order as well, because it may limit who can receive the other side’s documents.
+A: Only if its terms protect confidential information, and the client’s instructions and your professional rules allow it. Check the protective order too, because it may limit who can receive the other side’s documents.
 [/faq]
 
 ## Sources

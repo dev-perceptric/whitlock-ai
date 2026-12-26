@@ -2,18 +2,24 @@
 kind: versus
 title: Spellbook vs Harvey: Which Fits Your Firm?
 h1: Spellbook vs Harvey: Which Fits Your Firm?
-description: Spellbook is made for contracts in Word and Google Docs. Harvey also covers research, litigation and large document sets. See which one fits your work.
+description: Spellbook is made for contracts in Word and Google Docs. Harvey also covers research, litigation and huge document sets. See which one fits your firm.
 figure: scales
 beside: playbook, columns
 next: spellbook-alternatives, harvey-ai-alternatives, spellbook-pricing
 checked: 2026-12-26
 ---
 
-Spellbook fits a firm or legal team whose work is mostly contracts, and which wants to try a product this week. Harvey fits a firm that needs research, litigation support and document review in one product, and can go through a sales process to get it.
+Open your time sheet from last week. It’ll tell you more about this choice than any feature list.
 
-The clearest test is your own time sheet. If four days out of five go to drafting and negotiating agreements, a broad platform would leave much of its cost unused. If the same people also brief motions and review productions, a contract tool will leave most of that work where it is.
+If four days out of five went to drafting and negotiating agreements, look at Spellbook. It’s made for contracts, and you can try it this week. With a broader platform, you’d be paying for a lot that you never use.
 
-## Spellbook vs Harvey compared
+If the same people also brief motions and review productions, look at Harvey. It puts research, litigation support and document review in one product, though you’ll go through a sales process to get it. A contract tool would leave most of that work where it is today.
+
+Still not sure? In this comparison, we’ll go through the work both tools share, the work only one of them does, and what each one costs.
+
+## How do Spellbook and Harvey compare?
+
+Here are the main differences at a glance:
 
 | Point | Spellbook | Harvey |
 | --- | --- | --- |
@@ -29,121 +35,129 @@ The clearest test is your own time sheet. If four days out of five go to draftin
 
 [picture spellbook]
 
-Spellbook is contract software that works beside the draft. A lawyer opens the other side’s agreement in Word and starts one review, which runs the firm’s playbook, looks for risks and proofreads. A playbook is the list of terms your side accepts, with fallback wording.
+Spellbook is contract software that works right next to your draft. Say the other side has just sent you an agreement. You open it in Word and start one review, which does three things: it runs your playbook, looks for risks and proofreads. (A playbook is the list of terms your side accepts, with fallback wording.)
 
-Failed rules and serious risks come first in the results. Edits go into the document as tracked changes, so the partner and the other side see the markup they expect.
+The failed rules and serious risks come first, so you know where to look. Edits go into the document as tracked changes, which means your partner and the other side see the markup they expect.
 
 ## What is Harvey?
 
 [picture harvey]
 
-Harvey is a platform for the wider work of a legal practice. A litigation associate can load a production, build a chronology and draft a motion. In the same account, a deal lawyer can put 500 supplier contracts into a review table and ask for the change of control terms.
+Harvey is a platform for the wider work of a legal practice, so what it looks like depends on who’s using it:
 
-Its agents write out a plan before they start on a large task. You can change the plan, and the finished work lists each source.
+- **A litigation associate** can load a production, build a chronology and draft a motion.
+- **A deal lawyer,** in the same account, can put 500 supplier contracts into a review table and ask for the change of control terms.
 
-## Contract review in Spellbook and Harvey
+For large tasks, Harvey has agents. They write out a plan before they start, and you can change it. When the work is finished, it lists each source.
 
-Both products compare a contract with your playbook and return redlines. They answer a different question about what is normal.
+## Which one is better for contract review?
 
-Spellbook looks outward. Its Compare to Market feature sets a clause beside data from millions of contracts, so an associate can answer “this cap is standard” with evidence. It can also show where you stand against your own past agreements.
+Both products compare a contract with your playbook and give you redlines. Where they part ways is on the next question: is this clause normal?
 
-Harvey looks at your history. Contract Intelligence shows how the current negotiation differs from deals your team has signed. It also takes contracts from intake and completes a first review before anyone opens the file, which suits an in-house team with a steady queue.
+**Spellbook looks at the market.** Its Compare to Market feature puts a clause next to data from millions of contracts. So when an associate wants to say “this cap is standard”, there’s evidence to back it up. It can also show where you stand against your own past agreements.
 
-A few smaller points can decide a close choice:
+**Harvey looks at your history.** Contract Intelligence shows how the current negotiation differs from deals your team has signed. It also takes contracts from intake and completes a first review before anyone opens the file, which is handy for an in-house team with a steady queue.
+
+If you’re still torn, a few smaller points may decide it:
 
 - **Google Docs:** Spellbook has an add-in that became generally available in August 2026. We found none from Harvey.
 - **Returned drafts:** Spellbook groups related redlines and recommends a response to each group.
 - **Versions:** Harvey keeps every version and redline of a negotiation in one contract record.
-- **Proofreading:** Both proofread. Spellbook names the errors it looks for, including wrong section references, undefined terms and leftover internal comments.
+- **Proofreading:** Both of them proofread. Spellbook names the errors it looks for, including wrong section references, undefined terms and leftover internal comments.
 
-## Work across many documents
+## Which one handles more documents?
 
-Closing papers are a good example of the limit between the two. Spellbook’s Associate can take one instruction, such as a new borrower name, and apply it to the whole set. It can also ask one question of every file and put the answers in a table.
+Think about the biggest set of documents you deal with, because the two tools are built for different sizes.
 
-A data room is a different size of job. Harvey publishes its limits, 10,000 files in one table and 100,000 in a vault, and it updates folders each day from sources such as iManage and SharePoint. Spellbook’s own comparison page says it is less suited to diligence across thousands of unrelated documents.
+- **A set of closing papers:** This is where Spellbook’s Associate fits. Give it one instruction, like a new borrower name, and it applies the change to the whole set. It can also ask one question of every file and put the answers in a table.
+- **A data room:** This is where Harvey fits. It publishes its limits, 10,000 files in one table and 100,000 in a vault, and it updates folders each day from sources such as iManage and SharePoint. Spellbook’s own comparison page says it’s less suited to diligence across thousands of unrelated documents.
 
-Between those two sizes, ask for a test with your real number of files. We found no published limit for a set in Associate.
+What if you’re somewhere in the middle? Ask for a test with your real number of files. We found no published limit for a set in Associate.
 
-## Legal research in Spellbook and Harvey
+## Can Spellbook and Harvey do legal research?
 
-Spellbook answers legal questions from more than 1,000 statutes, regulations and government sources, with a link back to each. That helps when a contract raises a point of regulation. The company says plainly that it does not run case research.
+Only Harvey does case research. Spellbook says plainly that it doesn’t run any. What it can do is answer legal questions from more than 1,000 statutes, regulations and government sources, with a link back to each. That helps when a contract raises a point of regulation.
 
-Harvey does. It searches US case law and connects to publishers that include LexisNexis and Wolters Kluwer. Ask LexisNexis has its own license, so include it in the quote if your firm wants it.
+Harvey searches US case law and connects to publishers that include LexisNexis and Wolters Kluwer. Ask LexisNexis has its own license, so if your firm wants it, include it in the quote.
 
-Harvey’s citator checks whether a case is still good law. It is in early access as of December 2026, so confirm that your account includes it. A team that needs an established one today should look at CoCounsel Legal, which has KeyCite, or Lexis+ with Protégé, which has Shepard’s.
+Harvey also has a citator, which checks whether a case is still good law. It’s in early access as of December 2026, so confirm that your account includes it. If your team needs an established one today, look at CoCounsel Legal, which has KeyCite, or Lexis+ with Protégé, which has Shepard’s.
 
-## Litigation in Spellbook and Harvey
+## Can you use them for litigation?
 
-Only Harvey is made for disputes. It groups the admissions in a deposition by theme, checks exhibits against testimony, and drafts motions and briefs for a lawyer to review. It does not provide case management software, so your calendar and docket stay in another system.
+Harvey, yes. It groups the admissions in a deposition by theme, checks exhibits against testimony, and drafts motions and briefs for a lawyer to review. It isn’t case management software, though, so your calendar and docket stay in another system. Spellbook isn’t made for disputes at all.
 
-A firm with both a deal group and a trial group sometimes needs two products. In that case, compare Harvey for everyone with Spellbook for the deal lawyers and a [litigation tool](/blog/best-ai-for-litigation) for the rest.
+If your firm has both a deal group and a trial group, one product may not be the answer. Compare two setups: Harvey for everyone, or Spellbook for the deal lawyers and a [litigation tool](/blog/best-ai-for-litigation) for the rest.
 
-## Word, email and file systems
+## Do they work with your email and file systems?
 
 ### Spellbook
 
-The Word add-in is the center of the product. Spellbook lists connections to iManage, SharePoint, OneDrive, Google Drive, Dropbox, Docusign and Salesforce, and states that a connection may work in one of its products and be missing in another. Name the exact product when you ask about yours.
+Most of what Spellbook does happens in its Word add-in. It lists connections to iManage, SharePoint, OneDrive, Google Drive, Dropbox, Docusign and Salesforce. But it also states that a connection may work in one of its products and be missing in another, so name the exact product when you ask about yours.
 
 ### Harvey
 
-The Word add-in answers questions, drafts, runs playbooks and redacts. An Outlook add-in summarizes threads and files messages to a vault, and there are apps for iPhone and Android. Harvey also works with NetDocuments, which is absent from Spellbook’s list.
+In Word, Harvey answers questions, drafts, runs playbooks and redacts. In Outlook, it summarizes threads and files messages to a vault. There are apps for iPhone and Android too. And if your firm uses NetDocuments, Harvey works with it, while Spellbook’s list doesn’t include it.
 
-## Security at Spellbook and Harvey
+## Are Spellbook and Harvey secure?
 
-Both companies state that they hold a SOC 2 Type II report and that customer data does not train the AI models behind the product.
+Both companies state that they hold a SOC 2 Type II report, and that customer data doesn’t train the AI models behind the product. Beyond that, each one has its own answer:
 
-- **Spellbook** says that it has zero data retention agreements with OpenAI and Anthropic, so those companies do not keep the text it sends them.
-- **Harvey** offers storage in the US, the EU or Switzerland, or Australia. It lists three ISO standards, for security, privacy and AI management, and it enforces the ethical walls a firm already has.
+- **Spellbook** says it has zero data retention agreements with OpenAI and Anthropic, so those companies don’t keep the text it sends them.
+- **Harvey** offers storage in the US, the EU or Switzerland, or Australia. It lists three ISO standards, for security, privacy and AI management, and it enforces the ethical walls your firm already has.
 
-A client’s outside counsel guidelines may ask for a data region or a named standard. Read them before you choose, because they can settle the question.
+Before you go any further, read your clients’ outside counsel guidelines. They may ask for a data region or a named standard, and that alone can settle the question.
 
-## Spellbook vs Harvey pricing
+## How much do Spellbook and Harvey cost?
 
-Both prices come from the sales team, and both depend on more than the number of users.
+Neither company publishes a price, so you’ll get both numbers from a sales team. And in both cases, the number of users is only part of what decides it.
 
 ### Spellbook
 
 [price spellbook]
 
-The quote depends on your users and products. The standard suite holds the Word add-in and Associate. The contract repository and the automated intake product, called ACM, are priced separately. Orders renew for 12 months at a time unless you give written notice 30 days before the term ends or your order says otherwise.
+Your quote depends on your users and products. The standard suite holds the Word add-in and Associate. The contract repository and the automated intake product, called ACM, are priced separately.
 
-[Spellbook pricing](/blog/spellbook-pricing) covers the terms in more detail.
+Keep an eye on the renewal as well. Orders renew for 12 months at a time unless you give written notice 30 days before the term ends or your order says otherwise. We cover these terms in more detail in our guide to [Spellbook pricing](/blog/spellbook-pricing).
 
 ### Harvey
 
 [price harvey]
 
-Harvey says that it costs several hundred dollars per user each month on average, and that seats, products and contract terms change the figure. Ask for the minimum term and number of seats in writing, because we found neither on its website.
+Harvey says it costs several hundred dollars per user each month on average, and that seats, products and contract terms change the figure. Ask for the minimum term and the minimum number of seats in writing, because we found neither on its website.
 
-## Trials of Spellbook and Harvey
+## Can you try Spellbook and Harvey first?
 
-Spellbook advertises a seven-day trial, with a button on its price page for Review and Associate. A trial started there ends without a charge, but one arranged by the sales team may become a paid subscription, so ask before you accept it.
+With Spellbook, yes. It advertises a seven-day trial, with a button on its price page for Review and Associate. If you start it there, it ends without a charge. If the sales team arranges it for you, it may become a paid subscription, so ask before you accept.
 
-Seven days pass quickly in a busy practice, so choose three contracts first: one you know well, one with a problem you have already found, and one that arrived this week.
+Seven days go by quickly in a busy practice, so pick three contracts before you begin:
 
-Harvey offers a demo. Bring a closed matter to it and ask the team to work on your documents. A prepared example cannot show you how the product handles poor scans and missing pages.
+1. One you know well
+2. One with a problem you’ve already found
+3. One that arrived this week
+
+Harvey offers a demo instead. Bring a closed matter to it, and ask the team to work on your documents. A prepared example can’t show you how the product handles poor scans and missing pages.
 
 ## Which should you choose?
 
 - **Choose Spellbook** if you negotiate contracts most of the day, use Google Docs, or often need to say what the market accepts.
-- **Choose Harvey** if one product has to serve litigators, researchers and deal lawyers, or if your matters run to thousands of files.
-- **Look further** if you need a public price before you can ask for budget. [Spellbook alternatives](/blog/spellbook-alternatives) and [Harvey AI alternatives](/blog/harvey-ai-alternatives) include tools that publish one.
+- **Choose Harvey** if one product has to work for litigators, researchers and deal lawyers, or if your matters run to thousands of files.
+- **Keep looking** if you need a public price before you can ask for budget. Our lists of [Spellbook alternatives](/blog/spellbook-alternatives) and [Harvey AI alternatives](/blog/harvey-ai-alternatives) include tools that publish one.
 
-## Whitlock as a third option
+## What if neither one fits?
 
-A small firm with both contracts and disputes may find Spellbook too narrow and Harvey too large. Whitlock reviews contracts in Word against your playbook, and it also has ready-made workflows for depositions, chronologies and discovery responses. Every plan includes all of them, at {starter}, {team} or {firm} per person each month.
+If you’re a small firm with both contracts and disputes, Spellbook may feel too narrow and Harvey too large. That’s the gap we built Whitlock for. It reviews contracts in Word against your playbook, and it has ready-made workflows for depositions, chronologies and discovery responses. Every plan includes all of them, at {starter}, {team} or {firm} per person each month.
 
-It has no citator and no Lexis or Westlaw content. It also has no add-in for Google Docs, so a team that drafts there should stay with Spellbook.
+It has limits of its own, though. There’s no citator and no Lexis or Westlaw content. There’s also no add-in for Google Docs, so if your team drafts there, stay with Spellbook.
 
 [faq]
 Q: Is Spellbook only for transactional lawyers?
-A: Contracts are its purpose, for law firms and in-house teams alike. A litigator who sometimes reviews a settlement agreement could use it, but it does not handle case research or productions of documents.
+A: It’s made for contracts, whether you’re at a law firm or in-house. A litigator who sometimes reviews a settlement agreement could use it too, but it won’t help with case research or productions of documents.
 Q: Does Harvey work in Google Docs?
-A: We found no Google Docs add-in on Harvey’s website. It does connect to Google Drive, so files kept there can be brought into a vault.
+A: We didn’t find a Google Docs add-in on Harvey’s website. It does connect to Google Drive, though, so you can bring files you keep there into a vault.
 Q: Can a firm use both Spellbook and Harvey?
-A: Yes, although it pays for contract review twice. That makes sense when the contract volume and the research work are each large enough to justify a tool.
+A: Yes, but you’d pay for contract review twice. It makes sense when you have enough contracts and enough research to justify a tool for each.
 Q: Which one is easier to try?
-A: Spellbook, because it advertises a trial of seven days. Harvey’s website offers a demo through its sales team.
+A: Spellbook, because it advertises a seven-day trial. On Harvey’s website, you can get a demo through its sales team.
 [/faq]
 
 ## Sources

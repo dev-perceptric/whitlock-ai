@@ -2,7 +2,7 @@
 kind: how-to
 title: How to Review an NDA With AI
 h1: How to Review an NDA With AI
-description: The terms to check in an NDA, the clauses that cause trouble and the federal rules behind them, with a checklist, a marked example and a prompt.
+description: Learn how to review an NDA: the six terms to check first, the clauses that cause trouble and the federal rules behind them. Checklist and prompt included.
 figure: nda
 beside: letter, shield
 demo: nda
@@ -10,19 +10,32 @@ next: best-nda-review-software, how-to-review-a-contract-with-ai, how-to-redline
 checked: 2026-12-26
 ---
 
-To review an NDA, confirm whether it is one-way or mutual, then check six terms first: the definition of confidential information, the exclusions, the permitted use, the length of the duty, the remedies and any restriction hidden in the document, such as a non-solicit. AI can find these terms and suggest edits in a few minutes. A lawyer should confirm the points that matter for the deal.
+NDAs look harmless. They’re short, they all seem to say the same thing, and someone usually wants this one signed before a call. That’s how a two-year ban on hiring ends up in a document your client thought was only about keeping secrets.
+
+The good news is that you can review one quickly if you know where to look. Work out whether the NDA is one-way or mutual, then check six terms first:
+
+- The definition of confidential information
+- The exclusions
+- The permitted use
+- The length of the duty
+- The remedies
+- Any restriction hidden in the document, such as a non-solicit
+
+AI can find these terms and suggest edits in a few minutes. A lawyer should then confirm the points that matter for the deal. In this guide, we’ll show you how to do both, with a checklist, a marked example and a prompt you can copy.
 
 [demo]
 
-## What to settle before you read
+## What to find out before you read the NDA
 
-**Which side the client is on.** The party that shares information wants broad protection. The party that receives it wants clear limits. If both will share, the NDA should be mutual.
+The right edits depend on facts that aren’t always in the document. So ask your client these three questions first:
 
-**What the NDA is for.** One for a first sales call needs less attention than one for the sale of a company. Set the time you spend to match the risk.
-
-**Who will hold the information.** Ask the client which employees, advisers and affiliates will see it, because the permitted recipients have to match that list.
+1. **Which side are you on?** If you’re sharing information, you want broad protection. If you’re receiving it, you want clear limits. And if both sides will share, the NDA should be mutual.
+2. **What is the NDA for?** An NDA for a first sales call needs less attention than one for the sale of a company. Match the time you spend to the risk.
+3. **Who will see the information?** Get a list of the employees, advisers and affiliates, because the permitted recipients in the NDA have to match it.
 
 ## NDA review checklist
+
+With those answers in hand, go through the NDA term by term. Here’s what to look for in each one:
 
 | Term | What to look for |
 | --- | --- |
@@ -40,37 +53,39 @@ To review an NDA, confirm whether it is one-way or mutual, then check six terms 
 | Other restrictions | Non-solicit, non-compete, standstill, exclusivity or ownership of ideas |
 | Governing law | A law and court that you can accept |
 
-## NDA clauses that cause trouble
+## Which NDA clauses cause the most trouble?
 
-### A definition with no limit
+Most of the checklist goes quickly. These six points are where NDAs tend to go wrong, so give them more of your time.
 
-If everything is confidential, the client’s team cannot know what it must protect. Ask that information be marked, or that a reasonable person would understand it to be confidential.
+### 1. A definition with no limit
 
-### Missing exclusions
+If everything is confidential, your client’s team can’t know what it has to protect. Ask for one of two limits: the information is marked as confidential, or a reasonable person would understand that it is.
 
-Without the standard exclusions, the recipient could breach the NDA by using public information or something it already knew. Ask for all four.
+### 2. Missing exclusions
 
-### A duty with no clear end
+There are four standard exclusions: information that’s public, already known, independently developed or received from someone else. Without them, the recipient could breach the NDA by using public information or something it already knew. Ask for all four.
 
-A fixed period, often two to five years, is common for ordinary business information. Check what starts the period, because this is the step that most reviews skip.
+### 3. A duty with no clear end
 
-Take an NDA dated March 1, 2027. The parties may share information for one year, and the duty lasts three years “from each disclosure”. Information shared on the last day, March 1, 2028, stays protected until March 1, 2031. If the three years ran from the date of the NDA, the duty would end on March 1, 2030.
+For ordinary business information, a fixed period is common, often two to five years. But the number alone doesn’t tell you when the duty ends. You also need to check what starts the clock, and that’s the step most reviews skip.
 
-### A restriction in the wrong document
+Let’s say an NDA is dated March 1, 2027. The parties may share information for one year, and the duty lasts three years “from each disclosure”. Information shared on the last day, March 1, 2028, stays protected until March 1, 2031. If the three years ran from the date of the NDA instead, the duty would end on March 1, 2030.
 
-Some NDAs include a promise not to hire staff, not to compete or not to contact customers. These can matter more than the confidentiality terms, so raise them with the client before anyone signs.
+### 4. A restriction in the wrong document
 
-### A residuals clause
+Some NDAs include a promise not to hire staff, not to compete or not to contact customers. These can matter more than the confidentiality terms themselves, so raise them with your client before anyone signs.
 
-This clause lets the recipient use general knowledge that its people keep in memory. A recipient with many similar projects may need it. A discloser with a valuable process will usually refuse it.
+### 5. A residuals clause
 
-### An indemnity
+A residuals clause lets the recipient use general knowledge that its people keep in memory. Whether that’s reasonable depends on who’s asking. A recipient with many similar projects may need it, while a discloser with a valuable process will usually refuse it.
 
-An NDA rarely needs one. Damages and an injunction are the usual remedies, and an indemnity can make the recipient pay for losses that a court would not award.
+### 6. An indemnity
 
-## Federal rules that affect an NDA
+An NDA rarely needs one. Damages and an injunction are the usual remedies, and an indemnity can make the recipient pay for losses that a court wouldn’t award.
 
-These rules matter most when the other party is an individual, such as an employee or contractor.
+## Which federal rules affect an NDA?
+
+The deal isn’t the only thing that shapes an NDA. A few federal rules limit what it can do, or require it to say something specific. They matter most when the other party is an individual, such as an employee or contractor:
 
 | Rule | What it means for the NDA |
 | --- | --- |
@@ -79,11 +94,13 @@ These rules matter most when the other party is an individual, such as an employ
 | [17 CFR § 240.21F-17(a)](https://www.law.cornell.edu/cfr/text/17/240.21F-17) | Nobody may use a confidentiality agreement to stop a person from reporting a possible securities law violation to the SEC, with an exception for certain legal representation |
 | [42 U.S.C. § 19403](https://www.law.cornell.edu/uscode/text/42/19403) | A nondisclosure clause agreed before a sexual harassment or sexual assault dispute arises cannot be enforced in court in that dispute, where the conduct is alleged to have violated the law |
 
-State law may add limits, particularly on non-competes and on agreements that restrict reports of unlawful conduct.
+State law may add its own limits, particularly on non-competes and on agreements that restrict reports of unlawful conduct.
 
-## Example of an NDA review
+## NDA review example
 
-Corwin Foods will receive recipes and cost data from Delphine Labs before a possible supply agreement. Delphine sent its own form, and Corwin is the client.
+Let’s put this into practice. Corwin Foods is our client, and it’s about to receive recipes and cost data from Delphine Labs before a possible supply agreement. Delphine sent its own form.
+
+Since Corwin is the one receiving information, we’re looking for clear limits. Here’s what we’d mark:
 
 | Section | Risk | Reason for Corwin | Suggested change |
 | --- | --- | --- | --- |
@@ -93,26 +110,34 @@ Corwin Foods will receive recipes and cost data from Delphine Labs before a poss
 | 8 Employees | High | Corwin may not hire any Delphine employee for two years | Delete, or limit it to direct solicitation of people Corwin meets on this project |
 | 9 Governing law | Low | Delphine’s home state | Accept |
 
-Here is the first edit as it would appear in the document.
+And here’s how the first edit would look in the document:
 
 > **Original:** “Confidential Information means all information disclosed by the Discloser.”
 > **Suggested:** “Confidential Information means non-public information disclosed by the Discloser that is marked confidential or that a reasonable person would understand to be confidential.”
 > **Comment to Delphine:** We have limited the definition so that our team can identify what it must protect.
 
-The comment gives a reason that the other side can accept. The hiring restriction in section 8 deserves a call to the client first, because it affects a different part of the business.
+Notice that the comment gives Delphine a reason it can accept, instead of only asking for the change.
+
+Section 8 needs a different approach. The hiring restriction affects another part of Corwin’s business, so call the client about it before you send anything back.
 
 ## How to review an NDA with Whitlock
+
+Whitlock has a ready-made workflow for NDAs, so you don’t have to write a prompt. Here’s how to use it:
 
 1. Go to **Workflows** and open **NDA review**.
 2. Choose **Vault file** and pick the NDA, or choose **Paste text** and paste it.
 3. Select **Review plan**, then **Run workflow**. The first step lists the key terms with section numbers. The second lists the risks, each with suggested wording.
 4. To edit the NDA itself, open it in Word, open the Whitlock panel and select **Review this document** on the **Review** tab. Each edit you apply becomes a tracked change.
 
-The workflow reviews for the party that receives the information. If your clients usually disclose, a firm administrator can choose **Edit**, change that instruction in the second step and select **Save workflow**. The change applies to everyone in the firm, so for a single NDA use the prompt below in a thread.
+Before you run it, there’s one setting to know about. The workflow reviews for the party that receives the information. If your clients usually disclose, a firm administrator can choose **Edit**, change that instruction in the second step and select **Save workflow**. That changes it for everyone in the firm, so if it’s just for one NDA, use the prompt below in a thread instead.
 
-If your firm sees many NDAs, open the **Library**, choose **New playbook** and write your standard positions once. The Word review then compares each NDA with them. Whitlock does not send the NDA for signature or decide whether the client should accept a term. The [NDA review page](/use-cases/nda-review) shows a sample, and [NDA review tools](/blog/best-nda-review-software) compares other products.
+Does your firm see a lot of NDAs? Then open the **Library**, choose **New playbook** and write down your standard positions once. From then on, the Word review compares each NDA with them.
 
-## Prompt for an NDA review
+Two things stay with you: Whitlock doesn’t send the NDA for signature, and it doesn’t decide whether your client should accept a term. You can look at a sample on our [NDA review page](/use-cases/nda-review), or see how other products handle it in our list of [NDA review tools](/blog/best-nda-review-software).
+
+## An NDA review prompt you can copy
+
+Fill in who your client is and which way the information flows, and this prompt will cover the terms and the hidden restrictions we’ve talked about:
 
 ```
 Review this NDA for [client], who [shares, receives or both shares and receives] information. The purpose is [purpose].
@@ -122,25 +147,27 @@ Point out any restriction that is not about confidentiality, such as a non-solic
 If a party is an employee, contractor or consultant, say whether the notice in 18 U.S.C. 1833(b) appears.
 ```
 
-## What to check before you return the NDA
+## What to check before you send the NDA back
+
+You’re almost done. Give the document one last look and make sure that:
 
 - The exclusions and permitted recipients are complete.
-- The duty ends on a date you can calculate from the file.
-- The client has approved every restriction that is not about confidentiality.
+- The duty ends on a date you can work out from the file.
+- Your client has approved every restriction that isn’t about confidentiality.
 - The names and signature blocks are correct.
-- Your edits use the NDA’s own defined terms. An edit that says “Recipient” in a form that says “Receiving Party” creates a new question.
+- Your edits use the NDA’s own defined terms. If the form says “Receiving Party” and your edit says “Recipient”, you’ve created a new question.
 
-For a longer agreement, the same method continues in [how to review a contract with AI](/blog/how-to-review-a-contract-with-ai).
+Got a longer agreement on your desk next? The same method carries over, and we continue it in [how to review a contract with AI](/blog/how-to-review-a-contract-with-ai).
 
 [faq]
 Q: How long does it take to review an NDA?
-A: A short NDA on familiar terms is quick to review. An unusual one, or one tied to the sale of a company, takes longer. AI prepares the list of terms first, which leaves the lawyer’s time for the points that need a decision.
+A: A short NDA on familiar terms doesn’t take long. An unusual one, or one tied to the sale of a company, takes longer. AI can prepare the list of terms first, so you spend your time on the points that need a decision.
 Q: What is a reasonable term for an NDA?
-A: Two to five years is common for ordinary business information. The right period depends on how long the information keeps its value. Trade secrets are often protected for as long as they remain secret.
+A: Two to five years is common for ordinary business information, but the right period depends on how long the information keeps its value. Trade secrets are often protected for as long as they remain secret.
 Q: Should an NDA be mutual?
-A: If both sides will share sensitive information, yes. If only one side will, a one-way NDA is shorter and clearer.
+A: Yes, if both sides will share sensitive information. If only one side will, a one-way NDA is shorter and clearer.
 Q: Can I sign the other side’s NDA without changes?
-A: Sometimes. If the definition has limits, the four exclusions are present, the duty ends and there is no added restriction, a low-risk NDA may need no edits. The person who approves it should still read it.
+A: Sometimes. A low-risk NDA may not need any edits if the definition has limits, all four exclusions are there, the duty ends and nobody has added another restriction. The person who approves it should still read it.
 [/faq]
 
 ## Sources

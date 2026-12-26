@@ -2,7 +2,7 @@
 kind: list
 title: 11 Best AI Tools for Solo Lawyers in 2027
 h1: 11 Best AI Tools for Solo Lawyers in 2027
-description: Compare 11 AI tools a solo lawyer can set up alone, from general assistants to contract and discovery tools, with every public price and trial.
+description: Running a practice alone? We compare 11 AI tools you can set up yourself, from general assistants to contract and discovery tools, with every public price.
 figure: matter
 beside: phone, coins
 demo: search
@@ -10,33 +10,37 @@ next: best-ai-for-small-law-firms, legal-ai-pricing, best-ai-for-paralegals
 checked: 2026-12-26
 ---
 
-A solo lawyer pays for every tool alone and has no colleague to catch a wrong citation. The best AI for a solo practice therefore has a public price, starts without help and shows where each answer came from.
+When you practice alone, you pay for every tool yourself, and there’s no colleague down the hall to catch a wrong citation.
 
-All 11 tools below publish a price. Billed monthly, a general assistant starts at $20 and a litigation tool with research costs $499.
+That changes what “best” means. A good AI tool for a solo practice has a price you can see, you can start it without anyone’s help, and it shows you where each answer came from. Keep those three things in mind as you read.
 
-One of them charges $25 for each deposition summary, so you pay only when a case needs it. The [quick match](#the-11-best-ai-tools-for-solo-lawyers) helps you pick the first one to try.
+All 11 tools below publish at least a starting price. If you pay monthly, a general assistant starts at $20, while a litigation tool with research costs $499. One of them charges $25 for each deposition summary, so you only pay when a case needs it.
+
+You don’t need all of these, of course. Our [quick match](#the-11-best-ai-tools-for-solo-lawyers) will help you pick the first one to try.
 
 ## What can AI do for a solo lawyer?
 
 **AI gives a solo lawyer a first draft, a summary or a list of issues to check, for work that would otherwise wait for the evening.**
 
-The tools fall into four types, and one or two are usually enough:
+The tools come in four types, and one or two are usually enough:
 
-- **General assistants** write, rewrite and answer questions about a file: Claude, ChatGPT and Microsoft 365 Copilot.
-- **Practice management systems** handle matters, calendars and bills, with AI on the higher plans: Clio and MyCase.
-- **Legal document tools** work on contracts, case files or research: Whitlock, Gavel Exec, Genie AI and Paxton.
-- **Tools for one job** prepare a single kind of document: CaseMark and Briefpoint.
+- **General assistants** write, rewrite and answer questions about a file. These are Claude, ChatGPT and Microsoft 365 Copilot.
+- **Practice management systems** handle your matters, calendar and bills, with AI on the higher plans. These are Clio and MyCase.
+- **Legal document tools** work on contracts, case files or research. These are Whitlock, Gavel Exec, Genie AI and Paxton.
+- **Tools for one job** prepare a single kind of document. These are CaseMark and Briefpoint.
 
-## What should a solo lawyer check before buying?
+## What should you check before you buy?
 
-Read the terms before the features, because nobody else in the practice will do it. These points matter most when you work alone.
+Read the terms before you look at the features, because nobody else in your practice will do it for you. Here are the four questions we’d ask:
 
-- **What happens to client files.** A plan for one person can have different data rules from the business plan of the same product.
-- **How long you are committed.** A yearly plan is cheaper per month, but one slow quarter makes it feel expensive.
-- **What the limit is.** Plans count tokens, queries or documents. Compare the limit with a busy month.
-- **How you will check the work.** In federal court, your signature on a filing certifies its legal contentions after a reasonable inquiry under [Rule 11(b)](https://www.law.cornell.edu/rules/frcp/rule_11). AI does not change that.
+- **What happens to client files?** A plan for one person can have different data rules from the business plan of the same product.
+- **How long are you committed?** A yearly plan is cheaper per month, but it feels expensive after one slow quarter.
+- **What’s the limit?** Plans count tokens, queries or documents. Compare the limit with a busy month, not a normal one.
+- **How will you check the work?** In federal court, your signature on a filing certifies its legal contentions after a reasonable inquiry under [Rule 11(b)](https://www.law.cornell.edu/rules/frcp/rule_11). AI doesn’t change that.
 
 ## The 11 best AI tools for solo lawyers
+
+Four quick questions, and you’ll know which tools to look at first:
 
 [match]
 Q: What do you want off your desk first?
@@ -48,7 +52,7 @@ Q: How often would you use it?
 - Every day: Whitlock, Clio, MyCase, Microsoft 365 Copilot, Claude, ChatGPT
 - Several times a week: Whitlock, Gavel Exec, Paxton, Briefpoint
 - A few times a month: CaseMark, Genie AI, Claude
-Q: What can you spend each month?
+Q: How much can you spend each month?
 - Under $50: Whitlock, Claude, ChatGPT, Microsoft 365 Copilot
 - $50 to $200: MyCase, Gavel Exec, Genie AI, Briefpoint
 - More than $200: Paxton
@@ -63,19 +67,21 @@ Q: How would you like to try it?
 
 [demo]
 
-**Best for:** solo lawyers with a mixed practice who want one tool for reading files and drafting.
+**Best for:** Solo lawyers with a mixed practice who want one tool for reading files and drafting.
 
-On Monday it is a commercial lease, on Tuesday a deposition, and on Thursday a severance agreement. Whitlock has a ready-made workflow for each of these, so you choose the task, add the document and check the result. You do not have to write a careful prompt first.
+On Monday it’s a commercial lease, on Tuesday a deposition, and on Thursday a severance agreement. If that sounds like your week, Whitlock has a ready-made workflow for each one. You choose the task, add the document and check the result, and you don’t have to write a careful prompt first.
 
-With nobody to review your draft, the source links matter. A quotation that Whitlock cannot locate in your file is flagged, and every page reference opens the document. The Starter plan costs {starter} a month, and it includes the same workflows and Word add-in as the larger plans.
+Since nobody else is reviewing your draft, we put a lot into the source links. Every page reference opens the document, and if Whitlock can’t locate a quotation in your file, it flags it.
+
+And you can start small. The Starter plan costs {starter} a month, and it has the same workflows and Word add-in as the larger plans.
 
 + Monthly plan for one person at {starter}
 + {trial} days to try it without a card
 + [Deposition summaries](/use-cases/deposition-digests), [lease abstracts](/use-cases/lease-abstracts) and [severance reviews](/use-cases/severance-review) ready to run
 + Two-step sign-in, and a full export of your work if you leave
-~ Starter includes 500,000 tokens a month, the units of text an AI model reads and writes. AI requests stop at the limit until the next month or an upgrade.
+~ Starter includes 500,000 tokens a month, the units of text an AI model reads and writes. When you hit the limit, AI requests stop until the next month or an upgrade.
 ~ The trial runs on the Team plan, which has four times that allowance, so watch the usage figure before you choose Starter.
-~ It cannot research Westlaw or Lexis or tell you if a case was overruled.
+~ It can’t research Westlaw or Lexis, or tell you if a case was overruled.
 ~ It has no billing, trust accounting or HIPAA agreement.
 
 [price whitlock]
@@ -86,11 +92,11 @@ With nobody to review your draft, the source links matter. A quotation that Whit
 
 [picture claude]
 
-**Best for:** solo lawyers who want a general assistant and are willing to set it up with care.
+**Best for:** Solo lawyers who want a general assistant and don’t mind setting it up with care.
 
-Claude works in a browser and inside Word and Outlook. In Word, it can summarize the redlines you received, work through the comments and suggest its own changes for you to accept or reject.
+You can use Claude in a browser and inside Word and Outlook. In Word, it can summarize the redlines you received, work through the comments and suggest its own changes for you to accept or reject.
 
-Its maker, Anthropic, added legal templates in October 2026. One compares a brief with its sources and flags quotations that do not match, which gives you a second look when you have no associate. Another marks each clause of a contract as standard, fallback, deviation or missing.
+It also has legal templates now, which its maker, Anthropic, added in October 2026. The one to look at first compares a brief with its sources and flags quotations that don’t match. When you have no associate, that gives you a second look. Another one marks each clause of a contract as standard, fallback, deviation or missing.
 
 + Free plan, and a paid plan for one person
 + Tracked changes and clickable section citations in Word
@@ -101,24 +107,24 @@ Its maker, Anthropic, added legal templates in October 2026. One compares a brie
 
 [price claude]
 
-**Consider something else if** you want a legal product that is ready without any setup.
+**Consider something else if** you want a legal product that’s ready without any setup.
 
 ## 3. ChatGPT
 
 [picture chatgpt]
 
-**Best for:** solo lawyers who want business data terms on a plan with a single seat.
+**Best for:** Solo lawyers who want business data terms on a plan with a single seat.
 
-The detail that separates ChatGPT from Claude for a solo practice is the size of the business plan. ChatGPT Business can be bought for one person, and OpenAI does not train its models on Business data by default.
+If you’re choosing between ChatGPT and Claude, look at the size of the business plan. You can buy ChatGPT Business for just one person, and OpenAI doesn’t train its models on Business data by default.
 
-You could connect Microsoft 365 or Google Workspace, ask for a plain summary of a long email exchange, and turn it into a letter to the client. ChatGPT for Word can proofread that letter and flag formatting problems.
+Here’s one way you could use it. Connect Microsoft 365 or Google Workspace, ask for a plain summary of a long email exchange, and turn that summary into a letter to your client. ChatGPT for Word can then proofread the letter and flag formatting problems.
 
 + Business plan for a single seat
 + No model training on Business data by default
 + Data processing agreement available for business customers
-~ Its legal research product, Astra for Law, is offered only to selected firms, so do not rely on ordinary ChatGPT for authorities.
+~ Its legal research product, Astra for Law, is only offered to selected firms, so don’t rely on ordinary ChatGPT for authorities.
 ~ Some legal plugins need another account or license, which adds to the cost.
-~ You cannot choose the data region on Business.
+~ You can’t choose the data region on Business.
 
 [price chatgpt]
 
@@ -128,17 +134,17 @@ You could connect Microsoft 365 or Google Workspace, ask for a plain summary of 
 
 [picture copilot]
 
-**Best for:** solo lawyers whose whole practice already runs in Outlook and Word.
+**Best for:** Solo lawyers whose whole practice already runs in Outlook and Word.
 
-A morning of unread email is where Copilot is easiest to justify. It works inside Outlook, Word, Excel and Teams, so there is no new program to learn first.
+Think of the mornings when you open Outlook to a pile of unread email. That’s where Copilot is easiest to justify. It works right inside Outlook, Word, Excel and Teams, so you don’t have a new program to learn first.
 
-It also has legal tools that check a contract against a playbook you save as a Word document. For a solo lawyer, that playbook could be the two pages of positions you already keep in your head. Write them down once, and each later review starts from them.
+It has legal tools too, and they check a contract against a playbook you save as a Word document. As a solo lawyer, you probably keep those positions in your head. Write them down once, even if it’s only two pages, and every later review starts from there.
 
 + Works in the programs you already use
 + Plans that include both Microsoft 365 and Copilot
 + Monthly or yearly billing
 ~ The one-month trial needs a card and turns into a paid plan, so note the end date.
-~ Contract review needs a playbook, so the first review takes preparation.
+~ Contract review needs a playbook, so your first review takes preparation.
 ~ Microsoft warns that results may not reflect recent changes in the law.
 
 [price copilot]
@@ -149,18 +155,18 @@ It also has legal tools that check a contract against a playbook you save as a W
 
 [picture clio]
 
-**Best for:** solo lawyers who are ready to put matters, bills and deadlines in one system.
+**Best for:** Solo lawyers who are ready to put matters, bills and deadlines in one system.
 
-For many solo lawyers, the unpaid hours go to invoices and calendar entries. On the plans from Core up, Clio drafts the bills from recorded time and turns a scheduling order into calendar events. You see the source of each date and confirm it.
+For many solo lawyers, the unpaid hours go to invoices and calendar entries, and Clio can take on part of both. On the plans from Core up, it drafts bills from your recorded time. It also turns a scheduling order into calendar events, and you see the source of each date before you confirm it.
 
-Clio Work, the research and drafting product, can be bought without the practice system. It works from cases, legislation and court filings and includes a citator, so it fills the gap that general assistants leave.
+There’s a second product to know about, called Clio Work, and you can buy it without the practice system. It handles research and drafting from cases, legislation and court filings, and it includes a citator. That fills a gap general assistants leave open.
 
 + Matters, documents, time and online payments together
 + Client messages and payments through a portal on Core and above
 + Research with a citator in Clio Work
 + Practice management trial with no card
-~ Starter has no AI, so the lowest price does not buy the features described here.
-~ The AI does not apply local court rules to dates it calculates, so check them by hand.
+~ Starter has no AI, so the lowest price doesn’t get you the features we’ve described here.
+~ The AI doesn’t apply local court rules to dates it calculates, so check them by hand.
 ~ Clio Work has no published dollar price that we could find.
 
 [price clio]
@@ -171,17 +177,17 @@ Clio Work, the research and drafting product, can be bought without the practice
 
 [picture mycase]
 
-**Best for:** solo lawyers who want practice management and can see the price of AI before they sign up.
+**Best for:** Solo lawyers who want practice management and want to see the price of AI before they sign up.
 
-Compare MyCase with Clio if a clear monthly cost matters to you. MyCase shows the price of each plan, including the ones with AI, and lets you try it for 10 days without a card.
+If you like the idea of Clio but want a clear monthly cost, put MyCase next to it. It shows you the price of every plan, including the ones with AI, and you can try it for 10 days without a card.
 
-Pro adds AI for writing and for documents. A scanned letter has to be converted to text first, which the Discovery Assistant on the Advanced plan is made to do. You can also build letters and agreements in Word and fill them with the details of the matter.
+The Pro plan adds AI for writing and for documents. You can also build letters and agreements in Word and fill them with the details of the matter. If you get a lot of paper, though, look at Advanced. A scanned letter has to be converted to text first, and that’s what its Discovery Assistant is made to do.
 
 + Every plan has a public price
 + Templates in Word filled from the matter
 + Two-factor sign-in
-~ AI begins on the second of three plans, so check that you will use it.
-~ MyCase does not refund the rest of a term you cancel, so a yearly plan carries more risk for one person.
+~ AI begins on the second of three plans, so make sure you’ll use it.
+~ MyCase doesn’t refund the rest of a term you cancel, so a yearly plan is riskier when you’re on your own.
 
 [price mycase]
 
@@ -191,19 +197,19 @@ Pro adds AI for writing and for documents. A scanned letter has to be converted 
 
 [picture gavel-exec]
 
-**Best for:** solo transactional lawyers who review contracts in Word every week.
+**Best for:** Solo transactional lawyers who review contracts in Word every week.
 
-Opposing counsel sends a 40-page services agreement at four in the afternoon. In Gavel Exec, you say which side you represent, choose a light, market or aggressive style, and set the jurisdiction. The suggestions arrive as tracked changes, each with a priority and a reason.
+It’s four in the afternoon, and opposing counsel sends you a 40-page services agreement. In Gavel Exec, you say which side you represent, choose a light, market or aggressive style, and set the jurisdiction. The suggestions come back as tracked changes, each one with a priority and a reason.
 
-You can start with a built-in playbook. When you know which positions you repeat, the software can draft rules from your own signed agreements. It is billed month to month, so you can stop after a quiet period.
+You can start with a built-in playbook. Once you know which positions you keep repeating, the software can draft rules from your own signed agreements. And because it’s billed month to month, you can stop after a quiet period.
 
 + 25 free queries before you pay
 + Month-to-month billing for one person
 + A whole playbook run counts as one query
 + Drafts full agreements as well as reviewing them
-~ It costs more each month than any general assistant on this list, so it needs regular contract work to pay for itself.
-~ Creating playbooks and redlining need the Word add-in, so it does not suit a practice that uses Google Docs.
-~ It is not made for litigation.
+~ It costs more each month than any general assistant on this list, so you need regular contract work for it to pay for itself.
+~ You need the Word add-in to create playbooks and redline, so it doesn’t suit a practice that uses Google Docs.
+~ It isn’t made for litigation.
 
 [price gavel-exec]
 
@@ -213,17 +219,17 @@ You can start with a built-in playbook. When you know which positions you repeat
 
 [picture genie-ai]
 
-**Best for:** solo lawyers who draft a handful of business agreements each month.
+**Best for:** Solo lawyers who draft a handful of business agreements each month.
 
-Genie AI costs less than half of Gavel Exec for one user, and the limits explain the difference. Its maker estimates about five documents a month on the Pro plan.
+For one user, Genie AI costs less than half of what Gavel Exec does. Why such a gap? Look at the limits. Its maker estimates about five documents a month on the Pro plan.
 
-A typical job is a mutual NDA. You draft it from your own template, or upload the version from the other side and receive each fix as a tracked change. Until you approve a playbook, it compares the contract with market practice.
+That may be plenty for you. Take a mutual NDA, which is a typical job for it. You draft it from your own template, or you upload the other side’s version and get each fix as a tracked change. Until you approve a playbook, it compares the contract with market practice.
 
 + Free plan with no card
 + Drafts and reviews in the same project
 + Word, PDF, Excel and image files together on Pro
 ~ Genie may use your content to train its AI unless you opt out by email, so do that before you upload a client document.
-~ The free plan does not export documents, so it shows the quality but does not finish the job.
+~ The free plan doesn’t export documents, so you can judge the quality but you can’t finish the job.
 ~ The Word add-in is still a beta.
 ~ Files are stored in the UK and the EU, which some clients may need to approve.
 
@@ -235,19 +241,19 @@ A typical job is a mutual NDA. You draft it from your own template, or upload th
 
 [picture paxton]
 
-**Best for:** solo litigators who research and write motions most weeks.
+**Best for:** Solo litigators who research and write motions most weeks.
 
-Think of Paxton as an alternative to paying for a research service and an AI drafting tool separately. It covers state and federal cases, statutes and regulations, and drafts from the record you upload.
+Think of Paxton as an alternative to paying for a research service and an AI drafting tool separately. It covers state and federal cases, statutes and regulations, and it drafts from the record you upload.
 
-In a contract dispute, you could load the pleadings and correspondence, build a timeline, find the contradictions and draft the opposition to a motion. The Individual plan connects to Dropbox and OneDrive, where many solo lawyers keep their files.
+Let’s say you’re in a contract dispute. You could load the pleadings and correspondence, build a timeline, find the contradictions and draft your opposition to a motion. If you’re one of the many solo lawyers who keep files in Dropbox or OneDrive, the Individual plan connects to both.
 
 + Case law research included in the plan, with an AI citator that flags negative treatment
 + Case timelines and evidence summaries
 + A plan for one person, with a yearly option
-+ States that it does not train AI on your documents or prompts
++ States that it doesn’t train AI on your documents or prompts
 ~ The monthly rate is the highest here, so use the trial on a real research question.
-~ A case with no flag is not confirmed as good law, so check the authorities you cite in another source.
-~ The seven days need a card, and charges follow unless you cancel.
+~ A case with no flag isn’t confirmed as good law, so check the authorities you cite in another source.
+~ You need a card for the seven-day trial, and you’ll be charged after it unless you cancel.
 ~ Word and Outlook plugins are kept for Enterprise.
 
 [price paxton]
@@ -258,19 +264,19 @@ In a contract dispute, you could load the pleadings and correspondence, build a 
 
 [picture casemark]
 
-**Best for:** solo litigators with occasional depositions who prefer to pay for each job.
+**Best for:** Solo litigators with occasional depositions who’d rather pay for each job.
 
-CaseMark is the only tool on this list that sells a deposition summary by the piece. That suits a practice with four depositions one month and none the next.
+You might have four depositions one month and none the next. A subscription is hard to justify with a calendar like that, and CaseMark is the only tool on this list that sells a deposition summary by the piece.
 
-You upload the transcript, choose a page-line, narrative or full analysis format, and say which side you are on. The result downloads as a Word file or a PDF with links. Afterward, you can ask questions about the whole transcript and follow each answer to its source.
+It works like this. You upload the transcript, choose a page-line, narrative or full analysis format, and say which side you’re on. The summary downloads as a Word file or a PDF with links. After that, you can ask questions about the whole transcript and follow each answer to its source.
 
 + $25 for each deposition summary, with no subscription
 + Three formats for different uses
 + Flat pricing for medical chronologies, with a cap
 + Signs business associate agreements
-~ The agreement for health data requires a monthly plan, so an injury practice should price that plan too.
+~ The agreement for health data requires a monthly plan, so if you have an injury practice, price that plan too.
 ~ The low-cost Para assistant runs on a model whose provider may use submissions for training. CaseMark itself recommends the Pro level for confidential work.
-~ We found no free trial, so your first test costs the price of one summary.
+~ We didn’t find a free trial, so your first test costs the price of one summary.
 
 [price casemark]
 
@@ -280,25 +286,27 @@ You upload the transcript, choose a page-line, narrative or full analysis format
 
 [picture briefpoint]
 
-**Best for:** solo litigators who answer written discovery regularly.
+**Best for:** Solo litigators who answer written discovery regularly.
 
-You are served with 25 interrogatories and 60 document requests on the same day. Briefpoint separates the requests, applies the objections from your playbook and drafts an answer to each interrogatory from the case file, with page cites.
+You’re served with 25 interrogatories and 60 document requests on the same day, and there’s nobody to share them with. Briefpoint separates the requests, applies the objections from your playbook and drafts an answer to each interrogatory from the case file, with page cites.
 
-The client part is helpful without a paralegal. Your client opens a secure link on a phone, answers questions in English or Spanish and uploads files, with no account to create. You edit the finished responses in Word and sign them.
+It also helps with the part a paralegal would usually chase. Your client opens a secure link on their phone, answers questions in English or Spanish and uploads files, all without creating an account. Then you edit the finished responses in Word and sign them.
 
 + Interrogatories, requests for admission and requests for production
 + Client answers by phone, in two languages
 + Formatting for all 50 states and 98 federal district courts
 + No extra fee for each case
-~ The price is billed for a year, so the first payment is $1,800.
-~ We found a demo and no free trial.
-~ It covers written discovery only, so depositions and motions need another tool.
+~ You’re billed for a year, so the first payment is $1,800.
+~ We found a demo, but no free trial.
+~ It only covers written discovery, so you’ll need another tool for depositions and motions.
 
 [price briefpoint]
 
 **Consider something else if** you receive discovery requests only a few times a year.
 
-## AI tools for solo lawyers compared
+## How do these AI tools for solo lawyers compare?
+
+Every tool here publishes at least a starting price, so you can compare them all in one place:
 
 | Tool | Best for | Public price | Trial |
 | --- | --- | --- | --- |
@@ -314,27 +322,29 @@ The client part is helpful without a paralegal. Your client opens a secure link 
 | CaseMark | Occasional depositions | {casemark.price} | {casemark.trial} |
 | Briefpoint | Written discovery | {briefpoint.price} | {briefpoint.trial} |
 
-## Which AI should a solo lawyer start with?
+## Which AI should you start with?
 
-Buy one tool for the task you postpone most often, and use it for a full billing cycle before you add another.
+Think about the task you put off most often. Buy one tool for that, and use it for a full billing cycle before you add another.
 
-1. Pick a general assistant if your backlog is letters and email. ChatGPT Business has business data terms for one seat, and Copilot suits a practice built on Outlook.
-2. Pick Whitlock if your backlog is documents of several kinds, such as leases, transcripts and agreements.
-3. Pick Gavel Exec or Genie AI if you mostly handle contracts, depending on how many you see.
-4. Pick Paxton for research, Briefpoint for discovery, or CaseMark for an occasional transcript.
-5. Pick Clio or MyCase if work is late because the office is disorganized.
+1. **If your backlog is letters and email,** pick a general assistant. ChatGPT Business has business data terms for one seat, and Copilot suits a practice built on Outlook.
+2. **If it’s documents of several kinds,** such as leases, transcripts and agreements, pick Whitlock.
+3. **If it’s mostly contracts,** pick Gavel Exec or Genie AI, depending on how many you see.
+4. **If it’s litigation work,** pick Paxton for research, Briefpoint for discovery, or CaseMark for an occasional transcript.
+5. **If work is late because the office is disorganized,** pick Clio or MyCase.
 
-Before the first client file goes in, turn off training where the plan allows it, switch on two-step sign-in and save a copy of the terms. A steady routine for checking also helps. [How to review a contract with AI](/blog/how-to-review-a-contract-with-ai) shows one for agreements, and [the 11 best AI tools for small law firms](/blog/best-ai-for-small-law-firms) covers what changes when you hire.
+Before your first client file goes in, do three things: turn off training where the plan allows it, switch on two-step sign-in and save a copy of the terms.
+
+You’ll also want a steady routine for checking the output. We show one for agreements in [how to review a contract with AI](/blog/how-to-review-a-contract-with-ai). And if you’re planning to hire, [the 11 best AI tools for small law firms](/blog/best-ai-for-small-law-firms) covers what changes when you do.
 
 [faq]
 Q: Is free AI good enough for a solo law practice?
-A: A free plan is good for a test and for work without client information. For client files, choose a plan whose terms say how your data is kept and that it is not used for training, or lets you turn training off.
+A: It’s good enough for a test, and for work without client information. For client files, choose a plan whose terms say how your data is kept. They should also say it isn’t used for training, or let you turn training off.
 Q: How much should a solo lawyer budget for AI?
-A: One tool between $20 and $160 a month covers most of the tasks on this list. Research costs more. Compare the price with one hour of your time, and count only the tasks you would really hand over.
+A: One tool between $20 and $160 a month covers most of the tasks on this list, and research costs more. Compare the price with one hour of your time, and only count the tasks you’d really hand over.
 Q: Can AI replace a paralegal in a solo practice?
-A: It can prepare summaries, tables and first drafts. It does not call the clerk, notice that a client is upset or take responsibility for a deadline, so many solo lawyers use it beside part-time help.
+A: Not fully. It can prepare summaries, tables and first drafts. But it doesn’t call the clerk, notice that a client is upset or take responsibility for a deadline, so many solo lawyers use it beside part-time help.
 Q: Do I have to tell clients that I use AI?
-A: That depends on your state’s ethics rules, the engagement letter and the client’s own instructions. Check your state bar’s guidance, and consider a short sentence in the engagement letter.
+A: That depends on your state’s ethics rules, your engagement letter and the client’s own instructions. Check your state bar’s guidance, and think about adding a short sentence to the engagement letter.
 [/faq]
 
 ## Sources

@@ -25,4 +25,4 @@ These are house rules. `tests/native-controls.test.ts` fails when a screen break
 
 ## Writing
 
-Before you write or edit text that people read on the website, use the skills in `.claude/skills`. Start with `writing-voice`, which leads to the right one: `write-how-to`, `write-comparison`, `write-page` or `review-writing`. Articles come from `docs/articles-plan.md`, and new titles need a yes first. `npx tsx scripts/check-writing.ts` checks every article, and `tests/guides.test.ts` fails when one breaks a rule.
+Text for the website and the blog follows the articles in `docs/writing.md`: read them, then write like them. What is true about Whitlock is in `docs/whitlock-facts.md`. The blog plan is in `docs/articles-plan.md`.
