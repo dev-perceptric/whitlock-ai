@@ -5,6 +5,7 @@ import { Faq } from "@/components/home/Faq";
 import { Plans } from "@/components/home/Plans";
 import { PlanTable } from "@/components/home/PlanTable";
 import { PublicShell } from "@/components/PublicShell";
+import { REFUND_DAYS, SUPPORT_EMAIL } from "@/lib/company";
 import { BILLING_FACTS, PLAN_VIEWS } from "@/lib/plan-details";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { onApp } from "@/lib/site";
@@ -19,6 +20,7 @@ const FAQ = [
   { q: "How do we monitor our AI usage?", a: "Settings shows how much of the monthly allowance has been used. Administrators can also view usage by matter, by person and by type of work." },
   { q: "Can we use our own Anthropic account?", a: "Yes. The firm’s owner can add an Anthropic API key in Settings. Anthropic then bills the firm directly, and the plan’s AI allowance does not apply." },
   { q: "Can we change plans later?", a: "Yes. The firm’s owner can change plans in Settings. A plan applies to the entire firm, so members cannot be on different plans." },
+  { q: "Can we get a refund?", a: `Partial months are not refunded, except where the law requires it. If you were charged by mistake, write to ${SUPPORT_EMAIL} within ${REFUND_DAYS} days of the charge and we will refund it.` },
   { q: "What happens when our storage is full?", a: "New uploads are paused until you delete files or upgrade. Existing files are not affected." },
   { q: "Are taxes included?", a: "No. Prices are in US dollars and exclude tax." },
   { q: "Can Whitlock be used with real medical records?", a: "Not at present. The required medical privacy agreements are not yet in place, so use sample records only." },

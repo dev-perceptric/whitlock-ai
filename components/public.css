@@ -1,5 +1,6 @@
-/* Pricing, security, terms and privacy. They share the homepage's look. */
+/* Pricing, contact, security, terms and privacy. They share the homepage's look. */
 .home .s-main { padding-top: 56px; padding-bottom: 0; }
+.home .s-main:last-child { padding-bottom: clamp(72px, 7vw, 104px); }
 .s-head { text-align: center; }
 .home .s-head p { max-width: 60ch; margin: 20px auto 0; color: var(--soft); font-size: 19px; text-wrap: balance; }
 .s-head div { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; margin-top: 28px; }
@@ -13,6 +14,7 @@
 .s-facts > div { padding-top: 18px; border-top: 1px solid var(--rule); }
 .s-facts dt { font-weight: 600; font-size: 18px; line-height: 1.35; }
 .home .s-facts dd { margin-top: 6px; color: var(--soft); font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+.s-facts dd a { text-decoration: underline; }
 
 /* a table that turns into cards on a phone */
 .s-table { width: 100%; margin-top: 32px; border-collapse: collapse; font-size: 16px; line-height: 1.5; text-align: left; }
@@ -25,6 +27,7 @@
 .s-text h1 { margin: 0; }
 .s-text h2 { margin-top: 40px; font-size: 24px; line-height: 1.25; }
 .home .s-text h2 + :is(p, ul) { margin-top: 10px; }
+.home .s-text p + p { margin-top: 12px; }
 .home .s-text .s-date { margin-top: 14px; color: var(--soft); }
 .home .s-text ul { padding-left: 20px; list-style: disc; }
 .s-text li { margin-top: 6px; }

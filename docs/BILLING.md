@@ -28,4 +28,5 @@ These prices are placeholders. Change them in `lib/plans.ts` and in Stripe toget
    `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
    `customer.subscription.deleted`, `invoice.payment_failed`, `invoice.paid`.
    Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
-4. Turn on the customer portal in Stripe settings, with invoice history and card updates.
+4. Turn on the customer portal in Stripe settings, with invoice history, card updates and cancellation. Set cancellation to
+   "at the end of the billing period", which is what the terms promise, and leave refunds to staff.
