@@ -1,3 +1,4 @@
+import { Agree } from "@/components/AuthForm";
 import { peekInvite } from "@/lib/spaces";
 
 export const metadata = { title: "Your invite · Whitlock" };
@@ -23,6 +24,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
               </p>
               <form method="post" action="/api/invite">
                 <input type="hidden" name="token" value={token} />
+                <Agree by="opening the Space" />
                 <button className="btn" type="submit">
                   Open the Space
                 </button>

@@ -27,6 +27,16 @@ export function AuthShell({ title, sub, children }: { title: string; sub: string
   );
 }
 
+/** Shown above the button that creates an account, so people accept the terms before they use Whitlock. */
+export function Agree({ by, firm = false }: { by: string; firm?: boolean }) {
+  return (
+    <p className="hint agree" data-testid="agree">
+      By {by}, you agree to the <a href="/terms" target="_blank">Terms of service</a> and <a href="/privacy" target="_blank">Privacy policy</a>
+      {firm ? ", and confirm that you may accept them for your firm" : ""}.
+    </p>
+  );
+}
+
 const SUBMIT: Record<"login" | "signup", string> = { login: "Sign in", signup: "Create workspace" };
 
 export function AuthForm({
@@ -137,6 +147,7 @@ export function AuthForm({
           />
           {mode === "signup" && <div className="hint">At least {MIN_PASSWORD} characters.</div>}
         </div>
+        {mode === "signup" && <Agree by="creating a workspace" firm />}
         <button className="btn" type="submit" disabled={busy}>
           {busy ? "Please wait..." : SUBMIT[mode]}
         </button>
@@ -266,9 +277,12 @@ export function JoinForm({
     <AuthShell title={`Join ${firm}`} sub={`You were invited as ${email}.`}>
       {error && <div className="alert error">{error}</div>}
       {hasAccount && signedInAs === email && (
-        <button className="btn" disabled={busy} onClick={() => join({})} data-testid="join-accept">
-          Join {firm}
-        </button>
+        <>
+          <Agree by="joining" />
+          <button className="btn" disabled={busy} onClick={() => join({})} data-testid="join-accept">
+            Join {firm}
+          </button>
+        </>
       )}
       {hasAccount && signedInAs !== email && (
         <p>
@@ -292,6 +306,7 @@ export function JoinForm({
             <input id="password" name="password" type="password" required minLength={MIN_PASSWORD} autoComplete="new-password" />
             <div className="hint">At least {MIN_PASSWORD} characters.</div>
           </div>
+          <Agree by="joining" />
           <button className="btn" type="submit" disabled={busy}>
             {busy ? "Joining..." : `Join ${firm}`}
           </button>
