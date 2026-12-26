@@ -758,6 +758,8 @@ a.link, button.link { color: var(--ink); background: none; border: 0; padding: 0
 
 /* Sign-in extras */
 .auth-foot { margin-top: 18px; }
+.auth-box .agree { margin: 0 0 16px; }
+.auth-box .agree a { text-decoration: underline; }
 .sso-buttons { display: flex; flex-direction: column; gap: 8px; margin-bottom: 16px; }
 .sso-btn { justify-content: center; width: 100%; }
 .sso-buttons .or { text-align: center; color: var(--muted); font-size: 12.5px; margin-top: 4px; }

@@ -25,8 +25,21 @@
 /* terms and privacy */
 .s-text { max-width: 720px; margin: 0 auto; }
 .s-text h1 { margin: 0; }
-.s-text h2 { margin-top: 40px; font-size: 24px; line-height: 1.25; }
-.home .s-text h2 + :is(p, ul) { margin-top: 10px; }
+.s-text h2 { font-size: 24px; line-height: 1.25; }
+.s-text section { margin-top: 44px; scroll-margin-top: 96px; }
+.s-text h3 { margin-top: 22px; font-size: 18px; font-weight: 600; line-height: 1.35; }
+.home .s-text :is(h2, h3) + :is(p, ul) { margin-top: 10px; }
+.home .s-text h3 + :is(p, ul) { margin-top: 6px; }
+.home .s-text :is(ul + p, p + ul) { margin-top: 12px; }
+.s-text :is(section, .s-intro) a { text-decoration: underline; }
+.home .s-text .s-intro { margin-top: 28px; }
+.s-short { margin-top: 32px; padding: 26px 28px; border: 1px solid var(--rule); border-radius: 14px; }
+.s-short h2, .s-toc h2 { font-size: 18px; font-weight: 600; }
+.home .s-short p { margin-top: 14px; color: var(--soft); font-size: 16px; }
+.s-toc { margin-top: 32px; }
+.home .s-toc ol { margin-top: 12px; padding-left: 30px; columns: 2; column-gap: 40px; list-style: decimal; }
+.s-text .s-toc li { margin: 0 0 6px; padding-left: 4px; break-inside: avoid; color: var(--soft); font-variant-numeric: tabular-nums; }
+.s-toc a:hover { text-decoration: underline; }
 .home .s-text p + p { margin-top: 12px; }
 .home .s-text .s-date { margin-top: 14px; color: var(--soft); }
 .home .s-text ul { padding-left: 20px; list-style: disc; }
@@ -38,6 +51,8 @@
   .s-head { text-align: left; }
   .s-head div { justify-content: flex-start; }
   .home .s-small { text-align: left; }
+  .home .s-toc ol { columns: 1; }
+  .s-short { padding: 20px; }
   .s-table, .s-table tbody, .s-table tr, .s-table :is(th, td) { display: block; width: auto; }
   .s-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .s-table tr { padding: 18px 0; border-bottom: 1px solid var(--rule); }
