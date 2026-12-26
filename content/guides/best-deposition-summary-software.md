@@ -17,7 +17,7 @@ A deposition summary is only useful if a lawyer can rely on it in a motion or at
 - **Page and line references** for every statement, so testimony can be checked and quoted.
 - **The witness’s own words** for important answers. A paraphrase can change the meaning of an admission.
 - **The format you use.** A page-line summary follows the transcript in order. A topic summary groups the testimony by subject.
-- **Inconsistent and evasive answers,** not only a list of what was said.
+- **Inconsistent and evasive answers,** in addition to a list of what was said.
 - **Privacy.** Transcripts can contain medical, financial and personal information.
 
 ## Whitlock

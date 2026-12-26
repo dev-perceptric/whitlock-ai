@@ -18,7 +18,7 @@ A useful tool does four things.
 
 - **It finds the problem.** It reads the whole contract and points to the terms that are risky, missing or unusual.
 - **It explains the problem.** Each point has a reason that a lawyer can agree or disagree with.
-- **It suggests the fix.** The new wording appears as a tracked change, not as a separate document to copy from.
+- **It suggests the fix.** The new wording appears as a tracked change in the contract itself.
 - **It follows your position.** It compares the contract with the terms your firm or client accepts, usually in a playbook.
 
 A tool that only summarizes a contract saves reading time. It does not review the contract.
@@ -97,7 +97,7 @@ Harvey applies playbooks inside Word and returns edits as tracked changes. Its V
 
 **If your contracts are similar,** the playbook matters most. Ask to see your own standard position checked against a real contract from the other side.
 
-**If your contracts are all different,** the quality of the explanation matters most. Look for reasons that mention the client’s position, not a general description of the clause.
+**If your contracts are all different,** the quality of the explanation matters most. Look for reasons that mention the client’s position. A general description of the clause does not help.
 
 **If you review in bulk,** look for a table with the source clause beside each answer, and a way to record who checked it.
 

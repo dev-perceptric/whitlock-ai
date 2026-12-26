@@ -14,7 +14,7 @@ If you are not sure, write a topic summary. It is the easiest to use later, beca
 
 ## Before you start
 
-- Use the final transcript with page and line numbers, not a rough draft.
+- Use the final transcript with page and line numbers. A rough draft may be numbered differently.
 - List the issues in the case. They become your topics.
 - Note the name of the witness, the date, and who asked the questions.
 - Check whether the witness made corrections. Under [Rule 30(e)](https://www.law.cornell.edu/rules/frcp/rule_30), if review is requested before the deposition ends, the witness has 30 days after notice that the transcript is available to list changes and the reasons for them.

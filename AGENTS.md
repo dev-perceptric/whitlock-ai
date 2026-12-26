@@ -22,3 +22,7 @@ These are house rules. `tests/native-controls.test.ts` fails when a screen break
 
 - **Forms open as a page, never as a pop-up.** Use `Wizard` from `components/Wizard.tsx`. Ask one question per step, and give anything with several parts a last step to check it. Use `Panel` for results and pickers.
 - **Never use the browser's own dropdowns, date pickers, suggestion lists or dialogs.** Use `Select`, `DateField`, `Suggest`, `Choices` (a few options shown as cards) and `confirmBox` or `noticeBox`.
+
+## Writing
+
+Before you write or edit text that people read on the website, use the skills in `.claude/skills`. Start with `writing-voice`, which leads to the right one: `write-how-to`, `write-comparison`, `write-page` or `review-writing`. Articles come from `docs/articles-plan.md`, and new titles need a yes first. `npx tsx scripts/check-writing.ts` checks every article, and `tests/guides.test.ts` fails when one breaks a rule.

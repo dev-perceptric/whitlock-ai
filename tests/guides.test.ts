@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { pieces, readGuide, toBlocks, type Block } from "../lib/guide-text";
 import { guideItem, guidePath, GUIDES, GUIDES_PATH, guideText } from "../lib/guides";
 import { otherAddress } from "../lib/site";
+import { checkWriting } from "../scripts/check-writing";
 import { TEMPLATES } from "../lib/templates";
 import { caseItem, USES_PATH } from "../lib/use-cases";
 
@@ -63,6 +64,10 @@ test("the workflows named in the how-tos exist", () => {
     assert.ok(names.has(n), n);
     assert.ok(texts.some((g) => g.text.includes(`**${n}**`)), n);
   });
+});
+
+test("the guides follow the writing rules", () => {
+  texts.forEach(({ slug, text, title }) => assert.deepEqual(checkWriting(text, title).filter((f) => f.level === "fix"), [], slug));
 });
 
 test("the reader finds each kind of block", () => {
