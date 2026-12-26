@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { pieces, readGuide, toBlocks, type Block } from "../lib/guide-text";
 import { guideItem, guidePath, GUIDES, GUIDES_PATH, guideText } from "../lib/guides";
 import { otherAddress } from "../lib/site";
+import { matchTools, QUICK_MATCH } from "../lib/quick-match";
 import { checkWriting } from "../scripts/check-writing";
 import { TEMPLATES } from "../lib/templates";
 import { caseItem, USES_PATH } from "../lib/use-cases";
@@ -32,12 +33,12 @@ test("every guide opens with an answer, has questions, and leads to three others
   });
 });
 
-test("links inside the guides go to pages that exist", () => {
+test("links and pictures inside the guides exist", () => {
   texts.forEach(({ slug, text }) => {
     const inside = pieces(text).flatMap((p) => (p.href?.startsWith("/") ? [p.href] : []));
     inside.forEach((href) => {
       const [, area, item] = href.split("/");
-      const ok = `/${area}` === GUIDES_PATH ? guideItem(item) : `/${area}` === USES_PATH ? !item || caseItem(item) : existsSync(`app/${area}/page.tsx`);
+      const ok = existsSync(`public${href}`) || (`/${area}` === GUIDES_PATH ? guideItem(item) : `/${area}` === USES_PATH ? !item || caseItem(item) : existsSync(`app/${area}/page.tsx`));
       assert.ok(ok, `${slug} links to ${href}`);
     });
     assert.ok(!text.includes("{"), `${slug} has a value that was not filled in`);
@@ -58,6 +59,24 @@ test("comparisons say who wrote them, when the facts were checked and where they
   });
 });
 
+test("a quick match names only tools on the list, and fits the work first", () => {
+  Object.entries(QUICK_MATCH).forEach(([slug, questions]) => {
+    const tools = readGuide(guideText(slug)).sections.filter((s) => s.n).map((s) => s.title);
+    const named = new Set(questions.flatMap((q) => q.answers.flatMap((a) => a.tools)));
+    assert.deepEqual([...named].sort(), [...tools].sort(), slug);
+  });
+  const lawyers = QUICK_MATCH["best-ai-for-lawyers"];
+  assert.deepEqual(matchTools(lawyers, [0, 0, 0, 1]).map((m) => m.tool), ["Lexis+ with Protégé", "CoCounsel Legal", "Paxton"]);
+  assert.deepEqual(matchTools(lawyers, [3, 2, 1, 2]), [{ tool: "Clio", fits: ["Matters and billing"] }]);
+});
+
+test("the tools on a list are numbered in order", () => {
+  texts.forEach(({ slug, read }) => {
+    const numbers = read.sections.flatMap((s) => s.n ?? []);
+    assert.deepEqual(numbers, numbers.map((_, i) => i + 1), slug);
+  });
+});
+
 test("the workflows named in the how-tos exist", () => {
   const names = new Set(TEMPLATES.map((t) => t.name));
   ["NDA review", "Deposition summary", "Lease abstract", "Lease renewal deadlines", "Chronology from documents", "Discovery request responses"].forEach((n) => {
@@ -71,8 +90,8 @@ test("the guides follow the writing rules", () => {
 });
 
 test("the reader finds each kind of block", () => {
-  const kinds = toBlocks(["Text", "", "### Step", "- a", "- b", "", "1. one", "2. two", "", "> note", "", "| A | B |", "| --- | --- |", "| 1 | 2 |", "", "```", "ask", "", "again", "```", "[demo]"]).map((b) => b.kind);
-  assert.deepEqual(kinds, ["p", "h3", "ul", "ol", "quote", "table", "prompt", "demo"]);
+  const kinds = toBlocks(["Text", "", "### Step", "- a", "- b", "", "1. one", "2. two", "", "> note", "", "| A | B |", "| --- | --- |", "| 1 | 2 |", "", "```", "ask", "", "again", "```", "[demo]", "[match]", "+ good", "~ bad", "![A page](/blog/a.webp)"]).map((b) => b.kind);
+  assert.deepEqual(kinds, ["p", "h3", "ul", "ol", "quote", "table", "prompt", "demo", "match", "weigh", "picture"]);
   assert.deepEqual(pieces("See **this** and [that](/x)."), [{ text: "See " }, { text: "this", bold: true }, { text: " and " }, { text: "that", href: "/x" }, { text: "." }]);
 });
 

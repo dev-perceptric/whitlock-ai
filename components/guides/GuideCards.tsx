@@ -1,17 +1,12 @@
-import Link from "next/link";
-import { Drawing } from "@/components/Drawing";
-import { guidePath, type Guide } from "@/lib/guides";
+import { guideCard, type Guide } from "@/lib/guides";
+import { BlogCard } from "./BlogCard";
 
-const FOUR = 4;
-
-/** Guides in even rows: four across when there are four, otherwise three. */
+/** A row of three articles under a heading. */
 export function GuideCards({ title, guides }: { title: string; guides: Guide[] }) {
   return (
     <section className="h-wrap p-related">
       <h2>{title}</h2>
-      <ul className={guides.length === FOUR ? "p-cards p-tools" : "p-cards p-trio"}>
-        {guides.map((g) => <li key={g.slug}><Link href={guidePath(g.slug)}><Drawing figure={g.figure} flush /><b>{g.h1}</b><span>{g.line}</span></Link></li>)}
-      </ul>
+      <ul className="b-cards">{guides.map((g) => <BlogCard key={g.slug} card={guideCard(g)} />)}</ul>
     </section>
   );
 }

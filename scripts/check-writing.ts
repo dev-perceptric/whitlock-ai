@@ -63,6 +63,7 @@ function checkSentence(raw: string): Found[] {
 
 function checkBlock(b: Block): Found[] {
   if (b.kind === "quote") return b.blocks.flatMap(checkBlock);
+  if (b.kind === "weigh") return [...b.pros, ...b.cons].flatMap((t) => sentences(t).flatMap(checkSentence));
   if (b.kind === "ul" || b.kind === "ol") return b.items.flatMap((t) => sentences(t).flatMap(checkSentence));
   if (b.kind === "table") return b.rows.flat().flatMap(checkSentence);
   if (b.kind !== "p") return [];

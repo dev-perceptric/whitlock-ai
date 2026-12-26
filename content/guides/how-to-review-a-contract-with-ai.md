@@ -99,7 +99,7 @@ Quote the contract exactly when you rely on its words. Do not guess.
 - Relying on the AI for the law of a particular state without checking it.
 - Sending the AI’s comments to the other side without reading them. They may reveal your position.
 
-If you are choosing a tool, see [AI contract review software compared](/guides/best-ai-contract-review-software).
+If you are choosing a tool, see [AI contract review software compared](/blog/best-ai-contract-review-software).
 
 [faq]
 Q: Can I use ChatGPT to review a contract?

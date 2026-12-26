@@ -82,7 +82,7 @@ Work out how many transcripts you summarize in a normal month. At $25 each, two 
 4. Open ten page and line references at random. Every one should lead to the right testimony.
 5. Look for a statement that the witness later corrected. The summary should include the correction.
 
-For the steps and an example, see [how to summarize a deposition](/guides/how-to-summarize-a-deposition).
+For the steps and an example, see [how to summarize a deposition](/blog/how-to-summarize-a-deposition).
 
 [faq]
 Q: How long does AI take to summarize a deposition?

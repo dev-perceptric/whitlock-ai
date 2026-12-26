@@ -1,3 +1,5 @@
+import { Check, Minus } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { pieces, type Block } from "@/lib/guide-text";
@@ -31,8 +33,18 @@ function Table({ head, rows }: { head: string[]; rows: string[][] }) {
 
 const items = (list: string[]) => list.map((t) => <li key={t}><Text of={t} /></li>);
 
-/** The text of a guide. `demo` goes where the text says [demo]. */
-export function Blocks({ blocks, demo }: { blocks: Block[]; demo?: ReactNode }) {
+/** What speaks for a tool and what speaks against it, side by side. */
+const Weigh = ({ pros, cons }: { pros: string[]; cons: string[] }) => (
+  <div className="b-weigh">
+    <div><b>Pros</b><ul>{pros.map((t) => <li key={t}><Check size={18} aria-hidden /><span><Text of={t} /></span></li>)}</ul></div>
+    <div><b>Cons</b><ul>{cons.map((t) => <li key={t}><Minus size={18} aria-hidden /><span><Text of={t} /></span></li>)}</ul></div>
+  </div>
+);
+
+const PICTURE = { width: 1728, height: 1080 };
+
+/** The text of a guide. `demo` and `match` go where the text says [demo] and [match]. */
+export function Blocks({ blocks, demo, match }: { blocks: Block[]; demo?: ReactNode; match?: ReactNode }) {
   return blocks.map((b, i) => {
     switch (b.kind) {
       case "h3": return <h3 key={i}>{b.text}</h3>;
@@ -42,6 +54,9 @@ export function Blocks({ blocks, demo }: { blocks: Block[]; demo?: ReactNode }) 
       case "table": return <Table key={i} head={b.head} rows={b.rows} />;
       case "quote": return <div key={i} className="g-note"><Blocks blocks={b.blocks} /></div>;
       case "prompt": return <CopyPrompt key={i} text={b.text} />;
+      case "weigh": return <Weigh key={i} {...b} />;
+      case "picture": return <figure key={i} className="b-picture"><Image src={b.src} alt="" {...PICTURE} sizes="(max-width: 1020px) 100vw, 864px" /><figcaption>{b.alt}</figcaption></figure>;
+      case "match": return match ? <div key={i}>{match}</div> : null;
       case "demo": return demo ? <div key={i} className="g-wide g-demo">{demo}</div> : null;
     }
   });

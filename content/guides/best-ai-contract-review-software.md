@@ -111,7 +111,7 @@ Harvey applies playbooks inside Word and returns edits as tracked changes. Its V
 
 Give more weight to missed points than to extra ones. An extra comment takes a few seconds to dismiss, while a missed indemnity can go unnoticed until there is a dispute.
 
-For the review itself, see [how to review a contract with AI](/guides/how-to-review-a-contract-with-ai).
+For the review itself, see [how to review a contract with AI](/blog/how-to-review-a-contract-with-ai).
 
 [faq]
 Q: How accurate is AI contract review?

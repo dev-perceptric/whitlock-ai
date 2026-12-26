@@ -111,7 +111,7 @@ Then list conflicts, blanks and missing exhibits.
 - Check the terms marked “Not stated”. They may be in an exhibit.
 - Ask a second person to check the abstract if a sale or loan depends on it.
 
-If you are choosing a tool, see [lease abstraction software compared](/guides/best-lease-abstraction-software).
+If you are choosing a tool, see [lease abstraction software compared](/blog/best-lease-abstraction-software).
 
 [faq]
 Q: How long does it take to abstract a lease?

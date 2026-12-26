@@ -24,7 +24,7 @@ const nextConfig: NextConfig = {
   // Small self-contained server for the Docker image (see Dockerfile).
   output: "standalone",
   // The guides are read from disk when someone opens one, so the server needs the files.
-  outputFileTracingIncludes: { "/guides/[slug]": ["./content/guides/*.md"] },
+  outputFileTracingIncludes: { "/blog": ["./content/guides/*.md"], "/blog/[slug]": ["./content/guides/*.md"] },
   async headers() {
     return [
       // Everything except the Word task pane: never shown in a frame.

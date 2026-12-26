@@ -1,5 +1,5 @@
 // Reads a guide's text into blocks. The guides are our own files, so this covers only the Markdown they use, with two
-// additions: [demo] on its own line, and questions between [faq] and [/faq].
+// additions: [demo] and [match] on their own lines, + and ~ for pros and cons, and questions between [faq] and [/faq].
 
 export type Block =
   | { kind: "h3" | "p"; text: string }
@@ -7,10 +7,13 @@ export type Block =
   | { kind: "table"; head: string[]; rows: string[][] }
   | { kind: "quote"; blocks: Block[] }
   | { kind: "prompt"; text: string }
-  | { kind: "demo" };
+  | { kind: "weigh"; pros: string[]; cons: string[] }
+  | { kind: "picture"; src: string; alt: string }
+  | { kind: "demo" | "match" };
 
 export type Question = { q: string; a: string };
-export type Section = { id: string; title: string; blocks: Block[] };
+/** `n` is the place of a tool on a list, from a heading such as "2. Harvey". */
+export type Section = { id: string; n?: number; title: string; blocks: Block[] };
 export type GuideText = { intro: Block[]; sections: Section[]; faq: Question[] };
 
 const cells = (row: string) => row.trim().slice(1, -1).split("|").map((c) => c.trim());
@@ -19,6 +22,10 @@ const isBullet = (l: string) => l.startsWith("- ");
 // https://regex101.com/?regex=%5E%5Cd%2B%5C.%20&testString=2.%20Read
 const NUMBERED = /^\d+\. /;
 const isNumbered = (l: string) => NUMBERED.test(l);
+const isWeighed = (l: string) => l.startsWith("+ ") || l.startsWith("~ ");
+// Matches a picture on its own line: ![Legora's website](/blog/legora.webp).
+// https://regex101.com/?regex=%5E!%5C%5B(.%2B)%5C%5D%5C((.%2B)%5C)%24&testString=!%5BA%20page%5D(%2Fblog%2Fa.webp)
+const PICTURE = /^!\[(.+)\]\((.+)\)$/;
 
 /** The lines from `start` for as long as they pass, and where they end. */
 function run(lines: string[], start: number, pass: (line: string) => boolean): [string[], number] {
@@ -32,10 +39,19 @@ export function toBlocks(lines: string[]): Block[] {
   let i = 0;
   while (i < lines.length) {
     const line = lines[i];
+    const picture = line.match(PICTURE);
     if (!line.trim()) i++;
-    else if (line === "[demo]") {
-      out.push({ kind: "demo" });
+    else if (line === "[demo]" || line === "[match]") {
+      out.push({ kind: line === "[demo]" ? "demo" : "match" });
       i++;
+    } else if (picture) {
+      out.push({ kind: "picture", alt: picture[1], src: picture[2] });
+      i++;
+    } else if (isWeighed(line)) {
+      const [items, end] = run(lines, i, isWeighed);
+      const of = (mark: string) => items.filter((l) => l.startsWith(mark)).map((l) => l.slice(2));
+      out.push({ kind: "weigh", pros: of("+"), cons: of("~") });
+      i = end;
     } else if (line.startsWith("### ")) {
       out.push({ kind: "h3", text: line.slice(4) });
       i++;
@@ -81,8 +97,9 @@ export function readGuide(text: string): GuideText {
   return {
     intro: toBlocks(intro.split("\n")),
     sections: sections.map((s) => {
-      const [title, ...lines] = s.split("\n");
-      return { id: slugOf(title), title, blocks: toBlocks(lines) };
+      const [heading, ...lines] = s.split("\n");
+      const title = heading.replace(NUMBERED, "");
+      return { id: slugOf(title), title, blocks: toBlocks(lines), ...(isNumbered(heading) && { n: Number.parseInt(heading) }) };
     }),
     faq: questions(faq),
   };

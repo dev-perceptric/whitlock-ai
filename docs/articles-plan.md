@@ -2,7 +2,7 @@
 
 100 articles for AskWhitlock's blog, in batches of 10, best first. Every one is for a person who is choosing software or has a legal task to finish today. The layout follows the Capybaroar blog.
 
-The articles marked "draft written" have their text, but not this layout yet. The four software lists among them also need more tools.
+The articles marked "draft written" have their text, but not all parts of this layout. The three software lists among them also need more tools.
 
 A number after a search is its US searches a month. Searches with no number have not been checked yet.
 
@@ -22,7 +22,7 @@ A number after a search is its US searches a month. Searches with no number have
 
 | # | Title | Kind | Main search | What it shows in Whitlock | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 11 Best AI Tools for Lawyers in 2027 | Best software list | ai for lawyers (3,600) | The whole product | draft written |
+| 1 | 11 Best AI Tools for Lawyers in 2027 | Best software list | ai for lawyers (3,600) | The whole product | demo, in the new layout |
 | 2 | 11 Best AI Contract Review Software Tools (2027) | Best software list | ai contract review (880) | Word add-in, review tables | draft written |
 | 3 | 11 Best AI Tools for Small Law Firms in 2027 | Best software list | ai for legal firms (1,900) | Published price, trial | to do |
 | 4 | 11 Best Harvey AI Alternatives in 2027 | Alternatives | harvey ai (49,500, the brand name) | The whole product | to do |
@@ -185,7 +185,7 @@ A number after a search is its US searches a month. Searches with no number have
 7. The tools, one by one. Each has its logo, a picture of its website, what it is, pros, cons and every public price.
 8. Whitlock comes first, with the product demo, and the page says that we make it. When Whitlock does not do the job, it comes last.
 9. A table of all the tools.
-10. Conclusion, questions, a trial box and four related articles.
+10. Conclusion, questions, a trial box and three related articles.
 
 ## Layout of a how-to article
 
@@ -195,7 +195,7 @@ A number after a search is its US searches a month. Searches with no number have
 4. The steps, a template or checklist, and a worked example.
 5. The same task in Whitlock, with the exact buttons.
 6. A prompt to copy.
-7. Questions, a trial box and four related articles.
+7. Questions, a trial box and three related articles.
 
 ## Rules
 

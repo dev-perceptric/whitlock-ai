@@ -37,6 +37,8 @@ Follow "Layout of a list article" in `docs/articles-plan.md`. Every entry has th
 7. **Pricing.** Every public plan, with its billing period.
 8. **Consider something else if ...** Name the reader who should not choose it.
 
+Use `content/guides/best-ai-for-lawyers.md` as the model. It has the marks for a numbered entry (`## 2. Harvey`), a picture (`![Legora’s website, December 2026](/blog/legora.webp)`), pros (`+`), cons (`~`), the product demo (`[demo]`) and Quick Match (`[match]`). The Quick Match answers are in `lib/quick-match.ts`.
+
 The parts stay the same and the prose changes. Open entries in different ways: a situation the reader knows, the main difference, or who it is not for. Read all the first sentences in a row. If three begin "X is a", rewrite two.
 
 | Flat | Better |

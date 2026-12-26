@@ -82,7 +82,7 @@ Kira is part of Litera. It offers more than 200 ready-made fields for commercial
 
 Prices follow three models. Tools for lawyers usually charge per person each month. Tools for portfolios charge per tenant, per document or per year. Services that use people charge per lease. Prophia’s cost guide puts AI-only tools at about $10 to $30 per lease and manual abstraction at about $75 to more than $400 per lease. That is one vendor’s estimate, so treat it as a rough guide.
 
-For the steps and a template, see [how to abstract a lease](/guides/how-to-abstract-a-lease).
+For the steps and a template, see [how to abstract a lease](/blog/how-to-abstract-a-lease).
 
 [faq]
 Q: Can AI abstract a commercial lease accurately?

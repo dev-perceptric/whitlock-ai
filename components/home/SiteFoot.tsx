@@ -35,7 +35,7 @@ export function SiteFoot() {
           <nav aria-label="More">
             <b>More</b>
             <Link href="/pricing">Pricing</Link>
-            <Link href="/guides">Guides</Link>
+            <Link href="/blog">Blog</Link>
             <Link href="/trust">Security</Link>
             <Link href="/contact">Contact</Link>
             <Link href="/terms">Terms</Link>
