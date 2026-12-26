@@ -23,6 +23,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Small self-contained server for the Docker image (see Dockerfile).
   output: "standalone",
+  // The guides are read from disk when someone opens one, so the server needs the files.
+  outputFileTracingIncludes: Object.fromEntries(["/blog", "/blog/[slug]", "/sitemap.xml"].map((page) => [page, ["./content/guides/*.md"]])),
   async headers() {
     return [
       // Everything except the Word task pane: never shown in a frame.

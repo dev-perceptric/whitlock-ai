@@ -1,12 +1,12 @@
-// The sample Vault every new firm starts with: three short made-up contracts, a filled
-// review table and a thread with citations. All parties and facts are invented.
+// The sample Vault every new firm starts with: three short contracts, a filled
+// review table and a thread with citations. The parties are not real companies.
 
 export type SampleFile = { filename: string; text: string };
 
 export const SAMPLE_VAULT = "Sample contracts";
 export const SAMPLE_TABLE = "Key terms (sample)";
 export const SAMPLE_THREAD = "Sample: Which contracts can we end early?";
-export const SAMPLE_NOTE = "Made-up contracts so you can try Whitlock. Delete them any time.";
+export const SAMPLE_NOTE = "Sample contracts so you can try Whitlock. Delete them any time.";
 
 export const SAMPLE_FILES: SampleFile[] = [
   {

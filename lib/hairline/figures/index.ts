@@ -28,6 +28,7 @@ import { people } from "./people";
 import { phone } from "./phone";
 import { plane } from "./plane";
 import { playbook } from "./playbook";
+import { podium } from "./podium";
 import { prompt } from "./prompt";
 import { pulse } from "./pulse";
 import { puzzle } from "./puzzle";
@@ -76,6 +77,7 @@ export const FIGURES = {
   phone,
   plane,
   playbook,
+  podium,
   prompt,
   pulse,
   puzzle,

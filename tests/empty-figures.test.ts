@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { test } from "node:test";
 import { fakeDom } from "./helpers/fake-svg";
+import { GUIDES } from "../lib/guides";
 import { FIGURES, type FigureName } from "../lib/hairline/figures/index";
 import { TEMPLATES } from "../lib/templates";
 import { figureFor, OWN_WORKFLOW, WORKFLOW_FIGURES } from "../lib/workflow-figures";
@@ -52,7 +53,7 @@ for (const name of names) {
 }
 
 test("every figure is used, and the old box is gone", () => {
-  const used = new Set<string>([...Object.values(WORKFLOW_FIGURES), OWN_WORKFLOW]);
+  const used = new Set<string>([...Object.values(WORKFLOW_FIGURES), OWN_WORKFLOW, ...GUIDES.flatMap((g) => [g.figure, ...g.beside])]);
   for (const root of ["app", "components", "lib"])
     for (const file of readdirSync(root, { recursive: true, encoding: "utf8" }).filter((f) => /\.tsx?$/.test(f))) {
       const text = readFileSync(path.join(root, file), "utf8");
