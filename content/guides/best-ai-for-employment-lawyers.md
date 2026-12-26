@@ -2,7 +2,7 @@
 kind: list
 title: 11 Best AI Tools for Employment Lawyers in 2027
 h1: 11 Best AI Tools for Employment Lawyers in 2027
-description: Compare 11 AI tools for employment lawyers on EEOC charges, position statements, severance terms and handbooks, for the employer side and the employee side.
+description: We compare 11 AI tools for employment lawyers on EEOC charges, position statements, severance and handbooks, whether you represent employers or employees.
 figure: badge
 beside: handbook, severed
 demo: employment
@@ -10,13 +10,17 @@ next: best-ai-for-litigation, best-ai-contract-review-software, best-ai-for-smal
 checked: 2026-12-26
 ---
 
-The right AI tool for an employment lawyer depends first on the side. A firm that represents workers needs to screen many inquiries and build a story from thin records. A firm that represents employers starts with too many records and has to answer a charge from them.
+The best AI for an employment lawyer depends on which side you’re on. If you represent employees and get a lot of calls, look at Eve. If you answer charges for employers, Paxton, or CoCounsel Legal if you want Westlaw with it. For agreements, severance offers and handbooks in a smaller firm, on either side, Whitlock. And if all you need is a better way to mark up employment agreements in Word, Gavel Exec.
 
-The list has 11 tools for both sides, including several that say on their websites how they handle charges, severance agreements or investigations. Where a tool has no employment features of its own, its entry says what it adds to the file.
+Why does the side matter so much? Because the two sides have opposite problems:
 
-## AI tasks in an employment practice
+[shot empl-sides] A tool that’s great at one of these can be useless at the other.
 
-Take a warehouse supervisor who complained about unpaid overtime on March 3 and was dismissed on March 14. Each side now has a different list of documents to prepare.
+Several of the 11 tools below say on their websites how they handle charges, severance agreements or investigations. Where a tool has no employment features of its own, we’ll tell you what it adds to the file instead.
+
+## What can AI do in an employment practice?
+
+Let’s take a warehouse supervisor who complained about discrimination on March 3 and was dismissed on March 14. From that point on, each side has its own list of documents to prepare:
 
 | Task | Employee side | Employer side |
 | --- | --- | --- |
@@ -26,35 +30,56 @@ Take a warehouse supervisor who complained about unpaid overtime on March 3 and 
 | Settlement | Review the release and the payment | Draft the separation agreement |
 | Prevention | None | Review handbooks and agreements in each state |
 
-AI is most useful in the third row, because dates are spread over emails, reviews and payroll records. It is least useful for judging a witness, which remains the lawyer’s work.
+Look at the third row, because that’s where AI helps the most. The dates you need are spread over emails, reviews and payroll records, and pulling them together by hand takes a long time.
 
-## Dates and periods to check by hand
+It helps least when you have to judge a witness. That’s still your job.
 
-Two federal rules show why a lawyer has to confirm every date that software suggests.
+## Which dates should you always check by hand?
 
-- **Time to file a charge.** Under Title VII, the period is 180 days, or 300 days when the person first started proceedings with a state or local agency that can give relief. See [42 U.S.C. § 2000e-5(e)(1)](https://www.law.cornell.edu/uscode/text/42/2000e-5).
-- **Time to consider a release of age claims.** A worker aged 40 or older must get at least 21 days, or 45 days in a group program, and then 7 days to revoke. See [29 U.S.C. § 626(f)(1)](https://www.law.cornell.edu/uscode/text/29/626).
+All of them, really. Software can suggest a date, but a lawyer has to confirm it. These federal rules show why.
 
-State law can add shorter or longer periods, and it decides most questions about non-competes. Ask any tool for its source, then open the source.
+### The time to file a charge: 180 days, or 300
+
+Under Title VII, the period is 180 days. It becomes 300 days when the person first started proceedings with a state or local agency that can give relief. See [42 U.S.C. § 2000e-5(e)(1)](https://www.law.cornell.edu/uscode/text/42/2000e-5).
+
+For our supervisor, that’s the difference between September and January:
+
+[shot empl-deadline] Four months hang on one question: did the person go to a state or local agency first? Ask it on the first call.
+
+### The time to consider a release: 21 days, or 45
+
+Here’s a separation agreement for a man of 52. Read the second paragraph:
+
+[shot w-doc-sev] Seven days sounds firm. For a release of age claims, it’s also too short.
+
+A worker aged 40 or older must get at least 21 days, or 45 days in a group program. Then they get 7 days to revoke. See [29 U.S.C. § 626(f)(1)](https://www.law.cornell.edu/uscode/text/29/626).
+
+[shot empl-release] Notice what decides the number. It isn’t in the agreement: it’s the person’s age, and whether others were let go too.
+
+### Some clauses won’t hold, whatever was signed
+
+[shot speakout-act] That’s the Speak Out Act. It covers sexual harassment and assault disputes, and only clauses agreed to before the dispute.
+
+State law makes it harder still. It can add shorter or longer periods, and it decides most questions about non-competes. So whichever tool you use, ask for its source, then open the source.
 
 ## The 11 best AI tools for employment lawyers
 
-Answer the first question for the side you represent most often.
+If you work for both sides, answer the first question for the one you represent most often. The other three will narrow the list from there.
 
 [match]
 Q: Who do you represent?
 - Employees: Eve, Whitlock, Paxton, Casefleet, Clearbrief, Gavel Exec
 - Employers: Paxton, CoCounsel Legal, Harvey, Whitlock, Gavel Exec, Lexis+ with Protégé, Legora
-- Both: Whitlock, CoCounsel Legal, Lexis+ with Protégé, Casefleet, Briefpoint, Clearbrief
-Q: Which document do you prepare most?
+- Both sides: Whitlock, CoCounsel Legal, Lexis+ with Protégé, Casefleet, Briefpoint, Clearbrief
+Q: Which document do you prepare the most?
 - EEOC charges or position statements: Eve, Paxton, CoCounsel Legal
 - Employment and severance agreements: Whitlock, Gavel Exec, Harvey, Legora, CoCounsel Legal
 - Discovery responses: Briefpoint, Eve, Paxton, Casefleet
 - Chronologies and investigation reports: Clearbrief, Casefleet, CoCounsel Legal, Harvey, Whitlock
 - Handbooks and policies: Lexis+ with Protégé, CoCounsel Legal, Harvey, Whitlock, Paxton
 Q: Do you need legal research in the same tool?
-- Yes: CoCounsel Legal, Lexis+ with Protégé, Paxton, Harvey, Legora
-- No, we have a library: Whitlock, Eve, Gavel Exec, Briefpoint, Casefleet, Clearbrief
+- Yes, I want both in one place: CoCounsel Legal, Lexis+ with Protégé, Paxton, Harvey, Legora
+- No, we already have a library: Whitlock, Eve, Gavel Exec, Briefpoint, Casefleet, Clearbrief
 Q: What would you like to see first?
 - A price: Whitlock, Paxton, Gavel Exec, Briefpoint, Casefleet, Clearbrief
 - A trial I can start today: Whitlock, Paxton, Gavel Exec, Casefleet, CoCounsel Legal
@@ -65,237 +90,360 @@ Q: What would you like to see first?
 
 [demo]
 
-**Best for:** small firms that review agreements and handbooks and also handle disputes, for either side.
+**Best for:** Small firms that review agreements and handbooks and also handle disputes, for either side.
 
-A client has been offered eight weeks’ pay and has until Friday to respond. The **Severance agreement review** workflow reads the agreement and sets out the payment, the release, its exceptions and the review and revocation periods. It then lists the red flags for the employee and drafts a short email to the employer.
+### An offer that runs out on Friday
 
-For employers, **Employment agreement check** takes an agreement and the state where the person works, then marks terms that may not be enforceable there. **Handbook policy check** collects every passage on one subject, with the section and page, and suggests wording for the gaps.
+Your new client has been offered eight weeks’ pay and has until Friday to respond. You need to know what he’s giving up, and you need to know today.
 
-For the warehouse dispute, you would put the emails and pay records in a Vault and build a [chronology](/use-cases/case-chronologies) in which each date cites its document.
+Our **Severance agreement review** workflow reads the agreement and sets out the payment, the release, its exceptions and the review and revocation periods. Then it lists the red flags for the employee and drafts a short email to the employer.
+
+You can also run the offer against a playbook, which is your own list of what you ask for. Here’s the agreement from earlier:
+
+[shot w-sev] Seven days becomes 21, eight weeks become 16, and the reference stops being “dates only”. You pick **Fix** or **Leave** for each.
+
+### An employment agreement before anyone signs it
+
+[shot w-emp] The first one is a two-year non-compete that covers any competitor, anywhere. Whitlock suggests six months, and only the customers she worked with.
+
+The fixes you pick go into the Word file as tracked changes, so the other side sees exactly what you’re asking for:
+
+[shot w-emp-tracked] Three changes, each to accept or reject. Nobody has to retype a clause.
+
+If you’re on the employer’s side, there are two more workflows to look at:
+
+- **Employment agreement check:** You give it an agreement and the state where the person works, and it marks the terms that may not be enforceable there.
+- **Handbook policy check:** It collects every passage on one subject, with the section and page, and suggests wording for the gaps.
+
+### Who knew about the complaint, and when?
+
+In a retaliation case, that’s often the whole argument. For our supervisor, you’d put the emails and reviews in a Vault and ask. This is what the answer looks like in a crash case, where the question was about a truck’s brakes:
+
+[shot w-knew] Swap the brakes for a complaint to HR and it’s the same question. Every line opens the document it came from.
+
+You can also build a [chronology](/use-cases/case-chronologies) in which each date cites its document.
 
 + Workflows for [severance](/use-cases/severance-review), agreements and handbooks
-+ Points of law marked [VERIFY] for a lawyer to confirm
-+ Ethical walls, so an internal investigation can be closed to other staff
++ Points of law marked [VERIFY] so a lawyer knows what to confirm
++ Ethical walls, so you can close an internal investigation to other staff
 + Tracked changes and comments in Word
-~ It has no citator and no Westlaw or Lexis content, so a recent change to a state’s non-compete rule may be missing from an answer.
-~ The severance workflow is written for the employee, so an employer’s lawyer has to edit its instructions first.
-~ There is no HIPAA agreement, so leave out medical records from a disability or leave claim.
-~ It does not calculate the charge deadline or file with an agency.
+~ It has no citator and no Westlaw or Lexis content, so an answer may miss a recent change to a state’s non-compete rule.
+~ The severance workflow is written for the employee, so if you represent the employer, you’ll have to edit its instructions first.
+~ There’s no HIPAA agreement, so leave out medical records from a disability or leave claim.
+~ It doesn’t calculate the charge deadline or file with an agency.
 
 [price whitlock]
 
-**Consider something else if** you file many charges a month and need intake scoring.
+**Consider something else if** you file many charges a month and want every inquiry scored for you.
 
 ## 2. Eve
 
 [picture eve]
 
-**Best for:** plaintiff firms with a steady flow of employment inquiries.
+**Best for:** Plaintiff firms with a steady flow of employment inquiries.
 
-Most callers do not have a case, and finding out can take an hour each. Eve scores each inquiry against the firm’s own criteria before a lawyer reads it. If the firm accepts the case, Eve drafts the EEOC charge and later a rebuttal to the employer’s position statement, with a timeline of key dates for a lawyer to check.
+### It reads the inquiry before you do
 
-It also summarizes personnel files and pay records and builds chronologies of working hours, which matters when overtime is disputed. In discovery, it compares what the employer produced with what you asked for and drafts the meet and confer letter. Paxton drafts many of the same documents and also works for the defense.
+Most people who call an employment firm don’t have a case. The trouble is that it can take an hour to find that out, and then the phone rings again. Eve scores each inquiry against your firm’s own criteria before a lawyer reads it.
+
+### Then it stays for the rest of the case
+
+[shot eve-14] Step 3 is the one that’s hard to find elsewhere: a rebuttal to the employer’s position statement.
+
+The timeline of key dates is a draft, and Eve’s own page says it’s for attorney review. After what we saw with day 180 and day 300, that’s fair.
+
+- **Facts:** It summarizes personnel files and pay records, and builds chronologies of working hours. That matters when overtime is disputed.
+- **Discovery:** It compares what the employer produced with what you asked for and drafts the meet and confer letter.
+
+Paxton drafts many of the same documents, and it works for the defense as well.
 
 + Charges, complaints and rebuttals from the case file
 + Review of arbitration agreements, with a draft opposition
 + Employee and employer accounts on separate timelines
-~ Eve is made for plaintiff firms, so a management-side practice should look at another tool.
-~ The quote depends on practice area and number of cases, so have both figures ready for the call.
-~ We found a demo and no free trial.
+~ Eve is made for plaintiff firms, so if you’re on the management side, look at another tool.
+~ The quote depends on your practice area and number of cases, so have both ready for the call.
+~ We found a demo but no free trial.
 
 [price eve]
 
-**Consider something else if** you represent employers.
+**Consider something else if** your clients are employers.
 
 ## 3. Paxton
 
 [picture paxton]
 
-**Best for:** defense lawyers who write position statements, and small litigation teams that want research included.
+**Best for:** Defense lawyers who write position statements, and small litigation teams that want research included.
 
-The termination letter says “restructuring” and the last review says “attendance”. An agency investigator will notice, so the employer’s lawyer should notice first. Paxton reads the charge, emails, handbook, reviews and termination papers, and points out contradictions of that kind.
+### It finds the problem before the investigator does
 
-It then drafts the position statement in the firm’s template, with each fact linked to its page. Its research includes EEOC and NLRB decisions and county and city codes, and an AI citator checks the authorities. It drafts demand letters and employment complaints too.
+The termination letter says “restructuring”. The last review says “attendance”. An agency investigator is going to notice that, so you want to notice it first.
+
+[shot paxton-25] The second point is just as useful. A warning that’s mentioned in an email but isn’t in the personnel file will be asked about.
+
+Paxton reads the charge, emails, handbook, reviews and termination papers to find these.
+
+### Then it drafts the position statement
+
+It uses your firm’s template and links each fact to its page. It can also draft demand letters and employment complaints, so it isn’t only for the defense.
+
+### The research covers the agencies
+
+[shot paxton-23] County and city codes are easy to forget. They can protect more people than the federal statute does.
+
+An AI citator checks the authorities.
 
 + Position statements built from the client’s file
 + Agency decisions and local codes in the research
 + Price on the website, with a cheaper annual rate
-~ The Word and Outlook plugins need the Enterprise plan, so on the Individual plan you work in the browser.
-~ Its help center says that a case with no warning badge has not been confirmed as good law.
+~ The Word and Outlook plugins need the Enterprise plan, so you’ll work in the browser if you’re on the Individual plan.
+~ Its help center says that a case with no warning badge hasn’t been confirmed as good law, so don’t read a missing badge as a green light.
 ~ The trial needs a card and turns into a paid plan after 7 days.
 
 [price paxton]
 
-**Consider something else if** most of your work is drafting agreements in Word.
+**Consider something else if** you mostly draft agreements in Word.
 
 ## 4. CoCounsel Legal
 
 [picture cocounsel]
 
-**Best for:** employment groups that want Westlaw, Practical Law and document work in one subscription.
+**Best for:** Employment groups that want Westlaw, Practical Law and document work in one subscription.
 
-An internal complaint names two managers, and HR sends 4,000 emails, chat messages and reviews. CoCounsel can pull the facts on discrimination, retaliation, wages or accommodation from those files and arrange them in a chronology. The investigation summary and any separation agreement can then be drafted in Word.
+### HR sends you 4,000 emails
 
-For a client with staff in 12 states, Practical Law’s State Q&A compares employment rules in charts, and KeyCite shows whether a case has been treated negatively. Lexis+ with Protégé is the closest alternative for a firm that prefers Shepard’s.
+An internal complaint names two managers, and the emails, chat messages and reviews arrive in one folder. Where do you even begin? CoCounsel can pull out the facts on discrimination, retaliation, wages or accommodation and arrange them in a chronology. From there, you can draft the investigation summary and any separation agreement in Word.
+
+[shot cocounsel-13] 4,000 emails fit in one table with room to spare, and each answer has a footnote to its source.
+
+### Your client has staff in 12 states
+
+It’s just as handy when you advise. Practical Law’s State Q&A compares employment rules in charts, and KeyCite shows you whether a case has been treated negatively.
+
+If your firm prefers Shepard’s, the closest alternative is Lexis+ with Protégé.
 
 + Up to 100 questions across as many as 10,000 documents
 + State comparisons for employment rules
-+ Exact wording from a document in a Verbatim column
-~ The trial lasts 24 hours from the first login, so prepare a test file before you start it.
-~ Law firms enter their details before a price appears, and firms with more than 10 attorneys have to contact sales.
++ A Verbatim column that gives you the exact wording from a document
+~ The trial lasts 24 hours from your first login, so prepare a test file before you start it.
+~ Law firms have to enter their details before they see a price, and firms with more than 10 attorneys have to contact sales.
 
 [price cocounsel]
 
-**Consider something else if** you have a research contract with another publisher that runs for two more years.
+**Consider something else if** you’re locked into a research contract with another publisher for two more years.
 
 ## 5. Lexis+ with Protégé
 
 [picture lexis-protege]
 
-**Best for:** lawyers who advise employers in several states on policies, leave and restrictive covenants.
+**Best for:** Lawyers who advise employers in several states on policies, leave and restrictive covenants.
 
-Can the client use one sick leave policy in Illinois, New York and Texas? That question needs a comparison of state law, and the State Law Comparison Tool in Lexis Practical Guidance produces one as an Excel chart or a report.
+### One sick leave policy, three states
 
-Practical Guidance for labor and employment also has annotated agreements, policies and litigation documents, along with union organizing and collective bargaining. Protégé uses that content, primary law and Shepard’s when it drafts. CoCounsel says more about reading HR records, so compare the two on one investigation file.
+Can your client use the same policy in Illinois, New York and Texas? To answer that, you have to compare the law in all three. The State Law Comparison Tool in Lexis Practical Guidance does it for you and gives you the result as an Excel chart or a report.
+
+### It covers unions as well
+
+The labor and employment section goes well beyond state charts. You’ll find annotated agreements, policies and litigation documents, along with material on union organizing and collective bargaining. When Protégé drafts, it uses that content together with primary law and Shepard’s.
+
+CoCounsel says more about reading HR records, though. If that’s a big part of your work, compare the two on one investigation file.
 
 + State charts you can download
 + Material on unions and collective bargaining
-+ Drafting of policies, agreements and motions
-~ The trial is two days and has to be requested, so ask for it when a state survey is due.
++ Drafts policies, agreements and motions
+~ The trial is two days and you have to request it, so ask for it when you have a state survey to do.
 ~ LexisNexis lists drafting inside Microsoft 365 as a separate product, which may add to the cost.
 
 [price lexis-protege]
 
-**Consider something else if** your files are the problem and your research is in good order.
+**Consider something else if** your research is in good order and your files are the real problem.
 
 ## 6. Harvey
 
 [picture harvey]
 
-**Best for:** large firms and in-house teams that manage policies and investigations in many jurisdictions.
+**Best for:** Large firms and in-house teams that manage policies and investigations in many jurisdictions.
 
-A global company has one handbook in London, another in Ohio, and a complaint that touches both. Harvey can compare the wording across jurisdictions and point out where a global policy conflicts with a local one.
+### A handbook in London, another in Ohio
 
-For the investigation, it can turn a complaint into a list of allegations and turn interview notes, emails and HR records into a chronology with citations. Harvey’s own guidance draws a sensible limit: AI should not decide which witness is credible or make the final finding. It also prepares first drafts of offer letters, separation agreements and disciplinary notices from approved templates.
+And a complaint that touches both. Harvey can compare the wording across jurisdictions and point out where a global policy conflicts with a local one.
+
+### From complaint to list of allegations
+
+Give it the complaint, and it turns it into a list of allegations. Give it the interview notes, emails and HR records, and you get a chronology with citations. It also prepares first drafts of offer letters, separation agreements and disciplinary notices from approved templates.
+
+How far should you let it go? Harvey’s own guidance draws a sensible line: AI shouldn’t decide which witness is credible or make the final finding.
+
+HR records are sensitive, so you’ll want to know what happens to them:
+
+[shot harvey-22] Look for this sentence with every vendor on this list. Then check that the contract says it too.
 
 + Handbook comparison across jurisdictions
 + Allegations and interview notes arranged with citations
 + Review tables with verified and locked cells
-~ Its chronology app was still offered as early access on request, so ask what you would receive on day one.
-~ A quote is the only way to learn the price for your team.
+~ Its chronology app was still offered as early access on request, so ask what you’d get on day one.
+~ The only way to learn the price for your team is to ask for a quote.
 
 [price harvey]
 
-**Consider something else if** you are a solo lawyer who represents employees.
+**Consider something else if** you’re a solo lawyer who represents employees.
 
 ## 7. Gavel Exec
 
 [picture gavel-exec]
 
-**Best for:** lawyers who draft and negotiate employment agreements in Word.
+**Best for:** Lawyers who draft and negotiate employment agreements in Word.
 
-You tell Gavel Exec whether you represent the employer or the employee, and which state’s law governs. It then runs a playbook on the agreement.
+### It asks which side you’re on
 
-For an employer, it can flag a missing at-will statement or severance offered with no release. For an executive, the same review can find a severance clause that does not say what triggers it.
+The same employment agreement can look fine to one side and terrible to the other. So you start by saying who you represent and which state’s law governs:
 
-You can write your own rules, for example that any non-compete longer than 12 months goes to a partner. Each failed rule comes back with a reason and a proposed change. Legora has a similar ready-made review, without a public price.
+[shot gavel-exec-32] Step 5 is honest. It sends you to the governing state’s law for the non-compete, instead of telling you it’s fine.
+
+For an employer, for example, it can flag a missing at-will statement, or severance offered with no release. For an executive, it might find a severance clause that doesn’t say what triggers it.
+
+### Your own rules count too
+
+Let’s say your firm wants a partner to see any non-compete longer than 12 months. Write that down as a rule, and each time an agreement fails it, you get a reason and a proposed change.
+
+Legora has a similar ready-made review, but without a public price.
 
 + Review for either side, by state
 + Market comparison for employment agreements, in the web app
 + Rules shared across the firm
-~ Gavel says it is not made for litigation, so charges and discovery need another tool.
-~ It knows only what the document says, so you supply facts such as the employee’s duties and pay.
+~ Gavel says it isn’t made for litigation, so you’ll need another tool for charges and discovery.
+~ It only knows what the document says, so you have to supply facts like the employee’s duties and pay.
 
 [price gavel-exec]
 
-**Consider something else if** you spend most of your week on disputes.
+**Consider something else if** disputes take up most of your week.
 
 ## 8. Briefpoint
 
 [picture briefpoint]
 
-**Best for:** litigators who answer a lot of written discovery, mainly in California.
+**Best for:** Litigators who answer a lot of written discovery, mainly in California.
 
-California has a set of form interrogatories only for employment cases, known as DISC-002. Briefpoint can draft the response to that form, along with ordinary interrogatories and requests for admission.
+### It knows the employment form
 
-You upload the set that was served, and the software separates the requests and adds objections from your firm’s playbook. The client can answer factual questions on a phone through a secure link, in English or Spanish, which helps when a worker has no computer at home. For document requests, it finds responsive files and cites them by Bates number.
+If you practice in California, you know DISC-002, the set of form interrogatories that’s only for employment cases. Briefpoint can draft the response to that form, along with ordinary interrogatories and requests for admission.
+
+[shot briefpoint-1] You start with the questions already listed and your usual objections in place. The part that’s left is the answers.
+
+For document requests, it finds responsive files and cites them by Bates number.
+
+### Your client answers on a phone
+
+When you need facts from the client, they get a secure link and answer the questions there, in English or Spanish. That makes a real difference when your client is a worker with no computer at home.
 
 + Support for DISC-002
 + Client questions in English and Spanish
 + Documents tagged as privileged stay out of the production
-~ We found no chronology or deposition tool, so it covers one stage of the case.
-~ The published plan is billed for a full year, so estimate how many discovery sets you answer.
+~ We didn’t find a chronology or deposition tool, so it only covers one stage of the case.
+~ The published plan is billed for a full year, so work out how many discovery sets you answer first.
 
 [price briefpoint]
 
-**Consider something else if** your cases usually settle at the agency.
+**Consider something else if** most of your cases settle at the agency.
 
 ## 9. Casefleet
 
 [picture casefleet]
 
-**Best for:** litigators who prove a case through the order of events.
+**Best for:** Litigators who prove a case through the order of events.
 
-Retaliation cases are often argued over dates. If the complaint came on March 3 and the dismissal on March 14, the lawyer needs every email and review between them in one list. Casefleet keeps such a list, and each fact is linked to its page or transcript line.
+### Eleven days, in one list
 
-You can label facts with your own issues, such as “direct evidence of discrimination”, then filter by label when you draft a brief. Its assistant, Casey, proposes facts from documents, and nothing enters the chronology until someone accepts it. Eve prepares more documents for you, while Casefleet gives you closer control over the facts.
+Retaliation cases are often argued over dates. If the complaint came on March 3 and the dismissal on March 14, you want every email and review from the 11 days in between, in one list. Casefleet keeps that list for you, with each fact linked to its page or transcript line.
+
+[shot casefleet-3] An HR memo, a deposition and an employment agreement in one place. Each gets a summary when you upload it.
+
+### You decide what counts as a fact
+
+You can label facts with your own issues, such as “direct evidence of discrimination”. When it’s time to write the brief, filter by the label and your evidence is right there.
+
+Its assistant, Casey, can propose facts from your documents, but nothing goes into the chronology until someone accepts it. That’s also the main difference from Eve. Eve prepares more of the documents for you, while Casefleet gives you closer control over the facts.
 
 + Issue labels that match the elements of a claim
-+ Approval needed before a fact is added
++ You approve each fact before it’s added
++ Drafts of discovery requests and responses from the facts in a case
 + 14-day trial with no card
-~ The plan includes 5 GB of storage for the account, so a case with video may cost more.
+~ The plan includes 5 GB of storage for the account, so a case with video may cost you more.
 ~ A HIPAA agreement and single sign-on are paid additions.
 
 [price casefleet]
 
-**Consider something else if** you mainly write policies and contracts.
+**Consider something else if** policies and contracts are most of what you write.
 
 ## 10. Clearbrief
 
 [picture clearbrief]
 
-**Best for:** lawyers and HR teams that write investigation reports and briefs in Word.
+**Best for:** Lawyers and HR teams that write investigation reports and briefs in Word.
 
-An investigation report is only as good as the evidence behind each finding. Clearbrief builds the report in Word with every finding linked to its source, so a general counsel can click from “the manager knew on May 2” to the email.
+### “The manager knew on May 2”
 
-In litigation, it opens the cited page beside your brief and suggests evidence for a sentence you select. The citation check uses fixed rules, while timelines and fact sections use generative AI. Casefleet stores facts in its own database, and Clearbrief keeps you inside the document.
+Says who? An investigation report is only as good as the evidence behind each finding. With Clearbrief, you build the report in Word, and a general counsel who reads that sentence can click through to the email that proves it.
+
+[shot clearbrief-14] The last line is the reason to buy it. The three above are what the HR department will ask you about.
+
+### It works for briefs as well
+
+It opens the cited page beside your text, and it suggests evidence for a sentence you select.
+
+Does it use generative AI? In part. Timelines and fact sections do, while the citation check uses fixed rules.
+
+If you’re weighing it against Casefleet, think about where you like to work. Casefleet stores facts in its own database, and Clearbrief keeps you inside the document.
 
 + Investigation reports with linked evidence
 + Timelines limited to key events, or with every date
 + Works with evidence in Relativity, iManage and Clio
-~ It does no legal research, so you bring the authorities.
-~ The Solo plan is an annual subscription, and we found no trial terms to test it first.
+~ It doesn’t do legal research, so you bring the authorities.
+~ The Solo plan is an annual subscription, and we didn’t find any trial terms that would let you test it first.
 
 [price clearbrief]
 
-**Consider something else if** you do not write in Microsoft Word.
+**Consider something else if** your team doesn’t write in Microsoft Word.
 
 ## 11. Legora
 
 [picture legora]
 
-**Best for:** teams that review many employment contracts together, for example in an acquisition.
+**Best for:** Teams that review many employment contracts together, for example in an acquisition.
 
-The buyer of a company with 180 employees wants to know who has a non-compete, who is owed severance and whose bonus depends on the sale. In Legora’s Tabular Review, each contract is a row and each question a column, and several associates can check cells at once.
+### 180 employees, three questions
 
-It also lists a ready-made employment agreement review that covers pay, termination and non-competes. For a dispute, its Fact Intelligence feature compares accounts of the same event and shows where they differ. Harvey offers a similar range, with more published detail on handbooks and HR investigations.
+Your client is buying a company and wants to know three things. Who has a non-compete? Who is owed severance? And whose bonus depends on the sale?
+
+That’s 540 answers. In Legora’s Tabular Review, each contract is a row and each question is a column, and several associates can check cells at once:
+
+[shot legora-13] Lock the cells you’ve checked, so a colleague doesn’t check them again.
+
+There’s also a ready-made employment agreement review that covers pay, termination and non-competes.
+
+### Two accounts of one meeting
+
+If there’s a dispute, take a look at Fact Intelligence. This feature compares accounts of the same event and shows you where they differ.
+
+Harvey offers a similar range, and it publishes more detail on handbooks and HR investigations.
 
 + Many contracts compared in one shared table
 + Ready-made review for employment agreements
 + No minimum number of seats
-~ Federal and state appellate cases are included, while most trial court opinions were still missing in August 2026.
-~ We found nothing on its website about charges or position statements, so ask to see one in the consultation.
+~ It includes federal and state appellate cases, but most trial court opinions were still missing in August 2026.
+~ We didn’t find anything on its website about charges or position statements, so ask to see one in the consultation.
 
 [price legora]
 
-**Consider something else if** you handle single employees and single agreements.
+**Consider something else if** you usually deal with one employee and one agreement at a time.
 
-## AI tools for employment lawyers compared
+## How do these AI tools for employment lawyers compare?
+
+Here’s what each one does best, with its price and trial:
 
 | Tool | Best for | Public price | Trial |
 | --- | --- | --- | --- |
 | Whitlock | Agreements, severance and handbooks in a small firm | {whitlock.price} | {whitlock.trial} |
-| Eve | Employee-side cases from intake to mediation | {eve.price} | {eve.trial} |
+| Eve | Employee-side cases from intake to discovery | {eve.price} | {eve.trial} |
 | Paxton | Position statements | {paxton.price} | {paxton.trial} |
 | CoCounsel Legal | HR records and research together | {cocounsel.price} | {cocounsel.trial} |
 | Lexis+ with Protégé | Policies in several states | {lexis-protege.price} | {lexis-protege.trial} |
@@ -308,25 +456,45 @@ It also lists a ready-made employment agreement review that covers pay, terminat
 
 ## Which AI tool should you choose for employment work?
 
-- **Employee side, many new inquiries:** Eve. Add Casefleet if you want to control the chronology yourself.
-- **Employer side, agency charges:** Paxton for a small team, or CoCounsel Legal if you also want Westlaw.
-- **Advice on agreements and policies:** Gavel Exec for contracts in Word, Whitlock for agreements and handbooks together, or Lexis+ with Protégé for multistate rules.
-- **Internal investigations:** Clearbrief for the report, or Harvey for a large company.
-- **Heavy written discovery:** Briefpoint. More options for the dispute itself are in [AI for litigation](/blog/best-ai-for-litigation).
+We’re back to the question we started with. Once you know which side you’re on and what you do most, the list gets short.
 
-Test with a closed file in which the reason for dismissal changed over time. Ask the tool for every stated reason, with the date and the document. A good answer finds the change without a hint from you.
+### You represent employees and the phone keeps ringing
 
-If your work is mostly agreements, compare more [contract review software](/blog/best-ai-contract-review-software).
+Eve. Add Casefleet if you want to control the chronology yourself.
+
+### You answer agency charges for employers
+
+Paxton for a small team, or CoCounsel Legal if you also want Westlaw.
+
+### You advise on agreements and policies
+
+Whitlock for agreements and handbooks together, Gavel Exec for contracts in Word, or Lexis+ with Protégé for multistate rules. And if you mostly work on agreements, have a look at more [contract review software](/blog/best-ai-contract-review-software) before you decide.
+
+### You run internal investigations
+
+Clearbrief for the report, or Harvey for a large company.
+
+### You’re buried in written discovery
+
+Briefpoint. You’ll find more options for the dispute itself in our guide to [AI for litigation](/blog/best-ai-for-litigation).
+
+## How to test one on your own file
+
+Find a closed file in which the reason for dismissal changed over time. Ask the tool for every stated reason, with the date and the document. Don’t mention that they differ.
+
+[shot empl-reasons] Three documents, two reasons, and a good review a month before. If the tool gives you this without a hint, it’s worth your money.
+
+Then open each document and check the date. A tool that finds the change but gets a date wrong has only done half the job.
 
 [faq]
 Q: Can AI write an EEOC position statement?
-A: It can prepare a draft from the charge and the client’s documents, and Paxton describes this directly. A lawyer has to confirm each fact with the client, because the statement can be compared with later testimony.
+A: It can prepare a draft from the charge and the client’s documents, and Paxton describes doing exactly this. A lawyer still has to confirm each fact with the client, because the statement can be compared with later testimony.
 Q: Can AI say whether a non-compete is enforceable?
-A: It can point out terms that often cause trouble and name the state rule it relied on. Those rules change often, so check the current statute and recent cases before you advise.
+A: Not on its own. It can point out terms that often cause trouble and name the state rule it relied on. But those rules change often, so check the current statute and recent cases before you advise.
 Q: Is it safe to upload HR records to an AI tool?
-A: Only after you check the contract terms, who can open the matter and whether the vendor trains on your data. Medical information needs extra care, and a tool without a HIPAA agreement may be the wrong place for it.
+A: Only after you’ve checked the contract terms, who can open the matter and whether the vendor trains on your data. Be extra careful with medical information. A tool without a HIPAA agreement may be the wrong place for it.
 Q: Which tool can an HR department use without a lawyer?
-A: Clearbrief has a page for HR teams that prepare investigation reports. An employer should still ask counsel who directs the investigation, since that can affect whether the work is privileged.
+A: Clearbrief has a page for HR teams that prepare investigation reports. We’d still ask counsel who should direct the investigation, since that can affect whether the work is privileged.
 [/faq]
 
 ## Sources

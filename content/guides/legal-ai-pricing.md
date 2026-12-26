@@ -2,43 +2,79 @@
 kind: pricing
 title: How Much Does Legal AI Cost in 2027?
 h1: How Much Does Legal AI Cost in 2027?
-description: Public prices for 33 tools a law firm would consider, how each is billed, and worked budgets for a solo lawyer and firms of 5 and 25.
+description: We compare public prices for 33 legal AI tools, explain how each one bills you, and work out yearly budgets for a solo lawyer and firms of 5 and 25.
 figure: coins
 beside: podium, repayments
 next: harvey-ai-pricing, cocounsel-pricing, best-ai-for-small-law-firms
 checked: 2026-12-26
 ---
 
-Legal AI made for contracts or litigation usually costs between $140 and $499 per person each month when the price is public, and a few products cost less. A business seat for a general assistant costs $20 to $25, and some tools charge $25 for a single document. Harvey, Legora and Spellbook sell only by quote.
+Expect to pay between $20 and about $500 per person each month for legal AI with a public price. General assistants like ChatGPT and Claude cost $20 to $25 for a business seat. Tools made for contracts or litigation usually cost $140 to $500, and a few cost less. If you only need help now and then, some tools charge $25 for a single document.
 
-The monthly figure is rarely the whole cost. This guide compares public prices with their billing periods, adds them up for three sizes of firm, and lists what else reaches the invoice.
+Here’s what a month looks like for one person:
 
-## How is legal AI priced?
+[shot pricing-range] They do very different jobs, so a short bar isn’t automatically a bargain. But now you know what “normal” looks like before anyone sends you a quote.
 
-There are four common ways to charge, and each one suits a different amount of work.
+Harvey, Legora and Spellbook aren’t in the picture because they only sell by quote.
 
-| Pricing | How it works | Suits | Example |
+The monthly figure is rarely the whole cost, though. You may be billed for a full year up front, need a second subscription underneath, or pay extra once you pass an allowance. So we’ll compare 33 public prices, build budgets for a solo lawyer and for firms of five and 25, and then go through what else tends to end up on the invoice.
+
+## How do legal AI tools charge?
+
+There are four common ways, and each one makes sense for a different amount of work:
+
+| Pricing | How it works | Good for | Example |
 | --- | --- | --- | --- |
 | Per person | A fixed fee for each user, by the month or year | Daily use by the same people | Gavel Exec: $160 per user each month |
 | Per document | A fee for each file | Work that comes a few times a year | LeaseScale: $25 for one lease abstract |
 | Per job | A fee for each hour, summary or project | Costs you want to assign to one matter | Skribe: $99 per hour of uploaded recording |
 | By quote | A price set after a call | Large rollouts with special terms | Harvey, Spellbook and Legora |
 
-Some makers mix two of these. Casefleet charges per person and adds a fee for AI use above a monthly allowance.
+### Paying per job looks like a menu
 
-### Per document or by subscription
+CaseMark is a good example of the third kind. You pick a job and pay for that job:
 
-Volume decides which is cheaper, and LeaseScale sells both, so its prices show where the line falls. Suppose a firm has 10 leases to abstract this month.
+[shot casemark-6] A chronology from 3,000 pages of medical records would be $25 + $30 = $55. However many pages you have, it stops at $100.
+
+### Some tools charge you twice
+
+Casefleet charges per person and adds a fee for AI use above a monthly allowance:
+
+[shot casefleet-10] The allowance is shared. Three users get 300,000 credits between them, and if they use 400,000, that month costs $100 more.
+
+### “By quote” doesn’t mean you know nothing
+
+Harvey has no price list, but its own help center gives you an idea:
+
+[shot harvey-3] “Several hundred dollars” per user each month, on average. It’s not a price, but it’s enough to know if you should take the call.
+
+## Is it cheaper to pay per document or subscribe?
+
+That depends on your volume. LeaseScale sells both ways, so its prices show nicely where the line falls:
+
+[shot pricing-leases] With 10 leases, the plan wins easily. With two, it costs more than twice as much as paying for each one.
+
+Here’s the math for the busy month:
 
 - One at a time: 10 × $25 = $250
 - Two packs of five: 2 × $99 = $198
 - The Professional plan, with 10 abstracts a month: $129
 
-The plan wins in a month with 10 leases. In a month with two, single abstracts cost $50 and the plan still costs $129. Pack credits never expire, while monthly plan credits reset, so packs suit uneven work.
+From the sixth lease in a month, the plan is cheaper than paying one by one.
 
-### Monthly or yearly billing
+### Watch what happens to the credits you don’t use
 
-Yearly billing lowers the price and asks you to commit before you know how much you will use the tool. This table shows when the yearly price becomes the lower one.
+Pack credits never expire, while monthly plan credits reset. So packs are the better choice if your work comes and goes.
+
+### A big plan is only cheap if you fill it
+
+LegalSifter sells contracts in yearly bundles:
+
+[shot legalsifter-1] The first plan covers 50 contracts a year, which is $55 each. If you only review 25, you’ve paid $110 each.
+
+## Should you pay monthly or yearly?
+
+Yearly billing gets you a lower price, but you have to commit before you know how much you’ll use the tool. This table shows the month when the yearly price starts to win:
 
 | Tool | 12 months, billed monthly | Billed yearly | Yearly costs less from |
 | --- | --- | --- | --- |
@@ -46,11 +82,17 @@ Yearly billing lowers the price and asks you to commit before you know how much 
 | NexLaw Professional | 12 × $375 = $4,500 | $2,999 | Month 8 |
 | Gavel Exec | 12 × $160 = $1,920 | $1,740 | Month 11 |
 
-Pay monthly for the first two months if you can. With Gavel Exec, two months cost $320, which is a small price to learn whether anyone opens it.
+### Pay for two months first
+
+Look at the last row. If you stop using Gavel Exec at any time in the first 10 months, paying by the month was the better deal.
+
+[shot gavel-exec-0] Both prices are on the same page. Two months cost $320, and that’s a small price to find out whether anyone actually opens it.
+
+**Pro tip:** if everyone still uses the tool after two months, switch to yearly. With Gavel Exec, waiting those two months costs you $30.
 
 ## Legal AI prices compared
 
-These are the tools with a public price that a law firm would consider, grouped by job. A few in the lower groups have little or no AI, and they are here because firms buy them for the same work.
+Here are the tools with a public price that a law firm would consider, grouped by the job they do. You’ll notice that a few in the lower groups have little or no AI. We kept them in because firms buy them for the same work.
 
 | Job | Tool | Public price | Billing and limits |
 | --- | --- | --- | --- |
@@ -88,13 +130,21 @@ These are the tools with a public price that a law firm would consider, grouped 
 | General AI | Microsoft 365 Copilot | {copilot.price} | Needs a Microsoft 365 plan |
 | PDF files | Adobe Acrobat | {adobe-acrobat.price} | Yearly plan, paid monthly. AI is in Studio |
 
-Four products with a public price are missing on purpose. The prices for CoCounsel Legal and Practical Law are for in-house teams, and GC AI is built for in-house teams. In December 2026, Zuva’s site still listed a temporary limit on selling its review software directly to law firms, so ask whether that has changed.
+### Why are some familiar names missing?
 
-Our guides cover [CoCounsel pricing](/blog/cocounsel-pricing) and [Harvey pricing](/blog/harvey-ai-pricing) in detail.
+We left out four products with a public price on purpose:
 
-## Legal AI budget for a solo lawyer
+- **CoCounsel Legal and Practical Law:** Their public prices are for in-house teams.
+- **GC AI:** It’s built for in-house teams.
+- **Zuva:** In December 2026, its site still listed a temporary limit on selling its review software directly to law firms. Ask whether that has changed.
 
-Example: a solo litigator researches every week, takes six depositions a year and works in Word. Tax is not included in any of these budgets.
+Harvey and CoCounsel take a bit more explaining, so each has its own guide: [Harvey pricing](/blog/harvey-ai-pricing) and [CoCounsel pricing](/blog/cocounsel-pricing).
+
+## What would a solo lawyer pay for legal AI?
+
+About $286 a month. A price list only gets you so far, so let’s build some real budgets. (None of them includes tax.)
+
+Our solo litigator researches every week, takes six depositions a year and works in Word:
 
 | Item | Sum | First year |
 | --- | --- | --- |
@@ -103,11 +153,13 @@ Example: a solo litigator researches every week, takes six depositions a year an
 | CaseMark deposition summaries | 6 × $25 | $150 |
 | **Total** | $2,999 + $282 + $150 | **$3,431** |
 
-That is about $286 a month. Research makes up most of it, so a solo lawyer who already has a research service could begin with the other two lines, for $432 a year.
+### Research is most of the bill
 
-## Legal AI budget for a firm of five
+It’s $2,999 of the $3,431. So if you’re a solo lawyer who already pays for a research service, you could start with just the other two lines, for $432 a year.
 
-Example: five transactional lawyers review and negotiate contracts in Word, and each of them compares drafts daily.
+## What would a firm of five pay?
+
+About $190 a month for each lawyer. These five are transactional lawyers who review and negotiate contracts in Word, and each of them also compares drafts every day:
 
 | Item | Sum | First year |
 | --- | --- | --- |
@@ -116,11 +168,15 @@ Example: five transactional lawyers review and negotiate contracts in Word, and 
 | Microsoft 365 Business Standard with Copilot, paid yearly | 5 × $23.50 × 12 | $1,410 |
 | **Total** | $8,700 + $1,305 + $1,410 | **$11,415** |
 
-The cost per lawyer is $2,283 a year, or about $190 a month. If only three of the five negotiate contracts, three Gavel Exec seats bring the total down by $3,480 to $7,935.
+That’s $2,283 a year per lawyer.
 
-## Legal AI budget for a firm of 25
+### Does everyone need every tool?
 
-Example: the firm has eight litigators, seven transactional lawyers and 10 other staff. Everyone already has a Microsoft 365 business plan, which is not counted here.
+If only three of the five negotiate contracts, you can buy three Gavel Exec seats instead of five. That takes $3,480 off, and the total drops to $7,935. It’s the easiest saving in this whole article, and nobody has to negotiate anything.
+
+## What would a firm of 25 pay?
+
+About $1,699 per person for the year. This firm has eight litigators, seven transactional lawyers and 10 other staff. Everyone already has a Microsoft 365 business plan, so we haven’t counted it here:
 
 | Item | Sum | First year |
 | --- | --- | --- |
@@ -129,60 +185,101 @@ Example: the firm has eight litigators, seven transactional lawyers and 10 other
 | Copilot Business for everyone, paid yearly | 25 × $21 × 12 | $6,300 |
 | **Total** | $23,992 + $12,180 + $6,300 | **$42,472** |
 
-Spread over 25 people, that is about $1,699 each for the year. Giving all 25 people a NexLaw license would cost $74,975 for that line alone, so match each tool to the people who do the work.
+### “Let’s just get it for everybody” is expensive
 
-At this size, a quote is also worth asking for. NexLaw has an Enterprise plan, and Gavel Exec has team prices from 10 seats, so three more users could change that line.
+It sounds fair, and it saves you a discussion. Here’s what it costs:
 
-## One workspace instead of several tools
+[shot pricing-licenses] That one line would cost more than the whole budget above. Match each tool to the people who do that kind of work.
 
-A firm can also give everyone one workspace and add a specialist tool only where it falls short. Whitlock covers matter files, review tables, drafting and contract review in Word, and every workflow is in every plan.
+### At this size, ask for a quote
+
+NexLaw has an Enterprise plan, and Gavel Exec has team prices from 10 seats. So with just three more users, that line could change.
+
+## What if you bought one workspace instead?
+
+There’s another way to do this. You could give everyone one workspace, then add a specialist tool only where the workspace falls short.
+
+### What you get for one price
+
+That’s the idea behind Whitlock, which we make. It covers matter files, review tables, drafting and contract review in Word. You get every workflow in every plan:
+
+[shot w-workflows] Complaints, depositions, credit agreements, chronologies. There’s no fee for each document, only the monthly AI allowance in your plan.
+
+Pick one, add the file, and you get something you can check. Here’s a lease abstract in Whitlock:
+
+[shot w-abstract] The date to give notice is marked, because that’s the one that costs a client money when somebody misses it.
 
 [price whitlock]
 
-Multiply the plan’s price by your number of people and by 12 for the year. Plans differ in AI use, storage and sign-in.
+To get your yearly cost, multiply the plan’s price by your number of people, then by 12. Five people on Starter would be 5 × {starter} × 12 = $2,340. The plans differ in AI use, storage and sign-in.
 
-Keep a budget line for research, because Whitlock has no Westlaw or Lexis content and no citator. It has no HIPAA agreement yet either, so an injury practice needs another home for medical records.
+### What you’d still have to buy
 
-## What adds to the cost of legal AI
+Keep a budget line for research. Whitlock searches federal appeals court opinions, but it has no Westlaw or Lexis content, no library of state cases and no citator. It doesn’t have a HIPAA agreement yet either, so an injury practice needs another home for its medical records.
 
-- **A second subscription underneath.** Copilot Business needs a Microsoft 365 plan, and Bryckel runs inside an assistant you already pay for.
-- **Use above an allowance.** Casefleet includes 100,000 AI credits per user each month, then charges $1 per 1,000. Claude Enterprise bills use on top of each seat.
-- **Features kept for a higher plan.** Paxton’s Word and Outlook plugins come with Enterprise, which has no public price.
-- **Minimum seats.** Docusign’s Standard and Professional plans start at three users, and Claude Enterprise starts at 20 seats.
-- **A trial that becomes a bill.** NexLaw takes a card and starts the plan on day eight unless you cancel.
-- **Renewal.** Yearly contracts often renew by themselves. LegalSifter needs notice at least 30 days before the term ends, unless your order says otherwise.
-- **Your own time.** Someone has to set up playbooks, train the team and check every result, and none of that is on the invoice.
+## What else ends up on the bill?
 
-## How to compare two legal AI quotes
+The price on the website is only where the bill starts. Before you commit to a number, check for these seven.
 
-Put both quotes on the same basis before you look at the totals.
+### A second subscription underneath
+
+Copilot Business needs a Microsoft 365 plan, and Bryckel runs inside an assistant you already pay for. Microsoft says it on the pricing page, in one short line:
+
+[shot copilot-5] This is the add-on for larger companies, at $30. The Business one in our budgets is $21, and it works the same way: the apps aren’t included.
+
+### Limits, minimums and features kept for later
+
+- **Use above an allowance:** Casefleet includes 100,000 AI credits per user each month, then charges $1 per 1,000. Claude Enterprise bills use on top of each seat.
+- **Features kept for a higher plan:** Paxton’s Word and Outlook plugins come with Enterprise, which has no public price.
+- **Minimum seats:** Docusign’s Standard and Professional plans start at three users, and Claude Enterprise starts at 20 seats.
+
+### Dates you can forget
+
+- **A trial that turns into a bill:** NexLaw takes your card and starts the plan on day eight unless you cancel.
+- **Renewal:** Yearly contracts often renew by themselves. With LegalSifter, you have to give notice at least 30 days before the term ends, unless your order says otherwise.
+
+You write notice dates into calendars for your clients all the time. Do it once for yourself.
+
+### Your own time
+
+Someone has to set up the playbooks, train the team and check every result. You won’t see any of that on the invoice.
+
+## How do you compare two legal AI quotes?
+
+Two quotes can look alike and still cover different things, so put them on the same basis before you look at the totals:
 
 1. Write down the yearly cost for the same number of people, with tax and setup.
-2. List what each quote leaves out, such as connections, legal content or storage.
-3. Add the cost of anything you would have to keep paying for beside it.
-4. Divide the total by the matters or contracts you would run through it in a year.
+2. List what each quote leaves out, like connections, legal content or storage.
+3. Add the cost of anything you’d have to keep paying for next to it.
+4. Divide the total by the number of matters or contracts you’d run through it in a year.
 5. Compare the last date to cancel, the notice period and any limit on price increases.
 
-The fourth step often changes the answer. A tool that costs $3,000 a year is $60 per contract for a firm with 50 contracts and $10 for a firm with 300.
+### Don’t skip the fourth step
 
-## Which kind of price suits your firm?
+It often changes the answer. Take a tool that costs $3,000 a year:
 
-- **A few large jobs a year:** pay per document or per job, and record the cost on the matter.
-- **The same task every week:** pay per person, with seats only for those who do it.
-- **Mostly general drafting:** begin with a general assistant on a business plan, and check its terms on client information first.
-- **A large firm with its own systems:** ask for quotes, and use the public prices above as your comparison.
+[shot pricing-contract] Is $60 a contract too much? Maybe not. But you should know that’s the number before you sign.
 
-Smaller firms can go further with our guide to [AI for small law firms](/blog/best-ai-for-small-law-firms), which looks at what each tool does.
+## Which kind of price makes sense for your firm?
+
+It comes down to how often the work shows up:
+
+- **You have a few large jobs a year:** Pay per document or per job, and record the cost on the matter.
+- **You do the same task every week:** Pay per person, and only buy seats for the people who do it.
+- **You mostly need general drafting:** Start with a general assistant on a business plan. Just check its terms on client information first.
+- **You’re a large firm with your own systems:** Ask for quotes, and use the public prices above to judge them.
+
+And if you run a smaller firm, take a look at our guide to [AI for small law firms](/blog/best-ai-for-small-law-firms) next. It goes into what each tool actually does.
 
 [faq]
 Q: Is there free legal AI?
-A: Some makers have a free level. Claude and ChatGPT have free plans, and Genie AI has a $0 plan with limited AI use. Read the terms on training and confidentiality before you add client information to any of them.
+A: Yes. Claude and ChatGPT have free plans, and Genie AI has a $0 plan with limited AI use. Before you add client information to any of them, read the terms on training and confidentiality.
 Q: Can a law firm charge clients for AI tools?
-A: It depends on the cost and the client’s agreement. The [American Bar Association’s summary of Formal Opinion 512](https://www.americanbar.org/advocacy/governmental_legislative_work/publications/washingtonletter/january-25-wl/aba-ethics-generative-ai-0125wl/) allows a per-use charge that was explained in advance, with informed consent. Check your state’s rules too.
+A: It depends on the cost and on your agreement with the client. The [American Bar Association’s summary of Formal Opinion 512](https://www.americanbar.org/advocacy/governmental_legislative_work/publications/washingtonletter/january-25-wl/aba-ethics-generative-ai-0125wl/) allows a per-use charge that was explained in advance, with informed consent. Check your state’s rules too.
 Q: Why do some legal AI companies hide their prices?
-A: They usually set the price by seats, products and contract length. Harvey and Spellbook both say so on their sites. A public price from another tool gives you something to compare with the quote.
+A: Usually because the price depends on seats, products and contract length. Harvey and Spellbook both say so on their sites. If you get a quote from one of them, compare it with a public price from another tool.
 Q: How much should a firm spend on legal AI?
-A: Start from one task. Estimate the hours it takes each month, decide how many you would expect to recover, and set a limit below their value to the firm. Raise it only after a trial supports the estimate.
+A: Start from one task. Estimate how many hours it takes each month, decide how many of those you’d expect to get back, and set a limit below what they’re worth to the firm. Only raise it once a trial backs up your estimate.
 [/faq]
 
 ## Sources

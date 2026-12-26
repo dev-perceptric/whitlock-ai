@@ -2,7 +2,7 @@
 kind: how-to
 title: How to Redline a Contract in Word With AI
 h1: How to Redline a Contract in Word With AI
-description: Turn on Track Changes, make small edits, explain them and prove nothing is hidden. With four sample clauses, a checklist and a prompt.
+description: How to redline a contract in Word in six steps, from turning on Track Changes to sending a clean file. With a worked example, a checklist and a prompt.
 figure: clause
 beside: stamp, scales
 demo: word
@@ -10,73 +10,116 @@ next: best-ai-contract-redlining-tools, how-to-review-a-contract-with-ai, how-to
 checked: 2026-12-26
 ---
 
-To redline a contract in Word, open the **Review** tab, turn on **Track Changes** for everyone, and change only the words you need to change. Add a short comment that gives the reason for each important edit. Then compare your version with the original, so that you know every change is marked. AI can suggest the wording, and you decide which edits the other side sees.
+To redline a contract in Word, open the **Review** tab, turn on **Track Changes** for everyone and change only the words you need to change. Add a short comment with the reason for each important edit. Then compare your version with the original, so you know every change is marked.
+
+That’s the whole method. The trouble is in the details: a change made with tracking off, a comment meant for your partner, a new definition that nobody defined. If the other side finds an edit you didn’t mark, even an accidental one, they’ll wonder what else they’ve missed.
+
+AI can help with the wording, and you still decide which edits the other side gets to see. Below, we go through each step, with a worked example, a checklist to keep on file and a prompt for any AI tool.
 
 [demo]
 
-## What to have ready
+## Before you redline: four things to have ready
 
-- **The Word file.** Ask for it if you received a PDF. Word can open a PDF and convert it, but [the layout and page breaks may change](https://support.microsoft.com/en-us/word/opening-pdfs-in-word), and the other side will not recognize its own document.
-- **An untouched copy of the original.** You will compare against it at the end.
-- **A list of positions.** For each point, write what you want and what you will accept.
-- **Any changes already in the file.** Find out who made them before you add yours.
+### The Word file, not the PDF
 
-The list of positions takes the most thought. It also gives an AI tool something definite to work from, because “make this better for us” leaves the tool to choose your priorities.
+If they sent you a PDF, ask for the Word version. Word can open a PDF and convert it, but [the layout and page breaks may change](https://support.microsoft.com/en-us/word/opening-pdfs-in-word):
 
-## How to redline the contract
+[shot word-pdf] Microsoft says so itself. Send back a converted file and the other side won’t recognize its own document.
 
-### 1. Turn on Track Changes for everyone
+### An untouched copy and a look at who’s been there
 
-Go to **Review**, then **Tracking**, **Track Changes** and **For Everyone**. The other choice, **Just Mine**, marks only your own edits. Set the view to **All Markup**, because Simple Markup shows only a line in the margin where something changed.
+Save a copy of the original under its own name. You’ll compare against it at the end. If the file already has changes in it, find out who made them before you add yours.
 
-> If several people will edit the file, choose **Lock Tracking** in the same menu and set a password. Nobody can turn tracking off, or accept or reject a change, until someone enters the password.
+### A list of positions
 
-### 2. Change the fewest words that solve the problem
+For each point, write down what you want and what you’ll accept. This one needs the most thought, and it decides how useful AI can be. If all you say is “make this better for us”, the tool has to choose your priorities for you.
 
-Replace “three” with “twelve” and leave the rest of the sentence alone. A reader can judge that edit in seconds. If you delete the clause and paste your own, the other side has to read both versions to find out what moved.
+## How to redline a contract in Word, step by step
 
-Replace a whole clause only when the structure is wrong, and say so in the comment.
+### Step 1. Turn on Track Changes for everyone
 
-### 3. Follow each edit through the contract
+Go to **Review**, then **Tracking**, **Track Changes** and **For Everyone**.
 
-A new defined term needs a definition. A deleted section changes the numbers after it, and other sections may refer to those numbers. Search for the term or the section number, and correct each place while tracking is on.
+[shot word-track-everyone] Skip **Just Mine**. It leaves your colleague’s edits unmarked, and it’s your firm’s name on the email.
 
-### 4. Explain the edits that need it
+Then set the view to **All Markup**. In Simple Markup, you only get a line in the margin where something changed, and that’s easy to overlook.
 
-Select the words and choose **Review**, then **New Comment**. One or two sentences are enough. Write each comment for the person on the other side, and keep notes about your fallback in a separate file.
+Is more than one person going to edit the file? Lock it:
 
-Leave spelling corrections and renumbering without a comment, so that the important ones are easy to find.
+[shot word-lock] With **Lock Tracking**, nobody can turn tracking off, or accept or reject a change, until someone enters the password.
 
-### 5. Compare your version with the original
+### Step 2. Change the fewest words that solve the problem
 
-Choose **Review**, then **Compare**, and **Compare** again. Select the untouched copy as the original and your redline as the revised document. Word shows the differences in a new document.
+It’s tempting to delete their clause and paste in your own. Yours is better, after all. But the other side now has to read both versions to find out what moved:
 
-If your file has tracked changes, [Word asks to accept them for the comparison](https://support.microsoft.com/en-us/office/compare-document-differences-using-the-legal-blackline-option-dbfc7351-4022-43a2-a0c4-54d1898702a0), and your saved file stays as it was. Every difference in the result should also be marked in your redline. An unmarked change, even an accidental one, can cost you the other side’s trust.
+[shot rw-small] Both edits ask for 12 months. The one on the left also swaps “fees” for “all amounts”, and you may not have meant to start that conversation.
 
-### 6. Clean the copy you send
+So replace a whole clause only when the structure is wrong, and say so in the comment.
 
-Work on a copy. Delete the internal comments, then go to **File**, **Info**, **Check for Issues** and **Inspect Document**. The inspector finds comments, revision marks, hidden text and personal details in the file’s properties.
+### Step 3. Follow each edit through the contract
 
-Do not select **Remove All** for comments and revisions if the other side needs to see your redline. Under [Model Rule 1.6(c)](https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_6_confidentiality_of_information/comment_on_rule_1_6/), a lawyer makes reasonable efforts to prevent the inadvertent disclosure of client information. Your state’s version may differ.
+One edit often leads to another. A new defined term needs a definition. Delete a section and the numbers after it change, along with every reference to them.
 
-## Example of a contract redline
+Search for the term or the section number and correct each place while tracking is still on.
 
-Larkfield Foods, the client, is buying warehouse services from Norvane Logistics for $480,000 a year. Norvane sent its standard form.
+### Step 4. Explain the edits that need it
 
-| Section | Norvane’s wording | Redlined wording | Comment for Norvane |
-| --- | --- | --- | --- |
-| 4.3 Fees | “Supplier may increase the Fees at any time upon notice.” | “Supplier may increase the Fees once in each Contract Year, by no more than 3%, upon 60 days’ notice.” | Customer sets its budget once a year and needs a predictable fee. |
-| 8.2 Liability | “…the Fees paid in the three (3) months before the claim.” | “…the Fees paid in the twelve (12) months before the claim.” | The stock in the warehouse is worth more than three months of fees. |
-| 11.1 Termination | “Supplier may terminate this Agreement for convenience upon 30 days’ notice.” | “Either party may terminate this Agreement for convenience upon 90 days’ notice.” | Moving the stock takes about three months. The right should be mutual. |
-| 13.4 Assignment | “Supplier may assign this Agreement without consent.” | “Supplier may not assign this Agreement without Customer’s prior written consent, not to be unreasonably withheld.” | Customer chose Norvane for its food safety record. |
+Select the words and choose **Review**, then **New Comment**. One or two sentences will do. You’re writing for the person on the other side, so keep any notes about your fallback in a separate file.
 
-The edit to section 8.2 changes one number and has the largest effect. Three months of fees is $120,000. Twelve months is $480,000, so the most Larkfield could recover is four times higher.
+You don’t have to explain everything. Leave spelling corrections and renumbering without a comment, and the important ones will be easy to find.
 
-The private list of positions says something else about that clause: “Ask for 12 months. Accept 9. Below 9, call the client.” That note stays out of the Word file.
+### Step 5. Compare your version with the original
+
+This is how you prove that nothing is hidden. Choose **Review**, then **Compare**, and **Compare** again. Select the untouched copy as the original and your redline as the revised document, and Word shows the differences in a new document.
+
+If your file has tracked changes, [Word asks to accept them for the comparison](https://support.microsoft.com/en-us/office/compare-document-differences-using-the-legal-blackline-option-dbfc7351-4022-43a2-a0c4-54d1898702a0):
+
+[shot word-compare-tracked] Click **Yes**. The last line is the reassuring part: your saved file stays as it was.
+
+Now go through the result. Every difference you see there should also be marked in your redline. If one isn’t, fix it before you send anything.
+
+### Step 6. Clean the copy you send
+
+Make a copy and work on that. Delete the internal comments, then go to **File**, **Info**, **Check for Issues** and **Inspect Document**. The inspector finds comments, revision marks, hidden text and personal details in the file’s properties.
+
+It doesn’t find everything, though:
+
+[shot word-inspector-white] White text on a white page gets past it. If a gap in the page looks odd, select it and see what’s there.
+
+**Pro tip:** if the other side needs to see your redline, don’t select **Remove All** for comments and revisions. It does exactly what it says.
+
+This step is also part of your duty to the client. Under [Model Rule 1.6(c)](https://www.americanbar.org/groups/professional_responsibility/publications/model_rules_of_professional_conduct/rule_1_6_confidentiality_of_information/comment_on_rule_1_6/), a lawyer makes reasonable efforts to prevent the inadvertent disclosure of client information. Your state’s version may differ.
+
+## Contract redline example: four edits to a $480,000 contract
+
+Our client, Larkfield Foods, is buying warehouse services from Norvane Logistics for $480,000 a year, and Norvane has sent over its standard form. We’d send back four edits.
+
+Here are the first two:
+
+[shot rw-money] In 4.3, “at any time” has to go. Larkfield keeps the supplier’s right to raise the fees and puts a date and a limit on it.
+
+And here are the other two:
+
+[shot rw-exit] Section 11.1 now works both ways, with the 90 days Larkfield needs to move its stock. In 13.4, one small “not” turns the clause around.
+
+### The smallest edit is worth the most
+
+In section 8.2, we changed one number. Here’s what it does:
+
+- **Three months of fees:** $480,000 ÷ 12 × 3 = $120,000
+- **Twelve months of fees:** $480,000
+
+So the most Larkfield could recover is now four times higher, and the edit takes up two words on the page. Nobody will remember how elegant it was, but it’s the one to fight for.
+
+### The note Norvane should never read
+
+Our private list of positions says a bit more about that clause:
+
+[shot rw-reads] The second note is the more useful one, which is exactly why it stays in a separate file.
 
 ## Redline checklist
 
-Copy this into your file note and complete it before you send the draft.
+Copy this into your file note and go through it before you send the draft:
 
 | Check | Done |
 | --- | --- |
@@ -90,27 +133,45 @@ Copy this into your file note and complete it before you send the draft.
 | The file name shows the date and the version | |
 | The client has approved the commercial points | |
 
-## How to redline with Whitlock
+## How to redline a contract with Whitlock
 
-**In Word**
+If you’d like help with the edits themselves, Whitlock can write them as tracked changes. You can start from the document in Word or from a file you’ve already uploaded.
 
-The panel works in Word 2021 or later, Microsoft 365 and Word for the web.
+### In Word
+
+You’ll need Word 2021 or later, Microsoft 365 or Word for the web.
 
 1. Open the contract, go to **Home**, then **Add-ins**, and choose **Whitlock**. Select **Sign in** the first time.
 2. Open the **Edit** tab and write what should change, for example: “Raise the liability cap in 8.2 to 12 months of fees and make termination for convenience mutual on 90 days’ notice.”
 3. Select **Suggest edits**. Each one shows the old words, the new words and the reason.
 4. Select **Apply edits as tracked changes**. The button also shows how many there are. Every edit arrives with its reason in a comment.
-5. Accept, reject or rewrite each one in Word, and edit the comments for the reader they will reach.
+5. Accept, reject or rewrite each one in Word, and edit the comments for the person who’ll read them.
 
-If your firm has a playbook, start on the **Review** tab with **Review this document**. There you can choose **Apply** or **Skip** for each issue, and **Show in document** takes you to the clause.
+Does your firm have a playbook? Then you don’t have to write the instructions at all. Here’s a supply agreement after a playbook check:
 
-**From a Vault**
+[shot w-word-applied] Two clauses failed the playbook, and both fixes are now tracked changes in the document. The panel on the right keeps the reason for each.
 
-Open the file, then choose **Draft** and **Redline**. Write the instructions, select **Propose edits**, mark each edit **Accept** or **Reject**, and choose **Download Word**. A PDF becomes a plain Word file of its text first, so its layout is lost.
+Start on the **Review** tab with **Review this document**. You can choose **Apply** or **Skip** for each issue, and **Show in document** takes you to the clause.
 
-**Limits:** If the same wording appears more than once in the document, the Word panel leaves that edit for you to make by hand. It also does not know your fallback positions unless you or your playbook state them.
+### From a Vault
+
+1. Open the file, then choose **Draft** and **Redline**.
+2. Write the instructions and select **Propose edits**.
+3. Mark each edit **Accept** or **Reject**, then choose **Download Word**.
+
+It works in the other direction too. When a marked-up draft comes back, its page lists the changes one by one:
+
+[shot w-nda-tracked] An NDA with three open changes. You can decide all of them on one screen, without hunting through the pages for colored text.
+
+### Where it will leave work for you
+
+- **Repeated wording:** If the same words appear more than once in the document, the Word panel leaves that edit for you to make by hand.
+- **Fallback positions:** Whitlock doesn’t know yours unless you or your playbook state them.
+- **PDFs:** In a Vault, a PDF becomes a plain Word file of its text first, so you lose the layout.
 
 ## A redlining prompt for any AI tool
+
+You can also do this with a general AI tool. Put your list of positions into this prompt:
 
 ```
 You are helping the lawyer for [client], the [customer or supplier], redline this contract.
@@ -129,27 +190,33 @@ If the contract has no clause on a position, write "Not stated" and suggest a ne
 Then list every cross-reference and defined term that the edits affect.
 ```
 
-A chatbot returns text, so you still type the edits into Word with tracking on. Check that the account you use protects client information before you paste the contract.
+A chatbot gives you text back, so you’ll still have to type the edits into Word with tracking on. And before you paste in the contract, check that the account you’re using protects client information.
 
-## What to check before you send it
+## Five checks before you press send
 
-- Read each new clause in **No Markup** view, where Word shows the text as if the changes were accepted. Missing words and doubled periods are easy to see there.
-- Confirm that each replacement still fits the clauses around it. In the example, the exceptions to the cap need a second look now that the cap has changed.
-- Read every comment that AI wrote. It may state a reason the client does not want to share.
-- Check numbers and dates against your instructions.
-- Open the final attachment from the draft email, so that you see the file the other side will see.
+By now you’ve read this contract so many times that you see what you meant to write. So check it from a few other angles:
 
-For the reading that comes before the redline, see [how to review a contract with AI](/blog/how-to-review-a-contract-with-ai). When the next draft comes back, [compare the two contracts](/blog/how-to-compare-two-contracts) before you read the other side’s changes.
+- **Read the clean version.** Open each new clause in **No Markup** view, where Word shows the text as if the changes were accepted. Missing words and doubled periods stand out there.
+- **Look at the clauses around each edit.** In our example, the exceptions to the cap need a second look now that the cap has changed.
+- **Read every comment that AI wrote.** It may give a reason your client doesn’t want to share.
+- **Check the numbers and dates** against your instructions.
+- **Open the final attachment** from the draft email, so you see the same file the other side will see.
+
+One warning about that first check. No Markup is a way of looking at the file. It doesn’t change what’s in it:
+
+[shot word-compare-8] Hidden changes come back the next time someone opens the document. Plenty of lawyers have learned this from the other side.
+
+The redline is only one part of the negotiation. For the reading that comes before it, see [how to review a contract with AI](/blog/how-to-review-a-contract-with-ai). And when the next draft comes back, [compare the two contracts](/blog/how-to-compare-two-contracts) before you read the other side’s changes.
 
 [faq]
 Q: What is the difference between a redline and a comparison?
-A: A redline records the edits as someone makes them, with that person’s name and the time. A comparison is produced afterward from two files. Lawyers often use “redline” for both, so ask which one a client wants.
+A: A redline records the edits as someone makes them, with that person’s name and the time. A comparison is made afterward from two files. Lawyers often say “redline” for both, so ask your client which one they want.
 Q: Should I accept the other side’s changes before I add mine?
-A: Usually only the ones you agree with. Leave the others visible and respond with a new edit or a comment. Keep a copy of the draft as you received it.
+A: Usually only the ones you agree with. Leave the others visible and respond with a new edit or a comment. Keep a copy of the draft exactly as you received it, too.
 Q: Why does my name not appear on my changes?
-A: Personal information may have been removed from the file, or Word may be signed in under another name. Check this before the first edit, because the other side may need to know who made it.
+A: Personal information may have been removed from the file, or Word may be signed in under another name. Check this before your first edit, because the other side may need to know who made it.
 Q: Can I redline a PDF?
-A: You can mark it up with comments, but the other side cannot accept those as edits. Ask for the Word file, or send a list of changes with the section, the old words and the new words.
+A: Not really. You can mark it up with comments, but the other side can’t accept those as edits. Ask for the Word file, or send a list of changes with the section, the old words and the new words.
 [/faq]
 
 ## Sources

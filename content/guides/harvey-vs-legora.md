@@ -2,18 +2,18 @@
 kind: versus
 title: Harvey vs Legora: Features, Pricing and Fit
 h1: Harvey vs Legora: Features, Pricing and Fit
-description: Harvey and Legora compared on document limits, US case law, Word add-ins, security and how each one is sold, with advice on which suits your firm.
+description: Harvey or Legora? We compare them on document limits, US case law, Word add-ins, security and how you buy, so you can tell which one fits your firm.
 figure: scales
 beside: columns, table
 next: harvey-ai-alternatives, legora-alternatives, harvey-ai-pricing
 checked: 2026-12-26
 ---
 
-Choose Harvey if you work with very large sets of documents or want answers from LexisNexis inside the same product. Choose Legora if you want to begin with one license, or if you want US case law, statutes and regulations included without a separate content agreement.
+Choose Harvey if you work with very large sets of documents, or if you want answers from LexisNexis inside the same product. Choose Legora if you want to start with one license, or if you want US case law, statutes and regulations included without a separate content agreement.
 
-The two products do much of the same work. Each reviews documents in tables, researches law, drafts, and works inside Word and Outlook. The differences that decide a purchase are in the limits, the legal content and the way each company sells.
+For most of the day, you’d have trouble telling them apart. Both review documents in tables, research the law, draft, and work inside Word and Outlook. So we’ll spend our time on the places where they differ: the limits, the legal content and the way each company sells. There’s a test at the end that you can run on both.
 
-## Harvey vs Legora compared
+## Harvey vs Legora at a glance
 
 | Point | Harvey | Legora |
 | --- | --- | --- |
@@ -31,7 +31,9 @@ The two products do much of the same work. Each reviews documents in tables, res
 
 [picture harvey]
 
-Harvey is legal AI software that reviews documents, researches law and drafts. Matter files go into a Vault, and lawyers ask questions, build tables or start an agent from there. An agent is a feature that carries out a task in several steps. Harvey’s agents propose a plan first, which the lawyer can edit or approve, and list the sources they used at the end.
+Harvey is legal AI software that reviews documents, researches the law and drafts. Your matter files go into a Vault, and from there you can ask questions, build tables or start an agent.
+
+An agent is a feature that carries out a task in several steps. Harvey’s agents propose a plan first, which you can edit or approve, and they list the sources they used at the end.
 
 The company counts more than 3,500 legal organizations as users. It also has a page for firms of about 15 to 150 lawyers.
 
@@ -39,70 +41,127 @@ The company counts more than 3,500 legal organizations as users. It also has a p
 
 [picture legora]
 
-Legora covers similar ground with a stronger emphasis on small teams. The company says a solo practitioner can buy one license, and that many of its in-house customers are one or two lawyers.
+Legora covers similar ground, but it speaks to small teams more directly. The company says a solo practitioner can buy one license, and that many of its in-house customers are just one or two lawyers.
 
-Its Agent also plans a task before it starts, then checks its own work and leaves the result in the project for review. The result can be a Word, Excel or PowerPoint file. A library of more than 250 legal skills, which are saved instructions for a task, covers over 20 practice areas.
+It has an Agent too. It plans a task before it starts, checks its own work, and leaves the result in the project for you to review. That result can be a Word, Excel or PowerPoint file.
 
-## Document review in Harvey and Legora
+You also get a library of more than 250 legal skills, which are saved instructions for a task. They cover over 20 practice areas.
 
-Both products put documents in rows and questions in columns, and both let a reviewer open the source behind a cell. Compare the limits and the way each handles late documents.
+## Which one is better for document review?
 
-### Harvey
+Harvey, if your sets are large. The basic idea is the same in both: documents go in rows, questions go in columns, and you can open the source behind any cell. What you want to compare is the limits, and what happens when documents show up late.
 
-- A vault holds up to 100,000 documents, and one table can take 10,000 files at a time.
-- Folders can update daily from iManage, SharePoint, Google Drive, Box and Ansarada.
-- When new files arrive, the table shows that it is out of date. One click adds them and runs the questions on the new rows only.
-- Reviewers can mark a finding as verified, flag it, or lock the cell.
+### Harvey tells you its limits
 
-### Legora
+A vault holds up to 100,000 documents, and one table can take 10,000 files at a time. We didn’t find an exact number for Legora, which says “thousands”. Say you have a data room of 40,000 files:
 
-- Tabular Review imports from a document management system, an internal repository or a data room.
-- Several people can work in one table, with cells marked as reviewed or locked.
-- A cell opens to show the reasoning as well as the source documents.
-- We found no exact document limit, so give the sales team the size of your largest matter and ask for a written answer.
+[shot hvl-rooms] “Ask sales” isn’t a bad answer. It just means you can’t plan the review tonight.
 
-For a data room of 40,000 files, Harvey’s published numbers let you plan before the first call.
+**Pro tip:** tell Legora’s sales team how big your largest matter is, and ask for the answer in writing.
 
-## Legal research in Harvey and Legora
+### Harvey notices when new files arrive
 
-Research is where the two companies have made different choices, and it deserves the most time in your evaluation.
+Every data room gets a second upload the night before the call. Here’s how Harvey handles it:
 
-Harvey connects to publishers. Its sources include Ask LexisNexis, Wolters Kluwer, US case law and SEC filings. Ask LexisNexis is outside the basic service, so ask for that price as a separate line.
+[shot harvey-47] This table is up to date. When it isn’t, it says so, and one click runs your questions on the new rows only.
 
-Legora is collecting the law itself. In August 2026 it announced federal and state appellate cases, updated every 24 hours, along with statutes, regulations and federal agency guidance for all customers. It also published what is missing, such as many trial court opinions and state appellate cases from before 1950.
+Folders can also update daily from iManage, SharePoint, Google Drive, Box and Ansarada. Reviewers can mark a finding as verified, flag it or lock the cell.
 
-A citator shows whether a case is still good law, and neither company has one in general release. Harvey’s is in early access as of December 2026, opened gradually to accounts with US Case Law, and general release is planned for early 2027. Confirm that your account includes it. Legora said in September 2026 that it was building its own.
+### Legora is made for reviewing together
 
-If you need a proven citator now, look at a research product instead. [CoCounsel Legal](/blog/cocounsel-alternatives) works with KeyCite from Westlaw, and [Lexis+ with Protégé](/blog/lexis-ai-alternatives) works with Shepard’s.
+Tabular Review imports from a document management system, an internal repository or a data room. Several people can then work in one table:
 
-## Contracts in Harvey and Legora
+[shot legora-13] The answer is “No”, and the reasoning sits under it. A colleague can mark it as reviewed and lock it, so nobody checks it twice.
 
-Both can review a contract against a playbook, which is a list of the positions your team accepts. They differ in how the contract reaches the reviewer.
+## How do Harvey and Legora handle legal research?
 
-- **Harvey** has a separate product for incoming contracts, Contract Intelligence. Agents run your playbook before a person opens the file, and the negotiation can be compared with your own earlier deals, clause by clause.
-- **Legora** runs playbooks in Word, with starting positions, fallbacks and points you will not concede. It can also fill a template from another document, such as a loan agreement from a term sheet, and build a closing checklist in which each condition links to its clause.
+They’ve gone in different directions, so give this part the most time in your evaluation.
 
-A department that receives contracts every day has more to gain from Harvey’s queue. A deal team that prepares closings should ask to see Legora’s Lists. Harvey marks its own closing checklist table as coming soon.
+### Harvey connects to publishers
 
-## Litigation work in Harvey and Legora
+Its sources include Ask LexisNexis, Wolters Kluwer, US case law and SEC filings. One of those comes with a condition:
 
-Harvey analyzes deposition transcripts, groups admissions by theme and drafts motions. Its Motion to Dismiss workflow proposes the grounds and researches each one through LexisNexis. A newer app, Facts & Chronologies, is available by request only while it is in early access.
+[shot harvey-36] Ask LexisNexis sits outside the basic service. Get its price as a separate line.
 
-Legora’s Fact Intelligence takes the reported facts from case documents and connects them to dates, people and sources. Lawyers can then build a chronology, a statement of facts or a witness outline from the same record.
+### Legora is collecting the law itself
 
-For a chronology that you need this month, ask both companies to run the same closed matter and compare what each one missed.
+In August 2026, it announced US primary law for all customers:
 
-## Word, Outlook and other connections
+[shot legora-27] Cases updated every 24 hours, with statutes, regulations and agency guidance. No separate content agreement.
 
-The Word add-ins overlap: questions about the open document, new drafting, playbooks and redlines. Harvey’s also redacts. Legora’s can replace names, addresses and dates with placeholders, which is useful when you turn a signed agreement into a form.
+It also published a list of what’s missing, like many trial court opinions and state appellate cases from before 1950. Read that list with your own courts in mind.
 
-In Outlook, both summarize long threads, draft replies and save email to a matter. Both companies list mobile apps, and Legora adds one for Excel.
+### Do they have a citator?
 
-For firms on iManage, the details matter more than the logo on a page. Legora follows iManage permissions, so a file that is closed to a user there stays closed. Harvey can sync folders from iManage daily, and its site describes a sync in both directions as coming soon.
+Not in general release, either of them. A citator shows you whether a case is still good law, and here’s where each company stands:
 
-## Security at Harvey and Legora
+[shot hvl-citator] If you file briefs every week, plan for the tool you can use in January, not the one that’s been announced.
 
-Neither company trains AI models on customer data, according to its security page. Both list SOC 2 Type II, ISO 27001 and ISO 42001.
+Harvey’s general release is planned for early 2027, so confirm that your account includes the citator. We found no release from Legora.
+
+If you need a proven one now, look at a research product instead. [CoCounsel Legal](/blog/cocounsel-alternatives) works with KeyCite from Westlaw, and [Lexis+ with Protégé](/blog/lexis-ai-alternatives) works with Shepard’s.
+
+## Which one is better for contracts?
+
+It depends on how the contract gets to you. Both can review it against a playbook, which is a list of the positions your team accepts.
+
+### Harvey suits a queue
+
+Harvey has a separate product for incoming contracts, called Contract Intelligence:
+
+[shot harvey-16] The first pass is done before anyone opens the file. A reviewer starts from the status column, not from page one.
+
+You can also compare the negotiation with your own earlier deals, clause by clause.
+
+### Legora suits a closing
+
+Legora runs playbooks in Word, with starting positions, fallbacks and points you won’t concede. It can also fill a template from another document, like a loan agreement from a term sheet. And it does this:
+
+[shot legora-14] A closing checklist built from the deal documents. Each condition links to the clause it came from.
+
+Harvey marks its own closing checklist table as coming soon. So if you’re on a deal team that prepares closings, ask to see Legora’s Lists.
+
+## Which one is better for litigation?
+
+Harvey goes further on the motion, and Legora on the facts.
+
+### Harvey drafts the motion
+
+It analyzes deposition transcripts, groups the admissions by theme and drafts motions. Here’s how it describes one of its workflows:
+
+[shot harvey-19] It proposes the grounds, researches each one through LexisNexis and writes the draft. The next sentence matters as much: verify every citation.
+
+There’s also a newer app, Facts & Chronologies, but you can only get it by request while it’s in early access.
+
+### Legora builds the record
+
+[shot legora-15] Fact Intelligence takes the reported facts from your case documents and ties each one to a date, a person and a source.
+
+From that one record, you can build a chronology, a statement of facts or a witness outline.
+
+If you need a chronology this month, don’t guess. Ask both companies to run the same closed matter, then compare what each one missed.
+
+## How do they work with Word, Outlook and iManage?
+
+In Word, the two add-ins overlap a lot. Both answer questions about the open document, draft new text, run playbooks and redline. Then each has something extra:
+
+- **Harvey’s add-in** also redacts.
+- **Legora’s add-in** can replace names, addresses and dates with placeholders, which is useful when you’re turning a signed agreement into a form.
+
+In Outlook, both summarize long threads, draft replies and save email to a matter. Both companies list mobile apps too, and Legora adds an add-in for Excel.
+
+### If you use iManage, look past the logo
+
+Every integrations page has the same row of logos. Ask how the connection works:
+
+- **Legora** follows iManage permissions, so a file that’s closed to someone there stays closed.
+- **Harvey** can sync folders from iManage daily, and its site describes a sync in both directions as coming soon.
+
+## Are Harvey and Legora secure?
+
+They start from the same place. Neither company trains AI models on customer data, according to its security page, and both list SOC 2 Type II, ISO 27001 and ISO 42001.
+
+For the finer points, here’s what you can tell from their websites and what you’ll have to ask:
 
 | Question for your security review | Harvey | Legora |
 | --- | --- | --- |
@@ -110,58 +169,64 @@ Neither company trains AI models on customer data, according to its security pag
 | Ethical walls | Follows the walls you already have | Follows Intapp and iManage walls |
 | Retention | Set by the customer | Set by the customer |
 | Own encryption keys | Ask the company | Offered |
-| End of contract | Ask for the deletion terms | Export on request, then permanent deletion |
+| End of contract | Remaining data deleted within 30 days unless you instruct otherwise | Export on request, then permanent deletion |
 
-## Harvey vs Legora pricing
+## How much do Harvey and Legora cost?
 
-You need a quote from both, so ask each company to price the same thing: the same number of users, the same products and the same term.
+You’ll need a quote from both. To make the two comparable, ask each company to price the same thing: the same number of users, the same products and the same term.
 
-### Harvey
+### Harvey gives you one hint
 
 [price harvey]
 
-Its page for smaller firms gives one guide, an average of several hundred dollars per user each month. The basic service leaves out custom workflows and third-party integrations, so a firm on iManage should ask for that connection in the quote. [Harvey AI pricing](/blog/harvey-ai-pricing) has more questions for that call.
+[shot harvey-3] Several hundred dollars per user per month, on average. The next sentence tells you what moves it.
 
-### Legora
+Keep in mind that the basic service leaves out custom workflows and third-party integrations. If you’re on iManage, ask for that connection in the quote. You’ll find more questions for that call in our guide to [Harvey AI pricing](/blog/harvey-ai-pricing).
+
+### Legora gives you none, but lets you start small
 
 [price legora]
 
-The company sets a package for each team after a short consultation. With no minimum number of seats, a small firm can ask for a quote for one lawyer and a second quote for the whole team.
+[shot legora-2] No figure here, but no minimum either. That second part is worth money to a small firm.
 
-## Trials of Harvey and Legora
+Because there’s no minimum number of seats, you can ask for two quotes: one for a single lawyer, and one for the whole team.
 
-We found no trial of either product that you can start alone. Legora’s sales team offers a trial before you sign. Harvey’s site asks you to request a demo, and its own advice to small firms describes a test on one recurring task, so ask for that test before you discuss a contract.
+## Can you try Harvey or Legora first?
 
-Use one closed matter for both:
+Not on your own, as far as we could find. Legora’s sales team offers a trial before you sign. Harvey’s site asks you to request a demo, but its own advice to small firms describes a test on one recurring task, so ask for that test before you discuss a contract.
+
+Once you have access to both, put them through the same closed matter:
 
 1. Load the same documents, including one amendment that changes a term.
-2. Ask five questions that you can already answer, and one that the file does not answer.
-3. Research one point of law that you know well, and open every authority.
-4. Record the time for the complete task, with your own checking included.
+2. Ask five questions you can already answer, and one that the file doesn’t answer.
+3. Research one point of law you know well, and open every authority.
+4. Write down how long the whole task took, with your own checking included.
 
-## Which should you choose?
+## So, Harvey or Legora?
 
-- **A firm with very large productions or data rooms:** Harvey, because its limits are published and folders update daily.
-- **A solo lawyer or a boutique:** Legora, because one license is enough to begin.
-- **A litigation group that needs a citator now:** Neither one yet. Choose CoCounsel Legal or Lexis+ with Protégé, and look at Harvey again after its general release.
-- **A firm that wants US primary law in the base product:** Legora, after you check its list of gaps against your states and courts.
-- **An in-house team with many incoming contracts:** Harvey’s Contract Intelligence first.
+Harvey, if size is your problem. Legora, if you’d like to start small or have US law in the base product. For everyone else, it comes down to the work:
 
-## Whitlock as a third option
+[shot hvl-who] Find your row. If you’re in two of them, the one that comes up every week wins.
 
-Whitlock suits a firm that finds both products larger than its need. It answers questions from matter files with a link to the page, reviews many documents in one table, and suggests tracked changes in Word. Prices are public, from {starter} to {firm} per person each month, and the {trial}-day trial needs no credit card.
+## What if both are more than you need?
 
-It is a smaller product. A table holds up to 20 questions, and there is no Westlaw or Lexis content and no citator. Choose one of the other two when case research is the main reason to buy. [Whitlock vs Harvey](/blog/whitlock-vs-harvey) explains the differences.
+Then take a look at Whitlock, which is our own product. It answers questions from your matter files with a link to the page, and suggests tracked changes in Word. It also reviews many documents in one table:
+
+[shot w-table] Six vendor contracts and the question a client really asks: which one has no limit on liability? It’s the first row.
+
+The prices are public, from {starter} to {firm} per person each month, and you can try it for {trial} days without a credit card.
+
+It’s a smaller product, and you should know where it stops. A table holds up to 20 questions, and it searches federal appeals court opinions but has no Westlaw or Lexis content and no citator. If case research is the main reason you’re buying, choose one of the other two. Our [Whitlock vs Harvey](/blog/whitlock-vs-harvey) article goes through the differences.
 
 [faq]
 Q: Is Legora cheaper than Harvey?
-A: There is no public answer. Harvey gives only an average and Legora gives no figure. Request quotes for the same users, products and term, and compare the total for the first year.
+A: Nobody outside the two companies can tell you. Harvey only gives an average, and Legora gives no figure at all. Ask both for a quote on the same users, products and term, then compare the total for the first year.
 Q: Can a small firm use Harvey?
-A: Yes. Harvey says its product is used by boutique and mid-sized firms. We found no statement about a minimum number of seats, so make that your first question.
+A: Yes. Harvey says boutique and mid-sized firms use its product. We didn’t find anything about a minimum number of seats, so make that your first question.
 Q: Can I use Legora from Claude?
-A: Anthropic lists Legora among its legal connectors for Claude. Ask Legora which of its features work through that connection and whether your license covers it.
+A: Anthropic lists Legora among its legal connectors for Claude, so it’s possible. Ask Legora which of its features work through that connection and whether your license covers it.
 Q: Do lawyers still need to check citations from these tools?
-A: Yes. Harvey itself tells lawyers to check every citation before a filing. The same care applies to Legora and to any other AI product.
+A: Yes. Harvey itself tells lawyers to check every citation before a filing, and you should be just as careful with Legora or any other AI product.
 [/faq]
 
 ## Sources

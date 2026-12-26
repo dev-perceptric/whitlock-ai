@@ -2,7 +2,7 @@
 kind: how-to
 title: How to Abstract a Lease With AI
 h1: How to Abstract a Lease With AI
-description: What to record in a lease abstract, how to trace amendments and how to check dates and rent. Includes a template, a worked example and a prompt.
+description: How to abstract a lease, step by step: trace the amendments, record the dates and rent, and check the result. With a template, an example and a prompt.
 figure: house
 beside: keys, calendar
 demo: abstract
@@ -10,27 +10,43 @@ next: best-lease-abstraction-software, best-ai-for-real-estate-lawyers, how-to-e
 checked: 2026-12-26
 ---
 
-To abstract a lease, read the lease and every amendment, then record the current terms in a fixed template: parties, premises, dates, rent, options, repairs, transfers, insurance and unusual clauses. Give the section number for each term, and write “Not stated” when a term is missing. AI can complete the first draft. A person should check each date and amount.
+To abstract a lease, read it together with every amendment, then record the terms that apply today in a fixed template: parties, premises, dates, rent, options, repairs, transfers, insurance and anything unusual. Put the section number next to each term, and write “Not stated” when one is missing. AI can fill in the first draft. A person still has to check every date and amount.
+
+Below you’ll find the documents to collect, a template, the five steps, an example with two amendments and a prompt you can copy.
 
 [demo]
 
 ## What is a lease abstract?
 
-A lease abstract is a short summary of the terms that people need after the lease is signed. Lawyers, buyers, lenders and property managers use it to answer questions without reading the whole lease again. It does not replace the lease. If the two disagree, the lease applies.
+A lease abstract is a short summary of the terms people need after the lease is signed. Lawyers, buyers, lenders and property managers use it so that nobody has to reread the whole lease to find out when the renewal notice is due.
 
-## Documents to collect first
+Here’s one in Whitlock, for a dental office at 88 Mill Road:
 
-- the signed lease with all exhibits
-- every amendment, in date order
-- side letters, consents and assignments
-- the commencement date letter, which confirms when the term began
-- guarantees, and any estoppel certificate, in which the tenant confirms the current facts of the lease
+[shot w-abstract] Seven rows, and most questions about this lease are answered. The marked date is the one people will come back for.
 
-A missing amendment is the most serious mistake in lease abstraction, because the abstract will look complete and still be wrong. The latest amendment usually lists the earlier ones in its opening paragraphs. Compare that list with your file.
+### It doesn’t replace the lease
+
+If the abstract and the lease disagree, the lease applies. That’s why the section number matters so much. It lets the next reader check your work in a minute instead of trusting it.
+
+## Before you start: get the whole file
+
+Collect these before you write anything:
+
+- **The signed lease,** with all of its exhibits
+- **Every amendment,** in date order
+- **Side letters, consents and assignments**
+- **The commencement date letter,** which confirms when the term began
+- **Guarantees, and any estoppel certificate,** in which the tenant confirms the current facts of the lease
+
+### How to catch a missing amendment
+
+A missing amendment is the most serious mistake in lease abstraction, because the abstract looks finished. An empty row makes people ask questions. A wrong date doesn’t.
+
+Luckily, there’s a quick check. The latest amendment usually lists the earlier ones in its opening paragraphs, so compare that list with what’s in your file.
 
 ## Lease abstract template
 
-Copy this table into Word or Excel. Add a third column for the section number.
+This covers the terms most readers look for. Copy it into Word or Excel, and add a third column for the section number.
 
 | Term | What to record |
 | --- | --- |
@@ -54,31 +70,47 @@ Copy this table into Word or Excel. Add a third column for the section number.
 | Holdover | Rent and terms if the tenant stays after the end date |
 | Unusual clauses | First refusal, purchase option, co-tenancy, relocation |
 
-## How to abstract a lease
+**Pro tip:** fill in “Documents reviewed” first. It tells the reader which version of the deal you were looking at, and it shows you what you’re still missing.
 
-### 1. Trace the amendments first
+## How to abstract a lease, step by step
 
-Start with the latest amendment and work back. For each term it changes, write the old section and the new one side by side. This is the step that usually goes wrong, because an amendment often changes one sentence and leaves the rest of the section in force.
+### Step 1. Trace the amendments first
 
-### 2. Record the dates
+Start with the latest amendment and work your way back. For each term it changes, write the old section and the new one side by side.
 
-Write each date in full. If a date depends on an event, such as the opening of the store, record the event and find the document that confirms it. Work out the last day for each notice, and show how you counted.
+This is the step that usually goes wrong. An amendment often changes one sentence and leaves the rest of the section in force, so you need both documents to know what the section says now.
 
-### 3. Record the money
+### Step 2. Record the dates, and work out the ones that aren’t written
 
-Copy the rent table exactly, then check that the periods follow one another with no gaps. If rent is stated by area, multiply it and compare the result with the monthly amount.
+Write each date in full. If a date depends on an event, such as the opening of the store, record the event and find the document that confirms it.
 
-### 4. Record the rights and duties
+Then come the notice deadlines, and here leases aren’t helpful. This is the renewal clause behind the abstract above:
 
-Use short, neutral sentences. Keep the words that set a standard, such as “not unreasonably withheld”, because a paraphrase can change who has the final word.
+[shot w-doc-lease] “At least nine months before the term ends.” You won’t find March 31, 2027 anywhere on this page. Someone has to count it.
 
-### 5. List what is unusual or unclear
+Nine months back from December 31, 2027 is March 31, 2027. Show how you counted, so the next person can check your math instead of doing it all over again.
 
-Record conflicts between sections, blanks, missing exhibits and unsigned pages. This part is often the most useful to the reader, who can ask the landlord or tenant for the missing piece.
+### Step 3. Record the money
 
-## Example of a lease abstract
+Copy the rent table exactly as it is, and check that the periods follow one another with no gaps. If the rent is stated by area, do the multiplication and compare the result with the monthly amount.
 
-The file holds a dental office lease from 2024 and two amendments. The first table traces the terms that changed.
+Is your lease a PDF that you opened in Word? Then keep the original next to you:
+
+[shot word-pdf] That’s Microsoft’s own warning. In a letter, a shifted line is a nuisance. In a rent table, it can put an amount next to the wrong year.
+
+### Step 4. Record the rights and duties
+
+Short, neutral sentences work best here. But keep the words that set a standard, because that’s where a tidy summary can change the deal:
+
+[shot abs-standard] Both lines fit in one cell. Only one of them tells the tenant where it stands.
+
+### Step 5. List what’s unusual or unclear
+
+Finally, write down what doesn’t add up: conflicts between sections, blanks, missing exhibits and unsigned pages. It’s often the part your reader finds most useful, because they can go and ask the landlord or tenant for the missing piece.
+
+## Lease abstract example: one office, two amendments
+
+Harbor Lane Dental signed its lease in 2024 and has amended it twice. Step 1 gives us a table of the terms the amendments touched. Here are three of its rows:
 
 | Term | Original lease | First Amendment | Second Amendment |
 | --- | --- | --- | --- |
@@ -86,7 +118,13 @@ The file holds a dental office lease from 2024 and two amendments. The first tab
 | Expiration | June 30, 2029 (2.1) | No change | June 30, 2031 (2) |
 | Renewal notice | Six months (2.4) | No change | Nine months (5) |
 
-The abstract then gives only the terms that apply today.
+Now put the changes into the sections themselves:
+
+[shot abs-trace] Read the Second Amendment without the lease and you’d know the new number, but not what it applies to.
+
+### The finished abstract
+
+With that sorted out, the abstract only has to give the terms that apply today:
 
 | Term | Details | Section |
 | --- | --- | --- |
@@ -102,18 +140,52 @@ The abstract then gives only the terms that apply today.
 
 **To confirm:** Exhibit C, the work letter, is missing from the file.
 
-**Check of the notice date.** Someone who used the original lease would count six months back from June 30, 2029 and record December 30, 2028. Both the period and the end date have changed. Because a notice takes effect on delivery, the courier has to arrive by September 30, 2030.
+### Why a half-right date is worse than a wrong one
 
-**Check of the rent.** $6,200 for 12 months is $74,400, and $74,400 divided by 2,400 square feet is $31.00 a square foot. The later years are $6,386.00 a month from July 2027, $6,577.58 from July 2028, $6,774.91 from July 2029 and $6,978.15 from July 2030. Compare each figure with the rent table in the amendment, since some leases round each step.
+Say someone worked from the original lease alone. They’d count six months back from June 30, 2029 and record December 30, 2028. That’s wrong twice over, but at least it’s early.
 
-## Terms that the law can change
+Now say they caught the new end date and missed the new notice period:
 
-An abstract records what the lease says, and two entries deserve a note for the lawyer who reads it.
+[shot abs-notice] The right answer is September 30, 2030. A notice takes effect on delivery, so the courier has to arrive by then.
 
-- **Bankruptcy clauses.** Many leases let the landlord end the lease if the tenant files for bankruptcy. Once a case begins, [11 U.S.C. § 365(e)(1)](https://www.law.cornell.edu/uscode/text/11/365) generally makes such a clause ineffective. Under § 365(d)(4), a tenant’s lease of commercial property is deemed rejected if it is not assumed within 120 days or by plan confirmation, whichever is earlier. The court can add 90 days for cause.
-- **Holdover.** If the lease says nothing, state law decides what happens when a tenant stays. The result [differs from state to state](https://www.law.cornell.edu/wex/holdover_tenant), so “Not stated” is a finding that someone should follow up.
+Getting half the changes right is what misses the deadline.
+
+### Check the rent, then the increases
+
+$6,200 for 12 months is $74,400, and $74,400 divided by 2,400 square feet is $31.00 a square foot. From there, the 3% increases give you these monthly amounts:
+
+- **From July 2027:** $6,386.00
+- **From July 2028:** $6,577.58
+- **From July 2029:** $6,774.91
+- **From July 2030:** $6,978.15
+
+Compare each figure with the rent table in the amendment, since some leases round each step.
+
+Is it worth checking? Here’s what happens if the increase never makes it into the abstract:
+
+[shot abs-rent] The first year is easy to miss. By the end of the term, it’s almost $23,000.
+
+## Two lease terms that the law can change
+
+An abstract records what the lease says. For most terms that’s enough, but these two deserve a note for the lawyer who reads it.
+
+### A clause that ends the lease on bankruptcy
+
+Many leases let the landlord end the lease if the tenant files for bankruptcy. Once a case begins, [11 U.S.C. § 365(e)(1)](https://www.law.cornell.edu/uscode/text/11/365) generally makes that kind of clause ineffective:
+
+[shot bankruptcy-365] So record the clause, and add a note that it may not work when the landlord needs it.
+
+There’s a deadline to know about, too. Under § 365(d)(4), a tenant’s lease of commercial property is deemed rejected if it isn’t assumed within 120 days or by plan confirmation, whichever is earlier. The court can add 90 days for cause.
+
+### A lease that says nothing about holdover
+
+If the lease is silent about a tenant who stays past the end date, state law decides what happens, and the result [differs from state to state](https://www.law.cornell.edu/wex/holdover_tenant). So “Not stated” is a finding in its own right, and someone should follow up on it.
 
 ## How to abstract a lease with Whitlock
+
+### One lease
+
+Whitlock has a ready-made workflow that writes the first draft. The abstract at the top of this guide is what comes out of it.
 
 1. Combine the lease and its amendments into one PDF, because this workflow reads one document at a time.
 2. Open a Vault, choose **Add files**, then **Upload files**, and add the PDF.
@@ -121,19 +193,41 @@ An abstract records what the lease says, and two entries deserve a note for the 
 4. Choose the file, select **Review plan**, then **Run workflow**.
 5. Choose **Download Word**, then check the rent and dates against the lease.
 
-The ready-made workflow covers most of the template above. It does not ask for additional rent, default, holdover or guarantors by name. A firm administrator can choose **Edit**, add them to the step and select **Save workflow**, or you can use the prompt below in a thread.
+There’s more about it on our [lease abstract page](/use-cases/lease-abstracts).
 
-**For a portfolio,** open the Vault that holds the leases and choose **New**, then **Review table**. Add a column for each term. Whitlock asks the same questions of every lease and shows the quotation behind each answer.
+The workflow covers most of the template above, but it doesn’t ask for additional rent, default, holdover or guarantors by name. If you need those, a firm administrator can choose **Edit**, add them to the step and select **Save workflow**. Or you can use the prompt below in a thread.
 
-Choose **Download** for an Excel file with a sheet of sources. The same method works for other agreements, as shown in [how to extract contract data into Excel](/blog/how-to-extract-contract-data-into-excel).
+### A whole portfolio
 
-**For deadlines,** run **Lease renewal deadlines** on a Vault with a few leases. It lists renewal, termination and notice dates in order and marks unclear ones with [VERIFY]. One run reads up to 400,000 characters, so a large portfolio needs several Vaults or a review table.
+Now imagine the client owns five buildings and wants to know which notice comes first. For that, you ask every lease the same questions in a review table:
 
-For reminders before a date, open **More** in the Vault and choose **Track signed contracts**. The dates it finds appear under **Key dates**, where you can correct them.
+[shot w-lease-table] Two notices are due on the same day, March 31, 2027, although the leases end three months apart. The last row has no date at all, only “reasonable notice”.
 
-Whitlock does not connect the abstract to rent billing or accounting. If you need that, compare [lease abstraction software](/blog/best-lease-abstraction-software). The [lease abstract page](/use-cases/lease-abstracts) shows a sample result.
+Don’t take any of these on trust. Open the cell:
 
-## Prompt for a lease abstract
+[shot w-lease-cell] The sentence from the lease is under the answer, so you can count the nine months yourself.
+
+1. Open the Vault that holds the leases, choose **New**, then **Review table**.
+2. Add a column for each term.
+3. Choose **Download** to get an Excel file with a sheet of sources.
+
+The same method works for other agreements, and we explain it in [how to extract contract data into Excel](/blog/how-to-extract-contract-data-into-excel).
+
+### Only the deadlines
+
+Run **Lease renewal deadlines** on a Vault with a few leases. It lists the renewal, termination and notice dates in order, and marks unclear ones with [VERIFY]. One run reads up to 400,000 characters, so for a large portfolio you’ll need several Vaults or a review table.
+
+To get a reminder before a date, open **More** in the Vault and choose **Track signed contracts**. The dates it finds appear under **Key dates**:
+
+[shot w-dates] Two renewal notices are due in 36 days. If a date is wrong, you can correct it here.
+
+### What Whitlock won’t do
+
+It doesn’t connect the abstract to rent billing or accounting. If that’s what you’re after, compare the [lease abstraction software](/blog/best-lease-abstraction-software) that does.
+
+## A lease abstract prompt you can copy
+
+Working in a chat? This prompt asks for the same template and tells the AI what to do when a term isn’t there:
 
 ```
 Create an abstract of this lease as a table with three columns: Term, Details, Section.
@@ -146,21 +240,27 @@ Then list conflicts, blanks, unsigned pages and missing exhibits.
 
 ## What to check before you rely on the abstract
 
-- Compare every date and amount with the lease.
-- Confirm that each amendment is reflected, and that no superseded term remains.
-- Count each notice period yourself.
-- Look for the terms marked “Not stated” in the exhibits and side letters.
-- Ask a second person to check the abstract if a sale or loan depends on it.
+An abstract gets passed around long after you’ve finished it, and it ends up in places you didn’t plan for. A rent roll, for example. Here’s what one missed increase looks like when the two are compared:
+
+[shot docsumo-3] From Docsumo’s website. The lease says $19,095 and the rent roll says $18,540, because nobody applied the April increase. That’s $555 a month.
+
+So give it one last pass:
+
+- **Dates and amounts.** Compare every one with the lease.
+- **Amendments.** Confirm that each amendment is reflected, and that no superseded term is left in.
+- **Notice periods.** Count each one yourself.
+- **Missing terms.** Look for anything marked “Not stated” in the exhibits and side letters.
+- **A second reader.** If a sale or loan depends on the abstract, ask someone else to check it too.
 
 [faq]
 Q: How long does it take to abstract a lease?
-A: It depends on the length of the lease and the number of amendments. AI shortens the first draft to minutes. Plan most of your time for checking dates, rent and amendments.
+A: It depends on the length of the lease and the number of amendments. AI shortens the first draft to minutes, so most of your time goes into checking the dates, the rent and the amendments.
 Q: What is the difference between a lease abstract and a lease summary?
-A: In practice, very little. An abstract usually follows a fixed template, so that many leases can be compared. A summary may be written in paragraphs.
+A: In practice, very little. An abstract usually follows a fixed template, so you can compare many leases side by side. A summary may be written in paragraphs.
 Q: Who prepares lease abstracts?
-A: Lawyers, paralegals, property managers and outside services. When the abstract supports a purchase or a loan, a lawyer usually reviews it.
+A: Lawyers, paralegals, property managers and outside services all do. When the abstract supports a purchase or a loan, a lawyer usually reviews it.
 Q: How often should a lease abstract be updated?
-A: Update it whenever an amendment, consent, assignment or renewal notice is signed. Add the date of the change and the name of the person who made it, so the next reader knows how current it is.
+A: Every time an amendment, consent, assignment or renewal notice is signed. Add the date of the change and the name of the person who made it, so the next reader knows how current the abstract is.
 [/faq]
 
 ## Sources
