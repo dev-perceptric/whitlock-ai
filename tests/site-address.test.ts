@@ -10,7 +10,7 @@ beforeEach(() => {
 });
 
 test("the main address serves the public pages itself", () => {
-  for (const path of ["/", "/platform", "/platform/medical-specials", "/practice-areas", "/practice-areas/litigation", "/use-cases", "/use-cases/nda-review", "/industries", "/industries/energy", "/teams/in-house", "/pricing", "/terms", "/privacy", "/trust", "/trust/dpa.docx", "/.well-known/security.txt"]) assert.equal(go("example.com", path), null, path);
+  for (const path of ["/", "/platform", "/platform/medical-specials", "/practice-areas", "/practice-areas/litigation", "/use-cases", "/use-cases/nda-review", "/industries", "/industries/energy", "/teams/in-house", "/pricing", "/contact", "/terms", "/privacy", "/trust", "/trust/dpa.docx", "/.well-known/security.txt"]) assert.equal(go("example.com", path), null, path);
 });
 
 test("the main address sends everything else to the app and keeps the rest of the link", () => {

@@ -11,5 +11,5 @@ export const dynamic = "force-dynamic";
 
 /** The public pages, for search engines. */
 export default function sitemap(): MetadataRoute.Sitemap {
-  return ["/", "/platform", ...PLATFORM_ITEMS.map((i) => platformPath(i.slug)), AREAS_PATH, ...AREA_ITEMS.map((i) => areaPath(i.slug)), USES_PATH, ...USE_ITEMS.map((i) => casePath(i.slug)), ...TEAM_ITEMS.map((t) => teamPath(t.slug)), INDUSTRIES_PATH, ...INDUSTRY_ITEMS.map((i) => industryPath(i.slug)), "/pricing", "/trust", "/terms", "/privacy"].map((path) => ({ url: onSite(path) }));
+  return ["/", "/platform", ...PLATFORM_ITEMS.map((i) => platformPath(i.slug)), AREAS_PATH, ...AREA_ITEMS.map((i) => areaPath(i.slug)), USES_PATH, ...USE_ITEMS.map((i) => casePath(i.slug)), ...TEAM_ITEMS.map((t) => teamPath(t.slug)), INDUSTRIES_PATH, ...INDUSTRY_ITEMS.map((i) => industryPath(i.slug)), "/pricing", "/contact", "/trust", "/terms", "/privacy"].map((path) => ({ url: onSite(path) }));
 }

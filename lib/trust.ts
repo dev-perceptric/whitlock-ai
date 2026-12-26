@@ -26,7 +26,7 @@ export const DPA_MARKDOWN = `# Data Processing Agreement
 
 DRAFT TEMPLATE. Have counsel review before signing.
 
-This Data Processing Agreement ("DPA") is part of the agreement ("Agreement") between the customer named in the order form ("Customer") and Perceptric, the provider of Whitlock ("Processor"). It applies when Processor processes Personal Data for Customer through Whitlock.
+This Data Processing Agreement ("DPA") is part of the agreement ("Agreement") between the customer named in the order form ("Customer") and Perceptric LLC, the provider of Whitlock ("Processor"). It applies when Processor processes Personal Data for Customer through Whitlock.
 
 ## 1. Definitions
 
@@ -97,7 +97,7 @@ If this DPA conflicts with the Agreement about the processing of Personal Data, 
 
 export const QUESTIONNAIRE: [string, string, string][] = [
   ["Company", "What does the service do?", "Whitlock is an AI workspace for law firms: chat over firm documents, Vaults, review tables, workflows, Spaces for clients, and a Word add-in."],
-  ["Company", "Who is the provider?", "Perceptric."],
+  ["Company", "Who is the provider?", "Perceptric LLC."],
   ["Hosting", "Where is data hosted?", "On an OVH Cloud server with S3-compatible object storage, in the region chosen at setup."],
   ["Hosting", "Is customer data kept apart from other customers?", "Yes. Database Row-Level Security separates every firm's rows, and the app connects as a user that cannot skip it. Automated tests check this on every change."],
   ["Encryption", "Is data encrypted in transit?", "Yes. HTTPS (TLS 1.2 or newer) for all traffic."],

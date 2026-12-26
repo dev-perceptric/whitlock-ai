@@ -1,5 +1,6 @@
 import "server-only";
 import { query, withOrg } from "./db";
+import { staffEmails } from "./staff";
 
 // Product numbers for the Whitlock team: signups, trial-to-paid, active people and feature use.
 // Counts only. No file names, questions or other client text leave a firm's rows.
@@ -13,11 +14,7 @@ const ISO_DATE = 10;
 
 /** People whose email is in STAFF_EMAILS can see the numbers page. */
 export function isStaff(email: string): boolean {
-  const list = (process.env.STAFF_EMAILS ?? "")
-    .split(",")
-    .map((e) => e.trim().toLowerCase())
-    .filter(Boolean);
-  return list.includes(email.toLowerCase());
+  return staffEmails().includes(email.toLowerCase());
 }
 
 export type Numbers = {

@@ -1,5 +1,5 @@
 import "server-only";
-import { syncSeats } from "./billing";
+import { openBilling, syncSeats } from "./billing";
 import { enqueue, registerJob, startWorker } from "./jobs";
 import { runWorkflowJob } from "./workflows";
 import { rerunCell, runReviewJob, type CellRef } from "./review";
@@ -164,6 +164,7 @@ registerJob("market-index", {
 
 /** Start the worker and the jobs that repeat on their own. */
 export async function startJobs(): Promise<void> {
+  await openBilling();
   startWorker();
   await enqueue("backup-upload", null, {}, { uniqueKey: "backup-upload" });
   await enqueue("nightly-cleanup", null, {}, { uniqueKey: "nightly-cleanup", delayMs: HOUR_MS });

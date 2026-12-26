@@ -7,7 +7,7 @@ import { SiteHead } from "./home/SiteHead";
 import "./platform/process.css";
 import "./public.css";
 
-/** The page around pricing, security, terms and privacy. `last` goes below the main part, at full width. */
+/** The page around pricing, contact, security, terms and privacy. `last` goes below the main part, at full width. */
 export function PublicShell({ children, last }: { children: ReactNode; last?: ReactNode }) {
   return (
     <div className={HOME_CLASS}>
