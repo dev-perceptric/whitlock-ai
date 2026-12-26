@@ -1,0 +1,2655 @@
+{
+  "actionstep": {
+    "name": "Actionstep",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "price request",
+        "url": "https://www.actionstep.com/pricing-request/"
+      },
+      {
+        "label": "builder",
+        "url": "https://www.actionstep.com/case-management/products/builder/"
+      },
+      {
+        "label": "AI",
+        "url": "https://www.actionstep.com/artificial-intelligence/"
+      },
+      {
+        "label": "common questions",
+        "url": "https://www.actionstep.com/faqs/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "adobe-acrobat": {
+    "name": "Adobe Acrobat",
+    "price": [
+      "Acrobat Pro: $19.99 a month, annual plan billed monthly",
+      "Acrobat Studio, which includes AI Assistant: $24.99 a month, annual plan billed monthly",
+      "Acrobat Pro for teams: $23.99 a month per license",
+      "Acrobat Studio for teams: $29.99 a month per license",
+      "Acrobat Standard: $14.99 a month, annual plan billed monthly. It does not include Compare Files"
+    ],
+    "priceShort": "From $19.99 a month (Pro)",
+    "trialShort": "7 days",
+    "sources": [
+      {
+        "label": "compare",
+        "url": "https://helpx.adobe.com/acrobat/using/compare-documents.html"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.adobe.com/acrobat/pricing/compare-versions.html"
+      },
+      {
+        "label": "team prices",
+        "url": "https://www.adobe.com/acrobat/business/pricing-plans.html"
+      },
+      {
+        "label": "contracts",
+        "url": "https://news.adobe.com/news/2025/02/acrobat-ai-assistant-contracts"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "alexi": {
+    "name": "Alexi",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "questions",
+        "url": "https://www.alexi.com/faqs"
+      },
+      {
+        "label": "hosting",
+        "url": "https://www.alexi.com/ai-engine/deployment-options"
+      },
+      {
+        "label": "security",
+        "url": "https://www.alexi.com/security"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "ansarada": {
+    "name": "Ansarada",
+    "price": [
+      "Essentials, 50 MB: $69 a month on a 12-month plan, or $99 month to month",
+      "Essentials, 250 MB: $179 a month on a 12-month plan, or $399 month to month",
+      "Essentials, 1 GB: $519 a month on a 12-month plan, or $1,229 month to month",
+      "Essentials, 2 GB: $729 a month on a 12-month plan, or $1,699 month to month",
+      "Essentials, 5 GB: $1,339 a month on a 12-month plan, or $2,549 month to month",
+      "Premium: custom price"
+    ],
+    "priceShort": "From $69 a month (50 MB, 12-month plan)",
+    "trialShort": "No timed trial. Setup is free until your first upload",
+    "sources": [
+      {
+        "label": "essentials prices",
+        "url": "https://www.ansarada.com/compare/ansarada-vs-securedocs"
+      },
+      {
+        "label": "all sizes",
+        "url": "https://www.ansarada.com/compare/ansarada-vs-firmroom"
+      },
+      {
+        "label": "AI review",
+        "url": "https://www.ansarada.com/data-room/ai-review"
+      },
+      {
+        "label": "AI and data",
+        "url": "https://www.ansarada.com/data-room/ai-data-governance"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "anytimeai": {
+    "name": "Anytime AI",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "discovery",
+        "url": "https://www.anytimeai.ai/product/discovery-response/"
+      },
+      {
+        "label": "summaries",
+        "url": "https://www.anytimeai.ai/product/summarization/"
+      },
+      {
+        "label": "injury firms",
+        "url": "https://www.anytimeai.ai/practice-areas/personal-injury-ai-platform/"
+      },
+      {
+        "label": "demo",
+        "url": "https://www.anytimeai.ai/book-demo/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "best-authority": {
+    "name": "Best Authority (Litigation Companion)",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.levitjames.com/Products/Best-Authority.aspx"
+      },
+      {
+        "label": "support",
+        "url": "https://www.levitjames.com/ba-global-template-update-2007-2010.aspx"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "bloomberg-law": {
+    "name": "Bloomberg Law",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://pro.bloomberglaw.com/"
+      },
+      {
+        "label": "draft analyzer",
+        "url": "https://pro.bloomberglaw.com/products/draft-analyzer/"
+      },
+      {
+        "label": "AI tools",
+        "url": "https://pro.bloomberglaw.com/products/ai-and-bloomberg-law/"
+      },
+      {
+        "label": "comparison",
+        "url": "https://pro.bloomberglaw.com/bloomberg-law-vs-competitors-see-the-difference/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "boostdraft": {
+    "name": "BoostDraft",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "14 days, Compare only",
+    "sources": [
+      {
+        "label": "features",
+        "url": "https://boostdraft.com/features"
+      },
+      {
+        "label": "comparison",
+        "url": "https://boostdraft.com/product/compare"
+      },
+      {
+        "label": "AI review",
+        "url": "https://boostdraft.com/en/blog/boostdraft-take-the-leap-into-ai-review"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "briefpoint": {
+    "name": "Briefpoint",
+    "price": [
+      "Rainmaker: $150 per attorney each month, billed annually ($1,800 a year)",
+      "Enterprise: quote"
+    ],
+    "priceShort": "$150 per attorney each month, billed annually",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://briefpoint.ai/pricing/"
+      },
+      {
+        "label": "interrogatories",
+        "url": "https://briefpoint.ai/interrogatory-answers/"
+      },
+      {
+        "label": "productions",
+        "url": "https://briefpoint.ai/autodoc/"
+      },
+      {
+        "label": "questions",
+        "url": "https://briefpoint.ai/faq/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "bryckel": {
+    "name": "Bryckel",
+    "price": [
+      "Paid plans: $100 to $499 a month, chosen at sign-up",
+      "Enterprise: no public price",
+      "Bulk abstraction: quoted per portfolio"
+    ],
+    "priceShort": "$100 to $499 a month",
+    "trialShort": "First agent run free",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.bryckel.ai/"
+      },
+      {
+        "label": "product",
+        "url": "https://www.bryckel.ai/ai-lease-portfolio"
+      },
+      {
+        "label": "bulk work",
+        "url": "https://www.bryckel.ai/bulk-lease-abstraction"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "casefleet": {
+    "name": "Casefleet",
+    "price": [
+      "Advanced AI: $140 per user each month, billed annually, or $180 per user each month, billed monthly",
+      "Enterprise: quote"
+    ],
+    "priceShort": "$140 per user each month, billed annually",
+    "trialShort": "14 days, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.casefleet.com/pricing"
+      },
+      {
+        "label": "chronologies",
+        "url": "https://www.casefleet.com/features/fact-chronologies"
+      },
+      {
+        "label": "depositions",
+        "url": "https://www.casefleet.com/features/deposition-transcript-reviewer"
+      },
+      {
+        "label": "discovery",
+        "url": "https://www.casefleet.com/comparisons/briefpoint-alternative"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "casemap": {
+    "name": "CaseMap+ AI",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Free trial by request form",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.lexisnexis.com/en-us/products/casemap.page"
+      },
+      {
+        "label": "summaries",
+        "url": "https://www.lexisnexis.com/blog/en-us/legal/product-announcement/casemap-ai-delivers-time-saving-transcript-and-document-summarization-for-litigators"
+      },
+      {
+        "label": "features",
+        "url": "https://www.lexisnexis.com/blog/en-us/legal/product-features/four-ways-the-enhanced-casemap-ai-drives-greater-efficiency-and-flexibility-in-litigation-workflows"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "casemark": {
+    "name": "CaseMark",
+    "price": [
+      "Deposition or other legal summary: $25 per summary, no subscription",
+      "Medical chronology: $25 plus $0.01 per page, capped at $100, for up to 25,000 pages (quote above that)",
+      "Deposition bundle (transcription, video sync and clipping, certified bundle and summary): $69 up to 3 hours, $99 up to 7 hours",
+      "Workspace Pro: $100 per user each month, billed monthly",
+      "Workspace Teams and Enterprise: quote",
+      "Para Standard: $20 per seat each month",
+      "Para Pro: $100 per seat each month",
+      "Para Enterprise: quote",
+      "Source, for court reporting and litigation support firms: from $500 a month"
+    ],
+    "priceShort": "$25 per deposition summary",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "depositions",
+        "url": "https://casemark.com/features/deposition-summaries"
+      },
+      {
+        "label": "medical records",
+        "url": "https://casemark.com/features/medical-chronologies"
+      },
+      {
+        "label": "prices",
+        "url": "https://casemark.com/pricing"
+      },
+      {
+        "label": "discovery",
+        "url": "https://agentskills.legal/skills/ca-discovery-response"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "chatgpt": {
+    "name": "ChatGPT",
+    "price": [
+      "Business, standard seat: $20 per user each month billed yearly, or $25 billed monthly",
+      "Business, premium seat: $100 per user each month billed yearly, or $125 billed monthly",
+      "Enterprise: custom price"
+    ],
+    "priceShort": "$25 per user each month (Business)",
+    "trialShort": "Free plan",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://openai.com/business/pricing/"
+      },
+      {
+        "label": "legal page",
+        "url": "https://openai.com/business/solutions/legal/"
+      },
+      {
+        "label": "law firms",
+        "url": "https://openai.com/index/astra-for-law/"
+      },
+      {
+        "label": "privacy",
+        "url": "https://openai.com/enterprise-privacy/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "checkbox": {
+    "name": "Checkbox",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "intake",
+        "url": "https://www.checkbox.ai/legal-ai/ai-legal-intake-triage"
+      },
+      {
+        "label": "contracts",
+        "url": "https://www.checkbox.ai/software/contract-lifecycle-management-software"
+      },
+      {
+        "label": "security",
+        "url": "https://www.checkbox.ai/security-and-trust"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "claude": {
+    "name": "Claude",
+    "price": [
+      "Team, standard seat: $20 per seat each month billed yearly, or $25 billed monthly",
+      "Team, premium seat: $100 per seat each month billed yearly, or $125 billed monthly",
+      "Enterprise: $20 per seat each month billed yearly, plus usage, with a 20-seat minimum",
+      "Pro, for one person: $17 a month billed yearly ($200 up front), or $20 billed monthly",
+      "Free: $0"
+    ],
+    "priceShort": "$25 per seat each month (Team)",
+    "trialShort": "Free plan",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://claude.com/pricing"
+      },
+      {
+        "label": "legal page",
+        "url": "https://claude.com/solutions/legal"
+      },
+      {
+        "label": "Word add-in",
+        "url": "https://claude.com/docs/office-agents/word"
+      },
+      {
+        "label": "privacy guide",
+        "url": "https://support.claude.com/en/articles/15707726-using-claude-for-legal-work-privilege-confidentiality-and-how-to-think-about-configuration"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "clausul": {
+    "name": "Clausul",
+    "price": [
+      "$29 per user each month, billed monthly",
+      "$249 per user each year, billed yearly",
+      "Team or firm: no public price"
+    ],
+    "priceShort": "$29 per user each month",
+    "trialShort": "14 days, no card",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://clausul.com/contract-redline-software"
+      },
+      {
+        "label": "prices",
+        "url": "https://clausul.com/"
+      },
+      {
+        "label": "security",
+        "url": "https://clausul.com/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "clearbrief": {
+    "name": "Clearbrief",
+    "price": [
+      "Solo: $300 per user each month, sold as an annual subscription",
+      "Enterprise Unlimited: quote"
+    ],
+    "priceShort": "$300 per user each month, annual plan",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://clearbrief.com/"
+      },
+      {
+        "label": "prices",
+        "url": "https://clearbrief.com/#pricing"
+      },
+      {
+        "label": "cite-checking",
+        "url": "https://clearbrief.com/blog/the-litigator-faq-on-gen-ai-and-cite-checking"
+      },
+      {
+        "label": "guides",
+        "url": "https://clearbrief.com/guides"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "clio": {
+    "name": "Clio",
+    "price": [
+      "Starter: from $49 per user each month",
+      "Core, Signature and Elite: higher, with AI included",
+      "Clio Work: no public price"
+    ],
+    "priceShort": "From $49 per user each month",
+    "trialShort": "7 days, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.clio.com/pricing/"
+      },
+      {
+        "label": "Clio Work",
+        "url": "https://www.clio.com/work/"
+      },
+      {
+        "label": "Clio Work plans",
+        "url": "https://www.clio.com/work/pricing/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "cocounsel": {
+    "name": "CoCounsel Legal",
+    "price": [
+      "Law firms with up to 10 attorneys: shown online after you describe the firm",
+      "Law firms with more than 10 attorneys: by quote",
+      "In-house legal teams: from $1,694.90 a month"
+    ],
+    "priceShort": "Shown online for up to 10 attorneys",
+    "trialShort": "24 hours, no card",
+    "sources": [
+      {
+        "label": "in-house prices",
+        "url": "https://legal.thomsonreuters.com/en/c/compare-cocounsel-plans-for-your-legal-team"
+      },
+      {
+        "label": "plans",
+        "url": "https://legal.thomsonreuters.com/en/products/cocounsel-legal/plans"
+      },
+      {
+        "label": "features",
+        "url": "https://legal.thomsonreuters.com/en/products/cocounsel-legal/features"
+      },
+      {
+        "label": "trial",
+        "url": "https://legal.thomsonreuters.com/en-us/products/cocounsel-legal/700/trial-overview"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "contractken": {
+    "name": "ContractKen",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "review",
+        "url": "https://www.contractken.com/review"
+      },
+      {
+        "label": "playbooks",
+        "url": "https://www.contractken.com/playbooks"
+      },
+      {
+        "label": "clauses",
+        "url": "https://www.contractken.com/clause-library"
+      },
+      {
+        "label": "security",
+        "url": "https://www.contractken.com/security"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "copilot": {
+    "name": "Microsoft 365 Copilot",
+    "price": [
+      "Copilot Business, added to a Microsoft 365 plan: $21 per user each month, paid yearly, or $25.20 billed monthly",
+      "Microsoft 365 Business Standard with Copilot: $23.50 per user each month, paid yearly, or $28.20 billed monthly",
+      "Microsoft 365 Business Premium with Copilot: $32 per user each month, paid yearly, or $38.40 billed monthly",
+      "Microsoft 365 Copilot for enterprise, added to a Microsoft 365 plan: $30 per user each month, paid yearly"
+    ],
+    "priceShort": "$21 per user each month, paid yearly",
+    "trialShort": "1 month, card needed",
+    "sources": [
+      {
+        "label": "business prices",
+        "url": "https://www.microsoft.com/en-us/copilot/pricing/business"
+      },
+      {
+        "label": "enterprise prices",
+        "url": "https://www.microsoft.com/en-us/copilot/pricing/enterprise"
+      },
+      {
+        "label": "legal page",
+        "url": "https://www.microsoft.com/en-us/copilot/solutions/legal"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "datasite": {
+    "name": "Datasite",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "data room",
+        "url": "https://www.datasite.com/en/products/diligence"
+      },
+      {
+        "label": "pricing",
+        "url": "https://www.datasite.com/en/resources/faqs/how-much-does-datasite-cost"
+      },
+      {
+        "label": "buy side",
+        "url": "https://www.datasite.com/en/products/acquire"
+      },
+      {
+        "label": "NDA tracking",
+        "url": "https://www.datasite.com/en/products/outreach"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "definely": {
+    "name": "Definely",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "proofreading",
+        "url": "https://www.definely.com/feature/proofread"
+      },
+      {
+        "label": "comparison",
+        "url": "https://www.definely.com/feature/compare"
+      },
+      {
+        "label": "precedent",
+        "url": "https://www.definely.com/feature/find-and-reuse"
+      },
+      {
+        "label": "technology",
+        "url": "https://www.definely.com/technology"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "diffchecker": {
+    "name": "Diffchecker",
+    "price": [
+      "Basic: free, with monthly limits on some features",
+      "Legal: $20 per user each month on yearly billing, or $28 on monthly billing",
+      "Pro + Desktop: $15 per user each month on yearly billing, or $21 on monthly billing",
+      "Enterprise: $40 per user each month, yearly billing only"
+    ],
+    "priceShort": "From $20 per user each month (Legal)",
+    "trialShort": "14 days, no card",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.diffchecker.com/diffchecker-legal/"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.diffchecker.com/pricing/"
+      },
+      {
+        "label": "Word and PDF",
+        "url": "https://www.diffchecker.com/word-pdf-compare/"
+      },
+      {
+        "label": "iManage",
+        "url": "https://www.diffchecker.com/integrations/imanage/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "disco": {
+    "name": "DISCO",
+    "price": [
+      "No public price (billed on the amount of data processed)"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "depositions",
+        "url": "https://csdisco.com/offerings/case-builder"
+      },
+      {
+        "label": "timelines",
+        "url": "https://csdisco.com/offerings/timelines"
+      },
+      {
+        "label": "Cecilia AI",
+        "url": "https://csdisco.com/offerings/cecilia"
+      },
+      {
+        "label": "prices",
+        "url": "https://csdisco.com/pricing"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "docjuris": {
+    "name": "DocJuris",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Free email tool",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.docjuris.com/pricing"
+      },
+      {
+        "label": "redlining",
+        "url": "https://www.docjuris.com/solution/contract-review-redlining"
+      },
+      {
+        "label": "Word",
+        "url": "https://www.docjuris.com/post/docjuris-in-word"
+      },
+      {
+        "label": "security",
+        "url": "https://www.docjuris.com/solution/enterprise-security-administration"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "docsumo": {
+    "name": "Docsumo",
+    "price": [
+      "Pay As You Go: 5,000 free credits, then 4¢ per credit, or 16¢ for a standard page",
+      "Team: $500 a month, or $5,500 a year, with 25,000 credits a month",
+      "Business: $2,500 a month, or $27,500 a year, with 167,000 credits a month",
+      "Enterprise: no public price"
+    ],
+    "priceShort": "From 16¢ per standard page",
+    "trialShort": "5,000 free credits, no card",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.docsumo.com/solutions/documents/lease-agreements"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.docsumo.com/pricing"
+      },
+      {
+        "label": "guide",
+        "url": "https://www.docsumo.com/blog/lease-abstraction"
+      },
+      {
+        "label": "security",
+        "url": "https://www.docsumo.com/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "docugami": {
+    "name": "Docugami",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "14 days, no card",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.docugami.com/product"
+      },
+      {
+        "label": "document limits",
+        "url": "https://help.docugami.com/home/about-docs-and-doc-sets"
+      },
+      {
+        "label": "reports",
+        "url": "https://help.docugami.com/home/tabular-report-creating-and-designing"
+      },
+      {
+        "label": "trial",
+        "url": "https://www.docugami.com/trial"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "docusign": {
+    "name": "Docusign IAM and CLM",
+    "price": [
+      "IAM Starter: $40 per user each month billed yearly ($480 a year), $45 on a yearly contract billed monthly, or $65 month to month",
+      "IAM Standard, 3-user minimum: $45 per user each month billed yearly ($540 a year), $50 on a yearly contract billed monthly, or $75 month to month",
+      "IAM Professional, 3-user minimum: $75 per user each month billed yearly ($900 a year), $80 on a yearly contract billed monthly, or $95 month to month",
+      "IAM for Enterprise: custom price",
+      "CLM: no public price, sold through sales"
+    ],
+    "priceShort": "From $40 per user each month, billed yearly",
+    "trialShort": "Free e-signature trial, length not stated",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.docusign.com/blog/docusign-plans-and-pricing"
+      },
+      {
+        "label": "IAM plans",
+        "url": "https://www.docusign.com/solutions/iam-core"
+      },
+      {
+        "label": "AI review",
+        "url": "https://www.docusign.com/products/ai-assisted-review"
+      },
+      {
+        "label": "CLM",
+        "url": "https://www.docusign.com/products/clm"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "draftable": {
+    "name": "Draftable",
+    "price": [
+      "Compare for legal teams: $261 per user each year, billed annually",
+      "Compare Basic, for non-legal teams: $129 per user each year, billed annually",
+      "10 or more users: discounts, no public price",
+      "Online compare: free"
+    ],
+    "priceShort": "$261 per user each year",
+    "trialShort": "5 days",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.draftable.com/products/draftable-legal-compare"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.draftable.com/pricing"
+      },
+      {
+        "label": "free tool",
+        "url": "https://www.draftable.com/compare"
+      },
+      {
+        "label": "security",
+        "url": "https://www.draftable.com/security"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "draftwise": {
+    "name": "DraftWise",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.draftwise.com/product"
+      },
+      {
+        "label": "playbooks",
+        "url": "https://www.draftwise.com/product/playbook-studio"
+      },
+      {
+        "label": "contract data",
+        "url": "https://www.draftwise.com/product/deal-table"
+      },
+      {
+        "label": "security",
+        "url": "https://www.draftwise.com/faq"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "esquiretek": {
+    "name": "EsquireTek",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Free trial by request",
+    "sources": [
+      {
+        "label": "workflow",
+        "url": "https://www.esquiretek.com/product/discovery-workflow/"
+      },
+      {
+        "label": "done-for-you",
+        "url": "https://www.esquiretek.com/discovery-as-a-service/"
+      },
+      {
+        "label": "questions",
+        "url": "https://www.esquiretek.com/frequently-asked-questions/"
+      },
+      {
+        "label": "trial",
+        "url": "https://www.esquiretek.com/free-trial/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "eve": {
+    "name": "Eve",
+    "price": [
+      "No public price (quoted by practice area and case volume)"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "discovery",
+        "url": "https://www.eve.legal/use-cases/responding-to-discovery"
+      },
+      {
+        "label": "chronologies",
+        "url": "https://www.eve.legal/use-cases/medical-overview"
+      },
+      {
+        "label": "litigation",
+        "url": "https://www.eve.legal/use-cases/litigation"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.eve.legal/pricing"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "evenup": {
+    "name": "EvenUp",
+    "price": [
+      "No public price (priced by case)"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "discovery",
+        "url": "https://www.evenuplaw.com/discovery/"
+      },
+      {
+        "label": "drafts",
+        "url": "https://www.evenuplaw.com/products/ai-drafts/"
+      },
+      {
+        "label": "assistant",
+        "url": "https://www.evenuplaw.com/products/ai-assistant/"
+      },
+      {
+        "label": "questions",
+        "url": "https://www.evenuplaw.com/evaluating-evenup-faq/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "everlaw": {
+    "name": "Everlaw",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "depositions",
+        "url": "https://www.everlaw.com/depositions/"
+      },
+      {
+        "label": "Storybuilder",
+        "url": "https://www.everlaw.com/storybuilder/"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.everlaw.com/pricing/"
+      },
+      {
+        "label": "AI data",
+        "url": "https://www.everlaw.com/product/everlaw-ai-assistant/framework/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "evisort": {
+    "name": "Workday Contract Lifecycle Management",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "contract intelligence",
+        "url": "https://www.workday.com/en-us/products/contract-management/contract-intelligence.html"
+      },
+      {
+        "label": "playbook review",
+        "url": "https://doc.workday.com/evisort/en-us/contract-management-and-document-intelligence/workflow/workflow-tickets/review-documents-with-ai-playbooks.html"
+      },
+      {
+        "label": "setup guide",
+        "url": "https://doc.workday.com/evisort/en-us/contract-management-and-document-intelligence/clm-legacy/getting-started/setup-considerations--contract-intelligence.html"
+      },
+      {
+        "label": "company news",
+        "url": "https://newsroom.workday.com/2025-03-27-Evisort-AI-Powered-Contract-Intelligence-Now-Available-Through-Workday"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "filevine": {
+    "name": "Filevine",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Free LOIS trial, no card",
+    "sources": [
+      {
+        "label": "depositions",
+        "url": "https://www.filevine.com/platform/deposition-software/"
+      },
+      {
+        "label": "chronologies",
+        "url": "https://www.filevine.com/platform/medical-record-chronology-tool/"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.filevine.com/pricing/"
+      },
+      {
+        "label": "security",
+        "url": "https://www.filevine.com/security/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "gavel-exec": {
+    "name": "Gavel Exec",
+    "price": [
+      "$160 per user each month, billed month to month",
+      "$1,740 per user each year, billed annually",
+      "Team pricing for 10 or more seats, on request"
+    ],
+    "priceShort": "$160 per user each month",
+    "trialShort": "25 queries, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.gavel.io/exec-pricing"
+      },
+      {
+        "label": "product",
+        "url": "https://www.gavel.io/exec"
+      },
+      {
+        "label": "playbooks",
+        "url": "https://www.gavel.io/features/playbooks"
+      },
+      {
+        "label": "redlining",
+        "url": "https://www.gavel.io/features/redline"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "gavel-workflows": {
+    "name": "Gavel Workflows",
+    "price": [
+      "Lite: $99 a month, or $83 a month billed annually (1 builder seat, 10 templates)",
+      "Standard: $250 a month, or $210 a month billed annually (1 builder seat, 50 templates)",
+      "Pro: $350 a month, or $290 a month billed annually (2 builder and 3 user seats, 100 templates)",
+      "Scale: starts at $417 a month, billed annually only, through sales"
+    ],
+    "priceShort": "From $99 a month, or $83 a month billed annually",
+    "trialShort": "7 days, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.gavel.io/pricing"
+      },
+      {
+        "label": "product facts",
+        "url": "https://www.gavel.io/llm-info/workflows"
+      },
+      {
+        "label": "Word",
+        "url": "https://www.gavel.io/use-cases/word-document-automation"
+      },
+      {
+        "label": "security",
+        "url": "https://www.gavel.io/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "gc-ai": {
+    "name": "GC AI",
+    "price": [
+      "Individual: $500 a month for one seat",
+      "Individual: $5,000 a year for one seat",
+      "Team: price on request, billed annually"
+    ],
+    "priceShort": "$500 a month, one seat",
+    "trialShort": "14 days, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://gc.ai/pricing"
+      },
+      {
+        "label": "playbooks",
+        "url": "https://gc.ai/features/playbooks"
+      },
+      {
+        "label": "contracts",
+        "url": "https://gc.ai/solutions/commercial-contracts"
+      },
+      {
+        "label": "security",
+        "url": "https://gc.ai/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "genie-ai": {
+    "name": "Genie AI",
+    "price": [
+      "Trial: $0, one user",
+      "Pro: $75 a month, or $59 a month billed annually ($708 a year), one user",
+      "Business: $320 a month, or $259 a month billed annually ($3,108 a year), up to five users",
+      "Enterprise: price on request, billed annually"
+    ],
+    "priceShort": "$75 a month, one user",
+    "trialShort": "Free plan, no card",
+    "sources": [
+      {
+        "label": "US prices",
+        "url": "https://www.genieai.co/en-us/pricing"
+      },
+      {
+        "label": "review",
+        "url": "https://www.genieai.co/product/review-and-redline"
+      },
+      {
+        "label": "playbooks",
+        "url": "https://www.genieai.co/product/playbooks"
+      },
+      {
+        "label": "Word add-in",
+        "url": "https://www.genieai.co/integrations/word"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "harvey": {
+    "name": "Harvey",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.harvey.ai/platform/"
+      },
+      {
+        "label": "documents",
+        "url": "https://www.harvey.ai/platform/vault"
+      },
+      {
+        "label": "small firms",
+        "url": "https://www.harvey.ai/solutions/mid-sized-firms"
+      },
+      {
+        "label": "security",
+        "url": "https://www.harvey.ai/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "henchman": {
+    "name": "Henchman (now Lexis Create+)",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "Lexis Create+",
+        "url": "https://www.lexisnexis.com/en-us/products/lexis-create-plus.page"
+      },
+      {
+        "label": "acquisition",
+        "url": "https://www.lexisnexis.com/news/en/lexisnexis-completes-acquisition-of-henchman"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "hotdocs": {
+    "name": "HotDocs",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://mitratech.com/products/hotdocs/"
+      },
+      {
+        "label": "author guide",
+        "url": "https://help.hotdocs.com/author/current/HotDocs_Author_Overview.htm"
+      },
+      {
+        "label": "requirements",
+        "url": "https://help.hotdocs.com/advance/onpremise/current/admin/Installation_Guide/System_Requirements.htm"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "imanage": {
+    "name": "iManage",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "ask iManage",
+        "url": "https://imanage.com/imanage-products/the-imanage-platform/ai/ask-imanage/"
+      },
+      {
+        "label": "Insight+",
+        "url": "https://imanage.com/imanage-products/knowledge-search-management/insightplus/"
+      },
+      {
+        "label": "Microsoft",
+        "url": "https://imanage.com/imanage-products/the-imanage-platform/microsoft/"
+      },
+      {
+        "label": "closing folders",
+        "url": "https://imanage.com/imanage-products/legal-transaction-management/closing-folders/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "imprima": {
+    "name": "Imprima",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "due diligence",
+        "url": "https://www.imprima.com/ai-due-diligence"
+      },
+      {
+        "label": "summaries",
+        "url": "https://www.imprima.com/ai-due-diligence/automated-contract-summaries"
+      },
+      {
+        "label": "clause search",
+        "url": "https://www.imprima.com/ai-due-diligence/contract-review-software"
+      },
+      {
+        "label": "data room",
+        "url": "https://www.imprima.com/imprima-smart-vdr"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "ironclad": {
+    "name": "Ironclad",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "7 days, set up through sales",
+    "sources": [
+      {
+        "label": "contract review",
+        "url": "https://ironcladapp.com/product/review-contracts"
+      },
+      {
+        "label": "repository",
+        "url": "https://ironcladapp.com/product/store-contracts"
+      },
+      {
+        "label": "pricing",
+        "url": "https://ironcladapp.com/pricing"
+      },
+      {
+        "label": "security",
+        "url": "https://ironcladapp.com/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "ivo": {
+    "name": "Ivo",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "review",
+        "url": "https://www.ivo.ai/product/review"
+      },
+      {
+        "label": "repository",
+        "url": "https://www.ivo.ai/product/intelligence"
+      },
+      {
+        "label": "assistant",
+        "url": "https://www.ivo.ai/product/assistant"
+      },
+      {
+        "label": "questions",
+        "url": "https://www.ivo.ai/faq"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "josef": {
+    "name": "Josef",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://joseflegal.com/"
+      },
+      {
+        "label": "contracts",
+        "url": "https://joseflegal.com/contract-automation/"
+      },
+      {
+        "label": "Word editor",
+        "url": "https://joseflegal.com/contract-automation/document-editor/"
+      },
+      {
+        "label": "security",
+        "url": "https://joseflegal.com/security/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "juro": {
+    "name": "Juro",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "AI review",
+        "url": "https://juro.com/ai-contract-review"
+      },
+      {
+        "label": "pricing",
+        "url": "https://juro.com/pricing"
+      },
+      {
+        "label": "usage limits",
+        "url": "https://juro.com/terms/ai-fair-usage-limits"
+      },
+      {
+        "label": "Word add-in",
+        "url": "https://juro.com/integrations/word"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "kira": {
+    "name": "Kira",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.litera.com/products/kira"
+      },
+      {
+        "label": "comparison",
+        "url": "https://support.litera.com/article/What-is-the-document-comparison-feature-511541"
+      },
+      {
+        "label": "grid chat",
+        "url": "https://support.litera.com/article/Kira-August-2026-Release-Notes-855385"
+      },
+      {
+        "label": "red flags report",
+        "url": "https://www.litera.com/blog/review-report-introducing-first-draft-red-flags-report"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "knackly": {
+    "name": "Knackly",
+    "price": [
+      "Starter: $250 a month, or $209 a month paid yearly (4 users)",
+      "Done For You: $500 a month, or $417 a month paid yearly (4 users)",
+      "Professional: $1,000 a month, or $834 a month paid yearly (12 users)"
+    ],
+    "priceShort": "From $250 a month for 4 users, or $209 paid yearly",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://knackly.io/pricing/"
+      },
+      {
+        "label": "product",
+        "url": "https://knackly.io/"
+      },
+      {
+        "label": "integrations",
+        "url": "https://knackly.io/integrations/"
+      },
+      {
+        "label": "HotDocs comparison",
+        "url": "https://knackly.io/knackly-vs-hotdocs/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "lawmatics": {
+    "name": "Lawmatics",
+    "price": [
+      "Essential, Premium and Enterprise plans: no public price",
+      "Merlin AI Outcomes: from $149 a month for 50 outcomes",
+      "Merlin Copilot: $29 per seat each month (Lite) or $49 per seat each month (Pro)"
+    ],
+    "priceShort": "None for the main plans",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.lawmatics.com/pricing"
+      },
+      {
+        "label": "AI prices",
+        "url": "https://help.lawmatics.com/en/articles/16205958-merlin-pricing"
+      },
+      {
+        "label": "Copilot",
+        "url": "https://help.lawmatics.com/en/articles/16139872-merlin-copilot"
+      },
+      {
+        "label": "Word templates",
+        "url": "https://help.lawmatics.com/en/articles/10699857-merging-fields-in-microsoft-word-templates-docx"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "leasecake": {
+    "name": "Leasecake",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Up to 20 free abstractions, after a call",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.leasecake.com/lease-abstraction"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.leasecake.com/pricing"
+      },
+      {
+        "label": "how it works",
+        "url": "https://help.leasecake.com/en/articles/8341917-how-to-abstract-leases-with-cakebot"
+      },
+      {
+        "label": "limits",
+        "url": "https://help.leasecake.com/en/articles/8342123-cakebot-best-practices-and-faq"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "leasescale": {
+    "name": "LeaseScale",
+    "price": [
+      "One abstract: $25",
+      "5-pack: $99 one time",
+      "15-pack: $249 one time",
+      "30-pack: $449 one time",
+      "Starter: $49 a month for 3 abstracts",
+      "Professional: $129 a month for 10 abstracts",
+      "Power: $249 a month for 25 abstracts",
+      "Top-ups for subscribers: $39 for 3 abstracts or $99 for 10",
+      "Enterprise: no public price"
+    ],
+    "priceShort": "$25 for one abstract",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://leasescale.io/"
+      },
+      {
+        "label": "privacy",
+        "url": "https://app.leasescale.io/privacy.html"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "legalmation": {
+    "name": "LegalMation",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "discovery",
+        "url": "https://www.legalmation.com/discovery-response/"
+      },
+      {
+        "label": "complaints",
+        "url": "https://www.legalmation.com/complaint-response/"
+      },
+      {
+        "label": "case study",
+        "url": "https://www.legalmation.com/law-firms/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "legalon": {
+    "name": "LegalOn",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "plans",
+        "url": "https://www.legalontech.com/pricing"
+      },
+      {
+        "label": "review",
+        "url": "https://www.legalontech.com/review"
+      },
+      {
+        "label": "playbooks",
+        "url": "https://www.legalontech.com/contract-playbooks"
+      },
+      {
+        "label": "security",
+        "url": "https://www.legalontech.com/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "legalsifter": {
+    "name": "LegalSifter",
+    "price": [
+      "By contract, unlimited seats, Basic: $2,750 a year for 50 contracts ($55 each)",
+      "By contract, unlimited seats, Team: $7,500 a year for 150 contracts ($50 each)",
+      "By contract, unlimited seats, Business: $18,000 a year for 400 contracts ($45 each)",
+      "By contract, unlimited seats, Enterprise: $40,000 a year for 1,000 contracts ($40 each)",
+      "By seat, unlimited contracts, Single: $6,000 per seat each year, one seat minimum",
+      "By seat, unlimited contracts, Team: $4,500 per seat each year, three seat minimum ($13,500 a year)",
+      "By seat, unlimited contracts, Business: $4,000 per seat each year, eight seat minimum ($32,000 a year)",
+      "By seat, unlimited contracts, Enterprise: $3,500 per seat each year, 15 seat minimum ($52,500 a year)"
+    ],
+    "priceShort": "From $2,750 a year, 50 contracts",
+    "trialShort": "7 days, 20 contracts, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.legalsifter.com/solutions/pricing/"
+      },
+      {
+        "label": "trial",
+        "url": "https://www.legalsifter.com/reviewpro-free-trial/"
+      },
+      {
+        "label": "redlining",
+        "url": "https://www.legalsifter.com/features/automated-contract-redlining/"
+      },
+      {
+        "label": "terms",
+        "url": "https://www.legalsifter.com/terms-conditions/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "legora": {
+    "name": "Legora",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Trial through sales",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://legora.com/product/aos"
+      },
+      {
+        "label": "small teams",
+        "url": "https://legora.com/blog/alyssa-levy-on-why-small-legal-teams-can-start-with-one-license"
+      },
+      {
+        "label": "table review",
+        "url": "https://legora.com/product/tabular-review"
+      },
+      {
+        "label": "security",
+        "url": "https://legora.com/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "lexis-protege": {
+    "name": "Lexis+ with Protégé",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "2 days, by request",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.lexisnexis.com/en-us/products/lexis-plus-protege.page"
+      },
+      {
+        "label": "assistant",
+        "url": "https://www.lexisnexis.com/en-us/products/protege.page"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "linksquares": {
+    "name": "LinkSquares",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "AI assistant",
+        "url": "https://linksquares.com/ai-legal-assistant/"
+      },
+      {
+        "label": "due diligence",
+        "url": "https://linksquares.com/solutions/fundraising-and-ma/"
+      },
+      {
+        "label": "pricing",
+        "url": "https://linksquares.com/pricing/"
+      },
+      {
+        "label": "security",
+        "url": "https://linksquares.com/security/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "litera-compare": {
+    "name": "Litera Compare",
+    "price": [
+      "By quote. We could not confirm a public price"
+    ],
+    "priceShort": "By quote",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.litera.com/products/litera-compare"
+      },
+      {
+        "label": "PDF files",
+        "url": "https://support.litera.com/article/Best-practice-for-comparing-PDF-files-in-Litera-Compare"
+      },
+      {
+        "label": "requirements",
+        "url": "https://support.litera.com/article/Litera-Compare-System-Requirements-492862"
+      },
+      {
+        "label": "comparisons",
+        "url": "https://support.litera.com/article/Running-comparisons-in-Litera-Compare-for-Word-676491"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "luminance": {
+    "name": "Luminance",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "negotiation",
+        "url": "https://www.luminance.com/platform/product/negotiation"
+      },
+      {
+        "label": "repository",
+        "url": "https://www.luminance.com/platform/product/repository"
+      },
+      {
+        "label": "security",
+        "url": "https://www.luminance.com/security"
+      },
+      {
+        "label": "new features",
+        "url": "https://www.luminance.com/resources/forward-october-2026"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "mri-contract-intelligence": {
+    "name": "MRI Contract Intelligence",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.mrisoftware.com/products/contract-intelligence/"
+      },
+      {
+        "label": "guide",
+        "url": "https://www.mrisoftware.com/blog/benefits-contract-review-automation-legal-efficiency/"
+      },
+      {
+        "label": "Leverton",
+        "url": "https://www.mrisoftware.com/news/mri-software-acquires-ai-real-estate-pioneer-leverton-turn-unstructured-data-business-insights/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "mycase": {
+    "name": "MyCase",
+    "price": [
+      "Basic: $50 per user each month billed yearly, or $60 billed monthly",
+      "Pro: $100 per user each month billed yearly, or $120 billed monthly",
+      "Advanced: $130 per user each month billed yearly, or $150 billed monthly"
+    ],
+    "priceShort": "From $60 per user each month",
+    "trialShort": "10 days, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.mycase.com/pricing/"
+      },
+      {
+        "label": "AI tools",
+        "url": "https://www.mycase.com/products/legal-ai-software/"
+      },
+      {
+        "label": "name change",
+        "url": "https://supportcenter.mycase.com/en/articles/12038134-8am-mycase-brand-faq"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "neota": {
+    "name": "Neota",
+    "price": [
+      "No public price. Neota prices per solution, not per user"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.neotalogic.com/pricing"
+      },
+      {
+        "label": "documents",
+        "url": "https://www.neotalogic.com/document-automation"
+      },
+      {
+        "label": "common questions",
+        "url": "https://www.neotalogic.com/faq"
+      },
+      {
+        "label": "AI",
+        "url": "https://www.neotalogic.com/ai-solutions"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "netdocuments": {
+    "name": "NetDocuments (ndMAX)",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.netdocuments.com/pricing/"
+      },
+      {
+        "label": "AI assistant",
+        "url": "https://www.netdocuments.com/solutions/legal-ai-assistant/"
+      },
+      {
+        "label": "tabular review",
+        "url": "https://www.netdocuments.com/solutions/netdocuments-tabular-review/"
+      },
+      {
+        "label": "ndMAX",
+        "url": "https://www.netdocuments.com/solutions/legal-ai/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "nexlaw": {
+    "name": "NexLaw",
+    "price": [
+      "Professional: $375 per license each month, billed monthly, or $2,999 per license each year, billed annually",
+      "Enterprise: quote"
+    ],
+    "priceShort": "$375 per license each month",
+    "trialShort": "7 days, card required",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.nexlaw.ai/pricing/"
+      },
+      {
+        "label": "chronologies",
+        "url": "https://www.nexlaw.ai/products/chronovault/"
+      },
+      {
+        "label": "depositions",
+        "url": "https://www.nexlaw.ai/features/deposition-insights/"
+      },
+      {
+        "label": "discovery",
+        "url": "https://www.nexlaw.ai/blog/ai-discovery-requests-guide/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "occupier": {
+    "name": "Occupier",
+    "price": [
+      "No public price. Charged per lease, with a 20-lease minimum",
+      "AI lease abstraction is an optional extra, quoted separately"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.occupier.com/product/ai-lease-abstraction"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.occupier.com/lp/pricing"
+      },
+      {
+        "label": "lease admin",
+        "url": "https://www.occupier.com/product/lease-administration"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "paxton": {
+    "name": "Paxton",
+    "price": [
+      "Individual: $499 per user each month, or $2,999 per user each year",
+      "Enterprise: custom price"
+    ],
+    "priceShort": "$499 per user each month",
+    "trialShort": "7 days, card needed",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.paxton.ai/pricing"
+      },
+      {
+        "label": "product",
+        "url": "https://www.paxton.ai/"
+      },
+      {
+        "label": "common questions",
+        "url": "https://www.paxton.ai/coverage"
+      },
+      {
+        "label": "security",
+        "url": "https://www.paxton.ai/platform/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "perfectit": {
+    "name": "PerfectIt",
+    "price": [
+      "Professional: $120 a year for one user, shown as $10 a month (1 to 3 users)",
+      "Elite: $150 a year for one user, shown as $13 a month (1 to 3 users)",
+      "Team: listed at $163 a year, shown as $14 a month (3 to 39 users)",
+      "Enterprise: listed at $7,560 a year, shown as $630 a month (1 or more users)"
+    ],
+    "priceShort": "From $120 a year for one user",
+    "trialShort": "14 days, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://store.perfectit.com/pricing"
+      },
+      {
+        "label": "legal documents",
+        "url": "https://www.perfectit.com/blog/the-faster-way-to-proofread-legal-documents"
+      },
+      {
+        "label": "legal style",
+        "url": "https://www.perfectit.com/blog/how-american-legal-style-for-perfectit-improves-text/"
+      },
+      {
+        "label": "trial",
+        "url": "https://www.perfectit.com/blog/perfectit-review"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "practical-law": {
+    "name": "Practical Law",
+    "price": [
+      "Practical Law Dynamic Tool Set for in-house legal teams: starts at $1,286.05 a month"
+    ],
+    "priceShort": "In-house teams: from $1,286.05 a month",
+    "trialShort": "7 days, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://legal.thomsonreuters.com/en/c/compare-cocounsel-plans-for-your-legal-team"
+      },
+      {
+        "label": "features",
+        "url": "https://legal.thomsonreuters.com/en/products/practical-law/features"
+      },
+      {
+        "label": "trial",
+        "url": "https://legal.thomsonreuters.com/en-us/products/practical-law/trial-overview"
+      },
+      {
+        "label": "Word drafting",
+        "url": "https://www.thomsonreuters.com/en-us/help/cocounsel/legal/cocounsel-for-microsoft-word/about-transactional-drafting"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "practicepanther": {
+    "name": "PracticePanther",
+    "price": [
+      "Solo: $59 per user each month, or $49 per user each month billed annually",
+      "Essential: $79 per user each month, or $69 per user each month billed annually",
+      "Business: $99 per user each month, or $89 per user each month billed annually",
+      "Business Pro: $124 per user each month, or $114 per user each month billed annually"
+    ],
+    "priceShort": "From $59 per user each month, or $49 billed annually",
+    "trialShort": "7 days, no card",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.practicepanther.com/pricing/"
+      },
+      {
+        "label": "workflows",
+        "url": "https://www.practicepanther.com/features/case-management/workflows/"
+      },
+      {
+        "label": "templates",
+        "url": "https://www.practicepanther.com/features/legal-document-management/templates/"
+      },
+      {
+        "label": "documents",
+        "url": "https://www.practicepanther.com/features/legal-document-management/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "prophia": {
+    "name": "Prophia",
+    "price": [
+      "Prophia Essentials: no public price, charged per tenant on an annual subscription",
+      "Prophia Portfolio: no public price, an annual add-on to Essentials"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.prophia.com/lease-abstraction"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.prophia.com/pricing"
+      },
+      {
+        "label": "common questions",
+        "url": "https://www.prophia.com/faq"
+      },
+      {
+        "label": "security",
+        "url": "https://www.prophia.com/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "re-leased": {
+    "name": "Re-Leased",
+    "price": [
+      "No public price for Re-Leased",
+      "Credia Plus, which includes lease extraction, is a paid add-on with no public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "14 days of Credia Plus",
+    "sources": [
+      {
+        "label": "AI tools",
+        "url": "https://www.re-leased.com/artificial-intelligence"
+      },
+      {
+        "label": "plans",
+        "url": "https://www.re-leased.com/software/best-ai-powered-property-management-platforms-2026-guide"
+      },
+      {
+        "label": "more",
+        "url": "https://www.re-leased.com/software/12-best-ai-tools-for-real-estate-professionals-in-2026"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "relativity": {
+    "name": "Relativity aiR",
+    "price": [
+      "No public price. You pay as you go, or commit for one or three years by data volume"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "case strategy",
+        "url": "https://www.relativity.com/platform/case-strategy/"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.relativity.com/platform/pricing/"
+      },
+      {
+        "label": "new name",
+        "url": "https://www.relativity.com/news-events/relativityone-is-now-relativity-air-the-ai-platform-for-legal-data-intelligence/"
+      },
+      {
+        "label": "Gavel",
+        "url": "https://www.relativity.com/news-events/relativity-acquires-gavel-to-extend-its-ai-platform-for-legal-data-intelligence-into-microsoft-word/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "skribe": {
+    "name": "Skribe",
+    "price": [
+      "Live (hosted deposition with a digital reporter): $379 per hour on the record, 1-hour minimum",
+      "In-person Live: an extra $100 per hour, 3-hour minimum",
+      "Link (record a Zoom deposition you do not host): $129 per hour",
+      "Library (upload your own recordings): $99 per hour"
+    ],
+    "priceShort": "From $99 per hour of recording",
+    "trialShort": "Free to try with your own files",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://skribe.ai/pricing"
+      },
+      {
+        "label": "questions",
+        "url": "https://skribe.ai/faq"
+      },
+      {
+        "label": "final transcripts",
+        "url": "https://skribe.ai/blog/final-transcript"
+      },
+      {
+        "label": "AI chat",
+        "url": "https://skribe.ai/ai"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "smokeball": {
+    "name": "Smokeball",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "plans",
+        "url": "https://www.smokeball.com/pricing"
+      },
+      {
+        "label": "AI assistant",
+        "url": "https://www.smokeball.com/archie-ai"
+      },
+      {
+        "label": "security",
+        "url": "https://www.smokeball.com/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "spellbook": {
+    "name": "Spellbook",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "7 days",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://spellbook.com/pricing"
+      },
+      {
+        "label": "review",
+        "url": "https://spellbook.com/review"
+      },
+      {
+        "label": "associate",
+        "url": "https://spellbook.com/associate"
+      },
+      {
+        "label": "terms",
+        "url": "https://spellbook.com/legal/terms-of-service"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "spotdraft": {
+    "name": "SpotDraft",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "AI review",
+        "url": "https://www.spotdraft.com/products/ai-review"
+      },
+      {
+        "label": "pricing",
+        "url": "https://www.spotdraft.com/pricing"
+      },
+      {
+        "label": "repository",
+        "url": "https://www.spotdraft.com/products/contract-repository"
+      },
+      {
+        "label": "security",
+        "url": "https://www.spotdraft.com/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "streamline-ai": {
+    "name": "Streamline AI",
+    "price": [
+      "By quote. We could not confirm a public price"
+    ],
+    "priceShort": "By quote",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.streamline.ai/"
+      },
+      {
+        "label": "intake",
+        "url": "https://www.streamline.ai/product/intake"
+      },
+      {
+        "label": "contract triage",
+        "url": "https://www.streamline.ai/product/ai-contract-review-and-triage"
+      },
+      {
+        "label": "AI terms",
+        "url": "https://www.streamline.ai/legal/ai-addendum"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "strongsuit": {
+    "name": "StrongSuit",
+    "price": [
+      "Individual: $249 per attorney each month",
+      "Firm: quote"
+    ],
+    "priceShort": "$249 per attorney each month",
+    "trialShort": "Free trial",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://strongsuit.com/pricing-plans"
+      },
+      {
+        "label": "depositions",
+        "url": "https://strongsuit.com/platform/ai-deposition-summaries"
+      },
+      {
+        "label": "timelines",
+        "url": "https://strongsuit.com/platform/ai-timelines-facts"
+      },
+      {
+        "label": "new name",
+        "url": "https://strongsuit.com/blog/callidus-legal-ai-is-now-strongsuit"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "supio": {
+    "name": "Supio",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "drafting",
+        "url": "https://www.supio.com/products/ai-drafting"
+      },
+      {
+        "label": "depositions",
+        "url": "https://www.supio.com/products/depositions"
+      },
+      {
+        "label": "agent",
+        "url": "https://www.supio.com/agent"
+      },
+      {
+        "label": "security",
+        "url": "https://security.supio.com/faq"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "tonkean": {
+    "name": "Tonkean LegalWorks",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "LegalWorks",
+        "url": "https://www.tonkean.com/solutions/legal-works"
+      },
+      {
+        "label": "contracts hub",
+        "url": "https://www.tonkean.com/usecases/contracts-hub-for-legal-clm"
+      },
+      {
+        "label": "NDA agent",
+        "url": "https://www.tonkean.com/usecases/ai-agent-for-ndas-legal"
+      },
+      {
+        "label": "security",
+        "url": "https://www.tonkean.com/security"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "trellis": {
+    "name": "Trellis",
+    "price": [
+      "Research: $112 a month, billed annually, up to 3 seats",
+      "Research Plus: $168 a month, billed annually, up to 3 seats",
+      "Research Advanced: $320 a month, billed annually, up to 5 seats",
+      "Enterprise: quote"
+    ],
+    "priceShort": "$112 a month for up to 3 seats, billed annually",
+    "trialShort": "14 days",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://trellis.law/plans"
+      },
+      {
+        "label": "AI tools",
+        "url": "https://trellis.law/features/ai"
+      },
+      {
+        "label": "case report",
+        "url": "https://trellis.law/feature/case-strategy-report"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "v7-go": {
+    "name": "V7 Go",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Free proof of concept, set up with its team",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.v7labs.com/agents/lease-abstraction-agent"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.v7labs.com/pricing"
+      },
+      {
+        "label": "real estate",
+        "url": "https://www.v7labs.com/ai-for-real-estate"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "verbit": {
+    "name": "Verbit Legal Visor",
+    "price": [
+      "No public price for Legal Visor (tailored quote)"
+    ],
+    "priceShort": "None",
+    "trialShort": "None found",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://verbit.ai/solutions-legal-transcription/legal-visor/"
+      },
+      {
+        "label": "questions",
+        "url": "https://verbit.ai/resources/frequently-asked-questions-verbit-legal-visor/"
+      },
+      {
+        "label": "plans",
+        "url": "https://verbit.ai/plans/"
+      },
+      {
+        "label": "Claude link",
+        "url": "https://verbit.ai/blog/ai-technology/verbits-legal-visor-for-claude-an-ai-second-chair-for-faster-deposition-intelligence-and-testimony-review/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "version-story": {
+    "name": "Version Story",
+    "price": [
+      "No public price found"
+    ],
+    "priceShort": "None",
+    "trialShort": "Free to start",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.versionstory.com/product/compare"
+      },
+      {
+        "label": "how it works",
+        "url": "https://www.versionstory.com/help/compare-documents"
+      },
+      {
+        "label": "security",
+        "url": "https://www.versionstory.com/security"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "vincent": {
+    "name": "Vincent AI",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Pilot through sales",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.clio.com/enterprise/vincent/"
+      },
+      {
+        "label": "Word add-in",
+        "url": "https://www.clio.com/enterprise/vincent/word/"
+      },
+      {
+        "label": "citator",
+        "url": "https://help.clio.com/hc/en-us/articles/41905437195675-Verify-Case-Law-With-Citators"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "visual-lease": {
+    "name": "Visual Lease",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://visuallease.com/solutions/ai-lease-abstraction/"
+      },
+      {
+        "label": "launch",
+        "url": "https://visuallease.com/introducing-ai-lease-abstraction/"
+      },
+      {
+        "label": "terms",
+        "url": "https://visuallease.com/legal/product-terms/"
+      },
+      {
+        "label": "owner",
+        "url": "https://visuallease.com/six-months-post-acquisition-an-exciting-path-forward/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "word-compare": {
+    "name": "Microsoft Word",
+    "price": [
+      "Compare has no separate price. It comes with Word",
+      "Microsoft 365 Apps for business: $10.00 per user each month, paid yearly",
+      "Microsoft 365 Business Standard with Copilot: $23.50 per user each month, paid yearly"
+    ],
+    "priceShort": "Included with Word",
+    "trialShort": "1 month of Microsoft 365, card needed",
+    "sources": [
+      {
+        "label": "blackline",
+        "url": "https://support.microsoft.com/en-us/word/compare-document-differences-using-the-legal-blackline-option"
+      },
+      {
+        "label": "combine",
+        "url": "https://support.microsoft.com/en-us/word/combine-document-revisions"
+      },
+      {
+        "label": "track changes",
+        "url": "https://support.microsoft.com/en-us/word/training/track-changes-in-word"
+      },
+      {
+        "label": "prices",
+        "url": "https://www.microsoft.com/en-us/microsoft-365/business/microsoft-365-plans-and-pricing"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "wordsmith": {
+    "name": "Wordsmith",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Limited, ask sales",
+    "sources": [
+      {
+        "label": "prices",
+        "url": "https://www.wordsmith.ai/pricing"
+      },
+      {
+        "label": "review",
+        "url": "https://www.wordsmith.ai/products/review"
+      },
+      {
+        "label": "Word",
+        "url": "https://www.wordsmith.ai/integrations/word"
+      },
+      {
+        "label": "security",
+        "url": "https://www.wordsmith.ai/security"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  },
+  "yardi-smart-lease": {
+    "name": "Yardi Smart Lease",
+    "price": [
+      "No public price"
+    ],
+    "priceShort": "None",
+    "trialShort": "Demo",
+    "sources": [
+      {
+        "label": "product",
+        "url": "https://www.yardi.com/product/smart-lease/"
+      },
+      {
+        "label": "how it works",
+        "url": "https://www.yardi.com/blog/commercial-lease-abstraction-software/"
+      },
+      {
+        "label": "amendments",
+        "url": "https://www.yardi.com/blog/commercial-lease-amendment-software/"
+      }
+    ],
+    "picture": false,
+    "checked": "December 2026"
+  },
+  "zuva": {
+    "name": "Zuva",
+    "price": [
+      "Analyze: $10 per document, with a $5,000 minimum commitment",
+      "API free plan: $0, with 25 files a day",
+      "API pay as you go: $1.25 per document plus $0.0015 per field per page, with a $5,000 minimum commitment",
+      "Diligence reviews done by Zuva: a fixed fee, $10,000 to $75,000 for about 75% of deals, and $125,000 or more for large or complex ones",
+      "Enterprise: custom price"
+    ],
+    "priceShort": "$10 per document, $5,000 minimum",
+    "trialShort": "Free API plan, 25 files a day",
+    "sources": [
+      {
+        "label": "analyze",
+        "url": "https://zuva.ai/analyze/"
+      },
+      {
+        "label": "API prices",
+        "url": "https://zuva.ai/api/"
+      },
+      {
+        "label": "review prices",
+        "url": "https://zuva.ai/pricing-reviews/"
+      },
+      {
+        "label": "company",
+        "url": "https://zuva.ai/about/"
+      }
+    ],
+    "picture": true,
+    "checked": "December 2026"
+  }
+}

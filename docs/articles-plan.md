@@ -2,7 +2,9 @@
 
 100 articles for AskWhitlock's blog, in batches of 10, best first. Every one is for a person who is choosing software or has a legal task to finish today. The layout follows the Capybaroar blog.
 
-The articles marked "draft written" have their text, but not all parts of this layout. The three software lists among them also need more tools.
+Articles 1 to 50 are written. The Status column gives the day each one goes live, at 9 in the morning in New York. The days are kept in `content/schedule.json`. To read the coming articles on your own machine, start the site with `SHOW_SCHEDULED=1`.
+
+Prices, trials and sources for the other tools are kept once, in `content/tools.json`. They were read on December 26, 2026, so check them again by March 26, 2027.
 
 A number after a search is its US searches a month. Searches with no number have not been checked yet.
 
@@ -22,76 +24,76 @@ A number after a search is its US searches a month. Searches with no number have
 
 | # | Title | Kind | Main search | What it shows in Whitlock | Status |
 | --- | --- | --- | --- | --- | --- |
-| 1 | 11 Best AI Tools for Lawyers in 2027 | Best software list | ai for lawyers (3,600) | The whole product | demo, in the new layout |
-| 2 | 11 Best AI Contract Review Software Tools (2027) | Best software list | ai contract review (880) | Word add-in, review tables | draft written |
-| 3 | 11 Best AI Tools for Small Law Firms in 2027 | Best software list | ai for legal firms (1,900) | Published price, trial | to do |
-| 4 | 11 Best Harvey AI Alternatives in 2027 | Alternatives | harvey ai (49,500, the brand name) | The whole product | to do |
-| 5 | 11 Best Spellbook Alternatives in 2027 | Alternatives | spellbook alternatives | Word add-in, playbooks | to do |
-| 6 | Harvey AI Pricing in 2027: Plans and Costs | Pricing | harvey ai pricing | Published price | to do |
-| 7 | 11 Best Lease Abstraction Software Tools (2027) | Best software list | lease abstract software (110) | Lease abstract workflow | draft written |
-| 8 | 11 Best Deposition Summary Software Tools (2027) | Best software list | best deposition summary software (10) | Deposition summary workflow | draft written |
-| 9 | How to Summarize a Deposition With AI | How-to | deposition summary (210) | Deposition summary workflow | draft written |
-| 10 | How to Review a Contract With AI | How-to | contract review checklist (140) | Word add-in | draft written |
+| 1 | 11 Best AI Tools for Lawyers in 2027 | Best software list | ai for lawyers (3,600) | The whole product | December 28, 2026 |
+| 2 | 11 Best AI Contract Review Software Tools (2027) | Best software list | ai contract review (880) | Word add-in, review tables | December 28, 2026 |
+| 3 | 11 Best AI Tools for Small Law Firms in 2027 | Best software list | ai for legal firms (1,900) | Published price, trial | December 29, 2026 |
+| 4 | 11 Best Harvey AI Alternatives in 2027 | Alternatives | harvey ai (49,500, the brand name) | The whole product | January 1, 2027 |
+| 5 | 11 Best Spellbook Alternatives in 2027 | Alternatives | spellbook alternatives | Word add-in, playbooks | January 4, 2027 |
+| 6 | Harvey AI Pricing in 2027: Plans and Costs | Pricing | harvey ai pricing | Published price | December 30, 2026 |
+| 7 | 11 Best Lease Abstraction Software Tools (2027) | Best software list | lease abstract software (110) | Lease abstract workflow | January 5, 2027 |
+| 8 | 11 Best Deposition Summary Software Tools (2027) | Best software list | best deposition summary software (10) | Deposition summary workflow | December 28, 2026 |
+| 9 | How to Summarize a Deposition With AI | How-to | deposition summary (210) | Deposition summary workflow | December 28, 2026 |
+| 10 | How to Review a Contract With AI | How-to | contract review checklist (140) | Word add-in | December 28, 2026 |
 
 ### Batch 2
 
 | # | Title | Kind | Main search | What it shows in Whitlock | Status |
 | --- | --- | --- | --- | --- | --- |
-| 11 | 11 Best AI Tools for Litigation Lawyers in 2027 | Best software list | ai tools for litigation | Litigation workflows | to do |
-| 12 | 11 Best CoCounsel Alternatives in 2027 | Alternatives | cocounsel alternatives | The whole product | to do |
-| 13 | Harvey vs Legora: Features, Pricing and Fit | Comparison | harvey vs legora | Third option | to do |
-| 14 | 11 Best AI Contract Redlining Tools (2027) | Best software list | ai contract redlining | Tracked changes in Word | to do |
-| 15 | 11 Best AI Legal Document Review Tools in 2027 | Best software list | ai legal document review | Review tables | to do |
-| 16 | 11 Best Legal Due Diligence Software Tools (2027) | Best software list | legal due diligence software | Due diligence issues list | to do |
-| 17 | How to Abstract a Lease With AI | How-to | lease abstract (590) | Lease abstract workflow | draft written |
-| 18 | How to Review an NDA With AI | How-to | how to review an nda | NDA review workflow | draft written |
-| 19 | How to Write a Case Chronology With AI | How-to | case chronology | Chronology workflow | draft written |
-| 20 | How to Respond to Discovery Requests With AI | How-to | respond to discovery requests | Discovery responses workflow | draft written |
+| 11 | 11 Best AI Tools for Litigation Lawyers in 2027 | Best software list | ai tools for litigation | Litigation workflows | January 8, 2027 |
+| 12 | 11 Best CoCounsel Alternatives in 2027 | Alternatives | cocounsel alternatives | The whole product | January 12, 2027 |
+| 13 | Harvey vs Legora: Features, Pricing and Fit | Comparison | harvey vs legora | Third option | January 13, 2027 |
+| 14 | 11 Best AI Contract Redlining Tools (2027) | Best software list | ai contract redlining | Tracked changes in Word | January 18, 2027 |
+| 15 | 11 Best AI Legal Document Review Tools in 2027 | Best software list | ai legal document review | Review tables | January 26, 2027 |
+| 16 | 11 Best Legal Due Diligence Software Tools (2027) | Best software list | legal due diligence software | Due diligence issues list | January 22, 2027 |
+| 17 | How to Abstract a Lease With AI | How-to | lease abstract (590) | Lease abstract workflow | December 31, 2026 |
+| 18 | How to Review an NDA With AI | How-to | how to review an nda | NDA review workflow | January 6, 2027 |
+| 19 | How to Write a Case Chronology With AI | How-to | case chronology | Chronology workflow | January 11, 2027 |
+| 20 | How to Respond to Discovery Requests With AI | How-to | respond to discovery requests | Discovery responses workflow | January 15, 2027 |
 
 ### Batch 3
 
 | # | Title | Kind | Main search | What it shows in Whitlock | Status |
 | --- | --- | --- | --- | --- | --- |
-| 21 | 11 Best AI Tools for In-House Counsel in 2027 | Best software list | ai for in-house counsel | Contract review, review tables | to do |
-| 22 | 11 Best AI Tools for Real Estate Lawyers (2027) | Best software list | ai for real estate lawyers | Lease and estoppel workflows | to do |
-| 23 | 11 Best AI Tools for M&A Lawyers in 2027 | Best software list | ai for m&a lawyers | Diligence, change of control | to do |
-| 24 | 11 Best AI Legal Drafting Software Tools (2027) | Best software list | ai legal drafting | Document drafting, court format | to do |
-| 25 | 11 Best Word Add-Ins for Lawyers in 2027 | Best software list | word add-ins for lawyers | Word add-in | to do |
-| 26 | 11 Best Legora Alternatives in 2027 | Alternatives | legora alternatives | The whole product | to do |
-| 27 | Spellbook vs Harvey: Which Fits Your Firm? | Comparison | spellbook vs harvey | Third option | to do |
-| 28 | Claude vs ChatGPT for Lawyers | Comparison | claude ai for lawyers (260) | Matter files, page sources | to do |
-| 29 | CoCounsel Pricing in 2027: Plans and Costs | Pricing | cocounsel pricing | Published price | to do |
-| 30 | How to Redline a Contract in Word With AI | How-to | how to redline a contract | Word add-in | to do |
+| 21 | 11 Best AI Tools for In-House Counsel in 2027 | Best software list | ai for in-house counsel | Contract review, review tables | January 28, 2027 |
+| 22 | 11 Best AI Tools for Real Estate Lawyers (2027) | Best software list | ai for real estate lawyers | Lease and estoppel workflows | February 3, 2027 |
+| 23 | 11 Best AI Tools for M&A Lawyers in 2027 | Best software list | ai for m&a lawyers | Diligence, change of control | February 15, 2027 |
+| 24 | 11 Best AI Legal Drafting Software Tools (2027) | Best software list | ai legal drafting | Document drafting, court format | February 5, 2027 |
+| 25 | 11 Best Word Add-Ins for Lawyers in 2027 | Best software list | word add-ins for lawyers | Word add-in | February 1, 2027 |
+| 26 | 11 Best Legora Alternatives in 2027 | Alternatives | legora alternatives | The whole product | February 8, 2027 |
+| 27 | Spellbook vs Harvey: Which Fits Your Firm? | Comparison | spellbook vs harvey | Third option | February 2, 2027 |
+| 28 | Claude vs ChatGPT for Lawyers | Comparison | claude ai for lawyers (260) | Matter files, page sources | January 29, 2027 |
+| 29 | CoCounsel Pricing in 2027: Plans and Costs | Pricing | cocounsel pricing | Published price | January 21, 2027 |
+| 30 | How to Redline a Contract in Word With AI | How-to | how to redline a contract | Word add-in | January 19, 2027 |
 
 ### Batch 4
 
 | # | Title | Kind | Main search | What it shows in Whitlock | Status |
 | --- | --- | --- | --- | --- | --- |
-| 31 | 11 Best Case Chronology Software Tools (2027) | Best software list | case chronology software | Chronology workflow | to do |
-| 32 | 11 Best Discovery Response Software Tools (2027) | Best software list | discovery response software | Discovery responses workflow | to do |
-| 33 | 11 Best AI Tools for Employment Lawyers in 2027 | Best software list | ai for employment lawyers | Employment, severance workflows | to do |
-| 34 | 11 Best AI Tools for Corporate Lawyers in 2027 | Best software list | ai for corporate lawyers | Corporate workflows | to do |
-| 35 | 11 Best AI Tools for Solo Lawyers in 2027 | Best software list | ai for solo lawyers | Starter plan | to do |
-| 36 | Spellbook Pricing in 2027: Plans and Costs | Pricing | spellbook pricing | Published price | to do |
-| 37 | How Much Does Legal AI Cost in 2027? | Pricing | legal ai pricing | Pricing page | to do |
-| 38 | Whitlock vs Harvey | Comparison | whitlock vs harvey | The whole product | to do |
-| 39 | How to Extract Contract Data Into Excel With AI | How-to | extract data from contracts | Review tables | to do |
-| 40 | How to Write a Due Diligence Issues List With AI | How-to | due diligence issues list | Due diligence issues list | to do |
+| 31 | 11 Best Case Chronology Software Tools (2027) | Best software list | case chronology software | Chronology workflow | January 14, 2027 |
+| 32 | 11 Best Discovery Response Software Tools (2027) | Best software list | discovery response software | Discovery responses workflow | January 20, 2027 |
+| 33 | 11 Best AI Tools for Employment Lawyers in 2027 | Best software list | ai for employment lawyers | Employment, severance workflows | February 24, 2027 |
+| 34 | 11 Best AI Tools for Corporate Lawyers in 2027 | Best software list | ai for corporate lawyers | Corporate workflows | March 1, 2027 |
+| 35 | 11 Best AI Tools for Solo Lawyers in 2027 | Best software list | ai for solo lawyers | Starter plan | February 9, 2027 |
+| 36 | Spellbook Pricing in 2027: Plans and Costs | Pricing | spellbook pricing | Published price | January 27, 2027 |
+| 37 | How Much Does Legal AI Cost in 2027? | Pricing | legal ai pricing | Pricing page | January 7, 2027 |
+| 38 | Whitlock vs Harvey | Comparison | whitlock vs harvey | The whole product | February 10, 2027 |
+| 39 | How to Extract Contract Data Into Excel With AI | How-to | extract data from contracts | Review tables | February 4, 2027 |
+| 40 | How to Write a Due Diligence Issues List With AI | How-to | due diligence issues list | Due diligence issues list | January 25, 2027 |
 
 ### Batch 5
 
 | # | Title | Kind | Main search | What it shows in Whitlock | Status |
 | --- | --- | --- | --- | --- | --- |
-| 41 | 11 Best AI Tools for Paralegals in 2027 | Best software list | ai tools for paralegals | Summaries, chronologies, tables | to do |
-| 42 | 11 Best Contract Data Extraction Tools (2027) | Best software list | contract data extraction software | Review tables | to do |
-| 43 | 11 Best Contract Comparison Software Tools (2027) | Best software list | contract comparison software | Compare two agreements | to do |
-| 44 | 11 Best NDA Review Tools in 2027 | Best software list | nda review software | NDA review workflow | to do |
-| 45 | 11 Best Legal Workflow Automation Tools (2027) | Best software list | legal workflow automation | Workflows | to do |
-| 46 | 11 Best Lexis+ AI Alternatives in 2027 | Alternatives | lexis+ ai alternatives | Matter files. No Lexis content | to do |
-| 47 | Spellbook vs Gavel Exec | Comparison | spellbook vs gavel | Third option | to do |
-| 48 | Whitlock vs Spellbook | Comparison | whitlock vs spellbook | Word add-in, litigation work | to do |
-| 49 | How to Compare Two Contracts With AI | How-to | compare two contracts | Compare two agreements | to do |
-| 50 | How to Write a Deposition Outline With AI | How-to | deposition outline | Deposition outline workflow | to do |
+| 41 | 11 Best AI Tools for Paralegals in 2027 | Best software list | ai tools for paralegals | Summaries, chronologies, tables | February 18, 2027 |
+| 42 | 11 Best Contract Data Extraction Tools (2027) | Best software list | contract data extraction software | Review tables | February 11, 2027 |
+| 43 | 11 Best Contract Comparison Software Tools (2027) | Best software list | contract comparison software | Compare two agreements | February 16, 2027 |
+| 44 | 11 Best NDA Review Tools in 2027 | Best software list | nda review software | NDA review workflow | February 22, 2027 |
+| 45 | 11 Best Legal Workflow Automation Tools (2027) | Best software list | legal workflow automation | Workflows | February 26, 2027 |
+| 46 | 11 Best Lexis+ AI Alternatives in 2027 | Alternatives | lexis+ ai alternatives | Matter files. No Lexis content | February 23, 2027 |
+| 47 | Spellbook vs Gavel Exec | Comparison | spellbook vs gavel | Third option | February 17, 2027 |
+| 48 | Whitlock vs Spellbook | Comparison | whitlock vs spellbook | Word add-in, litigation work | February 25, 2027 |
+| 49 | How to Compare Two Contracts With AI | How-to | compare two contracts | Compare two agreements | February 12, 2027 |
+| 50 | How to Write a Deposition Outline With AI | How-to | deposition outline | Deposition outline workflow | February 19, 2027 |
 
 ### Batch 6
 

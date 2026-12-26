@@ -1,8 +1,18 @@
-Lawyers now choose between research assistants, contract tools that work in Word, and workspaces that read a whole case file. Each type suits different work, and the published prices range from {starter} to $499 per person each month. Five of the 11 tools below publish no price at all.
+---
+kind: list
+title: 11 Best AI Tools for Lawyers in 2027
+h1: 11 Best AI Tools for Lawyers in 2027
+description: Compare 11 AI tools for lawyers in 2027, from legal research to contract review in Word, with pros, cons, public prices and trials.
+figure: podium
+beside: gavel, lens
+demo: search
+next: best-ai-for-small-law-firms, best-ai-contract-review-software, how-to-review-a-contract-with-ai
+checked: 2026-12-26
+---
+
+Lawyers now choose between research assistants, contract tools that work in Word, and workspaces that read a whole case file. Each type suits different work, and the published prices for one person range from {starter} to $499 a month. Six of the 11 tools below publish no price at all.
 
 This list covers what each tool does, what it costs and where it stops. [Four short questions](#the-11-best-ai-tools-for-lawyers) narrow it down to the tools that are worth a trial at your firm.
-
-> We make Whitlock, so we have an interest in this list. We have not run a side-by-side test. The facts about other products come from their own websites, checked on December 26, 2026, and the sources are at the end.
 
 ## What is an AI tool for lawyers?
 
@@ -34,6 +44,25 @@ The duty to check stays with the lawyer. The American Bar Association’s Formal
 Answer four questions to see which tools fit your firm, or read the entries in order.
 
 [match]
+Q: What fills most of your week?
+- Case law research: CoCounsel Legal, Lexis+ with Protégé, Paxton
+- Case files and documents: Whitlock, Harvey, Legora
+- Contracts: Whitlock, Spellbook, Gavel Exec, LegalOn, Ivo
+- Matters and billing: Clio
+Q: Who will use it?
+- One to three lawyers: Whitlock, Legora, CoCounsel Legal, Lexis+ with Protégé, Clio, Paxton, Gavel Exec
+- A small or mid-sized firm: Whitlock, Legora, CoCounsel Legal, Clio, Paxton, Spellbook, Gavel Exec
+- A large firm: Harvey, Legora, CoCounsel Legal, Lexis+ with Protégé
+- An in-house team: Harvey, Legora, Spellbook, LegalOn, Ivo
+Q: Where do you want to work?
+- Microsoft Word: Whitlock, Harvey, Legora, CoCounsel Legal, Spellbook, Gavel Exec, LegalOn, Ivo
+- Google Docs: Spellbook, Ivo
+- A web browser: Whitlock, Harvey, Legora, CoCounsel Legal, Lexis+ with Protégé, Clio, Paxton, Gavel Exec
+Q: How do you want to buy?
+- With a published price: Whitlock, Clio, Paxton, Gavel Exec
+- After a trial on my own: Whitlock, CoCounsel Legal, Clio, Paxton, Spellbook, Gavel Exec
+- After a demo and a quote: Harvey, Legora, CoCounsel Legal, Lexis+ with Protégé, Spellbook, LegalOn, Ivo
+[/match]
 
 ## 1. Whitlock
 
@@ -52,15 +81,13 @@ Review tables ask up to 20 questions of every document. Ready-made [workflows](/
 ~ It has no Westlaw or Lexis content and no citator, so case research needs a second tool.
 ~ There is no HIPAA agreement yet, so real medical records should not be uploaded.
 
-**Pricing**
-
-- Starter: {starter} per person each month
-- Team: {team} per person each month
-- Firm: {firm} per person each month
+[price whitlock]
 
 **Consider something else if** most of your day is case law research.
 
 ## 2. Harvey
+
+[picture harvey]
 
 **Best for:** large firms and legal departments with very large sets of documents.
 
@@ -71,18 +98,17 @@ An associate on an acquisition could connect the data room, run a ready-made tab
 + Up to 100,000 documents in one vault
 + Daily updates from iManage, SharePoint, Google Drive and Box
 + Add-ins for Word and Outlook
++ US case law, with a citator in early access since December 2026
 ~ There is no public price, so you need a sales call before you can compare it with the others.
-~ We found no trial on its website, so ask for a pilot on your own files.
+~ We found no trial that you can start alone, so ask for a pilot on your own files.
 
-**Pricing**
-
-- No public price
+[price harvey]
 
 **Consider something else if** you want to see a price or start on your own today.
 
 ## 3. Legora
 
-![Legora’s website, December 2026](/blog/legora.webp)
+[picture legora]
 
 **Best for:** firms that want review tables, research and drafting in a workspace the whole team shares.
 
@@ -92,18 +118,18 @@ Its Tabular Review works like a spreadsheet: documents down the side, questions 
 
 + No minimum number of licenses
 + Review tables with the reasoning behind each cell
-+ Add-ins for Word, Outlook and Excel
-+ Research with citations from internal and outside sources
++ Add-ins for Word and Outlook
++ More than 250 ready-made legal skills
 ~ There is no public price, so budget approval has to wait for a quote.
-~ The website offers a demo and no trial that you can start alone.
+~ The trial goes through the sales team, so you cannot start on your own.
 
-**Pricing**
-
-- No public price
+[price legora]
 
 **Consider something else if** you want to test a tool before you speak with anyone.
 
 ## 4. CoCounsel Legal
+
+[picture cocounsel]
 
 **Best for:** litigators whose main need is research on Westlaw.
 
@@ -113,103 +139,104 @@ The Word add-in reads the open document, answers questions about it and makes ed
 
 + Research grounded in Westlaw and Practical Law
 + Add-ins for Word and Outlook
++ One table can ask up to 100 questions of 10,000 documents
 + Online prices for new customers with up to 10 attorneys
-~ Plans run for one, two or three years, so a short test on a monthly plan is not offered.
+~ The trial lasts 24 hours, so prepare your test files before the first login.
+~ Plans run for one, two or three years, so the first contract is a long commitment.
 ~ Larger firms and existing customers have to ask sales for a price.
 
-**Pricing**
-
-- Shown online for new customers with up to 10 attorneys, by firm size, state and length of contract
-- By quote for larger firms
+[price cocounsel]
 
 **Consider something else if** you want to pay by the month.
 
 ## 5. Lexis+ with Protégé
 
+[picture lexis-protege]
+
 **Best for:** firms that already research on Lexis.
 
 A brief that cites an overruled case is the risk every research tool has to address. Protégé answers from LexisNexis content and connects citations to Shepard’s, which shows whether a case is still good law.
 
-You can also upload your own documents to a vault, run ready-made workflows and continue in Word or Outlook. Firms with one to three attorneys can buy online without a sales call.
+You can also upload your own documents to a Vault and use them for timelines, counterarguments and drafts. LexisNexis renamed the product from Lexis+ AI in February 2026.
 
 + Primary law, secondary sources and Shepard’s
-+ Document storage and ready-made workflows
-+ Online purchase for firms of one to three attorneys
-~ The advertised trial lasts two days, so choose your test questions before you start it.
-~ Firms with more than three attorneys need a quote.
++ Up to 50 Vaults for your own documents
++ Drafts of motions, briefs, complaints and agreements
+~ The trial lasts two days and is requested through a form, so choose your test questions before you ask for it.
+~ LexisNexis pages give different document limits for a Vault, so ask which one applies before you load a large production.
+~ Drafting inside Microsoft 365 is a separate product, Lexis Create+.
 
-**Pricing**
-
-- Online store for firms of one to three attorneys
-- By quote for larger firms
+[price lexis-protege]
 
 **Consider something else if** your work starts from client documents more often than from case law.
 
 ## 6. Clio
 
+[picture clio]
+
 **Best for:** firms that want AI in the system that already runs their matters, time and billing.
 
 Most tools here sit beside your practice management system. Clio is that system. It holds the matters, contacts, calendar and invoices, so its AI can work with information your firm has already entered.
 
-AI is included from the Core plan up. A separate product called Clio Work combines legal research, document analysis and drafting.
+AI is included from the Core plan up. A separate product called Clio Work combines legal research, document analysis and drafting. It runs on Vincent AI, which Clio acquired with vLex in 2025.
 
 + Matters, billing and AI in one system
 + AI included from the Core plan
 + Published starting price
++ Seven-day trial with no credit card
 ~ The $49 plan does not include AI, so expect to pay more for the features in this article.
 ~ We found no public price for Clio Work.
 
-**Pricing**
-
-- Starter: from $49 per user each month
-- Core, Signature and Elite: higher, with AI included
+[price clio]
 
 **Consider something else if** you are happy with your current system and only need document work.
 
 ## 7. Paxton
 
+[picture paxton]
+
 **Best for:** solo lawyers and small firms that want research and drafting in one assistant.
 
-Paxton shows its price to everyone, while CoCounsel Legal and Lexis+ show one only to small firms. Its research covers federal and state statutes, regulations, court rules, cases and agency decisions, and each citation links to its source.
+Paxton shows its price to everyone, while CoCounsel Legal shows one only after you describe your firm. Its research covers federal and state cases, statutes and regulations.
 
-A solo lawyer could research a motion, check the cases with the AI Citator and draft from the matter’s own files. It connects to Box, Dropbox, OneDrive and SharePoint. The yearly price works out to about $250 a month, half of the monthly rate.
+A solo litigator could load a case file, look for gaps and contradictions in it, and draft a motion or discovery response from the record. It connects to Box, Dropbox, OneDrive and SharePoint. The yearly price works out to about $250 a month, half of the monthly rate.
 
-+ Federal and state law with linked citations
++ Federal and state law
 + Drafts based on your matter’s files
 + Published monthly and yearly prices
 ~ The monthly price is about three times that of Gavel Exec, so a firm that stays should compare the yearly plan.
-~ Bluebook formatting is not supported yet, so citations need manual work before filing.
+~ The Word and Outlook plugins come only with Enterprise, so an individual user copies text between windows.
+~ The trial needs a credit card.
 
-**Pricing**
-
-- Individual: $499 per user each month, or $2,999 per user each year
-- Enterprise: by quote
-- Seven-day trial, credit card required
+[price paxton]
 
 **Consider something else if** you want a monthly plan at a lower price.
 
 ## 8. Spellbook
 
+[picture spellbook]
+
 **Best for:** transactional lawyers who work in Word or Google Docs all day.
 
 Is this indemnity cap normal? Spellbook answers that question by comparing a clause with contracts from the market. It also reviews, redlines and drafts inside the document, so you do not move text between windows.
 
-Its Associate feature carries one instruction across several documents, such as a set of closing papers. Gavel Exec does similar work in Word and publishes its price, while Spellbook also works in Google Docs.
+Its Associate feature carries one instruction across several documents, such as a set of closing papers. Gavel Exec does similar work in Word and publishes its price, while Spellbook also has an add-in for Google Docs.
 
 + Works in Word and Google Docs
 + Clauses compared with market contracts
 + One instruction applied to a set of documents
-+ Seven-day trial with no credit card
-~ Prices are quoted by team size, so you cannot compare them before a call.
++ Seven-day trial
+~ Prices are quoted by users and products, so you cannot compare them before a call.
+~ Orders renew for 12 months unless you give 30 days’ written notice or your order says otherwise.
 ~ It is made for contracts, so litigation work needs another tool.
 
-**Pricing**
-
-- By quote, per user
+[price spellbook]
 
 **Consider something else if** disputes make up a large part of your practice.
 
 ## 9. Gavel Exec
+
+[picture gavel-exec]
 
 **Best for:** transactional lawyers who want contract review in Word at a published price.
 
@@ -221,37 +248,37 @@ You open a contract in Word and choose a playbook. The review lists its changes 
 + Playbooks built from your own agreements
 + Works in Word on Windows, Mac and the web
 ~ Paid plans include 1,000 queries per user each month, so a heavy user should watch the count.
-~ Relativity bought Gavel in June 2026 and plans to bring its features into its own platform, so ask how that affects your plan.
+~ There is no built-in connection to iManage or NetDocuments yet, so documents are opened by hand.
+~ Relativity announced in June 2026 that it was buying Gavel, so ask about its plans before a yearly contract.
 
-**Pricing**
-
-- $160 per user each month, or $1,740 per user each year
-- Discount for 10 or more users
+[price gavel-exec]
 
 **Consider something else if** contracts are only a small part of your work.
 
 ## 10. LegalOn
 
+[picture legalon]
+
 **Best for:** in-house teams that want review standards written for them.
 
-Writing a playbook takes time that a two-person legal department may not have. LegalOn includes playbooks written by attorneys for common commercial contracts, so a review can start before you write your own.
+Writing a playbook takes time that a two-person legal department may not have. LegalOn comes with more than 135 playbooks written by attorneys, including NDAs, service agreements and data processing agreements, so a review can start before you write your own.
 
-You can add your own rules in plain English, and the Word add-in comes with every plan. The company writes its pricing page for in-house teams, though it also has a page for law firms.
+Each issue is marked low, medium or high, and edits go into Word as tracked changes. Ivo is the closer choice if your team drafts in Google Docs.
 
-+ Playbooks written and updated by attorneys
-+ Custom rules in plain English
-+ Word add-in in every plan
-+ No setup fee
++ More than 135 playbooks written by attorneys
++ No stated limit on reviews or storage
++ Review in Word or in the browser
 ~ Prices come through a demo, so allow time for a call.
+~ Your own playbooks start with the second plan, Contracting Suite.
 ~ We found no trial on its website, so ask to see one of your own contracts reviewed.
 
-**Pricing**
-
-- By quote, per user
+[price legalon]
 
 **Consider something else if** your contracts rarely repeat.
 
 ## 11. Ivo
+
+[picture ivo]
 
 **Best for:** in-house teams that negotiate many contracts and need to search the signed ones.
 
@@ -261,14 +288,12 @@ After signature, a second product answers questions across your stored contracts
 
 + Works in Word and Google Docs
 + Up to three playbooks in one review
-+ Playbooks drafted from your signed agreements
++ Playbooks built from your own contracts
 + Questions across stored contracts
-~ Prices depend on users, contract volume and connections, so the cost is hard to estimate in advance.
+~ There is no public price and no trial that you can start alone, so testing begins with a demo.
 ~ It is written for in-house teams, so a law firm should ask how it handles several clients.
 
-**Pricing**
-
-- By quote
+[price ivo]
 
 **Consider something else if** you are a law firm with varied clients.
 
@@ -276,17 +301,17 @@ After signature, a second product answers questions across your stored contracts
 
 | Tool | Best for | Public price | Trial |
 | --- | --- | --- | --- |
-| Whitlock | Matter files, review and drafting | {starter} to {firm} per person each month | {trial} days, no card |
-| Harvey | Very large document sets | None | None found |
-| Legora | Shared review and drafting | None | Demo |
-| CoCounsel Legal | Research on Westlaw | Online, up to 10 attorneys | Ask Thomson Reuters |
-| Lexis+ with Protégé | Research on Lexis | Online, up to 3 attorneys | 2 days |
-| Clio | Practice management with AI | From $49 per user each month | Ask Clio |
-| Paxton | Research and drafting | $499 per user each month | 7 days, card required |
-| Spellbook | Contracts in Word and Google Docs | None | 7 days, no card |
-| Gavel Exec | Contracts in Word | $160 per user each month | 25 queries, no card |
-| LegalOn | In-house contract review | None | Demo |
-| Ivo | In-house contracts | None | Demo |
+| Whitlock | Matter files, review and drafting | {whitlock.price} | {whitlock.trial} |
+| Harvey | Very large document sets | {harvey.price} | {harvey.trial} |
+| Legora | Shared review and drafting | {legora.price} | {legora.trial} |
+| CoCounsel Legal | Research on Westlaw | {cocounsel.price} | {cocounsel.trial} |
+| Lexis+ with Protégé | Research on Lexis | {lexis-protege.price} | {lexis-protege.trial} |
+| Clio | Practice management with AI | {clio.price} | {clio.trial} |
+| Paxton | Research and drafting | {paxton.price} | {paxton.trial} |
+| Spellbook | Contracts in Word and Google Docs | {spellbook.price} | {spellbook.trial} |
+| Gavel Exec | Contracts in Word | {gavel-exec.price} | {gavel-exec.trial} |
+| LegalOn | In-house contract review | {legalon.price} | {legalon.trial} |
+| Ivo | In-house contracts | {ivo.price} | {ivo.trial} |
 
 ## Which AI tool should you choose?
 
@@ -306,7 +331,7 @@ A: Look for a published price, a trial you can start alone and answers you can c
 Q: Can lawyers use ChatGPT or Claude directly?
 A: Many do for general writing. Before you add client information, check the terms of your account, how the data is kept and used, and your duties on confidentiality.
 Q: Is there a free AI tool for lawyers?
-A: We found no free plan among these 11 tools. Whitlock, Spellbook and Gavel Exec offer trials that need no credit card.
+A: We found no free plan among these 11 tools. Whitlock, Clio, CoCounsel Legal and Gavel Exec offer trials that need no credit card.
 Q: Can AI replace a lawyer?
 A: No. AI can find passages and prepare a first draft quickly. It also makes mistakes, including with citations, so a lawyer must check the work and remains responsible for it.
 Q: Is it safe to upload client files to an AI tool?
@@ -315,14 +340,5 @@ A: It depends on the contract with the provider. Ask whether your files are used
 
 ## Sources
 
-- Harvey: [Vault](https://www.harvey.ai/platform/vault), [agents](https://www.harvey.ai/platform/workflow-agents) and [Word](https://eu.help.harvey.ai/articles/harvey-for-word)
-- Legora: [Tabular Review](https://legora.com/product/tabular-review), [small and mid-sized firms](https://legora.com/solutions/small-mid-sized-firms) and [starting with one license](https://legora.com/blog/alyssa-levy-on-why-small-legal-teams-can-start-with-one-license)
-- Thomson Reuters: [CoCounsel Legal](https://legal.thomsonreuters.com/en/products/cocounsel-legal), [plans](https://legal.thomsonreuters.com/en/products/cocounsel-legal/plans) and [Word](https://www.thomsonreuters.com/en-us/help/cocounsel/legal/cocounsel-for-microsoft-word/about-cocounsel-for-microsoft-word)
-- LexisNexis: [trial](https://www.lexisnexis.com/en-us/products/lexis-plus-protege/signup.page), [small law firms](https://www.lexisnexis.com/en-us/small-law-firms.page) and [integrations](https://www.lexisnexis.com/en-us/products/lexis-plus-protege/integrations.page)
-- Clio: [pricing](https://www.clio.com/pricing/) and [AI for small law firms](https://www.clio.com/blog/ai-for-small-law-firms/)
-- Paxton: [pricing](https://www.paxton.ai/pricing), [legal research](https://www.paxton.ai/legal-research) and [help center](https://help.paxton.ai/help/other-topics/frequently-asked-questions)
-- Spellbook: [pricing](https://spellbook.com/learn/legal-ai-tool-pricing) and [Spellbook and Ivo](https://spellbook.com/learn/spellbook-vs-ivo)
-- Gavel: [Gavel Exec](https://www.gavel.io/exec), [prices](https://www.gavel.io/alternatives/spellbook-vs-gavel-exec) and [Relativity](https://www.gavel.io/resources/gavel-is-joining-relativity)
-- LegalOn: [pricing](https://www.legalontech.com/pricing) and [law firms](https://www.legalontech.com/solutions/law-firms)
-- Ivo: [questions and answers](https://www.ivo.ai/faq), [reviews](https://support.ivo.ai/articles/5162323750-running-a-review-2-0) and [Google Docs](https://support.ivo.ai/articles/9525484108-review-2-0-in-google-docs)
+[sources]
 - American Bar Association: [Formal Opinion 512](https://www.americanbar.org/groups/business_law/resources/business-law-today/2024-october/aba-ethics-opinion-generative-ai-offers-useful-framework/)

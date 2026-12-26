@@ -29,15 +29,17 @@ Make a table with one row per fact before you write any entry. Keep it in your s
 Follow "Layout of a list article" in `docs/articles-plan.md`. Every entry has the same parts in the same order:
 
 1. **Heading.** The number and the name.
-2. **Picture** of the maker's website, with the month.
+2. **Picture** of the maker's website: `[picture harvey]`.
 3. **Best for,** in one line.
 4. **Two or three short paragraphs.** Say what it is within the first two sentences: "Kira is contract analysis software from Litera." Then follow one job from start to finish, name what sets it apart, and compare it with another tool on the list.
 5. **Pros.** Three to five short facts.
 6. **Cons.** One to three, each with its effect.
-7. **Pricing.** Every public plan, with its billing period.
+7. **Pricing.** `[price harvey]`, which lists every public plan.
 8. **Consider something else if ...** Name the reader who should not choose it.
 
-Use `content/guides/best-ai-for-lawyers.md` as the model. It has the marks for a numbered entry (`## 2. Harvey`), a picture (`![Legora’s website, December 2026](/blog/legora.webp)`), pros (`+`), cons (`~`), the product demo (`[demo]`) and Quick Match (`[match]`). The Quick Match answers are in `lib/quick-match.ts`.
+Use `content/guides/best-ai-for-lawyers.md` as the model. It has the settings at the top and the marks for a numbered entry (`## 2. Harvey`), a picture, pros (`+`), cons (`~`), a price, the product demo (`[demo]`), a quick match (`[match]`) and the list of sources (`[sources]`).
+
+Prices, trials and source links are in `content/tools.json`, once for all articles. In a table, write `{harvey.price}` and `{harvey.trial}`. Never type a price of another company in an article's text when one of these can show it.
 
 The parts stay the same and the prose changes. Open entries in different ways: a situation the reader knows, the main difference, or who it is not for. Read all the first sentences in a row. If three begin "X is a", rewrite two.
 
@@ -53,7 +55,7 @@ After the table of all the tools, the conclusion says which reader should choose
 
 ### Whitlock's entry
 
-- It comes first when Whitlock does the job, and the page says near the top that we make it. When Whitlock does only part of the job, it comes last and says what is missing.
+- It comes first when Whitlock does the job, and the page says near the top that it is our product. When Whitlock does only part of the job, it comes last and says what is missing.
 - It gets real cons, written the same way as the others.
 - It has no star rating until it has real reviews.
 - Mention Whitlock in its own entry, the table and the conclusion. Leave it out of the other entries.
@@ -72,7 +74,7 @@ Four questions a buyer would answer, such as firm size, type of work, where the 
 
 ## Fair and legal
 
-- Write "we tested" only when a person on the team used the product. Otherwise say: "The facts about other products come from their own websites, checked on [date]."
+- Write "we tested" only when a person on the team used the product. The page adds one line that says Whitlock is our product and where the other facts come from. Do not write it again in the text.
 - Never write best, leading, cheaper, safer or more accurate about Whitlock without a sourced comparison in the same section.
 - Compare prices only with the same unit and billing period.
 - Never copy another company's sentences. Use its name and logo only to identify it.
@@ -80,6 +82,6 @@ Four questions a buyer would answer, such as firm size, type of work, where the 
 
 ## Keep it current
 
-Set `checked` in `lib/guides.ts` to the day you read the sources. Read every price again after 90 days. Change the date only when you have read them again.
+Set `checked` in the article and in `content/tools.json` to when you read the sources. Read every price again after 90 days. Change the date only when you have read them again.
 
 When the draft is complete, run `review-writing`.

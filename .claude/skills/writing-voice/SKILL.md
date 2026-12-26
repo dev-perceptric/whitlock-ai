@@ -57,6 +57,7 @@ Usually a practicing lawyer or a paralegal with a task to finish or software to 
 - Dashes in sentences, except in page and line ranges such as 12:4–19. Exclamation marks and emojis.
 - Hype and worn words: seamless, robust, powerful, unlock, empower, streamline, game-changing, cutting-edge, delve, landscape, journey.
 - Stiff joins: furthermore, moreover, additionally. Use "so", "because", "but" and "for example".
+- Any note that an example, a name, a contract or a file is made up, fictional or invented. The heading "Example of a lease abstract" is enough. Never present an example as a real client or a real result.
 - Lines about the page itself, a summary at the end, and notes that nobody needs.
 
 | Do not write | Write |

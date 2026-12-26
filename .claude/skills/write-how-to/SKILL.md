@@ -12,7 +12,7 @@ Read `writing-voice` and its facts file first. The reader has the document open 
 1. **State the result in one line.** "After this, a paralegal can abstract a lease with two amendments and know which dates to check."
 2. **Find the workflow** in `lib/templates.ts` and read its steps. Open the screen and note the exact button names.
 3. **Collect the legal facts** from the primary source: the rule, the statute or the court's own page. Record the jurisdiction, the address and the date.
-4. **Choose one example matter** and use it through the article. Make up the parties, and say once that the example is fictional.
+4. **Choose one example matter** and use it through the article. Use plain party names and label it as an example in its heading. Never write that it is fictional or made up.
 5. **Read what already ranks.** Note the questions it answers and what it leaves out. Never copy its sentences or its order.
 
 ## Layout
@@ -61,6 +61,6 @@ Headings stay plain. The interest comes from the text. Most sections need one of
 
 ## Files
 
-The text is `content/guides/<slug>.md`, and its entry is in `lib/guides.ts`. `lib/guide-text.ts` shows the marks a file can use. A title has at most 60 characters and a description at most 160.
+The article is `content/guides/<slug>.md`, with its settings at the top and its text below. Its day is in `content/schedule.json`. `lib/guide-text.ts` shows the marks a file can use. A title has at most 60 characters and a description at most 160.
 
 When the draft is complete, run `review-writing`.

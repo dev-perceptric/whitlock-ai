@@ -2,13 +2,15 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync } from "node:fs";
 import { test } from "node:test";
 import { pieces, readGuide, toBlocks, type Block } from "../lib/guide-text";
-import { guideItem, guidePath, GUIDES, GUIDES_PATH, guideText } from "../lib/guides";
+import SCHEDULE from "../content/schedule.json";
+import { guidePath, GUIDES, GUIDES_PATH, guideText, liveGuide, liveText, nextGuides } from "../lib/guides";
 import { otherAddress } from "../lib/site";
-import { matchTools, QUICK_MATCH } from "../lib/quick-match";
+import { matchTools } from "../lib/quick-match";
 import { checkWriting } from "../scripts/check-writing";
 import { TEMPLATES } from "../lib/templates";
 import { caseItem, USES_PATH } from "../lib/use-cases";
 
+const guideItem = (slug: string) => GUIDES.find((g) => g.slug === slug);
 const texts = GUIDES.map((g) => ({ ...g, text: guideText(g.slug), read: readGuide(guideText(g.slug)) }));
 
 test("the list and the files match", () => {
@@ -45,29 +47,49 @@ test("links and pictures inside the guides exist", () => {
   });
 });
 
-test("comparisons say who wrote them, when the facts were checked and where they came from", () => {
-  texts.filter((g) => g.kind === "compare").forEach(({ slug, text, read }) => {
-    assert.ok(text.includes("We make Whitlock"), slug);
-    assert.ok(text.includes("checked on December 26, 2026"), slug);
+test("every product in a comparison has its own part and a source", () => {
+  texts.filter((g) => g.kind === "list").forEach(({ slug, read }) => {
     const sources = JSON.stringify(read.sections.find((s) => s.id === "sources"));
-    const table = read.sections.concat({ id: "", title: "", blocks: read.intro }).flatMap((s) => s.blocks).find((b): b is Extract<Block, { kind: "table" }> => b.kind === "table");
-    const others = (table?.rows ?? []).map((r) => r[0]).filter((n) => n !== "Whitlock");
-    assert.ok(others.length >= 4, slug);
-    // Each product in the table has its own part, and its maker or name is among the sources.
-    others.forEach((n) => assert.ok(read.sections.some((s) => s.title === n), `${slug}: ${n}`));
-    assert.ok(sources.split("https://").length > others.length, `${slug}: a source for each product`);
+    const tables = read.sections.flatMap((s) => s.blocks).filter((b): b is Extract<Block, { kind: "table" }> => b.kind === "table");
+    const tools = read.sections.filter((s) => s.n).map((s) => s.title);
+    assert.ok(tables.some((t) => JSON.stringify(t.rows.map((r) => r[0])) === JSON.stringify(tools)), `${slug}: a table of the same tools in the same order`);
+    assert.ok(sources.split("https://").length > tools.length - 1, `${slug}: a source for each product`);
   });
 });
 
-test("a quick match names only tools on the list, and fits the work first", () => {
-  Object.entries(QUICK_MATCH).forEach(([slug, questions]) => {
-    const tools = readGuide(guideText(slug)).sections.filter((s) => s.n).map((s) => s.title);
-    const named = new Set(questions.flatMap((q) => q.answers.flatMap((a) => a.tools)));
-    assert.deepEqual([...named].sort(), [...tools].sort(), slug);
+test("a quick match names only tools on the list", () => {
+  texts.forEach(({ slug, read }) => {
+    const asked = read.sections.flatMap((s) => s.blocks).flatMap((b) => (b.kind === "match" ? b.questions : []));
+    const named = new Set(asked.flatMap((q) => q.answers.flatMap((a) => a.tools)));
+    const tools = read.sections.filter((s) => s.n).map((s) => s.title);
+    if (asked.length) assert.deepEqual([...named].sort(), [...tools].sort(), slug);
   });
-  const lawyers = QUICK_MATCH["best-ai-for-lawyers"];
-  assert.deepEqual(matchTools(lawyers, [0, 0, 0, 1]).map((m) => m.tool), ["Lexis+ with Protégé", "CoCounsel Legal", "Paxton"]);
-  assert.deepEqual(matchTools(lawyers, [3, 2, 1, 2]), [{ tool: "Clio", fits: ["Matters and billing"] }]);
+});
+
+test("a quick match fits the work first", () => {
+  const questions = [
+    { ask: "What for?", answers: [{ label: "Contracts", tools: ["A", "B"] }, { label: "Research", tools: ["C"] }] },
+    { ask: "Where?", answers: [{ label: "Word", tools: ["B", "C"] }] },
+  ];
+  assert.deepEqual(matchTools(questions, [0, 0]), [{ tool: "B", fits: ["Contracts", "Word"] }, { tool: "A", fits: ["Contracts"] }]);
+});
+
+test("every article has a day, and stays hidden until 9 in the morning in New York", (t) => {
+  assert.deepEqual(Object.keys(SCHEDULE).sort(), GUIDES.map((g) => g.slug).sort());
+  const last = GUIDES[0];
+  const nine = Date.parse(`${last.date}T14:00:00Z`);
+  t.mock.timers.enable({ apis: ["Date"], now: nine - 1 });
+  assert.equal(liveGuide(last.slug), undefined);
+  assert.ok(nextGuides(last).every((g) => g.date < last.date));
+  t.mock.timers.setTime(nine);
+  assert.equal(liveGuide(last.slug)?.slug, last.slug);
+  assert.equal(nextGuides(last).length, 3);
+});
+
+test("a link to an article that is still to come is plain words", (t) => {
+  const first = GUIDES.at(-1)!;
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(`${first.date}T14:00:00Z`) });
+  GUIDES.forEach((g) => pieces(liveText(g.slug)).forEach((p) => p.href?.startsWith("/blog/") && !existsSync(`public${p.href}`) && assert.ok(liveGuide(p.href.split("/")[2]), p.href)));
 });
 
 test("the tools on a list are numbered in order", () => {
@@ -90,7 +112,7 @@ test("the guides follow the writing rules", () => {
 });
 
 test("the reader finds each kind of block", () => {
-  const kinds = toBlocks(["Text", "", "### Step", "- a", "- b", "", "1. one", "2. two", "", "> note", "", "| A | B |", "| --- | --- |", "| 1 | 2 |", "", "```", "ask", "", "again", "```", "[demo]", "[match]", "+ good", "~ bad", "![A page](/blog/a.webp)"]).map((b) => b.kind);
+  const kinds = toBlocks(["Text", "", "### Step", "- a", "- b", "", "1. one", "2. two", "", "> note", "", "| A | B |", "| --- | --- |", "| 1 | 2 |", "", "```", "ask", "", "again", "```", "[demo]", "[match]", "Q: Where?", "- Word: A, B", "[/match]", "+ good", "~ bad", "![A page](/blog/a.webp)"]).map((b) => b.kind);
   assert.deepEqual(kinds, ["p", "h3", "ul", "ol", "quote", "table", "prompt", "demo", "match", "weigh", "picture"]);
   assert.deepEqual(pieces("See **this** and [that](/x)."), [{ text: "See " }, { text: "this", bold: true }, { text: " and " }, { text: "that", href: "/x" }, { text: "." }]);
 });

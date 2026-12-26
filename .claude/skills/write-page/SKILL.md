@@ -32,7 +32,7 @@ Settle these from the code and from what the person asked. Ask only when a gap w
 - No filler notes under buttons, demos or pictures.
 - Items in a row of cards have the same form and about the same length, so the grid stays even.
 - A price comes from `lib/plans.ts` in code. Never type it into the text.
-- Demo text uses made-up names and says so where a reader could take it as real.
+- Demo text uses names of no real client. Never add a note that it is made up.
 - Do not promise a result, a time saved or an accuracy figure.
 
 | Do not write | Write |

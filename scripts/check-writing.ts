@@ -1,14 +1,13 @@
 // Checks articles against the rules in .claude/skills/writing-voice that code can see.
 //   npx tsx scripts/check-writing.ts [file ...]     with no file, every article in content/guides
-import { readdirSync, readFileSync } from "node:fs";
-import { basename, join } from "node:path";
+import { basename } from "node:path";
 import { pathToFileURL } from "node:url";
 import { pieces, readGuide, type Block } from "../lib/guide-text";
+import { GUIDES, guideText } from "../lib/guides";
 
 /** "fix" breaks a rule. "look" needs a person's judgment. */
 export type Found = { level: "fix" | "look"; why: string; text: string };
 
-const GUIDES = "content/guides";
 const MAX_SENTENCE = 35;
 const MAX_SENTENCES = 3;
 const MAX_PARAGRAPH = 75;
@@ -17,7 +16,7 @@ const MAX_QUESTIONS = 4;
 const SAME_START = 3;
 
 const WORDS =
-  /\b(delv\w+|seamless\w*|robust|unlock\w*|unleash\w*|empower\w*|streamlin\w*|supercharg\w*|game[- ]chang\w*|cutting[- ]edge|world[- ]class|best[- ]in[- ]class|revolution\w*|transformative|holistic|landscape|ecosystem|journey|tapestry|testament|pivotal|crucial|myriad|plethora|elevat(?:e|es|ing)|harness\w*|showcas\w*|effortless\w*|powerful|furthermore|moreover|additionally|utiliz\w*|obviously|simply|quietly)\b/i;
+  /\b(delv\w+|seamless\w*|robust|unlock\w*|unleash\w*|empower\w*|streamlin\w*|supercharg\w*|game[- ]chang\w*|cutting[- ]edge|world[- ]class|best[- ]in[- ]class|revolution\w*|transformative|holistic|landscape|ecosystem|journey|tapestry|testament|pivotal|crucial|myriad|plethora|elevat(?:e|es|ing)|harness\w*|showcas\w*|effortless\w*|powerful|furthermore|moreover|additionally|utiliz\w*|obviously|simply|quietly|fictional|fictitious|imaginary|hypothetical|made[- ]up(?! of)|invented)\b/i;
 const PHRASES =
   /\b(in today['’]s|in an era|now more than ever|dive in(?:to)?|worth noting|important to note|needless to say|in conclusion|to summarize(?=,)|in summary|at the end of the day|at its core|serves as|stands as|acts as|in order to|due to the fact|plays an? (?:key|vital|critical|important) role|here is the thing|pain points?|peace of mind|heavy lifting|save time)\b/i;
 const SHORT_FORM = /\b(?:\w+n['’]t|\w+['’](?:re|ve|ll|d)|(?:it|that|there|what|who|here|let|he|she)['’]s|I['’]m)\b/i;
@@ -111,11 +110,8 @@ export function checkWriting(text: string, title = ""): Found[] {
 }
 
 function main(files: string[]) {
-  const all = files.length ? files : readdirSync(GUIDES).map((f) => join(GUIDES, f));
-  // The titles are read as text, so the check needs none of the app's code.
-  const list = readFileSync("lib/guides.ts", "utf8");
-  const titleOf = (slug: string) => list.split(`slug: "${slug}"`)[1]?.match(/title: "([^"]+)"/)?.[1] ?? "";
-  const found = all.map((file) => ({ file, found: checkWriting(readFileSync(file, "utf8"), titleOf(basename(file, ".md"))) }));
+  const wanted = files.map((f) => basename(f, ".md"));
+  const found = GUIDES.filter((g) => !files.length || wanted.includes(g.slug)).map((g) => ({ file: g.slug, found: checkWriting(guideText(g.slug), g.title) }));
   found.forEach(({ file, found: f }) => {
     const fix = f.filter((x) => x.level === "fix").length;
     console.log(`\n${file}: ${fix} to fix, ${f.length - fix} to look at`);

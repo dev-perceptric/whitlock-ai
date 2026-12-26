@@ -1,5 +1,7 @@
 // Reads a guide's text into blocks. The guides are our own files, so this covers only the Markdown they use, with two
-// additions: [demo] and [match] on their own lines, + and ~ for pros and cons, and questions between [faq] and [/faq].
+// additions: [demo] on its own line, + and ~ for pros and cons, questions between [faq] and [/faq], and a quick match
+// between [match] and [/match], where a line such as "- Contracts: Whitlock, Spellbook" is an answer and its tools.
+import type { MatchQuestion } from "./quick-match";
 
 export type Block =
   | { kind: "h3" | "p"; text: string }
@@ -9,7 +11,8 @@ export type Block =
   | { kind: "prompt"; text: string }
   | { kind: "weigh"; pros: string[]; cons: string[] }
   | { kind: "picture"; src: string; alt: string }
-  | { kind: "demo" | "match" };
+  | { kind: "match"; questions: MatchQuestion[] }
+  | { kind: "demo" };
 
 export type Question = { q: string; a: string };
 /** `n` is the place of a tool on a list, from a heading such as "2. Harvey". */
@@ -34,6 +37,17 @@ function run(lines: string[], start: number, pass: (line: string) => boolean): [
   return [lines.slice(start, end), end];
 }
 
+/** "Q: Who will use it?" and the answers under it. */
+function matchQuestions(lines: string[]): MatchQuestion[] {
+  const out: MatchQuestion[] = [];
+  lines.filter(Boolean).forEach((l) => {
+    if (l.startsWith("Q: ")) return out.push({ ask: l.slice(3), answers: [] });
+    const [label, tools] = l.slice(2).split(": ");
+    return out.at(-1)?.answers.push({ label, tools: tools.split(", ") });
+  });
+  return out;
+}
+
 export function toBlocks(lines: string[]): Block[] {
   const out: Block[] = [];
   let i = 0;
@@ -41,9 +55,13 @@ export function toBlocks(lines: string[]): Block[] {
     const line = lines[i];
     const picture = line.match(PICTURE);
     if (!line.trim()) i++;
-    else if (line === "[demo]" || line === "[match]") {
-      out.push({ kind: line === "[demo]" ? "demo" : "match" });
+    else if (line === "[demo]") {
+      out.push({ kind: "demo" });
       i++;
+    } else if (line === "[match]") {
+      const [asked, end] = run(lines, i + 1, (l) => l !== "[/match]");
+      out.push({ kind: "match", questions: matchQuestions(asked) });
+      i = end + 1;
     } else if (picture) {
       out.push({ kind: "picture", alt: picture[1], src: picture[2] });
       i++;
