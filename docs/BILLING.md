@@ -9,7 +9,7 @@ Billing uses Stripe Checkout and the Stripe billing portal. It is off until `STR
 | Starter | $39 | 500k | 10 GB | Google and Microsoft sign-in |
 | Team | $89 | 2M | 100 GB | Google and Microsoft sign-in, audit export |
 | Firm | $169 | 5M | 1000 GB | everything, including SAML, required SSO and SCIM |
-
+These prices are live. Change them in `lib/plans.ts` and in Stripe together.
 These prices are placeholders. Change them in `lib/plans.ts` and in Stripe together.
 
 ## How it works
@@ -26,16 +26,12 @@ These prices are placeholders. Change them in `lib/plans.ts` and in Stripe toget
 
 ## Setup
 
-Do steps 1 to 5 in a Stripe sandbox first, on a copy of Whitlock, never on the live server. A sandbox has its own keys, price ids and customers.
-All settings go in `deploy/app.env` on the server. They take effect on the next deploy.
+The live Stripe account has the three products (`whitlock_starter`, `whitlock_team`, `whitlock_firm`), their monthly prices and the customer portal settings. Cancellation is at the end of the billing period, which is what the terms promise. The price ids are in `deploy/settings.env`. They are not secret.
 
-1. In Stripe, create one product per plan, each with a monthly flat-rate price per unit. Put the price ids (`price_...`) in `STRIPE_PRICE_STARTER`, `STRIPE_PRICE_TEAM` and `STRIPE_PRICE_FIRM`.
-2. Create a secret key with only these permissions, and put it in `STRIPE_SECRET_KEY`: write for Customers, Checkout Sessions, Subscriptions and Customer portal, and read for Charges.
-3. Add an event destination at `https://app.askwhitlock.com/api/billing/webhook` with the payload format **Snapshot** and these events:
-   `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`,
-   `customer.subscription.deleted`, `invoice.payment_failed`, `invoice.paid`,
-   `charge.refunded`, `charge.dispute.created`, `radar.early_fraud_warning.created`.
-   Put its signing secret in `STRIPE_WEBHOOK_SECRET`.
-4. Turn on the customer portal in Stripe settings, with invoice history, card updates and switching between the three plans. Leave changing quantities off, because seats follow members.
-5. Put the team's emails in `STAFF_EMAILS`.
-6. For sales tax, set the head office address and the tax registrations in Stripe Tax, then set `STRIPE_TAX=on`. Stripe collects tax only where there is a registration.
+1. In Stripe, create a secret key with only these permissions: **Write** for Customers, Checkout Sessions, Subscriptions, Customer portal and Webhook Endpoints, and **Read** for Charges.
+2. On the server, run `bash /docker/whitlock/deploy/stripe-setup.sh` and paste the key. It checks the permissions, creates the webhook, saves `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in `deploy/app.env` and restarts Whitlock. Run it again to replace the key.
+3. Put the team's emails in `STAFF_EMAILS` in `deploy/app.env`. Refund and dispute emails also need `RESEND_API_KEY`.
+4. For sales tax, set the head office address and the tax registrations in Stripe Tax, then set `STRIPE_TAX=on`. Stripe collects tax only where there is a registration.
+
+To change a price, add a new price to the product in Stripe, put its id in `deploy/settings.env`, and add it to the portal settings. Firms that already pay keep the old price.
+To test without real money, use a Stripe sandbox and a copy of Whitlock. A sandbox has its own keys, price ids and customers.

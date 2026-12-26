@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Drawing } from "@/components/Drawing";
 import { Closing } from "@/components/home/Closing";
 import { PublicShell } from "@/components/PublicShell";
+import { SECURITY_EMAIL } from "@/lib/company";
 import { SECURITY_POINTS, SUBPROCESSORS } from "@/lib/trust";
 
 export const metadata: Metadata = {
@@ -53,7 +54,7 @@ export default function TrustPage() {
         <section>
           <h2>Report a security issue</h2>
           <p className="h-sub">
-            Contact <a href="mailto:security@askwhitlock.com">security@askwhitlock.com</a>. We respond within two business days. Our{" "}
+            Contact <a href={`mailto:${SECURITY_EMAIL}`}>{SECURITY_EMAIL}</a>. We respond within two business days. Our{" "}
             <a href="/.well-known/security.txt">security.txt</a> file contains further details.
           </p>
         </section>

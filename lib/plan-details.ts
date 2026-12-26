@@ -190,5 +190,5 @@ export const BILLING_FACTS: { title: string; text: string; figure: FigureName }[
   { title: "AI allowance", figure: "coins", text: "The allowance is shared by everyone in the firm and renews on the first day of each month." },
   { title: "Reaching the allowance", figure: "switches", text: "AI requests stop until the next month, or until you upgrade. Your files remain available." },
   { title: "Failed payments", figure: "letter", text: `You have ${GRACE_DAYS} days to update your card. After that, the account is read-only until payment is received.` },
-  { title: "Cancellation", figure: "folder", text: "You can cancel at any time. Your files remain available to read and download." },
+  { title: "Cancellation", figure: "folder", text: "You can cancel at any time and keep access until the end of the month you have paid for. After that, your files remain available to read and download." },
 ];

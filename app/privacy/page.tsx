@@ -1,4 +1,5 @@
 import { PublicShell } from "@/components/PublicShell";
+import { COMPANY, COMPANY_ADDRESS, PRIVACY_EMAIL } from "@/lib/company";
 
 export const metadata = { title: "Privacy · Whitlock" };
 
@@ -8,6 +9,7 @@ export default function PrivacyPage() {
       <article className="s-text">
         <h1>Privacy policy</h1>
         <p className="s-date">Last updated: December 2026</p>
+        <p>Whitlock is provided by {COMPANY}, {COMPANY_ADDRESS}. This policy explains what we collect and how we use it.</p>
         <h2>What we collect</h2>
         <ul>
           <li>Account details: name, work email, firm name, and how you sign in.</li>
@@ -29,7 +31,7 @@ export default function PrivacyPage() {
         <h2>How long we keep it</h2>
         <p>While your firm is active, and as set by your firm&apos;s retention rules. When a firm is closed, its data is deleted within 30 days and backups expire on their normal schedule.</p>
         <h2>Your rights</h2>
-        <p>Your firm&apos;s admins can export or delete the firm&apos;s data. You can ask us to access, correct or delete your personal data by writing to privacy@askwhitlock.com.</p>
+        <p>Your firm&apos;s admins can export or delete the firm&apos;s data. You can ask us to access, correct or delete your personal data by writing to <a href={`mailto:${PRIVACY_EMAIL}`}>{PRIVACY_EMAIL}</a>.</p>
       </article>
     </PublicShell>
   );
