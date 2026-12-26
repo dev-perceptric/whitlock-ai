@@ -7,7 +7,7 @@ cd /docker/whitlock/deploy
 ACTION=${1:-check}
 COURTS=${2:-appeals}
 NAME=whitlock-cases-load
-# The default courts take about 16 GB. The rest is room for the load itself and for the server.
+# The default courts take about 23 GB. The rest is room for the load itself and for the server.
 NEED_GB=${CASES_NEED_GB:-40}
 COMPOSE=(docker compose -p whitlock -f docker-compose.yaml --profile cases)
 

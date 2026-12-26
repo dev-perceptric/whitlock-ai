@@ -208,6 +208,13 @@ test("search: one result for each case, labels, phrases, courts and dates", opts
   assert.match(hits[0].url, /\/opinion\/10\/acme/);
   assert.match(hits[0].snippet, /covenant/);
   assert.deepEqual((await lib.searchLibrary('"fair dealing"', all)).map((h) => h.name), ["Acme Corp. v. Widget Co. (dissenting opinion)"]);
+  const found = async (q: string) => (await lib.searchLibrary(q, all)).map((h) => h.opinionId).sort();
+  assert.deepEqual(await found("covenant implied"), ["101", "201"]);
+  assert.deepEqual(await found('"covenant implied"'), [], "the words are there, in another order");
+  assert.deepEqual(await found('"covenant of good faith"'), ["101", "201"], "a phrase with a small word in it");
+  assert.deepEqual(await found('covenant -"distribution contract"'), ["102", "201"], "a phrase to leave out");
+  assert.deepEqual(await found('covenant -"contract distribution"'), ["101", "201"], "only that phrase is left out, not its words");
+  assert.deepEqual(await found('"fair dealing" OR "tariff schedule"'), ["102", "202"]);
   assert.deepEqual((await lib.searchLibrary("implied covenant", { courts: ["ca2"] })).map((h) => h.opinionId), ["201"]);
   assert.deepEqual((await lib.searchLibrary("implied covenant", { ...all, after: "2000-01-01" })).map((h) => h.opinionId), ["201"]);
   assert.deepEqual((await lib.searchLibrary("Steel", all)).map((h) => h.opinionId), ["202"], "a case's name can be searched");
