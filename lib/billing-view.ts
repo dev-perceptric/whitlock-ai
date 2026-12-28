@@ -1,6 +1,6 @@
 import "server-only";
 import { dollars, getBilling, storageUsed } from "./billing";
-import { FEATURE_LABEL, PLAN_ORDER, PLANS, storageBytes } from "./plans";
+import { FEATURE_LABEL, freeUntil, PLAN_ORDER, PLANS, storageBytes } from "./plans";
 import { usageSummary } from "./usage";
 import type { BillingView, PlanCard } from "@/components/Billing";
 
@@ -52,6 +52,7 @@ export async function billingView(orgId: string, isOwner: boolean, justPaid: boo
     storageUsed: bytes(stored),
     storageLimit: `${info.plan.storageGb} GB`,
     storagePct: pct(stored, limitBytes),
+    freeUntil: info.status === "trialing" ? (freeUntil(info.trialEndsAt)?.toISOString() ?? null) : null,
     hasCustomer: info.hasCustomer,
     isOwner,
     plans,

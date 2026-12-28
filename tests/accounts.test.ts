@@ -11,6 +11,8 @@ const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
 const CONFLICT = 409;
 const TOO_MANY = 429;
+const PAYMENT_REQUIRED = 402;
+const TRIAL_PEOPLE = 5;
 const MAX_FAILS = 5;
 const MAX_TRIES = 5;
 const SECOND_MS = 1000;
@@ -185,6 +187,55 @@ test("invites: new person joins with a password; existing account must be signed
   assert.equal(list.length, 1);
   await lib.accounts.cancelInvite(other, alice, again.id);
   assert.equal((await lib.accounts.listInvites(other)).length, 0);
+});
+
+test("a trial holds 5 people, counting open invites, until the firm picks a plan", opts, async () => {
+  const { query } = lib.db;
+  const firm = randomUUID();
+  const inviter = { id: alice, name: "Alice" };
+  const email = (n: number) => `seat${n}-${tag}@example.com`;
+  const invite = (n: number) => lib.accounts.createMemberInvite(firm, "Small firm", inviter, { email: email(n), name: "", role: "member" }, "http://x");
+  const join = (i: { link: string }) => lib.accounts.acceptMemberInvite(i.link.split("/join/")[1], null, { password: "a-long-password" });
+  const members = async () => (await query("SELECT 1 FROM memberships WHERE org_id = $1", [firm])).length;
+  const status = (s: string) => query("UPDATE organizations SET billing_status = $2 WHERE id = $1", [firm, s]);
+  await query("INSERT INTO organizations (id, name) VALUES ($1, 'Small firm')", [firm]);
+  await query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'owner')", [firm, alice]);
+  process.env.STRIPE_SECRET_KEY = "sk_test_x";
+  try {
+    const first = [await invite(1), await invite(2), await invite(3)];
+    // Two at once for the last place: one gets it.
+    const race = await Promise.allSettled([invite(4), invite(5)]);
+    assert.equal(race.filter((r) => r.status === "fulfilled").length, 1);
+    await assert.rejects(invite(6), (e: { status?: number; message: string }) => e.status === PAYMENT_REQUIRED && e.message.includes("choose a plan"));
+
+    first[2] = await invite(3); // sending an open one again is fine
+    await Promise.all(first.map(join));
+    assert.equal(await members(), TRIAL_PEOPLE - 1, "an invite is not counted twice when it is used");
+    await query("UPDATE member_invites SET expires_at = now() - interval '1 day' WHERE org_id = $1", [firm]);
+    const late = await invite(7); // an expired invite holds no place
+    await assert.rejects(invite(6), statusOf(PAYMENT_REQUIRED));
+
+    // Over 5 already, as firms from before the limit can be: everyone stays, nobody is added.
+    await query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member')", [firm, bob]);
+    await assert.rejects(join(late), statusOf(PAYMENT_REQUIRED));
+    assert.equal(await members(), TRIAL_PEOPLE);
+    assert.equal((await query("SELECT 1 FROM users WHERE email = $1", [email(7)])).length, 0, "a refused person leaves no account behind");
+    await query("UPDATE organizations SET trial_ends_at = now() - interval '1 day' WHERE id = $1", [firm]);
+    await assert.rejects(join(late), statusOf(PAYMENT_REQUIRED), "the limit stays after the trial ends");
+
+    await status("active");
+    await join(late); // the same link works once there is a plan
+    await invite(6);
+    assert.equal(await members(), TRIAL_PEOPLE + 1);
+
+    await status("trialing");
+    delete process.env.STRIPE_SECRET_KEY;
+    await invite(8); // no billing on this server, no limit
+  } finally {
+    delete process.env.STRIPE_SECRET_KEY;
+    await query("DELETE FROM organizations WHERE id = $1", [firm]);
+    await query("DELETE FROM users WHERE email LIKE $1", [`seat%-${tag}@example.com`]);
+  }
 });
 
 test("two-step: set up, sign in with a code or backup code, limits wrong tries", opts, async () => {

@@ -1,6 +1,6 @@
 import type { FigureName } from "./hairline/figures";
 import { LANGUAGES } from "./languages";
-import { GRACE_DAYS, PLAN_ORDER, PLANS, tokenCount, TRIAL_DAYS, TRIAL_PLAN, type Feature, type PlanId } from "./plans";
+import { GRACE_DAYS, PLAN_ORDER, PLANS, tokenCount, TRIAL_DAYS, TRIAL_PEOPLE, TRIAL_PLAN, type Feature, type PlanId } from "./plans";
 import { platformPath } from "./platform";
 import { TEMPLATES } from "./templates";
 
@@ -183,8 +183,8 @@ export const INCLUDED: Group[] = [
 ];
 
 export const BILLING_FACTS: { title: string; text: string; figure: FigureName }[] = [
-  { title: "Free trial", figure: "calendar", text: `The trial provides ${TRIAL_DAYS} days of the ${PLANS[TRIAL_PLAN].name} plan. No credit card is required.` },
-  { title: "After the trial", figure: "clock", text: "There is no automatic charge. Your files remain available to read and download, and you can choose a plan to continue working." },
+  { title: "Free trial", figure: "calendar", text: `The trial provides ${TRIAL_DAYS} days of the ${PLANS[TRIAL_PLAN].name} plan for up to ${TRIAL_PEOPLE} people. No credit card is required.` },
+  { title: "After the trial", figure: "clock", text: "There is no automatic charge. Your files remain available to read and download, and you can choose a plan to continue working. If you choose a plan early, you keep your remaining free days." },
   { title: "Seats", figure: "badge", text: "Each member of the firm is one seat. The number adjusts when a member joins or leaves, and the charge is prorated." },
   { title: "Clients and guests", figure: "mailbox", text: "People invited to a Space do not use a paid seat. Their AI usage counts toward the firm’s allowance." },
   { title: "AI allowance", figure: "coins", text: "The allowance is shared by everyone in the firm and renews on the first day of each month." },

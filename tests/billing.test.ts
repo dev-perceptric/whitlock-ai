@@ -21,6 +21,9 @@ const OVER_STARTER_GB = 11;
 const TEAM_TOKENS = 2_000_000;
 const PERIOD_END = 1_900_000_000;
 const SECRET = "whsec_test";
+const HOUR = 3600;
+const MIN_FREE_HOURS = 49;
+const A_MINUTE = 60;
 
 process.env.STRIPE_SECRET_KEY = "sk_test_x";
 process.env.STRIPE_WEBHOOK_SECRET = SECRET;
@@ -220,6 +223,71 @@ test("checkout: one open page at a time, and never a second subscription", opts,
   hold("sub_3", "active", "price_firm", [...held.customers][0]);
   await assert.rejects(lib.billing.startCheckout(org, owner, "team"), /already has a subscription/);
   assert.equal((await lib.billing.getBilling(org)).plan.id, "firm", "and the plan is turned on");
+});
+
+const billingRow = async () =>
+  (await lib.db.query<{ billing_status: string; stripe_customer_id: string | null; stripe_subscription_id: string | null; trial_ends_at: Date }>("SELECT billing_status, stripe_customer_id, stripe_subscription_id, trial_ends_at FROM organizations WHERE id = $1", [org]))[0];
+/** The end of the free days that the next checkout page asks Stripe for, in seconds. Null when it asks for none. */
+async function askedTrialEnd(): Promise<number | null> {
+  stripeCalls.length = 0;
+  await lib.billing.startCheckout(org, { id: users[0], email: "o@example.com" }, "team");
+  const form = new URLSearchParams(stripeCalls.find((c) => c.path === "/v1/checkout/sessions" && c.method === "POST")?.body);
+  const end = form.get("subscription_data[trial_end]");
+  return end === null ? null : Number(end);
+}
+const inHours = (h: number) => Date.now() / SECOND_MS + h * HOUR;
+const near = (got: number | null, want: number) => assert.ok(got !== null && Math.abs(got - want) < A_MINUTE, `${got} is not near ${want}`);
+
+test("buying during the trial keeps the free days left, for the first subscription only", opts, async () => {
+  const before = await billingRow();
+  held.subs.clear();
+  held.customers.add("cus_1");
+  await setOrg("billing_status = 'trialing', stripe_customer_id = 'cus_1', stripe_subscription_id = NULL, trial_ends_at = now() + interval '10 days'");
+  near(await askedTrialEnd(), inHours(240));
+
+  await setOrg("trial_ends_at = now() + interval '3 hours'");
+  near(await askedTrialEnd(), inHours(MIN_FREE_HOURS));
+
+  await setOrg("trial_ends_at = now() - interval '1 minute'");
+  assert.equal(await askedTrialEnd(), null, "a trial that is over is charged at once");
+
+  await setOrg("trial_ends_at = now() + interval '10 days'");
+  hold("sub_never", "incomplete_expired");
+  near(await askedTrialEnd(), inHours(240));
+  hold("sub_before", "canceled");
+  assert.equal(await askedTrialEnd(), null, "Stripe already had a subscription");
+  held.subs.clear();
+  await setOrg("stripe_subscription_id = 'sub_before'");
+  assert.equal(await askedTrialEnd(), null, "Whitlock already had a subscription");
+  await setOrg("stripe_subscription_id = NULL, billing_status = 'canceled'");
+  assert.equal(await askedTrialEnd(), null, "canceling and buying again gives no second trial");
+
+  await setOrg("billing_status = $2, stripe_customer_id = $3, stripe_subscription_id = $4, trial_ends_at = $5", [before.billing_status, before.stripe_customer_id, before.stripe_subscription_id, before.trial_ends_at]);
+});
+
+test("a subscription in its free days is a full plan, through its first payment", opts, async () => {
+  const before = await billingRow();
+  const kept = new Map(held.subs);
+  held.subs.clear();
+  await setOrg("billing_status = 'trialing', stripe_customer_id = 'cus_1', stripe_subscription_id = NULL, trial_ends_at = now() - interval '1 hour'");
+  await send("customer.subscription.created", hold("sub_free", "trialing", "price_firm"));
+  await send("invoice.paid", renewal("sub_free"));
+  const free = await lib.billing.getBilling(org);
+  assert.equal(free.status, "active");
+  assert.equal(free.plan.id, "firm");
+  assert.equal(free.locked, false, "even after the trial's own end");
+  assert.equal(free.banner, null, "nothing asks it to pick a plan");
+  hold("sub_free", "past_due", "price_firm");
+  await send("invoice.payment_failed", renewal("sub_free"));
+  assert.equal((await lib.billing.getBilling(org)).status, "past_due", "a first payment that fails is followed up like any other");
+  hold("sub_free", "active", "price_firm");
+  await send("invoice.paid", renewal("sub_free"));
+  assert.equal((await lib.billing.getBilling(org)).status, "active");
+  await send("customer.subscription.deleted", hold("sub_free", "canceled", "price_firm"));
+  assert.equal((await lib.billing.getBilling(org)).locked, true, "canceled before the first payment");
+  held.subs.clear();
+  kept.forEach((s, id) => held.subs.set(id, s));
+  await setOrg("billing_status = $2, stripe_customer_id = $3, stripe_subscription_id = $4, trial_ends_at = $5, plan = 'firm', past_due_since = NULL", [before.billing_status, before.stripe_customer_id, before.stripe_subscription_id, before.trial_ends_at]);
 });
 
 test("the team hears about refunds, disputes and fraud warnings", opts, async () => {

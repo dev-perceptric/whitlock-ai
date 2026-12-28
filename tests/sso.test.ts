@@ -11,6 +11,7 @@ const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
 const FORBIDDEN = 403;
 const NOT_FOUND = 404;
+const PAYMENT_REQUIRED = 402;
 const CONFLICT = 409;
 const TAG_LEN = 8;
 const EXPIRED_MINUTES = -10;
@@ -170,4 +171,39 @@ test("SCIM: token, create, find, rename, remove", opts, async () => {
   await assert.rejects(lib.scim.removeUser(firm, owner), statusOf(BAD_REQUEST));
   await lib.sso.revokeScimToken(firm, owner);
   await assert.rejects(lib.scim.scimOrg(scimReq(token)), statusOf(UNAUTHORIZED));
+});
+
+test("a full trial takes nobody new from SCIM or single sign-on, and its members still sign in", opts, async () => {
+  const { query } = lib.db;
+  const full = randomUUID();
+  const fullDomain = `full-${tag}.com`;
+  const mail = (n: number) => `p${n}@${fullDomain}`;
+  const google = (email: string) => ({ provider: "google" as const, subject: `g-${email}`, email, emailTrusted: true, name: "P" });
+  await query("INSERT INTO organizations (id, name) VALUES ($1, 'Full firm')", [full]);
+  await verified(full, fullDomain, true);
+  process.env.STRIPE_SECRET_KEY = "sk_test_x";
+  try {
+    for (const n of [1, 2, 3, 4]) created.push((await lib.scim.createUser(full, { userName: mail(n) }, "http://x")).id);
+    const both = await Promise.allSettled([lib.scim.createUser(full, { userName: mail(5) }, "http://x"), lib.sso.resolveIdentity(google(mail(6)))]);
+    assert.equal(both.filter((r) => r.status === "fulfilled").length, 1, "two at once for the last place: one gets it");
+    await assert.rejects(lib.scim.createUser(full, { userName: mail(7) }, "http://x"), statusOf(PAYMENT_REQUIRED));
+    await assert.rejects(lib.scim.createUser(full, { userName: mail(1) }, "http://x"), statusOf(CONFLICT));
+    await assert.rejects(lib.sso.resolveIdentity(google(mail(7))), /free trial covers up to 5 people/);
+    assert.equal((await query("SELECT 1 FROM users WHERE email = $1", [mail(7)])).length, 0);
+    assert.equal((await lib.sso.resolveIdentity(google(mail(1)))).orgId, full);
+
+    // Someone who is in another firm opens that one.
+    const elsewhere = randomUUID();
+    created.push(elsewhere);
+    await query("INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, 'E', 'x')", [elsewhere, mail(8)]);
+    await query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member')", [rival, elsewhere]);
+    assert.equal((await lib.sso.resolveIdentity(google(mail(8)))).orgId, rival);
+
+    await query("UPDATE organizations SET billing_status = 'active' WHERE id = $1", [full]);
+    assert.equal((await lib.sso.resolveIdentity(google(mail(7)))).orgId, full);
+  } finally {
+    delete process.env.STRIPE_SECRET_KEY;
+    await query("DELETE FROM organizations WHERE id = $1", [full]);
+    await query("DELETE FROM users WHERE email LIKE $1", [`%@${fullDomain}`]);
+  }
 });

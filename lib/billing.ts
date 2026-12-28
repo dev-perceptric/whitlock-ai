@@ -7,7 +7,7 @@ import { BAD_GATEWAY, BAD_REQUEST, HttpError } from "./errors";
 import { escapeHtml, sendEmail } from "./email";
 import { enqueue } from "./jobs";
 import { staffEmails } from "./staff";
-import { GRACE_DAYS, isPlanId, PLAN_ORDER, PLANS, planForPrice, storageBytes, stripePrice, TRIAL_DAYS, TRIAL_PLAN, type Feature, type Plan, type PlanId } from "./plans";
+import { freeUntil, GRACE_DAYS, isPlanId, PLAN_ORDER, PLANS, planForPrice, storageBytes, stripePrice, TRIAL_DAYS, TRIAL_PEOPLE, TRIAL_PLAN, type Feature, type Plan, type PlanId } from "./plans";
 
 // Billing with Stripe. Without STRIPE_SECRET_KEY billing is off: no trial clock, no limits
 // from plans, nothing read-only (for self-hosting and development).
@@ -74,6 +74,28 @@ async function orgBilling(orgId: string, db?: Db): Promise<OrgBilling> {
 export async function memberCount(orgId: string): Promise<number> {
   const rows = await query<{ n: number }>("SELECT count(*)::int AS n FROM memberships WHERE org_id = $1", [orgId]);
   return rows[0]?.n ?? 0;
+}
+
+export const TRIAL_FULL = `Your free trial covers up to ${TRIAL_PEOPLE} people, counting invites that have not been used yet. To add more, the firm's owner can choose a plan in Settings → Billing.`;
+export const TRIAL_FULL_JOINING = `This firm's free trial covers up to ${TRIAL_PEOPLE} people, and it is full. Ask the firm's owner to choose a plan, then try again.`;
+
+/**
+ * Whether a firm on the free trial has no place left for one more person. Counts its members and the open invites of
+ * other people; someone using an invite already has a place, so `countInvites` is false for them. Call it in the
+ * transaction that adds the person: it lets one through at a time, so two cannot both take the last place.
+ */
+export async function trialFull(db: Db, orgId: string, email: string, countInvites = true): Promise<boolean> {
+  if (!billingEnabled()) return false;
+  await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`people:${orgId}`]);
+  const r = await db.query<{ people: number }>(
+    `SELECT ((SELECT count(*) FROM memberships m WHERE m.org_id = o.id)
+           + (SELECT count(*) FROM member_invites i
+               WHERE $3 AND i.org_id = o.id AND i.expires_at > now() AND i.email <> $2
+                 AND NOT EXISTS (SELECT 1 FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.org_id = o.id AND u.email = i.email)))::int AS people
+       FROM organizations o WHERE o.id = $1 AND o.billing_status = 'trialing'`,
+    [orgId, email, countInvites],
+  );
+  return (r.rows[0]?.people ?? 0) >= TRIAL_PEOPLE;
 }
 
 const planOf = (id: string) => PLANS[isPlanId(id) ? id : TRIAL_PLAN];
@@ -264,6 +286,13 @@ async function closeOpenCheckouts(customer: string): Promise<void> {
 /** Stripe Tax works only after a head office address and tax registrations are set in Stripe, so it has its own switch. */
 const taxOn = () => process.env.STRIPE_TAX === "on";
 
+/** Days left in the free trial stay free, for the firm's first subscription only. One whose first payment never went through does not count. */
+function freeDays(b: OrgBilling, subs: Subscription[]): Record<string, string> {
+  const first = b.billing_status === "trialing" && !b.stripe_subscription_id && subs.every((s) => s.status.startsWith("incomplete"));
+  const free = first ? freeUntil(b.trial_ends_at) : null;
+  return free ? { "subscription_data[trial_end]": String(Math.floor(free.getTime() / SECOND_MS)) } : {};
+}
+
 /** A Stripe Checkout page for a plan, with one seat per member. */
 export async function startCheckout(orgId: string, user: { id: string; email: string }, planId: PlanId): Promise<string> {
   requireStripe();
@@ -271,7 +300,8 @@ export async function startCheckout(orgId: string, user: { id: string; email: st
   if (!price) throw new HttpError(BAD_REQUEST, `No Stripe price is set for the ${PLANS[planId].name} plan.`);
   const members = Math.max(1, await memberCount(orgId));
   const url = await oneAtATime(orgId, async (db) => {
-    const customer = await firmCustomer(db, orgId, (await orgBilling(orgId, db)).stripe_customer_id, user.email);
+    const firm = await orgBilling(orgId, db);
+    const customer = await firmCustomer(db, orgId, firm.stripe_customer_id, user.email);
     // Ask Stripe, not our own row: a payment made a moment ago may not have reached us yet.
     const subs = await stripe<{ data: Subscription[] }>(`/v1/subscriptions?customer=${customer}&status=all&${PAGE}`, {}, "GET");
     const live = subs.data.find((s) => SUB_STATUS[s.status] && SUB_STATUS[s.status] !== "canceled");
@@ -287,6 +317,7 @@ export async function startCheckout(orgId: string, user: { id: string; email: st
       "line_items[0][quantity]": String(members),
       client_reference_id: orgId,
       "subscription_data[metadata][org_id]": orgId,
+      ...freeDays(firm, subs.data),
       "metadata[org_id]": orgId,
       allow_promotion_codes: "true",
       "tax_id_collection[enabled]": "true",

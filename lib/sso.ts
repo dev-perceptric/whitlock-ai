@@ -1,6 +1,6 @@
 import "server-only";
 import { outbound } from "./outbound";
-import { queueSeatSync, requireFeature } from "./billing";
+import { queueSeatSync, requireFeature, TRIAL_FULL_JOINING, trialFull } from "./billing";
 import crypto from "node:crypto";
 import dns from "node:dns";
 import { DOMParser } from "@xmldom/xmldom";
@@ -205,8 +205,12 @@ export async function resolveIdentity(identity: Identity, forOrg: string | null 
       userId,
       identity.email,
     ]);
-    const joined = joinOrg ? await db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING RETURNING 1", [joinOrg, userId]) : { rows: [] };
+    const isMember = joinOrg ? (await db.query("SELECT 1 FROM memberships WHERE org_id = $1 AND user_id = $2", [joinOrg, userId])).rows.length > 0 : false;
+    const full = joinOrg && !isMember ? await trialFull(db, joinOrg, identity.email) : false;
+    const joined = joinOrg && !full ? await db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING RETURNING 1", [joinOrg, userId]) : { rows: [] };
     const orgs = await db.query<{ org_id: string }>("SELECT org_id FROM memberships WHERE user_id = $1 ORDER BY (org_id = $2) DESC, created_at", [userId, joinOrg ?? owner?.org_id ?? null]);
+    // Someone with another firm on Whitlock still signs in there.
+    if (full && (forOrg || !orgs.rows[0])) throw new SsoError(TRIAL_FULL_JOINING);
     if (!orgs.rows[0]) throw new SsoError("This account is not part of any firm.");
     return { userId, orgId: orgs.rows[0].org_id, joined: joined.rows.length > 0 };
   });

@@ -14,7 +14,9 @@ These prices are placeholders. Change them in `lib/plans.ts` and in Stripe toget
 
 ## How it works
 
-- A new firm gets a 14-day trial of the Team plan.
+- A new firm gets a 14-day trial of the Team plan, for up to 5 people (`TRIAL_PEOPLE`), counting invites not used yet. The cap holds until the firm chooses a plan. It is checked wherever someone can join: sending an invite, using one, single sign-on and SCIM. A firm that already had more keeps everyone.
+- A firm that chooses a plan during its trial keeps the free days left. Stripe needs the end of a free period 48 hours ahead, so the first payment is at the trial's end or 49 hours from now, whichever is later. Only a firm's first subscription gets this. During those days it has the plan's full limits.
+- Owners and admins get an email 3 days before the trial ends, and one when it has ended, saying the files are safe. Nothing is deleted.
 - An owner picks a plan in Settings → Billing. Stripe Checkout charges one seat per member.
 - Seats follow members. When someone joins or leaves, a job updates the Stripe quantity within a few seconds, with proration.
 - When a payment fails, a warning shows for 14 days. After that, and after a trial ends or a plan is canceled, the firm goes read-only: people can read and download, and new work returns 402.
@@ -35,3 +37,13 @@ The live Stripe account has the three products (`whitlock_starter`, `whitlock_te
 
 To change a price, add a new price to the product in Stripe, put its id in `deploy/settings.env`, and add it to the portal settings. Firms that already pay keep the old price.
 To test without real money, use a Stripe sandbox and a copy of Whitlock. A sandbox has its own keys, price ids and customers.
+
+
+## Running cost of the trial
+
+| Item | Beta (50 firms) | Growth (500 firms) |
+|---|---|---|
+| Trial emails through Resend, up to 4 for each owner and admin of a new firm (check the plan's monthly cap) | $0 | $0 |
+| Servers: no new service | $0 | $0 |
+
+The cap limits what one trial can cost. At about $11 of AI for a person who uses the whole allowance (`docs/ROADMAP.md`), a trial of 5 people costs at most about $55 for each calendar month it touches, so up to about $110 if it runs across two months. A firm that has chosen a plan and is still in its free days has no cap on people, and on the Firm plan each person's allowance is 5 million tokens.

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { api } from "@/lib/client";
 
 export type PlanCard = { id: string; name: string; price: string; tokens: string; storage: string; features: string[]; blurb: string };
@@ -20,6 +20,8 @@ export type BillingView = {
   storageUsed: string;
   storageLimit: string;
   storagePct: number;
+  /** When the first payment is due if a plan is chosen now. Null: right away. */
+  freeUntil: string | null;
   hasCustomer: boolean;
   isOwner: boolean;
   plans: PlanCard[];
@@ -42,6 +44,15 @@ function Meter({ label, used, limit, pct, testId }: { label: string; used: strin
       </div>
     </div>
   );
+}
+
+const never = () => () => {};
+const longDate = (iso: string, timeZone?: string) => new Date(iso).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone });
+
+/** The day the first payment is due, in the reader's own time zone once the page runs in their browser. */
+function FreeUntil({ iso }: { iso: string }) {
+  const day = useSyncExternalStore(never, () => longDate(iso), () => longDate(iso, "UTC"));
+  return <p className="space-top" data-testid="free-until">You won&apos;t be charged until {day}.</p>;
 }
 
 /** Plan, use, upgrade and manage billing. */
@@ -80,6 +91,7 @@ export function Billing({ view }: { view: BillingView }) {
           {busy === "portal" ? "Opening..." : "Manage billing"}
         </button>
       )}
+      {view.isOwner && view.freeUntil && <FreeUntil iso={view.freeUntil} />}
       {view.status !== "active" && (
         <div className="plans space-top">
           {view.plans.map((p) => (

@@ -2,7 +2,7 @@ import "server-only";
 import { forgetInbox } from "./inbox-triage";
 import { forgetConnections } from "./connectors";
 import { forgetNango } from "./nango";
-import { queueSeatSync } from "./billing";
+import { queueSeatSync, TRIAL_FULL, trialFull } from "./billing";
 import crypto from "node:crypto";
 import { query, withOrg, withTx, isUuid } from "./db";
 import { audit } from "./audit";
@@ -18,6 +18,7 @@ const SERVER_ERROR = 500;
 const BAD_REQUEST = 400;
 const UNAUTHORIZED = 401;
 const NOT_FOUND = 404;
+const PAYMENT_REQUIRED = 402;
 const CONFLICT = 409;
 const PASSWORD_BYTES = 32;
 const NAME_MAX = 120;
@@ -124,6 +125,7 @@ export async function createUser(orgId: string, body: ScimUserInput, base: strin
   const name = nameFrom(body, email);
   if (body.active === false) throw new ScimError(BAD_REQUEST, "Cannot create an inactive user.");
   const userId = await withTx(async (db) => {
+    const full = await trialFull(db, orgId, email);
     const existing = await db.query<{ id: string }>("SELECT id FROM users WHERE email = $1", [email]);
     const id =
       existing.rows[0]?.id ??
@@ -136,6 +138,7 @@ export async function createUser(orgId: string, body: ScimUserInput, base: strin
       ).rows[0].id;
     const added = await db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING RETURNING 1", [orgId, id]);
     if (!added.rows.length) throw new ScimError(CONFLICT, "This user is already a member.");
+    if (full) throw new ScimError(PAYMENT_REQUIRED, TRIAL_FULL);
     return id;
   });
   await withOrg(orgId, (db) => audit(db, orgId, null, "member.scim_added", email));

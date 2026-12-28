@@ -31,6 +31,16 @@ const FIRM_TOKENS = 5_000_000;
 const FIRM_GB = 1000;
 export const TRIAL_PLAN: PlanId = "team";
 export const TRIAL_DAYS = 14;
+/** How many people a firm can have during the trial, counting invites not used yet. */
+export const TRIAL_PEOPLE = 5;
+/** Stripe takes a free period's end only when it is at least 48 hours away. The hour on top is for getting there. */
+const MIN_FREE_MS = 49 * 60 * 60 * 1000;
+
+/** When the first payment is due if a firm on its first trial picks a plan now: the trial's end, or 49 hours from now when that is nearer. Null means right away. */
+export function freeUntil(trialEndsAt: Date, now = Date.now()): Date | null {
+  const end = new Date(trialEndsAt).getTime();
+  return end > now ? new Date(Math.max(end, now + MIN_FREE_MS)) : null;
+}
 /** Days after a failed payment before the firm turns read-only. */
 export const GRACE_DAYS = 14;
 

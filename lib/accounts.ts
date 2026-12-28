@@ -1,5 +1,5 @@
 import "server-only";
-import { queueSeatSync } from "./billing";
+import { queueSeatSync, TRIAL_FULL, TRIAL_FULL_JOINING, trialFull } from "./billing";
 import crypto from "node:crypto";
 import QRCode from "qrcode";
 import { query, withOrg, withTx } from "./db";
@@ -26,6 +26,7 @@ const MAX_PASSWORD = 200;
 const UNAUTHORIZED = 401;
 const CONFLICT = 409;
 const TOO_MANY = 429;
+const PAYMENT_REQUIRED = 402;
 
 // Accepts a plain email. Matches "a@b.co"; rejects "a@b" and "a b@c.d".
 // https://regex101.com/?regex=%5E%5B%5E%5Cs%40%5D%2B%40%5B%5E%5Cs%40%5D%2B%5C.%5B%5E%5Cs%40%5D%2B%24&testString=a%40b.co
@@ -120,13 +121,19 @@ export async function createMemberInvite(
   const member = await query("SELECT 1 FROM memberships m JOIN users u ON u.id = m.user_id WHERE m.org_id = $1 AND u.email = $2", [orgId, input.email]);
   if (member.length) throw new HttpError(CONFLICT, "This person is already a member.");
   const token = newToken();
-  const rows = await query<{ id: string }>(
-    `INSERT INTO member_invites (token_hash, org_id, email, name, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7)
-     ON CONFLICT (org_id, email) DO UPDATE SET token_hash = EXCLUDED.token_hash, name = EXCLUDED.name, role = EXCLUDED.role,
-       invited_by = EXCLUDED.invited_by, expires_at = EXCLUDED.expires_at
-     RETURNING id`,
-    [hashToken(token), orgId, input.email, input.name, input.role, inviter.id, new Date(Date.now() + INVITE_DAYS * DAY_MS)],
-  );
+  const { rows } = await withTx(async (db) => {
+    const full = await trialFull(db, orgId, input.email);
+    // Sending an open invite again adds nobody.
+    const open = full && (await db.query("SELECT 1 FROM member_invites WHERE org_id = $1 AND email = $2 AND expires_at > now()", [orgId, input.email])).rows.length > 0;
+    if (full && !open) throw new HttpError(PAYMENT_REQUIRED, TRIAL_FULL);
+    return db.query<{ id: string }>(
+      `INSERT INTO member_invites (token_hash, org_id, email, name, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (org_id, email) DO UPDATE SET token_hash = EXCLUDED.token_hash, name = EXCLUDED.name, role = EXCLUDED.role,
+         invited_by = EXCLUDED.invited_by, expires_at = EXCLUDED.expires_at
+       RETURNING id`,
+      [hashToken(token), orgId, input.email, input.name, input.role, inviter.id, new Date(Date.now() + INVITE_DAYS * DAY_MS)],
+    );
+  });
   const link = `${base}/join/${token}`;
   const emailed = await sendEmail({
     to: input.email,
@@ -159,6 +166,9 @@ export async function acceptMemberInvite(
   input: { name?: unknown; password?: unknown },
 ): Promise<{ userId: string; orgId: string }> {
   const result = await withTx(async (db) => {
+    // Checked before the invite is taken, in the same order as sending one, so the two never wait on each other.
+    const firm = (await db.query<{ org_id: string; email: string }>("SELECT org_id, email FROM member_invites WHERE token_hash = $1", [hashToken(token)])).rows[0];
+    const full = Boolean(firm) && (await trialFull(db, firm.org_id, firm.email, false));
     const inv = await db.query<{ id: string; org_id: string; email: string; role: string; name: string }>(
       "DELETE FROM member_invites WHERE token_hash = $1 AND expires_at > now() RETURNING id, org_id, email, role, name",
       [hashToken(token)],
@@ -178,7 +188,9 @@ export async function acceptMemberInvite(
             await hashPassword(checkPassword(input.password)),
           ])
         ).rows[0].id;
-    await db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING", [invite.org_id, userId, invite.role]);
+    const added = await db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1", [invite.org_id, userId, invite.role]);
+    // Nothing above is kept, so the invite still works once the firm has a plan.
+    if (full && added.rows.length) throw new HttpError(PAYMENT_REQUIRED, TRIAL_FULL_JOINING);
     return { userId, orgId: invite.org_id, email: invite.email };
   });
   await withOrg(result.orgId, (db) => audit(db, result.orgId, result.userId, "member.joined", result.email));
