@@ -9,7 +9,7 @@ add_secret() { touch secrets.env; grep -q "^$1=" secrets.env || { echo "$1=$(ope
 add_secret POSTGRES_PASSWORD
 add_secret APP_DB_PASSWORD
 add_secret CONNECTOR_KEY
-# app.env is optional and only lives on the server: ANTHROPIC_API_KEY=..., S3_*, RESEND_API_KEY, GOOGLE_*, MS_*
+# app.env is optional and only lives on the server: ANTHROPIC_API_KEY=..., S3_*, CLARITIA_*, GOOGLE_*, MS_*
 { cat settings.env secrets.env; [ -f app.env ] && cat app.env; true; } > .env
 chmod +x db-init.sh backup.sh
 

@@ -5,7 +5,7 @@ import { billingEnabled } from "./billing";
 import { firmProgress, STEP_TEXT, STEPS, type Step } from "./onboarding";
 
 // Trial emails to a firm's owners and admins: day 1, day 7, 3 days before the trial ends, and when it has ended.
-// Each goes out once. The first two say what the firm has not tried yet. Nothing is sent without Resend.
+// Each goes out once. The first two say what the firm has not tried yet. Nothing is sent while email is off.
 
 const DAY_MS = 86_400_000;
 const DAY_ONE = 1;
