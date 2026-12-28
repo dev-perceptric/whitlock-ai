@@ -6,7 +6,7 @@ export const SUBPROCESSORS: { name: string; purpose: string; data: string; locat
   { name: "Anthropic", purpose: "AI answers", data: "Questions and passages from files, per request. Not used for training.", location: "United States" },
   { name: "OVH Cloud", purpose: "Server, database, backups and file storage", data: "All stored firm data", location: "Region chosen at setup" },
   { name: "Cloudflare (if R2 storage is used)", purpose: "File storage", data: "Stored files", location: "Region chosen at setup" },
-  { name: "Resend", purpose: "Email: invites, sign-in codes, notices", data: "Names and email addresses", location: "United States" },
+  { name: "Amazon Web Services", purpose: "Email: invites, sign-in codes, notices", data: "Names and email addresses", location: "United States" },
   { name: "Stripe", purpose: "Billing", data: "Billing contact and payment card (Whitlock never sees card numbers)", location: "United States" },
   { name: "Voyage AI (if search by meaning is used)", purpose: "Finding relevant passages", data: "Passages from files and search questions", location: "United States" },
   { name: "Nango (if a connected app is used)", purpose: "Connections to Box, Dropbox, OneDrive (personal), Notion, Confluence and Slack", data: "Sign-in tokens, and the files and search results that pass through", location: "Per provider" },
@@ -130,5 +130,5 @@ export const QUESTIONNAIRE: [string, string, string][] = [
   ["Compliance", "Is the provider SOC 2 audited?", "[confirm: SOC 2 Type I in progress with the audit date]"],
   ["Compliance", "Is a DPA available?", "Yes. Download it from the trust page."],
   ["Incidents", "How fast are customers told about a breach?", "Without undue delay and within 72 hours of becoming aware of it."],
-  ["Subprocessors", "Which subprocessors are used?", "Anthropic, OVH Cloud, Cloudflare (if R2 storage is used), Resend, Stripe, Voyage AI (if search by meaning is used), Nango (if a connected app is used), an error tracking service (if used), and Google or Microsoft only when a firm turns them on. The list is on the trust page."],
+  ["Subprocessors", "Which subprocessors are used?", "Anthropic, OVH Cloud, Cloudflare (if R2 storage is used), Amazon Web Services, Stripe, Voyage AI (if search by meaning is used), Nango (if a connected app is used), an error tracking service (if used), and Google or Microsoft only when a firm turns them on. The list is on the trust page."],
 ];

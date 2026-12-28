@@ -2,7 +2,7 @@ import "server-only";
 import type { Db } from "./db";
 import { escapeHtml, sendEmail } from "./email";
 
-// In-app notifications (mentions and assignments). When Resend is set up, each one is also emailed.
+// In-app notifications (mentions and assignments). When email is set up, each one is also emailed.
 
 export type Notification = { id: string; kind: string; title: string; body: string; link: string; read_at: Date | null; created_at: Date };
 

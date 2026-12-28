@@ -16,7 +16,7 @@ How Whitlock protects firm data. Use this page to answer security questionnaires
 ## In transit
 
 - All traffic uses HTTPS (TLS 1.2 or newer) through Traefik with Let's Encrypt certificates. Plain HTTP redirects to HTTPS **[confirm]** on the Traefik entry point.
-- Calls to Anthropic, Stripe, Resend, Google and Microsoft use HTTPS.
+- Calls to Anthropic, Stripe, Claritia (our own email service), Google and Microsoft use HTTPS.
 
 ## At rest
 
@@ -73,7 +73,7 @@ Rules: production access only by SSH key; keys are removed the day a person leav
 | Anthropic | AI answers | Questions and passages from files, per request |
 | OVH Cloud | Server, database, backups, file storage | All stored data (encrypted where noted) |
 | Cloudflare (if R2 is used for storage) | File storage | Stored files |
-| Resend | Email (invites, sign-in codes, notices) | Names and email addresses |
+| Amazon Web Services | Email (invites, sign-in codes, notices) | Names and email addresses |
 | Stripe | Billing | Billing contact and card (Whitlock never sees card numbers) |
 | Google, Microsoft | Sign-in and file import, only when a firm turns them on | Sign-in identity, files the person picks |
 

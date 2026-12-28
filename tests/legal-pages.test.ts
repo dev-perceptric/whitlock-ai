@@ -26,7 +26,7 @@ test("deletion and backup times are the ones the code uses", () => {
 
 test("every outside company that receives firm data is on the security page", () => {
   const listed = SUBPROCESSORS.map((s) => s.name).join(" ");
-  ["Anthropic", "OVH", "Resend", "Stripe", "Voyage", "Nango", "Google", "Microsoft", "Cloudflare"].forEach((n) => assert.ok(listed.includes(n), n));
+  ["Anthropic", "OVH", "Amazon Web Services", "Stripe", "Voyage", "Nango", "Google", "Microsoft", "Cloudflare"].forEach((n) => assert.ok(listed.includes(n), n));
 });
 
 test("people accept the terms wherever they create an account or enter a Space", () => {

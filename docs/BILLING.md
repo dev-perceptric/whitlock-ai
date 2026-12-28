@@ -32,7 +32,7 @@ The live Stripe account has the three products (`whitlock_starter`, `whitlock_te
 
 1. In Stripe, create a secret key with only these permissions: **Write** for Customers, Checkout Sessions, Subscriptions, Customer portal and Webhook Endpoints, and **Read** for Charges.
 2. On the server, run `bash /docker/whitlock/deploy/stripe-setup.sh` and paste the key. It checks the permissions, creates the webhook, saves `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` in `deploy/app.env` and restarts Whitlock. Run it again to replace the key.
-3. Put the team's emails in `STAFF_EMAILS` in `deploy/app.env`. Refund and dispute emails also need `RESEND_API_KEY`.
+3. Put the team's emails in `STAFF_EMAILS` in `deploy/app.env`. Refund and dispute emails also need email to be on (`docs/OPERATIONS.md`).
 4. For sales tax, set the head office address and the tax registrations in Stripe Tax, then set `STRIPE_TAX=on`. Stripe collects tax only where there is a registration.
 
 To change a price, add a new price to the product in Stripe, put its id in `deploy/settings.env`, and add it to the portal settings. Firms that already pay keep the old price.
@@ -43,7 +43,7 @@ To test without real money, use a Stripe sandbox and a copy of Whitlock. A sandb
 
 | Item | Beta (50 firms) | Growth (500 firms) |
 |---|---|---|
-| Trial emails through Resend, up to 4 for each owner and admin of a new firm (check the plan's monthly cap) | $0 | $0 |
+| Trial emails through Claritia on Amazon SES, up to 4 for each owner and admin of a new firm ($0.10 per 1,000, check) | under $1 | under $1 |
 | Servers: no new service | $0 | $0 |
 
 The cap limits what one trial can cost. At about $11 of AI for a person who uses the whole allowance (`docs/ROADMAP.md`), a trial of 5 people costs at most about $55 for each calendar month it touches, so up to about $110 if it runs across two months. A firm that has chosen a plan and is still in its free days has no cap on people, and on the Firm plan each person's allowance is 5 million tokens.
