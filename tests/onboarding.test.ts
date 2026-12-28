@@ -18,8 +18,11 @@ const COLUMNS = 4;
 const TWO_DAYS_AGO = 2;
 const EIGHT_DAYS_AGO = 8;
 const TRIAL_DAYS = 14;
+const SERVER_ERROR = 500;
 const HALF_DAY = 0.5;
-const NEAR_END = 12.5;
+const NEAR_END = 11.5;
+const JUST_ENDED = 14.5;
+const LONG_ENDED = 18;
 
 const storageDir = fs.mkdtempSync(path.join(os.tmpdir(), "wl-ob-"));
 process.env.STORAGE_DIR = storageDir;
@@ -42,12 +45,13 @@ type Lib = {
 let lib: Lib;
 
 const sent: { to: string; subject: string; text: string }[] = [];
+let failing = false;
 const mailServer = http.createServer((req, res) => {
   const chunks: Buffer[] = [];
   req.on("data", (c: Buffer) => chunks.push(c));
   req.on("end", () => {
     sent.push(JSON.parse(Buffer.concat(chunks).toString("utf8")));
-    res.writeHead(OK, { "Content-Type": "application/json" }).end("{}");
+    res.writeHead(failing ? SERVER_ERROR : OK, { "Content-Type": "application/json" }).end("{}");
   });
 });
 const mine = () => sent.filter((m) => m.to === ownerEmail);
@@ -135,7 +139,7 @@ test("removing the sample deletes the sample Vault and thread only", opts, async
   assert.equal(left.real, TWO_DAYS_AGO, "the real Vault and thread stay");
 });
 
-test("trial emails are due on day 1, day 7 and 2 days before the trial ends", opts, () => {
+test("trial emails are due on day 1, day 7, 3 days before the trial ends and when it has ended", opts, () => {
   const now = Date.now();
   const firm = (ageDays: number) => ({
     id: org,
@@ -149,6 +153,10 @@ test("trial emails are due on day 1, day 7 and 2 days before the trial ends", op
   assert.deepEqual(lib.trial.dueKinds(firm(EIGHT_DAYS_AGO), now, true), ["day7"]);
   assert.deepEqual(lib.trial.dueKinds(firm(NEAR_END), now, true), ["ending"]);
   assert.deepEqual(lib.trial.dueKinds(firm(NEAR_END), now, false), [], "no trial clock without billing");
+  assert.deepEqual(lib.trial.dueKinds(firm(JUST_ENDED), now, true), ["ended"]);
+  assert.deepEqual(lib.trial.dueKinds(firm(JUST_ENDED), now, false), []);
+  assert.deepEqual(lib.trial.dueKinds(firm(LONG_ENDED), now, true), [], "no email about a trial that ended long ago");
+  assert.deepEqual(lib.trial.dueKinds({ ...firm(JUST_ENDED), billing_status: "active" }, now, true), [], "none to a firm with a plan");
 
   const none = Object.fromEntries(lib.ob.STEPS.map((s) => [s, false])) as Record<(typeof lib.ob.STEPS)[number], boolean>;
   const day1 = lib.trial.trialEmail("day1", "Acme Law", { ...none, upload: true }, "https://app.test", 0);
@@ -158,6 +166,9 @@ test("trial emails are due on day 1, day 7 and 2 days before the trial ends", op
   const ending = lib.trial.trialEmail("ending", "Acme Law", none, "https://app.test", TWO_DAYS_AGO);
   assert.equal(ending.subject, "Your Whitlock trial ends in 2 days");
   assert.ok(ending.text.includes("/settings#billing"));
+  const ended = lib.trial.trialEmail("ended", "Acme Law", none, "https://app.test", 1);
+  assert.equal(ended.subject, "Your Whitlock trial has ended, and your files are safe");
+  assert.ok(ended.text.includes("/settings#billing"));
 });
 
 test("each trial email goes out once, and a skipped day 1 email is not sent after day 7", opts, async () => {
@@ -175,6 +186,36 @@ test("each trial email goes out once, and a skipped day 1 email is not sent afte
   assert.deepEqual(mine().map((m) => m.subject), ["One week with Whitlock"]);
   const kinds = await lib.db.query<{ kind: string }>("SELECT kind FROM trial_emails WHERE org_id = $1 ORDER BY kind", [org]);
   assert.deepEqual(kinds.map((k) => k.kind), ["day1", "day7"], "day 1 is marked sent too");
+});
+
+test("the trial-ended email goes out once, even with two workers, and is tried again when no one got it", opts, async () => {
+  process.env.STRIPE_SECRET_KEY = "sk_test_x";
+  const set = (sql: string) => lib.db.query(`UPDATE organizations SET ${sql} WHERE id = $1`, [org]);
+  const wipe = () => lib.db.query("DELETE FROM trial_emails WHERE org_id = $1", [org]);
+  try {
+    await wipe();
+    await set("created_at = now() - interval '15 days', trial_ends_at = now() - interval '1 day'");
+    sent.length = 0;
+    failing = true;
+    await lib.trial.sendTrialEmails();
+    failing = false;
+    assert.equal(mine().length, 1, "tried");
+    sent.length = 0;
+    await Promise.all([lib.trial.sendTrialEmails(), lib.trial.sendTrialEmails()]);
+    await lib.trial.sendTrialEmails();
+    assert.deepEqual(mine().map((m) => m.subject), ["Your Whitlock trial has ended, and your files are safe"]);
+
+    for (const sql of ["billing_status = 'active'", "billing_status = 'trialing', delete_after = now() + interval '30 days'", "delete_after = NULL, trial_ends_at = now() - interval '30 days'"]) {
+      await wipe();
+      await set(sql);
+      sent.length = 0;
+      await lib.trial.sendTrialEmails();
+      assert.equal(mine().length, 0, sql);
+    }
+  } finally {
+    failing = false;
+    delete process.env.STRIPE_SECRET_KEY;
+  }
 });
 
 test("product numbers: staff only, counts match the database, and no client text", opts, async () => {

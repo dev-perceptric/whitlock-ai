@@ -121,7 +121,7 @@ registerJob("data-export", {
   failed: (job, message) => exportFailed(job.org_id ?? "", id(job.payload.exportId), message),
 });
 
-// Trial emails: day 1, day 7 and 2 days before the trial ends. Checked every hour.
+// Trial emails: day 1, day 7, 3 days before the trial ends and when it has ended. Checked every hour.
 registerJob("trial-emails", {
   run: async () => {
     await sendTrialEmails();
