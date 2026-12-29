@@ -11,6 +11,9 @@ add_secret APP_DB_PASSWORD
 add_secret CONNECTOR_KEY
 # app.env is optional and only lives on the server: ANTHROPIC_API_KEY=..., S3_*, CLARITIA_*, GOOGLE_*, MS_*
 { cat settings.env secrets.env; [ -f app.env ] && cat app.env; true; } > .env
+# A running container keeps the backup.sh it started with. Its checksum in the container's settings makes `up` below
+# start a new one when the script changes, and leave it alone when it doesn't.
+printf '\nBACKUP_SCRIPT_SUM=%s\n' "$(sha256sum backup.sh | cut -d' ' -f1)" >> .env
 chmod +x db-init.sh backup.sh
 
 COMPOSE=(docker compose -p whitlock -f docker-compose.yaml)
