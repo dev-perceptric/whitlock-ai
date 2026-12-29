@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Logo } from "@/components/Logo";
 import { Markdown } from "./Markdown";
 import {
   applyTrackedEdits,
@@ -110,7 +111,7 @@ export function WordPane() {
   return (
     <main className="wp" data-testid="word-pane">
       <header className="wp-head">
-        <span className="wp-brand">Whitlock</span>
+        <span className="wp-brand"><Logo /></span>
         {home && (
           <span className="wp-who small" data-testid="word-who">
             {home.user.name} · {home.org.name}
@@ -590,7 +591,7 @@ export function WordSignin({ name, firm }: { name: string; firm: string }) {
   }, []);
   return (
     <main className="wp" data-testid="word-signin-dialog">
-      <span className="wp-brand">Whitlock</span>
+      <span className="wp-brand"><Logo /></span>
       <p>
         {name} · {firm}
       </p>

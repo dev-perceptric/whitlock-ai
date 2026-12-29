@@ -24,6 +24,7 @@ import {
   Workflow,
   X,
 } from "lucide-react";
+import { Logo, LogoMark } from "@/components/Logo";
 import { api } from "@/lib/client";
 import { initials } from "@/lib/initials";
 import { Bell } from "./Bell";
@@ -129,8 +130,9 @@ export function Sidebar({
   return (
     <aside className={`sidebar ${navOpen ? "nav-open" : ""}`}>
       <div className="side-top">
-        <Link href="/chat" className="side-brand">
-          Whitlock
+        <Link href="/chat" className="side-brand" aria-label="Whitlock">
+          <Logo />
+          <LogoMark />
         </Link>
         <Bell unread={unread} />
         <button className="side-icon hide-collapsed" onClick={() => setPalette(true)} aria-label="Search" title="Search (⌘K)">

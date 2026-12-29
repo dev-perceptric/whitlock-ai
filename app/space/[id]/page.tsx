@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { Download, FileText, MessageSquare, PenLine } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { withOrg } from "@/lib/db";
 import { guestForSpace } from "@/lib/guests";
 import { getSpace, noteGuestView, spaceItems } from "@/lib/spaces";
@@ -34,7 +35,7 @@ export default async function GuestSpacePage({ params }: { params: Promise<{ id:
   return (
     <div className="guest">
       <header className="guest-head">
-        <div className="brand">Whitlock</div>
+        <div className="brand"><Logo /></div>
         <span className="dim small">Shared by {firm}</span>
         <span className="spacer" />
         <span className="small">{guest.email}</span>

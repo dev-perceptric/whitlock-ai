@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
+import { Logo } from "@/components/Logo";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
 import { AreaIcon } from "@/components/AreaIcon";
@@ -29,7 +30,7 @@ export default async function AssistantHome({ searchParams }: { searchParams: Pr
 
   return (
     <div className="assist-home">
-      <div className="assist-brand">Whitlock</div>
+      <div className="assist-brand"><Logo /></div>
       <div className="assist-col">
         <StartThread vaults={vaults} fixedVault={fixed} autoFocus initialMode={sp.mode === "draft" ? "draft" : "ask"} allowed={allowed} initialText={prompt} />
         <div className="disclaimer">Whitlock can make mistakes. Check answers against the cited sources.</div>
