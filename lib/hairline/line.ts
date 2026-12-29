@@ -77,7 +77,7 @@ function poseOf(i: number, t: number): Pose {
 
 /* ---------- what ends up on the board ---------- */
 
-/** Something drawn on the board: a path and its class. `tape` is a pink fill. */
+/** Something drawn on the board: a path and its class. `tape` is a gray fill on the public pages. */
 type Ink = { d: string; cls: "nf" | "nf lo" | "fo tape" | "tape" };
 type Sheet = { head: Ink[]; parts: Ink[][]; end?: Ink[] };
 
