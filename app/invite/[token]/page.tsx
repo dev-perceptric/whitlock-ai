@@ -1,3 +1,4 @@
+import { Logo } from "@/components/Logo";
 import { Agree } from "@/components/AuthForm";
 import { peekInvite } from "@/lib/spaces";
 
@@ -15,7 +16,7 @@ export default async function InvitePage({ params }: { params: Promise<{ token: 
     <main className="auth guest-auth">
       <div className="auth-form">
         <div className="auth-box">
-          <div className="brand">Whitlock</div>
+          <div className="brand"><Logo /></div>
           {invite ? (
             <>
               <h1>{invite.spaceName}</h1>

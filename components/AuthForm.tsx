@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import { Logo } from "@/components/Logo";
 import { api } from "@/lib/client";
 
 const MIN_PASSWORD = 8;
@@ -12,12 +13,13 @@ export function AuthShell({ title, sub, children }: { title: string; sub: string
   return (
     <main className="auth">
       <div className="auth-art">
-        <div className="brand">Whitlock</div>
+        <div className="brand"><Logo /></div>
         <div className="big">Your firm&apos;s documents, answered with the page and the quote.</div>
         <div className="foot">Threads · Vaults · Review tables · Workflows</div>
       </div>
       <div className="auth-form">
         <div className="auth-box">
+          <div className="auth-logo"><Logo /></div>
           <h1>{title}</h1>
           <p className="auth-sub">{sub}</p>
           {children}

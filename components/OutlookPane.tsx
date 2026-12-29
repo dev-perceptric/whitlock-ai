@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Logo } from "@/components/Logo";
 import { Markdown } from "./Markdown";
 import { call, SignedOut } from "@/lib/addin-client";
 import { emailWithFiles, inOutlook, onItemChanged, openReply, readEmail, attachmentContent, type OpenEmail } from "@/lib/mailbox";
@@ -111,7 +112,7 @@ export function OutlookPane() {
   return (
     <main className="wp" data-testid="outlook-pane">
       <header className="wp-head">
-        <span className="wp-brand">Whitlock</span>
+        <span className="wp-brand"><Logo /></span>
         {home && (
           <span className="wp-who small" data-testid="outlook-who">
             {home.user.name} · {home.org.name}
