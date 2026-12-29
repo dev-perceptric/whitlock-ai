@@ -33,4 +33,7 @@ for i in $(seq 1 40); do
 	[ "$i" = 40 ] && { "${COMPOSE[@]}" logs --tail 80 app; exit 1; }
 	sleep 3
 done
+# Every deploy builds here and leaves build files behind: 27 GB by 29 December. Drop the ones nothing has used for 3
+# days. This only touches build files, and a deploy still counts when it fails.
+docker builder prune -af --filter until=72h | tail -n 1 || true
 "${COMPOSE[@]}" ps --format 'table {{.Service}}\t{{.Status}}'
