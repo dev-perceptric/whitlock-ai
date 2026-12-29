@@ -27,7 +27,10 @@ main > .h-wrap { padding-top: 112px; padding-bottom: 112px; }
 .h-btn.plain:hover { background: var(--tape-2); }
 
 .h-head { display: flex; align-items: center; justify-content: space-between; min-height: 64px; margin: 0; padding: 8px max(32px, calc((100vw - 1248px) / 2)); background: #fff; }
-.h-brand { font: 800 22px/1 var(--besley), Georgia, serif; letter-spacing: -0.02em; text-decoration: none; }
+.h-brand { display: inline-flex; align-items: center; gap: 9px; font: 600 23px/1 var(--slab); letter-spacing: -0.035em; text-decoration: none; white-space: nowrap; }
+.logo-mark { flex: none; width: 1.3em; height: 1.3em; }
+.logo-top { fill: #c9c9c6; }
+.logo-side { fill: #8b8b88; }
 .h-head nav { display: flex; align-items: center; gap: 30px; font-size: 14px; font-weight: 500; }
 .h-head nav a { text-decoration: none; white-space: nowrap; }
 .h-head nav a:not(.h-btn):hover { text-decoration: underline; }
@@ -110,6 +113,8 @@ main > .h-wrap { padding-top: 112px; padding-bottom: 112px; }
 .h-foot nav :is(a:first-child, b) { color: #fff; font-weight: 600; }
 .h-foot nav a:hover { text-decoration: underline; }
 .h-foot .h-brand { color: #fff; }
+.h-foot .logo-top { fill: #a3a3a0; }
+.h-foot .logo-side { fill: #626260; }
 .h-foot p { max-width: 88ch; }
 .h-foot p + p { margin-top: 10px; }
 .home .h-foot :focus-visible { outline-color: #fff; }
