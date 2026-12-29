@@ -2,7 +2,7 @@
 
 /* the drawing, and the steps that keep time with it */
 .p-process { position: relative; margin-top: 40px; }
-.home .p-line { --bg: var(--stone); width: 100%; margin: 0; aspect-ratio: 1200 / 430; border-radius: 18px; background: var(--stone); overflow: hidden; }
+.home .p-line { --bg: var(--stone); width: 100%; margin: 0; aspect-ratio: 1200 / 430; border-radius: 12px; background: var(--stone); overflow: hidden; }
 .home .hairline .tape { fill: var(--tape); }
 .p-line .scan { stroke: var(--line-soft); }
 .home .p-line .scan.hi { stroke: var(--tape); stroke-width: 4; }
@@ -22,15 +22,15 @@
 
 /* a drawing beside each point */
 .home .p-drawn { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 48px; }
-.p-drawn li { padding: 28px 28px 30px; border-radius: 18px; background: var(--stone); }
+.p-drawn li { padding: 28px 28px 30px; border-radius: 12px; background: var(--stone); }
 .p-drawn .hairline { --bg: var(--stone); width: min(240px, 100%); margin: 0 auto 22px; }
 .p-drawn h3 { font-size: 20px; font-weight: 600; line-height: 1.35; }
-.home .p-drawn p { margin-top: 6px; color: #55524c; text-wrap: pretty; }
+.home .p-drawn p { margin-top: 6px; color: #666666; text-wrap: pretty; }
 
 /* smaller ones, on cards and lists */
 .p-cards .hairline { --bg: var(--stone); width: 128px; margin: -6px 0 14px; }
 .s-facts .hairline { width: 128px; margin: 0 0 14px; }
-.home .f-safe dl .hairline { --bg: var(--pen); --line: #fff; --line-mid: #b9b5ae; --line-soft: #7d7a74; width: 124px; margin: 0 0 14px; }
+.home .f-safe dl .hairline { --bg: var(--pen); --line: #fff; --line-mid: #b5b5b5; --line-soft: #7a7a7a; width: 124px; margin: 0 0 14px; }
 .home .f-safe .hairline .sil.hi:not(.nf):not(.fo) { stroke: var(--tape); }
 
 @media (hover: hover) and (pointer: fine) { .p-cards a:hover .hairline { --bg: var(--tape-2); } }
