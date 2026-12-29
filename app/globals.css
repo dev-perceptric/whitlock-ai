@@ -750,7 +750,8 @@ a.link, button.link { color: var(--ink); background: none; border: 0; padding: 0
 /* Word task pane: narrow, inside Word */
 .wp { padding: 14px; max-width: 520px; margin: 0 auto; font-size: 14px; }
 .wp-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
-.wp-brand .logo { height: 24px; }
+/* Small enough to share one row with the name and firm in a narrow panel. */
+.wp-brand .logo { height: 16px; }
 .wp-who { color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .wp-signin p { color: var(--ink-2); }
 .wp-mail { display: flex; flex-direction: column; gap: 2px; margin-bottom: 8px; }
