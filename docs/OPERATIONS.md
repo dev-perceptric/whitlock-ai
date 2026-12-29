@@ -74,6 +74,7 @@ docker compose -p whitlock exec app node scripts/copy-storage.ts
 ## Backups
 
 The `backup` service dumps the database every night into the `backups` volume and keeps 30 days.
+A deploy restarts it when `deploy/backup.sh` has changed, so the new script is used from the next dump on.
 When cloud storage is on, the app copies each new dump to the bucket under `backups/` within an hour,
 and removes copies older than 30 days. Files in the bucket are the off-server copy.
 

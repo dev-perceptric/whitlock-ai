@@ -147,6 +147,8 @@ services:
         condition: service_healthy
     environment:
       POSTGRES_PASSWORD: "${POSTGRES_PASSWORD}"
+      # Changes with backup.sh, so a deploy restarts this service when the script is new (deploy.sh).
+      BACKUP_SCRIPT_SUM: "${BACKUP_SCRIPT_SUM:-}"
     entrypoint: ["/bin/sh", "/backup.sh"]
     volumes:
       - ./backup.sh:/backup.sh:ro
