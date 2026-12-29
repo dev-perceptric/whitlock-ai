@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoMark } from "@/components/Logo";
 import { onApp, onSite } from "@/lib/site";
 import { SiteMenu } from "./SiteMenu";
 
@@ -7,7 +8,7 @@ export function SiteHead({ home = false }: { home?: boolean }) {
   const links = [{ name: "Security", href: home ? "#safety" : "/trust" }, { name: "Pricing", href: home ? "#price" : "/pricing" }];
   return (
     <header className="h-head">
-      <Link href={onSite("/")} className="h-brand">Whitlock</Link>
+      <Link href={onSite("/")} className="h-brand"><LogoMark />Whitlock</Link>
       <nav aria-label="Main">
         <SiteMenu links={links} login={onApp("/login")} />
         {links.map((l) => <a key={l.name} href={l.href} className="h-wide">{l.name}</a>)}

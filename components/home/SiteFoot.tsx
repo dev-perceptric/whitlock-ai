@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoMark } from "@/components/Logo";
 import { COMPANY, COMPANY_ADDRESS, SUPPORT_EMAIL } from "@/lib/company";
 import { INDUSTRIES_PATH, INDUSTRY_ITEMS, industryPath } from "@/lib/industries";
 import { PLATFORM_ITEMS, platformPath } from "@/lib/platform";
@@ -12,7 +13,7 @@ export function SiteFoot() {
   return (
     <footer className="h-foot">
       <div className="h-wrap">
-        <Link href={onSite("/")} className="h-brand">Whitlock</Link>
+        <Link href={onSite("/")} className="h-brand"><LogoMark />Whitlock</Link>
         <div className="h-foot-cols">
           <nav aria-label="Features">
             <Link href="/platform">Features</Link>
