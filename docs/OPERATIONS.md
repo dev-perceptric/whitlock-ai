@@ -71,6 +71,10 @@ docker compose -p whitlock exec app node scripts/copy-storage.ts
    `/api/health` then shows `"browserUploads": true`. When the rule is missing it shows `false`,
    and admins see a warning on the Settings page. It does not change `ok`, since the rest of the app still works.
 
+## Disk space
+
+Each deploy builds on the server, then clears build files that nothing has used for 3 days, for every app there.
+
 ## Backups
 
 The `backup` service dumps the database every night into the `backups` volume and keeps 30 days.
