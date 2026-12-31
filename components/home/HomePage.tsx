@@ -33,9 +33,9 @@ const FAQ = [
 ];
 
 const STEPS = [
-  { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
-  { title: "Give Whitlock the task", text: "Ask a question, compare a set of contracts or request a draft." },
-  { title: "Check the source", text: "Open the passage behind each point, make your edits and download the result." },
+  { title: "Add your files", text: "Drop in PDFs, Word files, spreadsheets, email or a whole zip. Up to 5,000 files at a time go into one Vault for the matter." },
+  { title: "Give Whitlock the work", text: "Ask a question, put 20 questions to every contract, or run a ready-made NDA review, deposition summary or lease abstract." },
+  { title: "Check, edit, export", text: "Open the quote on its original page. Correct what you want, then download the work for Word or Excel." },
 ];
 
 /** The front page, for people who aren’t signed in. */
@@ -50,11 +50,11 @@ export function HomePage() {
 
         {/* The button at the end stays at the bottom of the window until this part of the page has gone by. */}
         <div className="f-long">
-          <Steps title="From matter files to checked work in three steps." steps={STEPS} />
+          <Steps title="From a pile of files to finished work in three steps" steps={STEPS} />
           <Product />
           <section className="f-show">
             <Eyebrow icon={MonitorPlay}>Demo</Eyebrow>
-            <h2>From the first question to the finished draft.</h2>
+            <h2>Watch one matter go from question to draft</h2>
             <Film />
           </section>
           <Areas />
@@ -86,7 +86,7 @@ export function HomePage() {
         </section>
 
         <Reading />
-        <Closing title="Try Whitlock at your firm." />
+        <Closing title="Try Whitlock on one of your matters" />
       </main>
       <SiteFoot />
     </div>

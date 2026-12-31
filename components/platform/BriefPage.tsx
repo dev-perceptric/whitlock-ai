@@ -67,7 +67,7 @@ export function BriefPage({ page, demo, cards, up, next }: PageProps) {
 
         {page.does && (
           <section className="h-wrap p-points">
-            <h2>What Whitlock does</h2>
+            <h2>{page.doesTitle}</h2>
             <Rows items={page.does} />
           </section>
         )}

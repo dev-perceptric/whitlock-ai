@@ -28,10 +28,10 @@ export function Safety() {
       <div className="f-two">
         <div>
           <Eyebrow icon={Lock}>Security</Eyebrow>
-          <h2>Security for client information.</h2>
+          <h2>Your client’s files stay your client’s</h2>
           <Link href="/trust" className="h-btn plain small">Review our security measures<ArrowUpRight size={14} aria-hidden /></Link>
         </div>
-        <p>Confidentiality is a professional duty. Whitlock is designed to help your firm keep it, from the way files are stored to the record of who opened them.</p>
+        <p>You decide who can open each matter, and there is a record of who did. Your files are never used to train AI models.</p>
       </div>
       <ol>
         {PARTS.map((part, i) => (

@@ -12,11 +12,11 @@ import { Wheel } from "./Wheel";
 type Kind = { name: string; area: AreaSlug; text: string; jobs: { name: string; to: string }[] };
 
 const KINDS: Kind[] = [
-  { name: "Litigation", area: "litigation", text: "Establish the facts and prepare for depositions, with every point tied to its page and line.", jobs: [{ name: "Depositions", to: casePath("deposition-digests") }, { name: "Chronologies", to: casePath("case-chronologies") }] },
-  { name: "Corporate", area: "corporate", text: "Review agreements, conduct due diligence and keep the issues in one list.", jobs: [{ name: "NDAs", to: casePath("nda-review") }, { name: "Diligence", to: casePath("diligence-issues-lists") }] },
-  { name: "Real estate", area: "real-estate", text: "Summarize leases and compare whole portfolios.", jobs: [{ name: "Lease abstracts", to: casePath("lease-abstracts") }] },
-  { name: "Employment", area: "employment", text: "Review agreements, policies and severance offers.", jobs: [{ name: "Agreements", to: casePath("employment-agreement-review") }, { name: "Severance", to: casePath("severance-review") }] },
-  { name: "Personal injury", area: "personal-injury", text: "Organize medical records. Sample records only at present.", jobs: [{ name: "Timelines", to: platformPath("medical-chronologies") }, { name: "Demands", to: platformPath("settlement-demands") }] },
+  { name: "Litigation", area: "litigation", text: "Get the timeline, the key admissions and draft discovery responses, with the page and line for each.", jobs: [{ name: "Depositions", to: casePath("deposition-digests") }, { name: "Chronologies", to: casePath("case-chronologies") }] },
+  { name: "Corporate", area: "corporate", text: "Turn a data room into a ranked issues list, and find the contracts that need consent.", jobs: [{ name: "NDAs", to: casePath("nda-review") }, { name: "Diligence", to: casePath("diligence-issues-lists") }] },
+  { name: "Real estate", area: "real-estate", text: "Get each lease on one page, with reminders before notice dates.", jobs: [{ name: "Lease abstracts", to: casePath("lease-abstracts") }] },
+  { name: "Employment", area: "employment", text: "Find the terms that may not hold up, and draft the severance reply.", jobs: [{ name: "Agreements", to: casePath("employment-agreement-review") }, { name: "Severance", to: casePath("severance-review") }] },
+  { name: "Personal injury", area: "personal-injury", text: "Go from records to demand letter. Sample records only at present.", jobs: [{ name: "Timelines", to: platformPath("medical-chronologies") }, { name: "Demands", to: platformPath("settlement-demands") }] },
 ];
 
 const NAMES = [...AREA_ITEMS.map((a) => ({ name: a.name, href: areaPath(a.slug) })), ...INDUSTRY_ITEMS.map((i) => ({ name: i.name, href: industryPath(i.slug) }))];
@@ -28,7 +28,7 @@ export function Areas() {
       <section className="h-wrap f-turn">
         <div>
           <Eyebrow icon={Layers}>Practice areas</Eyebrow>
-          <h2>Built for every practice group and the industries you serve.</h2>
+          <h2>See what Whitlock does for your practice</h2>
         </div>
         <Wheel items={NAMES} />
       </section>

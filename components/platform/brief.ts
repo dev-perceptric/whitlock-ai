@@ -13,6 +13,8 @@ export type Brief = {
   lede: string;
   /** Something people need to know before they rely on this. */
   care?: string;
+  /** The heading above the three points. */
+  doesTitle?: string;
   /** The three features that matter most, each with a finding next to its document. The overview pages show their cards instead. */
   does?: [Step & { clip: ProofName }, Step & { clip: ProofName }, Step & { clip: ProofName }];
   /** The heading above the three steps. */
