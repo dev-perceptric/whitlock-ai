@@ -5,7 +5,6 @@ import { PAGE_DEMO } from "@/components/demo/demos";
 import { PAGE_ICON } from "@/components/demo/icons";
 import { Drawing } from "@/components/Drawing";
 import { WorksWith } from "@/components/demo/WorksWith";
-import { EXTRAS } from "@/components/platform/extras";
 import { OVERVIEW } from "@/components/platform/pages";
 import { PlatformPage } from "@/components/platform/PlatformPage";
 import { PLATFORM_GROUPS, PLATFORM_ITEMS, platformPath } from "@/lib/platform";
@@ -32,5 +31,5 @@ const tools = (
 const demos = <DemoPicker label="Feature" items={PLATFORM_ITEMS.map((i) => ({ name: i.name, icon: PAGE_ICON[i.slug], demo: PAGE_DEMO[i.slug] }))} />;
 
 export default function PlatformOverview() {
-  return <PlatformPage page={OVERVIEW} demo={demos} extra={EXTRAS.overview} top={<>{tools}<WorksWith /></>} />;
+  return <PlatformPage page={OVERVIEW} demo={demos} top={<>{tools}<WorksWith /></>} />;
 }

@@ -14,7 +14,7 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
       { clip: "duplicate", title: "Add up the medical bills", text: "Get a total for each provider, with possible duplicate charges marked." },
       { clip: "confirm", title: "Draft the demand letter", text: "Begin with a first draft built from the records, then edit and approve it." },
     ],
-    outcome: "timeline",
+    steps: "From case file to demand letter in three steps",
     how: [
       { title: "Add the case file", text: "Upload the accident report, records and bills." },
       { title: "Whitlock reads it", text: "Visits, injuries and bills are put in order." },
@@ -25,7 +25,6 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
       { q: "Can defense firms use Whitlock?", a: "Yes. The tools were designed for plaintiff work, but the timeline and billing totals also help a defense team assess a claim." },
       SCANS,
     ],
-    photo: "doctor",
     also: ["medical-chronologies", "medical-specials", "settlement-demands"],
   },
 
@@ -39,7 +38,7 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
       { clip: "depo", title: "Summarize depositions", text: "Read the testimony by topic, with key admissions and where to find them." },
       { clip: "objection", title: "Draft discovery responses", text: "Get a draft response to each request, with suggested objections." },
     ],
-    outcome: "timeline",
+    steps: "From case file to checked facts in three steps",
     how: [
       { title: "Add the case file", text: "Upload pleadings, emails and transcripts." },
       { title: "Whitlock reads it", text: "People, dates and events are identified." },
@@ -50,7 +49,6 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
       { q: "Can we rely on the deadlines it suggests?", a: "Confirm each one first. Suggested deadlines are marked for a lawyer to check against the court’s rules." },
       PRIVATE,
     ],
-    photo: "stone",
   },
 
   corporate: {
@@ -63,7 +61,7 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
       { clip: "risk", title: "Run due diligence", text: "See the issues in a data room, ranked by risk, and decide where to look first." },
       { clip: "closing", title: "Manage the closing", text: "Track signatures, consents and filings on one checklist." },
     ],
-    outcome: "table",
+    steps: "From data room to closing in three steps",
     how: [
       { title: "Add the data room", text: "Upload a folder or a zip file." },
       { title: "Whitlock reads it", text: "Risks and required consents are identified." },
@@ -74,7 +72,6 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
       { q: "Will it find every risk?", a: "No automated review is complete. Read the key contracts in full before you rely on the result." },
       PRIVATE,
     ],
-    photo: "drafting",
   },
 
   "real-estate": {
@@ -87,7 +84,7 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
       { clip: "table", title: "Compare a portfolio", text: "Ask the same questions of every lease and see the answers in one table." },
       { clip: "reminder", title: "Track key dates", text: "Your team is reminded 90, 30 and 7 days before the dates in the leases you track." },
     ],
-    outcome: "table",
+    steps: "From lease to key terms in three steps",
     how: [
       { title: "Add the leases", text: "Upload each lease with its amendments." },
       { title: "Whitlock reads them", text: "Terms and dates are identified." },
@@ -98,7 +95,6 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
       { q: "Can we use our own summary format?", a: "Yes. Choose the terms you want, then save the format for your firm." },
       PRIVATE,
     ],
-    photo: "walking",
     also: ["document-review-matrix", "redlining-and-matter-email"],
   },
 
@@ -110,9 +106,9 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
     does: [
       { clip: "flags", title: "Review agreements", text: "See which terms may not be enforceable where the employee works." },
       { clip: "reply", title: "Respond to severance offers", text: "See the main concerns and start from a draft reply to the employer." },
-      { clip: "wall", title: "Keep sensitive files private", text: "Choose who can open files about pay, health or complaints." },
+      { clip: "wall-pay", title: "Keep sensitive files private", text: "Choose who can open files about pay, health or complaints." },
     ],
-    outcome: "letter",
+    steps: "From document to response in three steps",
     how: [
       { title: "Add the document", text: "Upload it and say where the employee works." },
       { title: "Whitlock reads it", text: "Terms of concern are marked." },
@@ -123,7 +119,6 @@ export const AREA_CONTENT: Record<AreaSlug, AreaBrief> = {
       { q: "Can we use it for employers and employees?", a: "Yes. The severance review is written for the employee, and you can change it for the employer." },
       { q: "Can Whitlock review a handbook?", a: "Yes. It compares the handbook with a new rule, shows what is missing and suggests wording." },
     ],
-    photo: "laptops",
     also: ["redlining-and-matter-email"],
   },
 };
@@ -134,7 +129,7 @@ export const AREAS_OVERVIEW: Brief = {
   description: "See what Whitlock does for personal injury, litigation, corporate, real estate and employment lawyers.",
   h1: "Whitlock by practice area",
   lede: "Every practice has its own documents and its own demands. Choose yours to see how Whitlock supports the work.",
-  outcome: "list",
+  steps: "From documents to checked findings in three steps",
   how: [
     { title: "Add your documents", text: "Upload the files for the matter." },
     { title: "Choose a task", text: "Pick one of the ready-made workflows." },
@@ -145,5 +140,4 @@ export const AREAS_OVERVIEW: Brief = {
     { q: "Does each practice area cost extra?", a: "No. All of them are included in every plan." },
     PRIVATE,
   ],
-  photo: "citing",
 };

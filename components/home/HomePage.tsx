@@ -1,6 +1,7 @@
 import { ArrowUpRight, MessageCircleQuestion, MonitorPlay, Tag } from "lucide-react";
 import Link from "next/link";
 import { PLAN_VIEWS } from "@/lib/plan-details";
+import { Steps } from "@/components/platform/Steps";
 import { TRIAL_DAYS } from "@/lib/plans";
 import { onApp } from "@/lib/site";
 import { Areas } from "./Areas";
@@ -21,6 +22,7 @@ import { Safety } from "./Safety";
 import { SiteFoot } from "./SiteFoot";
 import { SiteHead } from "./SiteHead";
 import { Tools } from "./Tools";
+import { Versus } from "./Versus";
 
 const FAQ = [
   { q: "How do we verify an answer?", a: "Chat answers and review tables link to the supporting passage. When Whitlock cannot match a fact to its source, it marks the item for review. A lawyer should review all output before it is relied on." },
@@ -28,6 +30,12 @@ const FAQ = [
   { q: "Which file types are supported?", a: "PDF, Word, Excel, PowerPoint and email. Scanned pages must first be processed with text recognition." },
   { q: "What happens when the trial ends?", a: "No credit card is required, so there is no charge. Your files remain available to read and download." },
   { q: "Does Whitlock provide legal advice?", a: "No. Whitlock is software that supports legal professionals, who remain responsible for their work." },
+];
+
+const STEPS = [
+  { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
+  { title: "Give Whitlock the task", text: "Ask a question, compare a set of contracts or request a draft." },
+  { title: "Check the source", text: "Open the passage behind each point, make your edits and download the result." },
 ];
 
 /** The front page, for people who aren’t signed in. */
@@ -42,14 +50,16 @@ export function HomePage() {
 
         {/* The button at the end stays at the bottom of the window until this part of the page has gone by. */}
         <div className="f-long">
+          <Steps title="From matter files to checked work in three steps." steps={STEPS} />
+          <Product />
           <section className="f-show">
             <Eyebrow icon={MonitorPlay}>Demo</Eyebrow>
             <h2>From the first question to the finished draft.</h2>
             <Film />
           </section>
           <Areas />
+          <Versus />
           <Safety />
-          <Product />
           <Figures />
           <a href={signup} className="h-btn f-float">Start free trial<ArrowUpRight size={15} aria-hidden /></a>
         </div>

@@ -56,11 +56,8 @@
 .f-kinds ul { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 48px; text-align: left; }
 .f-kinds li { position: relative; grid-column: span 2; display: flex; flex-direction: column; padding: 0 24px 24px; border-radius: 12px; background: var(--shade); overflow: hidden; }
 .f-kinds li:nth-child(-n + 2) { grid-column: span 3; }
-.f-art { display: grid; place-items: center; height: 300px; margin: 0 -24px 24px; overflow: hidden; }
-.f-kinds li:nth-child(-n + 2) .f-art { display: block; place-items: start; height: 380px; padding: 36px 0 0 36px; }
-.f-art img { display: block; width: 780px; max-width: none; height: auto; border-radius: 8px 0 0 8px; box-shadow: 0 0 0 1px rgba(17, 17, 17, .06), 0 14px 34px -10px rgba(17, 17, 17, .28); }
-.home .f-art .hairline { --bg: #ebebea; width: min(290px, 84%); margin: 0; }
-.home .f-art .hairline .sil.hi:not(.nf):not(.fo) { fill: #fff; }
+.f-kinds .w-art { flex: none; height: 270px; margin: 0 -24px 24px; border-radius: 0; background: none; }
+.f-kinds li:nth-child(-n + 2) .w-art { height: 320px; }
 .f-kinds h3 { font-size: 18px; font-weight: 500; line-height: 1.3; letter-spacing: -0.02em; }
 .f-kinds h3 a { text-decoration: none; }
 .f-kinds h3 a::after { content: ""; position: absolute; inset: 0; }
@@ -85,7 +82,7 @@
 .f-safe dt { font-weight: 500; }
 .home .f-safe dd { max-width: 27em; margin-top: 4px; color: var(--soft); }
 
-.f-product .k-tiles { margin-top: 64px; }
+.f-product > .h-btn { display: flex; width: fit-content; margin: 56px auto 0; }
 
 /* large figures on black */
 .f-figures { text-align: center; }
@@ -175,10 +172,7 @@
   .f-panel > div { padding: 18px 12px 20px; }
   .home .f-panel .ad-pick { gap: 4px; margin: 0 0 18px; }
   .home .f-panel :is(.ad-pick, .ad-bar li) button { min-height: 44px; }
-  .f-art, .f-kinds li:nth-child(-n + 2) .f-art { height: 250px; }
-  .f-kinds li:nth-child(-n + 2) .f-art { padding: 24px 0 0 24px; }
-  .f-art img { width: 560px; }
-  .f-safe ol, .f-product .k-tiles { margin-top: 40px; }
+  .f-safe ol { margin-top: 40px; }
   /* the header already keeps the same button in view */
   .home .f-float { display: none; }
   .f-figures dl > div { min-height: 88px; }

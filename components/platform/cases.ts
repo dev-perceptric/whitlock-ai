@@ -8,11 +8,11 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     h1: "NDA review",
     lede: "Whitlock reads the NDA, explains why each risk matters and suggests wording that you can apply in Word.",
     does: [
-      { clip: "redline", title: "Review the risky terms", text: "Each risk is explained, with suggested wording you can apply in Word." },
-      { clip: "verify", title: "Compare many NDAs", text: "See how the terms differ across all your NDAs in one table." },
-      { clip: "build", title: "Use your own standards", text: "Save your firm’s review steps and apply them to each new NDA." },
+      { clip: "redline-nda", title: "Review the risky terms", text: "Each risk is explained, with suggested wording you can apply in Word." },
+      { clip: "nda-table", title: "Compare many NDAs", text: "See how the terms differ across all your NDAs in one table." },
+      { clip: "nda-steps", title: "Use your own standards", text: "Save your firm’s review steps and apply them to each new NDA." },
     ],
-    outcome: "redline",
+    steps: "From NDA to tracked changes in three steps",
     how: [
       { title: "Add the NDA", text: "Upload the file or paste the text." },
       { title: "Review the risks", text: "The most serious ones are listed first." },
@@ -23,7 +23,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Does it work for one-way and mutual NDAs?", a: "Yes. Both are supported." },
       PRIVATE,
     ],
-    photo: "typing",
   },
 
   "purchase-agreement-review": {
@@ -33,10 +32,10 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     lede: "Whitlock summarizes the deal and sets out the main issues for the buyer, the most important first, with suggested changes.",
     does: [
       { clip: "terms", title: "See the deal in one table", text: "Price, escrow and closing conditions, each with its section." },
-      { clip: "redline", title: "Suggest changes in Word", text: "Apply suggested changes in Word, with the reason beside each one." },
+      { clip: "redline-purchase", title: "Suggest changes in Word", text: "Apply suggested changes in Word, with the reason beside each one." },
       { clip: "closing", title: "Track what is left to close", text: "Keep consents, certificates and payments on one checklist." },
     ],
-    outcome: "list",
+    steps: "From first draft to response in three steps",
     how: [
       { title: "Add the agreement", text: "Upload the latest draft." },
       { title: "Review the issues", text: "The most important ones are listed first." },
@@ -47,7 +46,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Does it work for stock and asset purchases?", a: "Yes. Both are supported." },
       { q: "Does it replace a lawyer’s review?", a: "No. It gives the lawyer a first review to check against the agreement." },
     ],
-    photo: "formal",
   },
 
   "change-of-control-review": {
@@ -57,10 +55,10 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     lede: "Whitlock reads the contracts in a deal and shows which ones need consent before closing, with the clause behind each result.",
     does: [
       { clip: "consent", title: "Find who must consent", text: "Each contract is marked as consent needed, not needed or unclear." },
-      { clip: "closing", title: "Track each consent", text: "Record when each consent is requested and received." },
-      { clip: "verify", title: "Share the review", text: "Assign contracts to your team and see what has been checked." },
+      { clip: "consent-track", title: "Track each consent", text: "Record when each consent is requested and received." },
+      { clip: "consent-verify", title: "Share the review", text: "Assign contracts to your team and see what has been checked." },
     ],
-    outcome: "table",
+    steps: "From data room to consent list in three steps",
     how: [
       { title: "Add the contracts", text: "Upload them with their amendments." },
       { title: "Review the results", text: "Read the clause behind each result." },
@@ -71,7 +69,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Will Whitlock find every clause?", a: "No automated review is complete. Read the key contracts in full before you rely on the result." },
       PRIVATE,
     ],
-    photo: "street",
   },
 
   "diligence-issues-lists": {
@@ -82,9 +79,9 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     does: [
       { clip: "risk", title: "Rank the issues by risk", text: "See the most serious issues first, each with a suggested action." },
       { clip: "consent", title: "Find required consents", text: "See which contracts need consent before the deal can close." },
-      { clip: "wall", title: "Limit access to the deal team", text: "Choose who can open the data room and block anyone with a conflict." },
+      { clip: "wall-deal", title: "Limit access to the deal team", text: "Choose who can open the data room and block anyone with a conflict." },
     ],
-    outcome: "list",
+    steps: "From data room to issues list in three steps",
     how: [
       { title: "Add the data room", text: "Upload a folder or a zip file." },
       { title: "Set the priorities", text: "Describe what matters most to the client." },
@@ -95,7 +92,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Can several people work on the review?", a: "Yes. You can assign documents, add comments and mark each one as checked." },
       { q: "Can we export the list?", a: "Yes. You can download it as a Word document." },
     ],
-    photo: "focus",
   },
 
   "deposition-digests": {
@@ -108,7 +104,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { clip: "conflict", title: "Find conflicting accounts", text: "Compare the testimony with the other documents in the case." },
       { clip: "draft", title: "Use it in a motion", text: "Turn the testimony into a draft in court format." },
     ],
-    outcome: "answer",
+    steps: "From transcript to summary in three steps",
     how: [
       { title: "Add the transcript", text: "Upload a version with page and line numbers." },
       { title: "Read the summary", text: "See the testimony by topic, then the admissions." },
@@ -119,7 +115,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Will it find every inconsistency?", a: "No. It points out many of them, but the lawyer still assesses the witness." },
       PRIVATE,
     ],
-    photo: "listening",
   },
 
   "case-chronologies": {
@@ -130,9 +125,9 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     does: [
       { clip: "timeline", title: "See events in order", text: "Emails, reports and testimony are combined in one timeline." },
       { clip: "conflict", title: "See where documents disagree", text: "Conflicting dates and accounts are listed for you to resolve." },
-      { clip: "wall", title: "Keep it within the case team", text: "Choose who can open the chronology and the files behind it." },
+      { clip: "wall-case", title: "Keep it within the case team", text: "Choose who can open the chronology and the files behind it." },
     ],
-    outcome: "timeline",
+    steps: "From case file to timeline in three steps",
     how: [
       { title: "Add the documents", text: "Upload emails, reports and testimony." },
       { title: "Review the timeline", text: "Open the source behind each event." },
@@ -143,7 +138,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Can we share it outside the firm?", a: "Yes. Download it as a Word document, and check it for privileged content first." },
       PRIVATE,
     ],
-    photo: "phone",
   },
 
   "discovery-responses": {
@@ -153,10 +147,10 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     lede: "Whitlock drafts a response to each request, suggests objections and marks what the client must confirm. The lawyer decides what to serve.",
     does: [
       { clip: "objection", title: "Draft every response", text: "Each request gets a draft, with suggested objections and the reasons for them." },
-      { clip: "draft", title: "Format it for court", text: "Get a Word document in court format. You add the date and signature." },
-      { clip: "wall", title: "Protect privileged files", text: "Only the people you choose can open them." },
+      { clip: "court-response", title: "Format it for court", text: "Get a Word document in court format. You add the date and signature." },
+      { clip: "wall-privilege", title: "Protect privileged files", text: "Only the people you choose can open them." },
     ],
-    outcome: "letter",
+    steps: "From requests to draft responses in three steps",
     how: [
       { title: "Add the requests", text: "Include a summary of your client’s position." },
       { title: "Review each response", text: "Edit the drafts and remove what does not apply." },
@@ -167,7 +161,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Does Whitlock work out the deadline?", a: "No. A lawyer should confirm the deadline under the court’s rules." },
       { q: "Does Whitlock file or serve the responses?", a: "No. The lawyer or the client signs and serves them." },
     ],
-    photo: "steps",
   },
 
   "lease-abstracts": {
@@ -180,7 +173,7 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { clip: "reminder", title: "Get date reminders", text: "Your team is reminded before renewal and notice dates." },
       { clip: "table", title: "Compare every lease", text: "Ask the same questions of a whole portfolio in one table." },
     ],
-    outcome: "table",
+    steps: "From lease to abstract in three steps",
     how: [
       { title: "Add the lease", text: "Include any amendments." },
       { title: "Review the summary", text: "Check the rent and dates against the lease." },
@@ -191,7 +184,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Can we use our own format?", a: "Yes. Choose the terms you want, then save the format for your firm." },
       PRIVATE,
     ],
-    photo: "calling",
   },
 
   "employment-agreement-review": {
@@ -201,10 +193,10 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     lede: "Whitlock marks the terms that may not be enforceable where the employee works and suggests changes for a lawyer to confirm.",
     does: [
       { clip: "flags", title: "Check the terms by state", text: "Tell Whitlock where the employee works, and it marks terms of concern." },
-      { clip: "redline", title: "Suggest better wording", text: "Apply the changes you accept in Word as tracked changes." },
-      { clip: "wall", title: "Keep pay details private", text: "Choose who can open the agreement." },
+      { clip: "redline-employment", title: "Suggest better wording", text: "Apply the changes you accept in Word as tracked changes." },
+      { clip: "wall-pay", title: "Keep pay details private", text: "Choose who can open the agreement." },
     ],
-    outcome: "redline",
+    steps: "From agreement to suggested changes in three steps",
     how: [
       { title: "Add the agreement", text: "Upload it with any side letters." },
       { title: "Enter the location", text: "Name the state or country where the employee works." },
@@ -215,7 +207,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Can several agreements be compared?", a: "Yes. A review table shows how their terms differ." },
       PRIVATE,
     ],
-    photo: "smiling",
   },
 
   "severance-review": {
@@ -225,10 +216,10 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
     lede: "Whitlock reviews the offer, lists the main concerns for the employee and drafts a reply that you edit and send.",
     does: [
       { clip: "reply", title: "Draft the reply", text: "Start from a short email that asks for the most important changes." },
-      { clip: "build", title: "Review for either side", text: "Change the steps to represent the employer and save that version." },
-      { clip: "wall", title: "Keep the matter private", text: "Choose who can open the file." },
+      { clip: "severance-steps", title: "Review for either side", text: "Change the steps to represent the employer and save that version." },
+      { clip: "wall-severance", title: "Keep the matter private", text: "Choose who can open the file." },
     ],
-    outcome: "letter",
+    steps: "From offer to reply in three steps",
     how: [
       { title: "Add the agreement", text: "Upload the offer from the employer." },
       { title: "Review the concerns", text: "See the payment, release and deadlines." },
@@ -239,7 +230,6 @@ export const CASE_CONTENT: Record<UseSlug, Brief> = {
       { q: "Does Whitlock send the reply?", a: "No. You edit the draft and send it yourself." },
       PRIVATE,
     ],
-    photo: "lookout",
   },
 };
 
@@ -249,7 +239,7 @@ export const CASES_OVERVIEW: Brief = {
   description: "See how Whitlock handles NDA review, due diligence, deposition summaries, discovery responses, leases and more.",
   h1: "Use cases for legal teams",
   lede: "Choose a task to see what Whitlock prepares, and what your lawyers review.",
-  outcome: "table",
+  steps: "From documents to finished work in three steps",
   how: [
     { title: "Add your documents", text: "Upload the files for the matter." },
     { title: "Choose a task", text: "Pick one of the ready-made workflows." },
@@ -260,5 +250,4 @@ export const CASES_OVERVIEW: Brief = {
     { q: "Do workflows cost extra?", a: "No. They are included in every plan." },
     { q: "Can we send results straight to a client?", a: "No. Each result is a first draft that a lawyer should check first." },
   ],
-  photo: "portrait",
 };

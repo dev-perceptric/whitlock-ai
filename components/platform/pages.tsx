@@ -3,12 +3,11 @@ import { Jobs } from "@/components/home/Jobs";
 import type { PlatformSlug } from "@/lib/platform";
 import { TEMPLATES } from "@/lib/templates";
 import type { FigureName } from "@/lib/hairline/figures";
-import type { Outcome } from "@/lib/hairline/line";
-import type { ClipName } from "./scenes";
+import type { ProofName } from "./proofs";
 
 type Item = { title: string; text: string };
-/** A point plays as a short scene, or has a line drawing beside its text. */
-type Point = Item & ({ clip: ClipName; figure?: never } | { figure: FigureName; clip?: never });
+/** A point has a window with a finding and its document, or a line drawing above its text. */
+type Point = Item & ({ clip: ProofName; figure?: never } | { figure: FigureName; clip?: never });
 
 export type PlatformContent = {
   /** The page's name in search results and browser tabs. */
@@ -20,9 +19,9 @@ export type PlatformContent = {
   care?: string;
   pointsTitle: string;
   points: Point[];
-  /** The job in three steps, and what the drawing of them ends in. */
+  /** The heading above the three steps. */
+  steps: string;
   how: [Item, Item, Item];
-  outcome: Outcome;
   /** Another part of the page, such as a list of workflows. */
   second?: Item & { more: ReactNode };
   faq: { q: string; a: string }[];
@@ -44,7 +43,7 @@ export const OVERVIEW: PlatformContent = {
   description: "Whitlock helps law firms search matter files, compare contracts, draft documents and work in Word and Outlook, with sources for verification.",
   h1: "One workspace for legal work",
   lede: "Whitlock brings search, contract review and drafting into one place, with sources that your lawyers can verify.",
-  outcome: "answer",
+  steps: "From matter files to finished work in three steps",
   how: [
     { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
     { title: "Ask or run a workflow", text: "Whitlock reads the documents and identifies the relevant passages." },
@@ -70,7 +69,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     description: "Ask questions across case files and contracts. Whitlock answers from your documents and links each citation to the supporting passage.",
     h1: "Search across your matter files",
     lede: "Ask a question as you would ask a colleague. Whitlock answers from your documents and links each point to its source.",
-    outcome: "answer",
+    steps: "From question to source in three steps",
     how: [
       { title: "Add your files", text: "Upload PDFs, Word files, spreadsheets and email to a Vault for the matter." },
       { title: "Ask a question", text: "Whitlock searches the Vault and identifies the passages that address it." },
@@ -99,7 +98,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     description: "Review contracts and leases at scale. Whitlock extracts the answer, quote and page from each document into one table, ready to export to Excel.",
     h1: "Compare contracts in a single table",
     lede: "Put the same questions to every contract. Each answer is recorded with its quote and page, ready for a lawyer to verify.",
-    outcome: "table",
+    steps: "From documents to one table in three steps",
     how: [
       { title: "Set up the table", text: "Select the documents and define up to 20 questions." },
       { title: "Extract the answers", text: "Whitlock reads each document and records the answer, the quote and the page." },
@@ -128,7 +127,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     h1: "Draft legal documents from your matter files",
     lede: "Whitlock prepares a first draft from the facts in your matter. Your lawyers revise it, then format it for court or download it for Word.",
     care: "Local court rules vary. Confirm the applicable requirements before filing.",
-    outcome: "letter",
+    steps: "From matter file to finished draft in three steps",
     how: [
       { title: "Start from your files", text: "Begin with an answer from the matter, or with a term sheet for a new transaction." },
       { title: "Prepare the draft", text: "Whitlock drafts the document from those sources, and you revise it in the editor." },
@@ -156,7 +155,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     description: `Run ${TEMPLATES.length} ready-made legal workflows, from NDA review to deposition summaries, or create workflows that follow your firm’s own process.`,
     h1: "Workflows for recurring legal work",
     lede: `Whitlock includes ${TEMPLATES.length} ready-made workflows. Adapt each one to your firm’s method, then apply the same steps each time.`,
-    outcome: "list",
+    steps: "From task to result in three steps",
     how: [
       { title: "Choose a workflow", text: "Select a ready-made workflow, or create one by describing the task." },
       { title: "Run the steps", text: "Whitlock applies each step to the document or Vault you select." },
@@ -186,7 +185,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     description: "Review contracts against your firm’s playbook in Microsoft Word, apply edits as tracked changes, and save email to the matter from Outlook.",
     h1: "Review contracts against your firm’s standards",
     lede: "Your firm sets the standard. Whitlock finds the clauses that depart from it and suggests new wording, directly in Word.",
-    outcome: "redline",
+    steps: "From contract to tracked changes in three steps",
     how: [
       { title: "Open the contract", text: "Open the agreement in Microsoft Word and start a review." },
       { title: "Compare with your playbook", text: "Whitlock identifies clauses that depart from the terms your firm accepts." },
@@ -215,7 +214,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     h1: "Build medical chronologies from the records",
     lede: "Whitlock puts visits, injuries and bills in date order, with the source page behind each one.",
     care: NO_REAL_RECORDS,
-    outcome: "timeline",
+    steps: "From records to chronology in three steps",
     how: [
       { title: "Add the records", text: "Upload the medical records and bills for the case." },
       { title: "Extract the visits", text: "Whitlock records the date, provider, quote and page for each visit." },
@@ -245,7 +244,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     h1: "Summarize medical bills by provider",
     lede: "Whitlock adds up the charges for each provider and links every amount to its bill, so your team can support the total.",
     care: NO_REAL_RECORDS,
-    outcome: "bills",
+    steps: "From bills to a confirmed total in three steps",
     how: [
       { title: "Add the bills", text: "Upload the bills from each provider." },
       { title: "Extract each charge", text: "Whitlock reads the date, provider and amount, and flags possible duplicates." },
@@ -274,7 +273,7 @@ export const CONTENT: Record<PlatformSlug, PlatformContent> = {
     h1: "Draft demand letters from the case record",
     lede: "Whitlock drafts each section from the case file and cites the supporting records. Your team reviews, edits and approves the letter.",
     care: NO_REAL_RECORDS,
-    outcome: "letter",
+    steps: "From case record to demand letter in three steps",
     how: [
       { title: "Start from the case record", text: "The letter draws on the facts, visits and bills already in the case." },
       { title: "Draft each section", text: "Whitlock prepares five sections and cites the supporting records." },

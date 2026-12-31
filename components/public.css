@@ -63,3 +63,4 @@
   .s-facts { grid-template-columns: minmax(0, 1fr); gap: 24px; }
   .s-head .h-btn { width: 100%; padding: 0 12px; }
 }
+.s-facts .hairline { width: 128px; margin: 0 0 14px; }

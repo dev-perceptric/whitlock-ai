@@ -6,8 +6,6 @@ import { Faq } from "@/components/home/Faq";
 import { HOME_CLASS } from "@/components/home/fonts";
 import "@/components/home/home.css";
 import "@/components/home/front.css";
-import { GALLERY } from "@/components/home/gallery";
-import { Photo } from "@/components/home/Photo";
 import { SiteFoot } from "@/components/home/SiteFoot";
 import { SiteHead } from "@/components/home/SiteHead";
 import type { FigureName } from "@/lib/hairline/figures";
@@ -17,9 +15,9 @@ import { onApp } from "@/lib/site";
 import { caseItem, casePath, type UseItem } from "@/lib/use-cases";
 import { figureFor } from "@/lib/workflow-figures";
 import type { Brief, LearnBrief } from "./brief";
-import { Clips } from "./Clips";
 import "./platform.css";
-import { Process } from "./Process";
+import { Rows } from "./Rows";
+import { Steps } from "./Steps";
 
 type NextLink = { href: string; name: string; line: string; figure: FigureName };
 
@@ -45,9 +43,8 @@ type PageProps = {
   next?: { title: string; links: NextLink[] };
 };
 
-/** The short layout shared by the practice-area and use-case pages. */
+/** The layout shared by the practice-area, use-case, industry and team pages: the app, three steps, then one large picture for each point. */
 export function BriefPage({ page, demo, cards, up, next }: PageProps) {
-  const photo = GALLERY[page.photo];
   return (
     <div className={HOME_CLASS}>
       <SiteHead />
@@ -66,10 +63,12 @@ export function BriefPage({ page, demo, cards, up, next }: PageProps) {
 
         {cards}
 
+        <Steps title={page.steps} steps={page.how} />
+
         {page.does && (
           <section className="h-wrap p-points">
             <h2>What Whitlock does</h2>
-            <Clips items={page.does} />
+            <Rows items={page.does} />
           </section>
         )}
 
@@ -79,11 +78,6 @@ export function BriefPage({ page, demo, cards, up, next }: PageProps) {
             {demo}
           </section>
         )}
-
-        <section className="h-wrap p-how">
-          <h2>How it works</h2>
-          <Process steps={page.how} outcome={page.outcome} />
-        </section>
 
         {next && (
           <section className="h-wrap p-related">
@@ -96,12 +90,9 @@ export function BriefPage({ page, demo, cards, up, next }: PageProps) {
           </section>
         )}
 
-        <section className="h-wrap f-faq">
-          <Photo src={photo.src} alt={photo.alt} />
-          <div>
-            <h2>Frequently asked questions</h2>
-            <Faq items={page.faq} open />
-          </div>
+        <section className="h-wrap f-faq p-faq">
+          <h2>Frequently asked questions</h2>
+          <div><Faq items={page.faq} open /></div>
         </section>
 
         <Closing title={page.closing ?? "Try Whitlock at your firm"} />

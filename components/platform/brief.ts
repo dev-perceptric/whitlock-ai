@@ -1,9 +1,7 @@
-import type { PhotoName } from "@/components/home/gallery";
-import type { Outcome } from "@/lib/hairline/line";
 import type { PlatformSlug } from "@/lib/platform";
 import type { UseSlug } from "@/lib/use-cases";
 
-import type { ClipName } from "./scenes";
+import type { ProofName } from "./proofs";
 
 type Step = { title: string; text: string };
 
@@ -15,12 +13,12 @@ export type Brief = {
   lede: string;
   /** Something people need to know before they rely on this. */
   care?: string;
-  /** The three features that matter most, each with a short scene. The overview pages show their cards instead. */
-  does?: [Step & { clip: ClipName }, Step & { clip: ClipName }, Step & { clip: ClipName }];
+  /** The three features that matter most, each with a finding next to its document. The overview pages show their cards instead. */
+  does?: [Step & { clip: ProofName }, Step & { clip: ProofName }, Step & { clip: ProofName }];
+  /** The heading above the three steps. */
+  steps: string;
   how: [Step, Step, Step];
-  outcome: Outcome;
   faq: { q: string; a: string }[];
-  photo: PhotoName;
   /** The last heading on the page, when the usual one does not suit the reader. */
   closing?: string;
 };

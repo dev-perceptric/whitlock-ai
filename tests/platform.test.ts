@@ -9,6 +9,7 @@ import { PLATFORM_ITEMS } from "../lib/platform";
 import { AREA_ITEMS } from "../lib/practice-areas";
 import { TEAM_ITEMS } from "../lib/teams";
 import { USE_ITEMS } from "../lib/use-cases";
+import { PROOFS, type Proof } from "../components/platform/proofs";
 import { PRACTICE_AREAS, TEMPLATES } from "../lib/templates";
 
 const read = (name: string) => readFileSync(path.join(import.meta.dirname, "..", "components", "platform", name), "utf8");
@@ -57,7 +58,7 @@ const names = (text: string, before: string) => text.split(before).slice(1).map(
 
 const briefs = [...AREA_ITEMS.map((i) => part(areas, i.slug)), ...USE_ITEMS.map((i) => part(cases, i.slug)), ...INDUSTRY_ITEMS.map((i) => part(industries, i.slug)), ...TEAM_ITEMS.map((i) => part(teams, i.slug))];
 
-test("every page plays three different scenes", () => {
+test("every page shows three different documents", () => {
   for (const text of all) {
     const clips = names(text, 'clip: "');
     assert.equal(clips.length, 3, field(text, "title"));
@@ -65,12 +66,23 @@ test("every page plays three different scenes", () => {
   }
 });
 
-test("every Platform page has three different photos", () => {
-  for (const { slug } of PLATFORM_ITEMS) {
-    const extra = part(extras, slug);
-    const photos = names(extra, 'photo: "');
-    assert.equal(photos.length, 3, slug);
-    assert.equal(new Set(photos).size, 3, `${slug}: ${photos.join(" ")}`);
+test("every point in a document window has its passage, or says that none was found", () => {
+  for (const [name, proof] of Object.entries(PROOFS) as [string, Proof][]) {
+    assert.ok(proof.items.length >= 3 && proof.items.length <= 4, name);
+    proof.items.forEach((item, i) => {
+      const doc = proof.docs[item.doc ?? 0];
+      assert.ok(doc, `${name}: ${item.say}`);
+      const found = doc.lines.some((l) => new RegExp(`\\{${item.mark ?? i + 1}[|+-]`).test(l));
+      // Someone blocked by an ethical wall sees no page, so there is nothing to mark.
+      if (!name.startsWith("wall")) assert.ok(found !== Boolean(item.none), `${name}: ${item.say}`);
+    });
+    proof.docs.forEach((_, i) => assert.ok(proof.items.some((item) => (item.doc ?? 0) === i), `${name}: page ${i} never opens`));
+  }
+});
+
+test("the medical examples use sample records", () => {
+  for (const name of ["gap", "missing", "duplicate", "check", "demand", "confirm"] as const) {
+    for (const { file } of PROOFS[name].docs) assert.ok(file.startsWith("Sample "), file);
   }
 });
 
@@ -79,7 +91,7 @@ test("practice-area, use-case, industry and team pages stay short", () => {
   for (const text of briefs) {
     const name = field(text, "title");
     const texts = (from: string, to: string) => [...text.split(`\n    ${from}: [`)[1].split(`\n    ${to}: `)[0].matchAll(/text: "([^"]*)"/g)].map((m) => m[1]);
-    const does = texts("does", "outcome");
+    const does = texts("does", "steps");
     const how = texts("how", "faq");
     assert.equal(does.length, 3, name);
     assert.equal(how.length, 3, name);
@@ -140,14 +152,10 @@ test("titles and descriptions fit in a search result", () => {
 
 // These pages speak formally: no contractions, and no notes about the made-up files.
 test("the public pages keep a professional tone", () => {
-  const texts = [pages, areas, industries, teams, extras, cases, read("../demo/demos.ts"), read("../demo/WorksWith.tsx")].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
+  const texts = [pages, areas, industries, teams, extras, cases, read("../demo/demos.ts"), read("../demo/WorksWith.tsx"), read("../home/Product.tsx"), read("../home/HomePage.tsx")].flatMap((file) => [...file.matchAll(/(?:title|description|h1|lede|text|q|a|say|care): "((?:[^"\\\\]|\\\\.)*)"/g)].map((m) => m[1]));
   texts.push(...Object.values(DEMOS).flat().flatMap((s) => [s.label, s.alt]));
+  texts.push(...(Object.values(PROOFS) as Proof[]).flatMap((p) => [p.tag, p.shows, p.title, p.ask ?? "", p.done ?? "", ...p.items.flatMap((i) => [i.say, i.sub ?? "", i.none ?? ""])]));
   assert.ok(texts.length > 300, String(texts.length));
   const off = texts.filter((t) => /\b\w+(?:n’t|’(?:ll|re|ve|d|m))\b|\b(?:it|that|there|what|here|who|let)’s\b|made[- ]up|!/i.test(t));
   assert.deepEqual(off, []);
-});
-
-test("the two people in the closing section do not also appear higher up the page", () => {
-  const photos = names(extras + areas + industries + teams + read("cases.ts"), 'photo: "');
-  assert.ok(!photos.includes("partner") && !photos.includes("associate"));
 });

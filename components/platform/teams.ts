@@ -18,10 +18,10 @@ export const TEAM_CONTENT: Record<TeamSlug, TeamBrief> = {
     ],
     does: [
       { clip: "redline", title: "Review incoming contracts", text: "Suggested wording appears in Word as tracked changes, for you to accept or reject." },
-      { clip: "build", title: "Handle routine requests", text: "Set out the steps once, then apply them each time the business sends a request." },
-      { clip: "reminder", title: "Track renewal dates", text: "Your team is reminded 90, 30 and 7 days before the dates in the contracts you track." },
+      { clip: "nda-steps", title: "Handle routine requests", text: "Set out the steps once, then apply them each time the business sends a request." },
+      { clip: "reminder-supply", title: "Track renewal dates", text: "Your team is reminded 90, 30 and 7 days before the dates in the contracts you track." },
     ],
-    outcome: "redline",
+    steps: "From incoming contract to approved terms in three steps",
     how: [
       { title: "Add your standards", text: "Import the guide your team already uses." },
       { title: "Add the contract", text: "Whitlock compares each clause with your standards." },
@@ -32,7 +32,6 @@ export const TEAM_CONTENT: Record<TeamSlug, TeamBrief> = {
       { q: "Can we share work with outside counsel?", a: "Yes. Invite them to a Space. They see only what you share there, and they do not need a paid seat." },
       { q: "Is company information kept private?", a: "Yes. You choose who can open each matter, and your content is not used to train AI models." },
     ],
-    photo: "office",
     closing: "Try Whitlock with your team",
     learn: ["redlining-and-matter-email", "nda-review", "document-review-matrix"],
   },
@@ -52,7 +51,7 @@ export const TEAM_CONTENT: Record<TeamSlug, TeamBrief> = {
       { clip: "draft", title: "Prepare first drafts", text: "Begin with a draft built from the matter, then revise it and download it for Word." },
       { clip: "wall", title: "Keep matters separate", text: "Close a matter to anyone in the firm, including administrators." },
     ],
-    outcome: "answer",
+    steps: "From matter file to verified work in three steps",
     how: [
       { title: "Open a matter", text: "Upload the files and choose who can see them." },
       { title: "Give the task", text: "Ask a question, compare terms or request a draft." },
@@ -63,7 +62,6 @@ export const TEAM_CONTENT: Record<TeamSlug, TeamBrief> = {
       { q: "Can Whitlock follow our firm’s own standards?", a: "Yes. Import your playbook and approved clauses, and save workflows that follow your firm’s process." },
       PRIVATE,
     ],
-    photo: "leaning",
     learn: ["matter-intelligence", "work-product-drafting", "practice-workflows"],
   },
 };
