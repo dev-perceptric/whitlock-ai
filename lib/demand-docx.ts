@@ -59,7 +59,7 @@ export async function demandToDocx(o: LetterInput): Promise<Buffer> {
   const about = re.filter(([, v]) => v).map(([k, v]) => new Paragraph({ children: [new TextRun({ text: `${k}: `, bold: true }), new TextRun({ text: printable(v) })] }));
   const body = written.flatMap((s, i) => [
     ...markdownBlocks(`## ${i + 1}. ${s.title}`, false),
-    ...markdownBlocks(printable(o.citations ? bodies[i] : s.body.replace(SPACED_CITE_RE, "")), o.citations),
+    ...markdownBlocks(printable(o.citations ? bodies[i] : s.body.replace(SPACED_CITE_RE, "")), o.citations, new Set(sources.map((_, n) => n + 1))),
   ]);
   const list = sources.map((s, i) => line(`${i + 1}. ${s.filename}${s.page ? `, page ${s.page}` : ""}: “${s.quote}”`, { size: SMALL_HALF_POINTS }));
   return pagesToDocx(

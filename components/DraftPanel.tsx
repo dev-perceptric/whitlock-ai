@@ -23,6 +23,8 @@ type Props = {
   /** Saves the person's version, or goes back to the original (null). Leave it out for people who can only read. */
   save: ((text: string | null) => Promise<unknown>) | null;
   vaultId: string | null;
+  /** The numbers of the sources the answer cites. Word files leave those marks out. */
+  sources: number[];
   onClose: () => void;
 };
 
@@ -30,7 +32,7 @@ const COPIED_MS = 1500;
 const STATE_LABEL: Record<SaveState, string> = { idle: "", saving: "Saving...", saved: "Saved", failed: "Not saved yet." };
 
 /** Side panel that opens an answer as a document to edit, with Word download and Save to Vault. */
-export function DraftPanel({ original, edited, name, save: saveText, vaultId, onClose }: Props) {
+export function DraftPanel({ original, edited, name, save: saveText, vaultId, sources, onClose }: Props) {
   const [text, setText] = useState(edited);
   const [opened, setOpened] = useState(0);
   const autosave = useAutosave<string | null>(saveText ?? (async () => undefined));
@@ -59,7 +61,7 @@ export function DraftPanel({ original, edited, name, save: saveText, vaultId, on
     setBusy("word");
     setError("");
     try {
-      await downloadPost("/api/docx", { ...draft, court: layout }, `${draft.title}.docx`);
+      await downloadPost("/api/docx", { ...draft, court: layout, sources }, `${draft.title}.docx`);
       if (layout !== court) setSaved(null);
       setCourt(layout);
       setAsking(false);
@@ -75,7 +77,7 @@ export function DraftPanel({ original, edited, name, save: saveText, vaultId, on
     setBusy("save");
     setError("");
     try {
-      setSaved(await api<{ documentId: string; filename: string }>(`/api/vaults/${vaultId}/drafts`, { body: { ...draft, court } }));
+      setSaved(await api<{ documentId: string; filename: string }>(`/api/vaults/${vaultId}/drafts`, { body: { ...draft, court, sources } }));
     } catch (err) {
       setError((err as Error).message);
     } finally {

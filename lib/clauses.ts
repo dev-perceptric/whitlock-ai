@@ -2,7 +2,7 @@ import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { AiError, aiMode, asData, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
-import { requireDoc } from "./access";
+import { NOBODY, requireDoc, visibleDocSql } from "./access";
 import type { Db } from "./db";
 import { isUuid } from "./db";
 import { FORBIDDEN, HttpError, notFound, str } from "./errors";
@@ -19,6 +19,7 @@ export type Clause = {
   kind: string;
   notes: string;
   body: string;
+  /** The file it was saved from. Null when there is none, or when the reader can't open it. */
   source_document_id: string | null;
   source: string | null;
   source_vault_id: string | null;
@@ -46,25 +47,26 @@ export function clauseInput(body: Record<string, unknown>): { name: string; kind
   };
 }
 
-const SELECT = `SELECT c.id, c.name, c.kind, c.notes, c.body, c.source_document_id, d.filename AS source, d.vault_id AS source_vault_id, c.created_by, u.name AS author, c.updated_at
-  FROM clauses c LEFT JOIN documents d ON d.id = c.source_document_id LEFT JOIN users u ON u.id = c.created_by`;
+// $1 is the person reading. The file a clause came from shows only to people who can open it.
+const SELECT = `SELECT c.id, c.name, c.kind, c.notes, c.body, d.id AS source_document_id, d.filename AS source, d.vault_id AS source_vault_id, c.created_by, u.name AS author, c.updated_at
+  FROM clauses c LEFT JOIN documents d ON d.id = c.source_document_id AND ${visibleDocSql("d", "$1")} LEFT JOIN users u ON u.id = c.created_by`;
 
 /** The library, best match first when searching. */
-export async function listClauses(db: Db, q = "", kind = ""): Promise<Clause[]> {
+export async function listClauses(db: Db, userId: string, q = "", kind = ""): Promise<Clause[]> {
   const words = q.trim();
   const r = await db.query<Clause>(
     `${SELECT}
-      WHERE ($1 = '' OR c.search @@ websearch_to_tsquery('english', $1) OR c.name ILIKE '%' || $1 || '%')
-        AND ($2 = '' OR lower(c.kind) = lower($2))
-      ORDER BY CASE WHEN $1 = '' THEN 0 ELSE -ts_rank(c.search, websearch_to_tsquery('english', $1)) END, lower(c.name)
+      WHERE ($2 = '' OR c.search @@ websearch_to_tsquery('english', $2) OR c.name ILIKE '%' || $2 || '%')
+        AND ($3 = '' OR lower(c.kind) = lower($3))
+      ORDER BY CASE WHEN $2 = '' THEN 0 ELSE -ts_rank(c.search, websearch_to_tsquery('english', $2)) END, lower(c.name)
       LIMIT ${LIST_MAX}`,
-    [words, kind.trim()],
+    [userId || NOBODY, words, kind.trim()],
   );
   return r.rows;
 }
 
-export async function getClause(db: Db, id: string): Promise<Clause> {
-  const r = isUuid(id) ? await db.query<Clause>(`${SELECT} WHERE c.id = $1`, [id]) : null;
+export async function getClause(db: Db, userId: string, id: string): Promise<Clause> {
+  const r = isUuid(id) ? await db.query<Clause>(`${SELECT} WHERE c.id = $2`, [userId || NOBODY, id]) : null;
   if (!r?.rows[0]) throw notFound("Clause");
   return r.rows[0];
 }
@@ -76,20 +78,20 @@ export async function saveClause(db: Db, orgId: string, userId: string, body: Re
     "INSERT INTO clauses (org_id, name, kind, notes, body, source_document_id, created_by) VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id",
     [orgId, c.name, c.kind, c.notes, c.body, c.sourceDocumentId, userId],
   );
-  return getClause(db, r.rows[0].id);
+  return getClause(db, userId, r.rows[0].id);
 }
 
 /** The author can change their own clause. Owners and admins can change any. */
 export async function requireClauseChange(db: Db, userId: string, admin: boolean, id: string): Promise<void> {
-  const c = await getClause(db, id);
+  const c = await getClause(db, userId, id);
   if (!admin && c.created_by !== userId) throw new HttpError(FORBIDDEN, "Only the author or a firm admin can change this clause.");
 }
 
-export async function updateClause(db: Db, id: string, body: Record<string, unknown>): Promise<Clause> {
+export async function updateClause(db: Db, userId: string, id: string, body: Record<string, unknown>): Promise<Clause> {
   const c = clauseInput(body);
   const r = await db.query("UPDATE clauses SET name = $2, kind = $3, notes = $4, body = $5, updated_at = now() WHERE id = $1", [id, c.name, c.kind, c.notes, c.body]);
   if (!r.rowCount) throw notFound("Clause");
-  return getClause(db, id);
+  return getClause(db, userId, id);
 }
 
 export async function removeClause(db: Db, id: string): Promise<string> {

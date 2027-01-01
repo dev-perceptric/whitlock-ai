@@ -1,12 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { PenLine, TriangleAlert } from "lucide-react";
+import { PenLine } from "lucide-react";
 import { api } from "@/lib/client";
-import { EditDiff, RedlineOut, TakeOrLeave } from "./RedlineOut";
+import { EditDiff, NotPlaced, outEdit, RedlineOut, TakeOrLeave, type PlacedEdit } from "./RedlineOut";
 import { Panel } from "./Wizard";
-
-type PlannedEdit = { find: string; replace: string; reason: string; found: boolean };
 
 const PRESETS = [
   "Make this more favorable to our client, the buyer.",
@@ -19,7 +17,8 @@ const PRESETS = [
 export function Redline({ documentId, vaultId, filename, canEdit }: { documentId: string; vaultId: string; filename: string; canEdit: boolean }) {
   const [open, setOpen] = useState(false);
   const [instructions, setInstructions] = useState("");
-  const [edits, setEdits] = useState<PlannedEdit[] | null>(null);
+  const [edits, setEdits] = useState<PlacedEdit[] | null>(null);
+  const [unread, setUnread] = useState("");
   const [accepted, setAccepted] = useState<boolean[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -28,8 +27,9 @@ export function Redline({ documentId, vaultId, filename, canEdit }: { documentId
     setBusy("plan");
     setError("");
     try {
-      const r = await api<{ edits: PlannedEdit[] }>(`/api/documents/${documentId}/redline-plan`, { body: { instructions } });
+      const r = await api<{ edits: PlacedEdit[]; unread: string }>(`/api/documents/${documentId}/redline-plan`, { body: { instructions } });
       setEdits(r.edits);
+      setUnread(r.unread);
       setAccepted(r.edits.map((e) => e.found));
     } catch (err) {
       setError((err as Error).message);
@@ -38,7 +38,7 @@ export function Redline({ documentId, vaultId, filename, canEdit }: { documentId
     }
   }
 
-  const chosen = (edits ?? []).filter((e, i) => accepted[i] && e.found).map(({ find, replace, reason }) => ({ find, replace, reason }));
+  const chosen = (edits ?? []).filter((e, i) => accepted[i] && e.found).map(outEdit);
 
   function close() {
     setOpen(false);
@@ -87,6 +87,7 @@ export function Redline({ documentId, vaultId, filename, canEdit }: { documentId
 
       {edits && (
         <>
+          {unread && <div className="alert warn">{unread}</div>}
           {!edits.length && <div className="alert info">No edits were needed for those instructions.</div>}
           <div className="edit-list">
             {edits.map((e, i) => (
@@ -97,9 +98,7 @@ export function Redline({ documentId, vaultId, filename, canEdit }: { documentId
                   {e.found ? (
                     <TakeOrLeave on={accepted[i]} set={(v) => setAccepted((a) => a.map((x, j) => (j === i ? v : x)))} />
                   ) : (
-                    <span className="pill amber">
-                      <TriangleAlert size={12} /> Text not found, skipped
-                    </span>
+                    <NotPlaced why={e.why} />
                   )}
                 </div>
                 <EditDiff find={e.find} replace={e.replace} />

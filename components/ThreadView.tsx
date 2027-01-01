@@ -632,6 +632,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
           name={chat.title}
           save={readOnly ? null : (text) => saveEdit(drafted.id, text)}
           vaultId={canSave ? chat.vault_id : null}
+          sources={drafted.sources.map((s) => s.n)}
           onClose={() => setDraft(null)}
         />
       )}

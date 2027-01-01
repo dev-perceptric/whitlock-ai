@@ -381,7 +381,7 @@ async function checkFiles(db: Db, reach: Reach): Promise<{ path: string; text: s
 /** The firm profile, the standard forms, and how often each playbook rule's fixes were applied. */
 async function firmProfileText(db: Db): Promise<string> {
   const p = await getProfile(db);
-  const forms = await listForms(db);
+  const forms = await listForms(db, null);
   const stats = await db.query<{ playbook: string; clause: string; accepted: number; skipped: number }>(
     `SELECT p.name AS playbook, r.clause, count(*) FILTER (WHERE c.accepted)::int AS accepted, count(*) FILTER (WHERE NOT c.accepted)::int AS skipped
        FROM playbook_choices c JOIN playbook_rules r ON r.id = c.rule_id JOIN playbooks p ON p.id = c.playbook_id

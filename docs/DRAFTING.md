@@ -7,6 +7,8 @@ Three tools for deal work: a clause library, a closing checklist and a document 
 - Save a clause from any file ("Save as clause" on the file page takes the selected text), from
   the Library's Clauses tab, or from Word (the Clauses tab of the add-in saves the selection).
 - Each clause has a name, a type, notes on when to use it, and the file it came from.
+  Everyone in the firm can use the clause. The file's name and link show only to people who can open
+  it. Standard forms in the Library work the same way.
 - Search by words in the Library, in Word, or in chat ("use our clause library for an indemnity").
 - In Word, "Insert at cursor" first fits the clause to the open document: party names and defined
   terms (Supplier, Customer, Agreement and the like) are changed to the ones the document defines.
@@ -31,7 +33,19 @@ Three tools for deal work: a clause library, a closing checklist and a document 
 - Every draft must use the same party names and defined terms. The set page lists any draft that
   does not, so it can be fixed before it goes out.
 - Drafting needs edit access to the Vault. It runs in the background, and the person gets a
-  notification when the drafts are ready.
+  notification when the drafts are ready. It counts the drafts that were saved.
+- If the server restarts while it's drafting, or the term sheet is deleted, the set shows as failed
+  with the reason. Start it again to get a full set.
+
+## Tracked changes in Word files
+
+- Whitlock reads all the text in a paragraph, including links, form fields, tabs, line breaks, text
+  boxes and words added with tracked changes. It says so if part of a file couldn't be read.
+- Each edit stays with the paragraph it was written for. When the same wording shows up more than
+  once and it isn't clear which one is meant, the edit is left out. Overlapping edits are left out too.
+- Edits that weren't made are listed with the reason, so you can make them by hand.
+- In Word files made from an answer, a number in brackets is dropped only when it's one of that
+  answer's sources. Blanks and amounts like [30] stay.
 
 ## Editing a draft
 

@@ -152,6 +152,61 @@ test("an alert goes out once per lead time, a snooze sends it again when it ends
   assert.equal(await notes(), before + TWO, "no 7-day alert once the date is done");
 });
 
+test("a date marked done stays done, and its alert is not sent again, when the contract is read again", opts, async () => {
+  const find = async () => (await lib.db.withOrg(orgA, (db) => lib.terms.vaultTerms(db, ids.vault))).find((t) => t.label === "Notice to stop auto-renewal");
+  const was = await find();
+  const alerts = () => lib.db.withOrg(orgA, (db) => db.query<{ term_id: string; done: boolean; days_before: number }>("SELECT term_id, done_at IS NOT NULL AS done, days_before FROM date_alerts WHERE due_on = $1::date ORDER BY days_before", [NOTICE_DUE]));
+  const before = (await alerts()).rows;
+  await lib.terms.readContract(orgA, ids.doc);
+  const now = await find();
+  assert.notEqual(now?.id, was?.id, "the contract was read again");
+  const after = (await alerts()).rows;
+  assert.ok(after.some((a) => a.done));
+  assert.deepEqual(after, before.map((a) => ({ ...a, term_id: now?.id })));
+  const sent = () => lib.db.withOrg(orgA, (db) => db.query<{ n: number }>("SELECT count(*)::int AS n FROM notifications WHERE kind = 'date_alert' AND title LIKE 'Notice to stop%'"));
+  const notes = (await sent()).rows[0].n;
+  await lib.alerts.sendDateAlerts(orgA, "", NOTICE_DUE);
+  assert.equal((await sent()).rows[0].n, notes, "nothing goes out for a date that is done");
+});
+
+test("alerts go only to current members who can open the Vault, and to admins when nobody else is left", opts, async () => {
+  const people = { left: randomUUID(), team: randomUUID(), walled: randomUUID() };
+  const all = Object.values(people);
+  await lib.db.query("INSERT INTO users (id, email, name, password_hash) SELECT x, x::text || '@example.com', 'P', 'x' FROM unnest($1::uuid[]) x", [all]);
+  await lib.db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member'), ($1, $3, 'member')", [orgA, people.team, people.walled]);
+  const due = "2030-05-01";
+  /** A tracked Vault with one date in it, and who was told about that date. */
+  const told = async (visibility: string, creator: string, matterId: string | null) => {
+    const vault = await lib.db.withOrg(orgA, async (db) => {
+      const v = (await db.query<{ id: string }>("INSERT INTO vaults (org_id, name, created_by, visibility, matter_id, tracks_contracts) VALUES ($1, 'V', $2, $3, $4, true) RETURNING id", [orgA, creator, visibility, matterId])).rows[0].id;
+      const d = (await db.query<{ id: string }>("INSERT INTO documents (org_id, vault_id, filename, mime_type, size_bytes, storage_key, status) VALUES ($1, $2, 'lease.txt', 'text/plain', 5, 'x', 'ready') RETURNING id", [orgA, v])).rows[0].id;
+      await db.query("INSERT INTO contract_terms (org_id, document_id, kind, label, value, due_on) VALUES ($1, $2, 'end', 'End date', '', $3::date)", [orgA, d, due]);
+      return v;
+    });
+    await lib.alerts.sendDateAlerts(orgA, "", "2030-04-25");
+    const r = await lib.db.withOrg(orgA, (db) => db.query<{ user_id: string }>("SELECT user_id FROM notifications WHERE kind = 'date_alert' AND link LIKE '/vault/' || $1 || '/%'", [vault]));
+    return r.rows.map((x) => x.user_id).sort();
+  };
+  const matter = await lib.db.withOrg(orgA, async (db) => {
+    const m = (await db.query<{ id: string }>("INSERT INTO matters (org_id, name, created_by) VALUES ($1, 'Lease', $2) RETURNING id", [orgA, lawyer])).rows[0].id;
+    await db.query("INSERT INTO matter_members (org_id, matter_id, user_id, role) SELECT $1, $2, x, 'member' FROM unnest($3::uuid[]) x", [orgA, m, all]);
+    await db.query("INSERT INTO walls (org_id, matter_id, user_id, added_by) VALUES ($1, $2, $3, $4)", [orgA, m, people.walled, lawyer]);
+    return m;
+  });
+  assert.deepEqual(await told("matter", lawyer, matter), [people.team], "no one who left or is walled off");
+  assert.deepEqual(await told("private", lawyer, matter), [lawyer], "the team can't open this Vault, so its maker is told");
+  assert.deepEqual(await told("private", people.left, null), [lawyer], "the maker left, so an admin is told");
+  await lib.db.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [all]);
+});
+
+test("a day that doesn't exist is left blank", opts, async () => {
+  assert.equal(lib.terms.dayOf("2026-02-30"), "");
+  assert.equal(lib.terms.dayOf("2026-1-5xxx"), "");
+  assert.equal(lib.terms.dayOf("2026-02-28"), "2026-02-28");
+  assert.equal(lib.terms.dayOf("March 1, 2026"), "2026-03-01");
+  assert.equal(lib.terms.dayOf("2026-02-28 or 2026-03-01"), "");
+});
+
 test("the calendar link serves an iCal file, the old link stops after a new one, and only the owner's firm is in it", opts, async () => {
   const notice = (await lib.db.withOrg(orgA, (db) => lib.terms.vaultTerms(db, ids.vault))).find((t) => t.label === "Notice to stop auto-renewal");
   assert.ok(notice);
@@ -168,6 +223,9 @@ test("the calendar link serves an iCal file, the old link stops after a new one,
   assert.ok(event.includes("SUMMARY:End date: a\\,b\\;c.txt"));
   assert.ok(event.includes("DESCRIPTION:line1\\nline2"));
   assert.ok(event.includes("DTSTART;VALUE=DATE:20260102") && event.includes("DTEND;VALUE=DATE:20260103"));
+  assert.ok(ics?.includes("Notice to stop auto-renewal"));
+  await lib.db.withOrg(orgA, (db) => lib.alerts.setAlert(db, lawyer, notice.id, { done: true }));
+  assert.ok(!(await lib.alerts.calendarFor(token, ""))?.includes("Notice to stop auto-renewal"), "a date that is done leaves the calendar");
   const fresh = await lib.alerts.newCalendarLink(orgA, lawyer);
   assert.equal(await lib.alerts.calendarFor(token, ""), null, "the old link stops working");
   assert.ok(await lib.alerts.calendarFor(fresh, ""));

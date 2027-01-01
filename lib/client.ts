@@ -62,8 +62,8 @@ export function formatDate(value: string | Date): string {
   return new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-/** POST JSON and save the file the server sends back (a Word file, a CSV). */
-export async function downloadPost(url: string, body: unknown, fallbackName: string): Promise<void> {
+/** POST JSON and save the file the server sends back (a Word file, a CSV). Returns the headers, for notes that come with the file. */
+export async function downloadPost(url: string, body: unknown, fallbackName: string): Promise<Headers> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -79,6 +79,7 @@ export async function downloadPost(url: string, body: unknown, fallbackName: str
   a.click();
   a.remove();
   URL.revokeObjectURL(href);
+  return res.headers;
 }
 
 // The file name in a Content-Disposition header. In `attachment; filename*=UTF-8''NDA%20draft.docx` it captures "NDA%20draft.docx"; rejects `inline`.

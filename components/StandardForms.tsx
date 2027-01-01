@@ -9,7 +9,8 @@ import { useAction } from "./Matters";
 import { Select } from "./Select";
 import { Panel, Wizard } from "./Wizard";
 
-type Form = { id: string; contract_type: string; filename: string };
+/** `filename` is null when the form is in a Vault this person can't open. */
+type Form = { id: string; contract_type: string; filename: string | null };
 type Clause = { clause: string; ours: string; theirs: string; difference: "same" | "changed" | "only_ours" | "only_theirs"; note: string };
 
 const DIFF_LABEL: Record<Clause["difference"], string> = { same: "Same", changed: "Changed", only_ours: "Missing from theirs", only_theirs: "Added by them" };
@@ -67,11 +68,13 @@ export function CompareWithForm({ documentId, forms }: { documentId: string; for
   const [open, setOpen] = useState(false);
   const [formId, setFormId] = useState(forms[0]?.id ?? "");
   const [clauses, setClauses] = useState<Clause[] | null>(null);
+  const [unread, setUnread] = useState("");
   const { busy, error, run } = useAction();
   const compare = () =>
     run(async () => {
-      const r = await api<{ clauses: Clause[] }>(`/api/documents/${documentId}/compare-form`, { body: { formId } });
+      const r = await api<{ clauses: Clause[]; unread: string }>(`/api/documents/${documentId}/compare-form`, { body: { formId } });
       setClauses(r.clauses);
+      setUnread(r.unread);
     }, false);
   const close = () => {
     setOpen(false);
@@ -94,6 +97,7 @@ export function CompareWithForm({ documentId, forms }: { documentId: string; for
           {busy ? "Comparing each clause..." : "Compare"}
         </button>
       </div>
+      {clauses && unread && <div className="alert warn">{unread}</div>}
       {clauses && (
         <table className="dtable compare-table" data-testid="compare-form-result">
           <thead>
@@ -125,7 +129,7 @@ export function CompareWithForm({ documentId, forms }: { documentId: string; for
 }
 
 /** The firm's forms, in the Library. Admins can stop using one. */
-export function StandardFormList({ forms, admin }: { forms: (Form & { vault_id: string; document_id: string; author: string | null })[]; admin: boolean }) {
+export function StandardFormList({ forms, admin }: { forms: (Form & { vault_id: string | null; document_id: string | null; author: string | null })[]; admin: boolean }) {
   const { busy, error, run } = useAction();
   const remove = (id: string) =>
     run(async () => {
@@ -146,10 +150,14 @@ export function StandardFormList({ forms, admin }: { forms: (Form & { vault_id: 
           {forms.map((f) => (
             <tr key={f.id}>
               <td>
-                <Link href={`/vault/${f.vault_id}/documents/${f.document_id}`} className="name">
-                  <FileText size={16} className="muted" />
-                  <span>{f.filename}</span>
-                </Link>
+                {f.filename ? (
+                  <Link href={`/vault/${f.vault_id}/documents/${f.document_id}`} className="name">
+                    <FileText size={16} className="muted" />
+                    <span>{f.filename}</span>
+                  </Link>
+                ) : (
+                  <span className="small muted">In a Vault you can&apos;t open</span>
+                )}
               </td>
               <td>
                 <span className="pill">{f.contract_type}</span>
@@ -157,7 +165,7 @@ export function StandardFormList({ forms, admin }: { forms: (Form & { vault_id: 
               <td className="small muted">{f.author ?? "Former member"}</td>
               <td className="row-icons">
                 {admin && (
-                  <button className="icon-btn" aria-label={`Stop using ${f.filename}`} title="Stop using" onClick={() => remove(f.id)} disabled={busy}>
+                  <button className="icon-btn" aria-label={`Stop using ${f.filename ?? `the ${f.contract_type} form`}`} title="Stop using" onClick={() => remove(f.id)} disabled={busy}>
                     <Trash2 size={14} />
                   </button>
                 )}

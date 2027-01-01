@@ -358,8 +358,8 @@ export async function guestDocument(db: Db, spaceId: string, documentId: string)
 /** A shared draft, for a guest. Null when it is not in their Space. */
 export async function guestDraft(db: Db, spaceId: string, messageId: string) {
   if (!isUuid(messageId)) return null;
-  const r = await db.query<{ title: string; content: string }>(
-    `SELECT c.title, COALESCE(i.content, m.content) AS content FROM space_items i JOIN messages m ON m.id = i.message_id JOIN chats c ON c.id = m.chat_id
+  const r = await db.query<{ title: string; content: string; cited: number[] | null }>(
+    `SELECT c.title, COALESCE(i.content, m.content) AS content, jsonb_path_query_array(m.sources, '$[*].n') AS cited FROM space_items i JOIN messages m ON m.id = i.message_id JOIN chats c ON c.id = m.chat_id
       WHERE i.space_id = $1 AND i.message_id = $2`,
     [spaceId, messageId],
   );

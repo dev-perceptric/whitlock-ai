@@ -4,8 +4,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Check, Download, FileText, ScanSearch, X } from "lucide-react";
-import { EditDiff } from "./RedlineOut";
-import { api, downloadPost } from "@/lib/client";
+import { EditDiff, NotPlaced, outEdit, SkippedEdits, useRedlineFile, type OutEdit, type PlacedEdit } from "./RedlineOut";
+import { api } from "@/lib/client";
 import { Select } from "./Select";
 import { Panel } from "./Wizard";
 
@@ -18,7 +18,7 @@ export type ReviewIssue = {
   title: string;
   quote: string;
   reason: string;
-  edit: { find: string; replace: string; reason: string; found: boolean } | null;
+  edit: PlacedEdit | null;
   ruleId: string | null;
   usuallySkipped?: boolean;
 };
@@ -48,34 +48,27 @@ export function FullReview({
   const [result, setResult] = useState<Result | null>(null);
   const [accepted, setAccepted] = useState<Record<string, boolean>>({});
   const [filter, setFilter] = useState<"all" | Source>("all");
-  const [busy, setBusy] = useState("");
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState<{ documentId: string; filename: string } | null>(null);
 
-  async function act(name: string, fn: () => Promise<void>) {
-    setBusy(name);
+  async function run() {
+    setBusy(true);
     setError("");
     try {
-      await fn();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy("");
-    }
-  }
-
-  const run = () =>
-    act("run", async () => {
-      setSaved(null);
       const r = await api<Result>(`/api/documents/${documentId}/full-review`, { body: { playbookId: playbookId || undefined } });
       setResult(r);
       setAccepted(Object.fromEntries(r.issues.map((i) => [i.id, !!i.edit?.found && !i.usuallySkipped])));
       router.refresh();
-    });
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
 
   const issues = result?.issues ?? [];
   const fixable = issues.filter((i) => i.edit?.found);
-  const chosen = fixable.filter((i) => accepted[i.id]).map((i) => ({ find: i.edit?.find ?? "", replace: i.edit?.replace ?? "", reason: i.edit?.reason ?? "" }));
+  const chosen = fixable.filter((i) => accepted[i.id]).flatMap((i) => (i.edit ? [outEdit(i.edit)] : []));
 
   /** Count playbook fixes applied or skipped. Best effort. */
   async function sendChoices() {
@@ -88,22 +81,9 @@ export function FullReview({
     }
   }
 
-  const download = () =>
-    act("download", async () => {
-      await downloadPost(`/api/documents/${documentId}/redline`, { edits: chosen }, `${filename} (Whitlock redline).docx`);
-      await sendChoices();
-    });
-  const save = () =>
-    act("save", async () => {
-      setSaved(await api<{ documentId: string; filename: string }>(`/api/documents/${documentId}/redline`, { body: { edits: chosen, save: true } }));
-      await sendChoices();
-      router.refresh();
-    });
-
   function close() {
     setOpen(false);
     setResult(null);
-    setSaved(null);
     setError("");
   }
 
@@ -133,8 +113,8 @@ export function FullReview({
             <button className="btn secondary" onClick={close}>
               Cancel
             </button>
-            <button className="btn" onClick={run} disabled={!!busy} data-testid="full-review-run">
-              {busy === "run" ? "Reviewing..." : "Run full review"}
+            <button className="btn" onClick={run} disabled={busy} data-testid="full-review-run">
+              {busy ? "Reviewing..." : "Run full review"}
             </button>
           </div>
         </>
@@ -173,33 +153,46 @@ export function FullReview({
                       </button>
                     </div>
                   )}
+                  {i.edit && !i.edit.found && <NotPlaced why={i.edit.why} />}
                 </div>
                 <div className="small">{i.reason}</div>
-                {i.quote && !i.edit && <div className="pb-quote">“{i.quote}”</div>}
-                {i.edit?.found && <EditDiff find={i.edit.find} replace={i.edit.replace} />}
+                {i.quote && !i.edit?.found && <div className="pb-quote">“{i.quote}”</div>}
+                {i.edit && <EditDiff find={i.edit.find} replace={i.edit.replace} />}
               </div>
             ))}
           </div>
-          {saved && (
-            <div className="alert success">
-              Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
-            </div>
-          )}
-          <div className="form-actions">
-            <a className="btn secondary" href={`/api/full-reviews/${result.reviewId}/issues-list`} data-testid="fr-issues-list">
-              <FileText size={15} /> Issues list (Word)
-            </a>
-            <button className="btn secondary" onClick={download} disabled={!chosen.length || !!busy}>
-              <Download size={15} /> Download {chosen.length} {chosen.length === 1 ? "fix" : "fixes"}
-            </button>
-            {canEdit && (
-              <button className="btn" onClick={save} disabled={!chosen.length || !!busy || !!saved} data-testid="fr-save">
-                {busy === "save" ? "Saving..." : "Save fixes as a new file"}
-              </button>
-            )}
-          </div>
+          <FixesOut documentId={documentId} vaultId={vaultId} filename={filename} canEdit={canEdit} reviewId={result.reviewId} chosen={chosen} onOut={sendChoices} />
         </>
       )}
     </Panel>
+  );
+}
+
+/** The issues list, and the picked fixes as a Word file with tracked changes. */
+function FixesOut({ documentId, vaultId, filename, canEdit, reviewId, chosen, onOut }: { documentId: string; vaultId: string; filename: string; canEdit: boolean; reviewId: string; chosen: OutEdit[]; onOut: () => Promise<void> }) {
+  const { busy, error, saved, done, leftOut, go } = useRedlineFile({ documentId, filename, chosen, onOut });
+  return (
+    <>
+      {error && <div className="alert error space-top">{error}</div>}
+      <SkippedEdits items={leftOut} />
+      {saved && (
+        <div className="alert success">
+          Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.
+        </div>
+      )}
+      <div className="form-actions">
+        <a className="btn secondary" href={`/api/full-reviews/${reviewId}/issues-list`} data-testid="fr-issues-list">
+          <FileText size={15} /> Issues list (Word)
+        </a>
+        <button className="btn secondary" onClick={() => go("download")} disabled={!chosen.length || !!busy}>
+          <Download size={15} /> Download {chosen.length} {chosen.length === 1 ? "fix" : "fixes"}
+        </button>
+        {canEdit && (
+          <button className="btn" onClick={() => go("save")} disabled={!chosen.length || !!busy || done} data-testid="fr-save">
+            {done ? "Saved" : busy === "save" ? "Saving..." : "Save fixes as a new file"}
+          </button>
+        )}
+      </div>
+    </>
   );
 }

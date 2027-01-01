@@ -182,12 +182,20 @@ test("one standard form per contract type, inside its firm", opts, async () => {
   const first = await lib.db.withOrg(orgA, (db) => lib.forms.markForm(db, orgA, lawyer, ids.form, { contractType: "NDA" }));
   const second = await lib.db.withOrg(orgA, (db) => lib.forms.markForm(db, orgA, lawyer, ids.doc, { contractType: "nda" }));
   assert.equal(first, second, "a newer form for the same type replaces the old one");
-  const list = await lib.db.withOrg(orgA, lib.forms.listForms);
+  const list = await lib.db.withOrg(orgA, (db) => lib.forms.listForms(db, lawyer));
   assert.equal(list.length, 1);
   assert.equal(list[0].document_id, ids.doc);
-  assert.equal((await lib.db.withOrg(orgB, lib.forms.listForms)).length, 0);
+  await lib.db.withOrg(orgA, async (db) => {
+    await db.query("UPDATE vaults SET visibility = 'private' WHERE id = $1", [ids.vault]);
+    const [hidden] = await lib.forms.listForms(db, other);
+    assert.deepEqual([hidden.contract_type, hidden.filename, hidden.document_id, hidden.vault_id], ["NDA", null, null, null], "the file shows only to people who can open it");
+    await assert.rejects(lib.forms.getForm(db, other, first), /can't open/);
+    assert.equal((await lib.forms.listForms(db, null))[0].filename, "their nda.txt", "the firm's own export names every file");
+    await db.query("UPDATE vaults SET visibility = 'firm' WHERE id = $1", [ids.vault]);
+  });
+  assert.equal((await lib.db.withOrg(orgB, (db) => lib.forms.listForms(db, lawyer))).length, 0);
   await lib.db.withOrg(orgA, (db) => lib.forms.removeForm(db, first));
-  assert.equal((await lib.db.withOrg(orgA, lib.forms.listForms)).length, 0);
+  assert.equal((await lib.db.withOrg(orgA, (db) => lib.forms.listForms(db, lawyer))).length, 0);
 });
 
 test("compare pairs each clause of our form with theirs", opts, async () => {

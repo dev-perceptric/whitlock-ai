@@ -42,8 +42,8 @@ export default async function LibraryPage({ searchParams }: { searchParams: Prom
     prompts: await listPrompts(db),
     sets: await listColumnSets(db),
     playbooks: await listPlaybooks(db),
-    forms: await listForms(db),
-    clauses: tab === "clauses" ? await listClauses(db, q) : [],
+    forms: await listForms(db, ctx.user.id),
+    clauses: tab === "clauses" ? await listClauses(db, ctx.user.id, q) : [],
   }));
   const meta = (x: { id: string; created_by: string | null; author: string | null; updated_at: Date }) => ({
     id: x.id,

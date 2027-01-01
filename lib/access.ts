@@ -126,6 +126,16 @@ export function visibleVaultSql(v: string, param: string): string {
     OR EXISTS (SELECT 1 FROM memberships ms WHERE ms.org_id = ${v}.org_id AND ms.user_id = ${param} AND ms.role IN ('owner', 'admin'))))`;
 }
 
+/**
+ * SQL condition: the user can see this document. `d` is the documents alias. `viewer` is their id, or null for
+ * the firm's own export, which covers every file.
+ */
+export const visibleDocSql = (d: string, viewer: string): string =>
+  `(${viewer}::uuid IS NULL OR EXISTS (SELECT 1 FROM vaults dv WHERE dv.id = ${d}.vault_id AND ${visibleVaultSql("dv", `${viewer}::uuid`)}))`;
+
+/** No person: for work that runs without one. Sees only what the whole firm can. */
+export const NOBODY = "00000000-0000-0000-0000-000000000000";
+
 export type DocRow = { id: string; vault_id: string; folder_id: string | null; filename: string; mime_type: string; storage_key: string; status: string; version: number };
 
 /** A document plus what the user may do with it, or null if they cannot see it. */

@@ -23,7 +23,7 @@ const deleted = (text: string) => `<w:delText xml:space="preserve">${text}</w:de
 const inserted = (text: string) => `<w:t xml:space="preserve">${text}</w:t></w:r></w:ins>`;
 
 test("Markdown becomes a Word file with the same text", async () => {
-  const file = await markdownToDocx(DRAFT, "Mutual NDA");
+  const file = await markdownToDocx(DRAFT, "Mutual NDA", new Set([1]));
   const paras = await docxParagraphs(file);
   assert.ok(paras.includes("Mutual NDA"));
   assert.ok(paras.some((p) => p.includes("Buyer shall pay all invoices within net 30 days of receipt.")));

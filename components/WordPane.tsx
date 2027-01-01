@@ -19,6 +19,7 @@ import {
   signInDialog,
 } from "@/lib/office";
 import { call, SignedOut } from "@/lib/addin-client";
+import { WHY_TEXT, type Why } from "@/lib/textmatch";
 import { Select } from "./Select";
 
 const TOKEN_KEY = "wl_word_token";
@@ -34,7 +35,7 @@ type Home = {
 };
 type RuleResult = { ruleId: string; clause: string; status: string; quote: string; reason: string; edit: Edit | null; usuallySkipped?: boolean };
 type Cited = { n: number; filename: string; page: number; text: string };
-type Edit = { find: string; replace: string; reason: string; found: boolean };
+type Edit = { find: string; replace: string; reason: string; found: boolean; why?: Why | null };
 type Tab = "review" | "ask" | "edit" | "playbook" | "draft" | "clauses" | "save";
 
 /** The task pane that opens next to a document in Word. */
@@ -278,7 +279,7 @@ function EditTab({ token, run }: { token: string; run: Runner }) {
               <div className="small">
                 <del>{x.find.slice(0, EDIT_PREVIEW)}</del> {x.replace && <ins>{x.replace.slice(0, EDIT_PREVIEW)}</ins>}
               </div>
-              <div className="muted small">{x.found ? x.reason : "Could not find this text in the document."}</div>
+              <div className="muted small">{x.found ? x.reason : `${WHY_TEXT[x.why ?? "missing"]}, so please make this change by hand.`}</div>
             </div>
           ))}
           {usable.length > 0 && !applied && (

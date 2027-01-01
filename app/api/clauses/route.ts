@@ -6,7 +6,7 @@ import { json, readJson, route } from "@/lib/http";
 /** The firm's clause library. ?q= searches, ?kind= filters by type. */
 export const GET = route(async (req, ctx) => {
   const u = new URL(req.url);
-  const clauses = await withOrg(ctx.org.id, (db) => listClauses(db, u.searchParams.get("q") ?? "", u.searchParams.get("kind") ?? ""));
+  const clauses = await withOrg(ctx.org.id, (db) => listClauses(db, ctx.user.id, u.searchParams.get("q") ?? "", u.searchParams.get("kind") ?? ""));
   return json({ clauses });
 });
 

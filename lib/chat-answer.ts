@@ -27,7 +27,7 @@ export type AnswerNotes = {
 type FileRef = { documentId: string; vaultId: string; filename: string };
 /** A playbook check, or suggested edits to one file. The person accepts or rejects each edit. */
 export type Card =
-  | (FileRef & { kind: "playbook"; playbookId: string; playbook: string; results: (RuleResult & { usuallySkipped?: boolean })[] })
+  | (FileRef & { kind: "playbook"; playbookId: string; playbook: string; results: (RuleResult & { usuallySkipped?: boolean })[]; /** What in the file could not be read. */ unread?: string })
   | (FileRef & { kind: "edits"; edits: PlannedEdit[] });
 
 const CARD_EDIT_CHARS = 300;
@@ -49,8 +49,9 @@ export function addEditCard(cards: Card[], file: FileRef, edits: PlannedEdit[]):
     cards.push({ ...file, kind: "edits", edits });
     return;
   }
-  const again = new Map(edits.map((e) => [e.find, e]));
-  card.edits = [...card.edits.map((e) => again.get(e.find) ?? e), ...edits.filter((e) => !card.edits.some((x) => x.find === e.find))];
+  const key = (e: PlannedEdit) => `${e.paragraph ?? ""}:${e.find}`;
+  const again = new Map(edits.map((e) => [key(e), e]));
+  card.edits = [...card.edits.map((e) => again.get(key(e)) ?? e), ...edits.filter((e) => !card.edits.some((x) => key(x) === key(e)))];
 }
 
 /** A file attached to a question. */
