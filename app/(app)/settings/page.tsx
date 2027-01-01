@@ -20,7 +20,7 @@ import { leftBehind, memberWork } from "@/lib/handover";
 import { RenameFirm } from "@/components/RenameFirm";
 import { initials } from "@/lib/initials";
 import { usageSummary } from "@/lib/usage";
-import { closingInfo, listExports, retentionView } from "@/lib/data-controls";
+import { closingInfo, listExports, renewalPending, retentionView } from "@/lib/data-controls";
 import { CheckExport, CloseFirm, ExportPanel, RetentionForm } from "@/components/DataControls";
 import { storageKind } from "@/lib/storage";
 import { browserUploadsCheck } from "@/lib/health";
@@ -59,6 +59,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   const retention = admin ? await retentionView(ctx.org.id) : null;
   const exports = owner ? await listExports(ctx.org.id) : [];
   const closing = owner ? await closingInfo(ctx.org.id) : null;
+  const planPending = owner && (await renewalPending(ctx.org.id));
   const cases = await coverage();
   const browserUploads = admin ? await browserUploadsCheck() : null;
   const mode = await firmAiMode(ctx.org.id);
@@ -202,7 +203,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
               AI use in {new Date(usage.month).toLocaleDateString("en-US", MONTH_FORMAT)}
             </span>
             <span className="dim">
-              {usage.tokens.toLocaleString("en-US")} tokens · {usage.calls.toLocaleString("en-US")} {usage.calls === 1 ? "request" : "requests"}
+              {(usage.tokens + (ownAi.own ? usage.ownKeyTokens : 0)).toLocaleString("en-US")} tokens · {usage.calls.toLocaleString("en-US")} {usage.calls === 1 ? "request" : "requests"}
               {usage.limit > 0 && !ownAi.own && <> · limit {usage.limit.toLocaleString("en-US")}</>}
             </span>
           </div>
@@ -213,7 +214,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           )}
         </div>
         )}
-        {ownAi.own && (
+        {ownAi.own && !ownAi.broken && (
           <p className="small" data-testid="usage-own-key">
             Your firm&apos;s own Anthropic key is in use, so Anthropic bills your firm for this use directly. Whitlock&apos;s plan allowance does not apply.
           </p>
@@ -277,7 +278,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       {owner && (
         <div className="card">
           {h(CircleX, "Close the firm")}
-          <CloseFirm firmName={ctx.org.name} deleteAfter={closing ? closing.deleteAfter.toISOString() : null} />
+          <CloseFirm firmName={ctx.org.name} deleteAfter={closing ? closing.deleteAfter.toISOString() : null} planPending={planPending} />
         </div>
       )}
       <Meta>
