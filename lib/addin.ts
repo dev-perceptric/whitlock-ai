@@ -8,7 +8,7 @@ import { requireVault, visibleVaultSql } from "./access";
 import { hashToken } from "./passwords";
 import { BAD_REQUEST, HttpError, NOT_FOUND, str } from "./errors";
 import { AiError, streamChat, type Source } from "./ai";
-import { findSources } from "./vaults";
+import { findSources, queryVector } from "./vaults";
 import { planRedline, type PlannedEdit } from "./redline";
 import type { Role } from "./roles";
 import { ensureLibrary } from "./library";
@@ -126,10 +126,11 @@ export async function askInWord(ctx: AddinContext, body: Record<string, unknown>
   const scope = body.scope === "selection" ? "Selected text" : "This Word document";
   const vaultId = typeof body.vaultId === "string" && body.vaultId ? body.vaultId : null;
   const local = wordSources(text, scope);
+  const vector = vaultId ? await queryVector(question) : null;
   const fromVault = vaultId
     ? await withOrg(ctx.org.id, async (db) => {
         await requireVault(db, ctx.user.id, vaultId, "see");
-        return findSources(db, vaultId, question);
+        return findSources(db, vaultId, question, [], vector);
       })
     : [];
   const sources = [...local, ...fromVault.map((s, i) => ({ ...s, n: local.length + i + 1 }))];

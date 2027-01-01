@@ -132,25 +132,35 @@ async function download(path: string): Promise<Buffer | null> {
 // Linking
 // ---------------------------------------------------------------------------
 
-/** Link a matter to a CourtListener docket. New filings go into one of the matter's Vaults. */
-export async function linkDocket(db: Db, orgId: string, userId: string, matterId: string, body: Record<string, unknown>): Promise<string> {
-  if (!caseLawConfigured()) throw new HttpError(BAD_REQUEST, "Docket sync needs a CourtListener token. Ask your Whitlock admin to set COURTLISTENER_TOKEN.");
+/** Checks a new link: an open matter, and edit access to a Vault under it. Returns the Vault. */
+async function checkLink(db: Db, userId: string, matterId: string, body: Record<string, unknown>): Promise<string> {
   const matter = await requireMatter(db, userId, matterId);
   if (matter.status !== "open") throw new HttpError(BAD_REQUEST, "This matter is closed.");
   const vaultId = str(body.vaultId, "Vault", INPUT_MAX);
   await requireVault(db, userId, vaultId, "edit");
   const v = await db.query<{ matter_id: string | null }>("SELECT matter_id FROM vaults WHERE id = $1", [vaultId]);
   if (v.rows[0]?.matter_id !== matterId) throw new HttpError(BAD_REQUEST, "Pick a Vault filed under this matter.");
+  return vaultId;
+}
+
+/** Link a matter to a CourtListener docket. New filings go into one of the matter's Vaults. */
+export async function linkDocket(orgId: string, userId: string, matterId: string, body: Record<string, unknown>): Promise<string> {
+  if (!caseLawConfigured()) throw new HttpError(BAD_REQUEST, "Docket sync needs a CourtListener token. Ask your Whitlock admin to set COURTLISTENER_TOKEN.");
+  await withOrg(orgId, (db) => checkLink(db, userId, matterId, body));
   const docketId = docketIdFrom(str(body.docket, "Docket", INPUT_MAX));
   const d = (await (await clFetch(`/api/rest/v4/dockets/${docketId}/`)).json()) as { case_name?: string; docket_number?: string; court_id?: string; absolute_url?: string };
-  const r = await db.query<{ id: string }>(
-    `INSERT INTO docket_links (org_id, matter_id, vault_id, cl_docket_id, court, docket_number, case_name, url, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-     ON CONFLICT (org_id, matter_id, cl_docket_id) DO UPDATE SET vault_id = $3 RETURNING id`,
-    [orgId, matterId, vaultId, docketId, d.court_id ?? "", d.docket_number ?? "", d.case_name ?? `Docket ${docketId}`, d.absolute_url ? caseUrl(d.absolute_url) : "", userId],
-  );
-  const id = r.rows[0].id;
-  await audit(db, orgId, userId, "docket.linked", d.case_name ?? docketId, { matterId, docketId, vaultId });
+  const id = await withOrg(orgId, async (db) => {
+    // Checked again, because CourtListener can take a while to answer.
+    const vaultId = await checkLink(db, userId, matterId, body);
+    const r = await db.query<{ id: string }>(
+      `INSERT INTO docket_links (org_id, matter_id, vault_id, cl_docket_id, court, docket_number, case_name, url, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (org_id, matter_id, cl_docket_id) DO UPDATE SET vault_id = $3 RETURNING id`,
+      [orgId, matterId, vaultId, docketId, d.court_id ?? "", d.docket_number ?? "", d.case_name ?? `Docket ${docketId}`, d.absolute_url ? caseUrl(d.absolute_url) : "", userId],
+    );
+    await audit(db, orgId, userId, "docket.linked", d.case_name ?? docketId, { matterId, docketId, vaultId });
+    return r.rows[0].id;
+  });
   await enqueue("docket-sync", orgId, { linkId: id }, { uniqueKey: `docket-now:${id}`, maxAttempts: 1 });
   return id;
 }

@@ -11,7 +11,7 @@ import { mailText } from "./mail";
 import { detectType, extractPages, MAIL_TYPES, MAX_UPLOAD_BYTES, readMail } from "./parse";
 import { hashToken } from "./passwords";
 import { ruleStats } from "./playbook-choices";
-import { findSources, ingestBuffer, type UploadResult } from "./vaults";
+import { findSources, ingestBuffer, queryVector, type UploadResult } from "./vaults";
 
 // The Outlook add-in: save an email and its attachments to a Vault, ask about it,
 // draft a reply, and run a full review on an attached contract.
@@ -142,10 +142,11 @@ function pieces(text: string, label: string): Omit<Source, "n">[] {
 async function emailSources(ctx: AddinContext, email: OutlookEmail, vaultId: string | null, question: string): Promise<Source[]> {
   const head = mailText({ ...email, attachments: email.attachments.map((a) => ({ filename: a.name, data: a.data })) });
   const files = await Promise.all(email.attachments.map(async (a) => pieces(await attachmentText(a), a.name)));
+  const vector = vaultId ? await queryVector(question) : null;
   const fromVault = vaultId
     ? await withOrg(ctx.org.id, async (db) => {
         await requireVault(db, ctx.user.id, vaultId, "see");
-        return findSources(db, vaultId, question);
+        return findSources(db, vaultId, question, [], vector);
       })
     : [];
   const all = [...pieces(head, "This email"), ...files.flat(), ...fromVault];

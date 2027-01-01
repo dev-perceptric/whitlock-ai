@@ -3,7 +3,7 @@ import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { streamChat, type ChatMode, type ChatTurn, type Source, type Speed } from "./ai";
 import { mentionsClauses, runAgent, storedSources, type AgentResult, type AgentStep } from "./agent";
-import { findSources, getVault, inReachSql, WHOLE_VAULT_CHARS } from "./vaults";
+import { findSources, getVault, inReachSql, queryVector, WHOLE_VAULT_CHARS } from "./vaults";
 import { canSeeVault, isWalled, logWallBlock } from "./access";
 import { outsideAllowed } from "./orgs";
 import { mentionsApp, searchAppsFor } from "./nango-search";
@@ -311,7 +311,8 @@ async function quickAnswer(
   earlier: Source[],
   signal: AbortSignal,
 ): Promise<AgentResult> {
-  const fresh = vault || attached.length ? await withOrg(orgId, (db) => findSources(db, vault?.id ?? null, text, attached.map((f) => f.id))) : null;
+  const vector = vault || attached.length ? await queryVector(text) : null;
+  const fresh = vault || attached.length ? await withOrg(orgId, (db) => findSources(db, vault?.id ?? null, text, attached.map((f) => f.id), vector)) : null;
   // New passages are numbered after the ones earlier answers cited.
   const found = fresh?.map((s) => ({ ...s, n: s.n + earlier.length })) ?? null;
   if (found) {
