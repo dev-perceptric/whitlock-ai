@@ -1,10 +1,9 @@
-import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { goTo } from "@/lib/app-url";
 import { getOrgContext } from "@/lib/auth";
 import { finishAuth, isProvider } from "@/lib/connectors";
 import { inOrg } from "@/lib/usage";
 
-const SEE_OTHER = 303;
 const OAUTH_COOKIE = "wl_oauth";
 
 type Flow = { provider: string; state: string; verifier: string; orgId: string; userId: string };
@@ -18,7 +17,7 @@ function readFlow(raw: string | undefined): Flow | null {
 }
 
 function settings(req: Request, query: string) {
-  return NextResponse.redirect(new URL(`/settings?${query}#connections`, req.url), SEE_OTHER);
+  return goTo(req, `/settings?${query}#connections`);
 }
 
 /** The provider sends the user back here with a code. Check the state, trade the code, save the connection. */
@@ -29,7 +28,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
   const flow = readFlow(jar.get(OAUTH_COOKIE)?.value);
   jar.delete({ name: OAUTH_COOKIE, path: "/api/connectors" });
   const ctx = await getOrgContext();
-  if (!ctx) return NextResponse.redirect(new URL("/login", req.url), SEE_OTHER);
+  if (!ctx) return goTo(req, "/login");
   const fail = (message: string) => settings(req, `connector_error=${encodeURIComponent(message)}`);
   if (url.searchParams.get("error")) return fail(url.searchParams.get("error_description") || "Sign-in was cancelled.");
   const code = url.searchParams.get("code");

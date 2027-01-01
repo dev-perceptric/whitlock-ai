@@ -3,12 +3,12 @@ import { forgetInbox } from "./inbox-triage";
 import { forgetConnections } from "./connectors";
 import { forgetNango } from "./nango";
 import { queueSeatSync, TRIAL_FULL, trialFull } from "./billing";
-import crypto from "node:crypto";
 import { query, withOrg, withTx, isUuid } from "./db";
 import { audit } from "./audit";
-import { HttpError } from "./errors";
-import { hashPassword, hashToken, normalizeEmail } from "./passwords";
-import { endAllSessions } from "./accounts";
+import { BAD_TEXT, HttpError, isBadTextError } from "./errors";
+import { hashToken, normalizeEmail } from "./passwords";
+import { clearUnconfirmed, endAllSessions, unusablePassword } from "./accounts";
+import { domainOwner } from "./sso";
 
 // SCIM 2.0 (RFC 7643/7644): an identity provider such as Okta or Entra ID adds, changes
 // and removes a firm's members. Each firm has its own bearer token, stored hashed.
@@ -20,7 +20,6 @@ const UNAUTHORIZED = 401;
 const NOT_FOUND = 404;
 const PAYMENT_REQUIRED = 402;
 const CONFLICT = 409;
-const PASSWORD_BYTES = 32;
 const NAME_MAX = 120;
 const DEFAULT_COUNT = 100;
 const MAX_COUNT = 200;
@@ -37,11 +36,19 @@ export function scimJson(data: unknown, status = OK): Response {
   return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/scim+json" } });
 }
 
-export function scimErrorResponse(err: unknown): Response {
+export function scimErrorResponse(caught: unknown): Response {
+  const err = isBadTextError(caught) ? new ScimError(BAD_REQUEST, BAD_TEXT) : caught;
   const status = err instanceof HttpError ? err.status : SERVER_ERROR;
   const detail = err instanceof HttpError ? err.message : "Server error";
   if (!(err instanceof HttpError)) console.error("SCIM error", err);
   return scimJson({ schemas: [ERROR_SCHEMA], status: String(status), detail }, status);
+}
+
+/** The JSON body of a SCIM request. */
+export async function scimBody(req: Request): Promise<Record<string, unknown>> {
+  const body: unknown = await req.json().catch(() => null);
+  if (body === null || typeof body !== "object" || Array.isArray(body)) throw new ScimError(BAD_REQUEST, "The request body must be a JSON object.");
+  return body as Record<string, unknown>;
 }
 
 /** The firm a SCIM bearer token belongs to. */
@@ -113,7 +120,8 @@ function nameFrom(body: ScimUserInput, fallback: string): string {
 }
 
 function emailFrom(body: ScimUserInput): string {
-  const primary = body.emails?.find((e) => e.primary === true)?.value ?? body.emails?.[0]?.value;
+  const emails = Array.isArray(body.emails) ? body.emails : [];
+  const primary = emails.find((e) => e?.primary === true)?.value ?? emails[0]?.value;
   const raw = typeof body.userName === "string" && body.userName.includes("@") ? body.userName : primary;
   if (typeof raw !== "string" || !raw.includes("@")) throw new ScimError(BAD_REQUEST, "userName must be an email address.");
   return normalizeEmail(raw);
@@ -123,7 +131,7 @@ function emailFrom(body: ScimUserInput): string {
 export async function createUser(orgId: string, body: ScimUserInput, base: string) {
   const email = emailFrom(body);
   const name = nameFrom(body, email);
-  if (body.active === false) throw new ScimError(BAD_REQUEST, "Cannot create an inactive user.");
+  if (isFalse(body.active)) throw new ScimError(BAD_REQUEST, "Cannot create an inactive user.");
   const userId = await withTx(async (db) => {
     const full = await trialFull(db, orgId, email);
     const existing = await db.query<{ id: string }>("SELECT id FROM users WHERE email = $1", [email]);
@@ -133,12 +141,13 @@ export async function createUser(orgId: string, body: ScimUserInput, base: strin
         await db.query<{ id: string }>("INSERT INTO users (email, name, password_hash) VALUES ($1, $2, $3) RETURNING id", [
           email,
           name,
-          await hashPassword(crypto.randomBytes(PASSWORD_BYTES).toString("base64url")),
+          await unusablePassword(),
         ])
       ).rows[0].id;
     const added = await db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member') ON CONFLICT DO NOTHING RETURNING 1", [orgId, id]);
     if (!added.rows.length) throw new ScimError(CONFLICT, "This user is already a member.");
     if (full) throw new ScimError(PAYMENT_REQUIRED, TRIAL_FULL);
+    await clearUnconfirmed(db, id);
     return id;
   });
   await withOrg(orgId, (db) => audit(db, orgId, null, "member.scim_added", email));
@@ -165,6 +174,23 @@ async function rename(orgId: string, userId: string, name: string): Promise<void
   await withOrg(orgId, (db) => audit(db, orgId, null, "member.scim_updated", name));
 }
 
+/**
+ * Change a person's sign-in email. The account belongs to the person, and may be used at other firms too, so a firm can
+ * change it only on a domain it has verified, and only for someone who is in no other firm.
+ */
+async function changeEmail(orgId: string, m: MemberRow, email: string): Promise<void> {
+  if (email === m.email) return;
+  const refuse = (why: string) => new ScimError(BAD_REQUEST, `${m.email} can't be changed to ${email}: ${why}`);
+  if ((await domainOwner(email.split("@")[1] ?? ""))?.org_id !== orgId) throw refuse("the new address must be on a domain your firm has verified in Whitlock.");
+  if (m.role === "owner") throw refuse("an owner's address can't be changed through SCIM.");
+  if ((await query("SELECT 1 FROM memberships WHERE user_id = $1 AND org_id <> $2", [m.id, orgId])).length) throw refuse("this person also belongs to another firm.");
+  const rows = await query("UPDATE users SET email = $2 WHERE id = $1 AND NOT EXISTS (SELECT 1 FROM users u WHERE u.email = $2) RETURNING 1", [m.id, email]);
+  if (!rows.length) throw new ScimError(CONFLICT, `${email} already has a Whitlock account.`);
+  // A reset link waiting in the old inbox must not open the account any more.
+  await query("DELETE FROM password_resets WHERE user_id = $1", [m.id]);
+  await withOrg(orgId, (db) => audit(db, orgId, null, "member.scim_updated", `${m.email} is now ${email}`));
+}
+
 const isFalse = (v: unknown) => v === false || (typeof v === "string" && v.toLowerCase() === "false");
 
 /** Replace a user. active=false removes them from the firm. */
@@ -174,8 +200,19 @@ export async function replaceUser(orgId: string, userId: string, body: ScimUserI
     await removeUser(orgId, userId);
     return { ...toScim(m, base), active: false };
   }
+  if (body.userName !== undefined) await changeEmail(orgId, m, emailFrom(body));
   await rename(orgId, userId, nameFrom(body, ""));
   return toScim(await member(orgId, userId), base);
+}
+
+/** The name after a PATCH: the whole name when it is sent, or the part that changed next to the part that did not. */
+function patchedName(merged: Record<string, unknown>, now: string): string {
+  const inner = (merged.name ?? {}) as Record<string, unknown>;
+  const part = (key: string) => merged[`name.${key}`] ?? inner[key];
+  const [given, ...family] = now.split(" ");
+  const changed = part("givenName") !== undefined || part("familyName") !== undefined;
+  const name = changed ? { givenName: part("givenName") ?? given, familyName: part("familyName") ?? family.join(" ") } : {};
+  return nameFrom({ displayName: merged.displayName, name: { formatted: part("formatted"), ...name } }, "");
 }
 
 type PatchOp = { op?: unknown; path?: unknown; value?: unknown };
@@ -184,15 +221,15 @@ type PatchOp = { op?: unknown; path?: unknown; value?: unknown };
 export async function patchUser(orgId: string, userId: string, body: { schemas?: unknown; Operations?: PatchOp[] }, base: string) {
   if (!Array.isArray(body.Operations)) throw new ScimError(BAD_REQUEST, `Send a ${PATCH_SCHEMA} body with Operations.`);
   const m = await member(orgId, userId);
-  const changes = body.Operations.filter((o) => typeof o.op === "string" && ["replace", "add"].includes(o.op.toLowerCase()));
+  const changes = body.Operations.filter((o) => typeof o?.op === "string" && ["replace", "add"].includes(o.op.toLowerCase()));
   const values = changes.map((o) => (typeof o.path === "string" ? { [o.path]: o.value } : ((o.value ?? {}) as Record<string, unknown>)));
   const merged = Object.assign({}, ...values) as Record<string, unknown>;
   if (isFalse(merged.active)) {
     await removeUser(orgId, userId);
     return { ...toScim(m, base), active: false };
   }
-  const name = [merged.displayName, merged["name.formatted"]].find((v): v is string => typeof v === "string" && v.trim().length > 0);
-  if (name) await rename(orgId, userId, name.trim().slice(0, NAME_MAX));
+  if (merged.userName !== undefined) await changeEmail(orgId, m, emailFrom({ userName: merged.userName }));
+  await rename(orgId, userId, patchedName(merged, m.name));
   return toScim(await member(orgId, userId), base);
 }
 

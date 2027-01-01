@@ -75,7 +75,7 @@ test("domains: public email services and bad names are refused; no record, no ve
   await lib.sso.setAutoJoin(firm, owner, d.id, true);
 });
 
-test("Google links a trusted email; Microsoft needs a verified domain", opts, async () => {
+test("Google links a trusted email; Microsoft needs a verified domain and the firm's own tenant", opts, async () => {
   const google = { provider: "google", subject: `g-${tag}`, email: ownerEmail, emailTrusted: true, name: "Olive" };
   assert.deepEqual(await lib.sso.resolveIdentity(google), { userId: owner, orgId: firm });
   const again = await lib.sso.resolveIdentity({ ...google, email: `changed-${tag}@example.com`, emailTrusted: false });
@@ -83,10 +83,13 @@ test("Google links a trusted email; Microsoft needs a verified domain", opts, as
 
   const stranger = { provider: "microsoft", subject: `m-${tag}`, email: `ann@unclaimed-${tag}.com`, emailTrusted: false, name: "Ann" };
   await assert.rejects(lib.sso.resolveIdentity(stranger), statusOf(FORBIDDEN));
-  const spoof = { provider: "microsoft", subject: `m2-${tag}`, email: ownerEmail, emailTrusted: false, name: "Not Olive" };
-  assert.equal((await lib.sso.resolveIdentity(spoof)).userId, owner, "a verified domain makes the Microsoft email trusted");
+  const tenant = randomUUID();
+  const work = { provider: "microsoft", subject: `m2-${tag}`, email: ownerEmail, emailTrusted: false, name: "Olive", tenant };
+  await assert.rejects(lib.sso.resolveIdentity(work), statusOf(FORBIDDEN), "a verified domain alone is not enough");
+  await lib.sso.setMsTenant(firm, owner, tenant);
+  assert.equal((await lib.sso.resolveIdentity(work)).userId, owner, "the firm's own tenant makes the Microsoft email trusted");
 
-  const newcomer = await lib.sso.resolveIdentity({ provider: "microsoft", subject: `m3-${tag}`, email: `ned@${domain}`, emailTrusted: false, name: "Ned" });
+  const newcomer = await lib.sso.resolveIdentity({ provider: "microsoft", subject: `m3-${tag}`, email: `ned@${domain}`, emailTrusted: false, name: "Ned", tenant });
   created.push(newcomer.userId);
   assert.equal(newcomer.orgId, firm);
   const role = await lib.db.query<{ role: string }>("SELECT role FROM memberships WHERE org_id = $1 AND user_id = $2", [firm, newcomer.userId]);

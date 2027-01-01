@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { getOrgContext, isAdmin, type OrgContext } from "./auth";
 import { inOrg, inScope, scopeOfPath } from "./usage";
-import { HttpError, isHoldError, LOCKED } from "./errors";
+import { BAD_TEXT, HttpError, isBadTextError, isHoldError, LOCKED } from "./errors";
 import { assertWritable } from "./billing";
 import { assertSwitchOn } from "./orgs";
 import { assertCostlyLimit, RateLimitError } from "./costly";
@@ -71,6 +71,7 @@ export function errorResponse(err: unknown, req?: Request) {
     return res;
   }
   if (err instanceof HttpError) return json({ error: err.message }, err.status);
+  if (isBadTextError(err)) return json({ error: BAD_TEXT }, 400);
   if (isHoldError(err)) return json({ error: err.message }, LOCKED);
   if (err instanceof AiError) return json({ error: err.message }, BAD_GATEWAY);
   console.error(err);
@@ -80,10 +81,12 @@ export function errorResponse(err: unknown, req?: Request) {
 
 export async function readJson<T = Record<string, unknown>>(req: Request): Promise<T> {
   try {
-    return parseJson(await req.text()) as T;
+    const body: unknown = parseJson(await req.text());
+    if (body !== null && typeof body === "object") return body as T;
   } catch {
-    throw new HttpError(400, "Request body must be JSON.");
+    // Said below.
   }
+  throw new HttpError(400, "Request body must be JSON.");
 }
 
 /** Send a file as a download. */

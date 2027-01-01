@@ -1,10 +1,8 @@
-import { NextResponse } from "next/server";
+import { goTo } from "@/lib/app-url";
 import { startSession } from "@/lib/auth";
 import { isUuid } from "@/lib/db";
 import { finishSaml } from "@/lib/sso";
 import { safeNext } from "@/lib/safe-next";
-
-const SEE_OTHER = 303;
 
 /**
  * The firm's SAML provider posts the signed response here. It comes from the provider's
@@ -19,9 +17,9 @@ export async function POST(req: Request, { params }: { params: Promise<{ orgId: 
     if (!isUuid(orgId) || typeof samlResponse !== "string") throw new Error("The sign-in response was missing.");
     const { userId } = await finishSaml(orgId, samlResponse);
     await startSession(userId, orgId, { sso: true });
-    return NextResponse.redirect(new URL(next, req.url), SEE_OTHER);
+    return goTo(req, next);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Sign-in failed.";
-    return NextResponse.redirect(new URL(`/sso?error=${encodeURIComponent(message)}`, req.url), SEE_OTHER);
+    return goTo(req, `/sso?error=${encodeURIComponent(message)}`);
   }
 }

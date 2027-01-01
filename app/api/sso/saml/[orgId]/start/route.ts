@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { goTo } from "@/lib/app-url";
 import { isUuid } from "@/lib/db";
 import { samlStartUrl } from "@/lib/sso";
 import { safeNext } from "@/lib/safe-next";
@@ -14,6 +15,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ orgId: s
     return NextResponse.redirect(await samlStartUrl(orgId, next), SEE_OTHER);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Sign-in failed.";
-    return NextResponse.redirect(new URL(`/sso?error=${encodeURIComponent(message)}`, req.url), SEE_OTHER);
+    return goTo(req, `/sso?error=${encodeURIComponent(message)}`);
   }
 }

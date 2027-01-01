@@ -35,3 +35,11 @@ const HOLD_CODE = "WL001";
 export function isHoldError(err: unknown): err is Error {
   return err instanceof Error && (err as Error & { code?: string }).code === HOLD_CODE;
 }
+
+/** Postgres cannot store the null character: in a text value (22021) or inside JSON (22P05). */
+const NULL_CHAR_CODES = ["22021", "22P05"];
+export const BAD_TEXT = "The text has a character that can't be saved. Take out any odd symbols and try again.";
+
+export function isBadTextError(err: unknown): boolean {
+  return err instanceof Error && NULL_CHAR_CODES.includes((err as Error & { code?: string }).code ?? "");
+}
