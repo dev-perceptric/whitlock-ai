@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AtSign, Check, MessageSquare, Pencil, RotateCcw, Sparkles } from "lucide-react";
 import { api } from "@/lib/client";
 import { initials } from "@/lib/initials";
+import { matchPeople, mentionedIn, typedMention } from "@/lib/mentions";
 import { Select } from "./Select";
 import { Panel } from "./Wizard";
 
@@ -88,6 +89,9 @@ export function AssignSelect({ tableId, docId, filename, value, team, onError }:
 
 const when = (d: string | Date) => new Date(d).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 
+/** What someone typed about a cell and has not sent: the comment, who they picked, and the answer being edited. */
+export type CellDraft = { body: string; picked: string[]; answer: string | null };
+
 /** Edit the answer by hand, see the AI answer, and talk about the cell. */
 export function CellTeamPanel({
   tableId,
@@ -101,8 +105,11 @@ export function CellTeamPanel({
   comments,
   team,
   me,
+  drafts,
 }: {
   tableId: string;
+  /** Kept by the grid, so unsent text survives opening another cell. */
+  drafts: Map<string, CellDraft>;
   columnId: string;
   docId: string;
   answer: string;
@@ -115,13 +122,28 @@ export function CellTeamPanel({
   me: string;
 }) {
   const router = useRouter();
-  const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState(answer);
-  const [body, setBody] = useState("");
-  const [mentions, setMentions] = useState<string[]>([]);
+  const draftKey = `${columnId}:${docId}`;
+  const [kept] = useState(() => drafts.get(draftKey));
+  const [editing, setEditing] = useState(typeof kept?.answer === "string");
+  const [draft, setDraft] = useState(kept?.answer ?? answer);
+  const [body, setBody] = useState(kept?.body ?? "");
+  const [picked, setPicked] = useState<string[]>(kept?.picked ?? []);
   const [picker, setPicker] = useState(false);
+  const [posting, setPosting] = useState(false);
+  /** Where the @ being typed is, or null. */
+  const [typed, setTyped] = useState<{ start: number; query: string } | null>(null);
+  const box = useRef<HTMLTextAreaElement>(null);
+  const others = team.filter((m) => m.id !== me);
+  const people = typed ? matchPeople(others, typed.query) : others;
+  const menuOpen = picker || (typed !== null && people.length > 0);
   const [error, setError] = useState("");
   const [showResolved, setShowResolved] = useState(false);
+
+  useEffect(() => {
+    if (body || editing) drafts.set(draftKey, { body, picked, answer: editing ? draft : null });
+    else drafts.delete(draftKey);
+  }, [drafts, draftKey, body, picked, editing, draft]);
+
   const byId = new Map(team.map((m) => [m.id, m]));
   const open = comments.filter((c) => !c.resolved_at);
   const done = comments.filter((c) => c.resolved_at);
@@ -144,16 +166,35 @@ export function CellTeamPanel({
 
   async function post(e: React.FormEvent) {
     e.preventDefault();
-    const sent = await call(() => api(`/api/review-tables/${tableId}/comments`, { body: { columnId, documentId: docId, body, mentions } }));
+    if (posting) return;
+    setPosting(true);
+    const sent = await call(() => api(`/api/review-tables/${tableId}/comments`, { body: { columnId, documentId: docId, body, mentions: mentionedIn(body, others, picked) } }));
+    setPosting(false);
     if (!sent) return;
     setBody("");
-    setMentions([]);
+    setPicked([]);
+    setTyped(null);
   }
 
+  /** Put the person's name in the comment: over what was typed after the @, or at the end. */
   function mention(m: Member) {
-    setMentions((list) => (list.includes(m.id) ? list : [...list, m.id]));
-    setBody((b) => `${b}${b && !b.endsWith(" ") ? " " : ""}@${m.name} `);
+    setPicked((list) => (list.includes(m.id) ? list : [...list, m.id]));
+    setBody((b) => (typed ? `${b.slice(0, typed.start)}@${m.name} ${b.slice(typed.start + 1 + typed.query.length)}` : `${b}${b && !b.endsWith(" ") ? " " : ""}@${m.name} `));
     setPicker(false);
+    setTyped(null);
+    box.current?.focus();
+  }
+
+  function commentKeys(e: React.KeyboardEvent) {
+    if (!menuOpen) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      setPicker(false);
+      setTyped(null);
+    } else if (e.key === "Enter" && typed?.query) {
+      e.preventDefault();
+      mention(people[0]);
+    }
   }
 
   const resolve = (id: string, resolved: boolean) => call(() => api(`/api/review-tables/${tableId}/comments/${id}`, { method: "PATCH", body: { resolved } }));
@@ -218,26 +259,33 @@ export function CellTeamPanel({
         )}
         {showResolved && done.map((c) => <CommentItem key={c.id} c={c} names={byId} me={me} onReopen={() => resolve(c.id, false)} />)}
         <form onSubmit={post} className="comment-form">
-          <textarea aria-label="Comment" value={body} onChange={(e) => setBody(e.target.value)} placeholder="Add a comment. Use @ to mention someone." maxLength={4000} />
+          <textarea
+            ref={box}
+            aria-label="Comment"
+            value={body}
+            onChange={(e) => {
+              setBody(e.target.value);
+              setTyped(typedMention(e.target.value, e.target.selectionStart));
+            }}
+            onKeyDown={commentKeys}
+            placeholder="Add a comment. Use @ to mention someone." maxLength={4000} />
           <div className="row rel">
-            <button type="button" className="icon-btn" aria-label="Mention someone" onClick={() => setPicker((p) => !p)}>
+            <button type="button" className="icon-btn" aria-label="Mention someone" aria-expanded={menuOpen} onClick={() => { setTyped(null); setPicker((p) => !p); }}>
               <AtSign size={15} />
             </button>
-            {picker && (
+            {menuOpen && (
               <div className="menu" style={{ bottom: "100%", left: 0, top: "auto" }} data-testid="mention-menu">
-                {team
-                  .filter((m) => m.id !== me)
-                  .map((m) => (
-                    <button type="button" key={m.id} className="menu-item" onClick={() => mention(m)}>
-                      <span className="avatar light mini">{initials(m.name)}</span> {m.name}
-                    </button>
-                  ))}
-                {team.every((m) => m.id === me) && <div className="menu-label">No one else can see this Vault.</div>}
+                {people.map((m) => (
+                  <button type="button" key={m.id} className="menu-item" onClick={() => mention(m)}>
+                    <span className="avatar light mini">{initials(m.name)}</span> {m.name}
+                  </button>
+                ))}
+                {others.length === 0 && <div className="menu-label">No one else can see this Vault.</div>}
               </div>
             )}
             <span className="spacer" />
-            <button className="btn sm" type="submit" disabled={!body.trim()} data-testid="comment-post">
-              Comment
+            <button className="btn sm" type="submit" disabled={posting || !body.trim()} data-testid="comment-post">
+              {posting ? "Sending..." : "Comment"}
             </button>
           </div>
         </form>

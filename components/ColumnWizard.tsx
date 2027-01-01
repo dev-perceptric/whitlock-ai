@@ -9,6 +9,9 @@ import { Choices } from "./Choices";
 import { Wizard } from "./Wizard";
 
 export type Column = { id: string; label: string; question: string; kind: string; options: string[] };
+/** A playbook's own questions can be longer, and keep their length. */
+const QUESTION_MAX = 1000;
+
 type Draft = { label: string; question: string; kind: ColumnKind; options: string };
 
 export const KIND_ICON: Record<ColumnKind, LucideIcon> = {
@@ -127,7 +130,7 @@ export function ColumnWizard({ tableId, column, sets, onClose }: { tableId: stri
           body: (
             <div className="field">
               <label htmlFor="col-q">Question</label>
-              <textarea id="col-q" value={d.question} onChange={(e) => set({ question: e.target.value })} placeholder="Which law governs this agreement?" maxLength={1000} rows={4} />
+              <textarea id="col-q" value={d.question} onChange={(e) => set({ question: e.target.value })} placeholder="Which law governs this agreement?" maxLength={Math.max(QUESTION_MAX, column?.question.length ?? 0)} rows={4} />
               <div>
                 <button type="button" className="btn secondary sm" onClick={() => void suggest()} disabled={writing || !d.label.trim()} data-testid="col-suggest">
                   <Sparkles size={14} /> {writing ? "Writing..." : d.question.trim() ? "Write a new one for me" : "Write it for me"}
