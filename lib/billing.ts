@@ -21,6 +21,10 @@ const SECOND_MS = 1000;
 const SIGNATURE_TOLERANCE_S = 300;
 const ERROR_MAX = 300;
 const SEAT_SYNC_DELAY_MS = 5000;
+/** Each try waits twice as long as the one before, so this many take about a day and a half. */
+const RENEWAL_ATTEMPTS = 12;
+/** A Stripe message still marked as being handled after this long was cut off by a stopped server. */
+const EVENT_CUT_OFF_MINUTES = 5;
 const CENTS = 100;
 const KB = 1024;
 const MB = KB * KB;
@@ -101,6 +105,9 @@ export async function trialFull(db: Db, orgId: string, email: string, countInvit
 const planOf = (id: string) => PLANS[isPlanId(id) ? id : TRIAL_PLAN];
 const daysUntil = (d: Date, now: number) => Math.max(0, Math.ceil((new Date(d).getTime() - now) / DAY_MS));
 
+/** "1 day" or "3 days". */
+export const daysText = (n: number) => `${n} ${n === 1 ? "day" : "days"}`;
+
 type StatusView = { locked: (b: OrgBilling, now: number) => boolean; banner: (b: OrgBilling, now: number) => Banner | null };
 
 const STATUS: Record<OrgBilling["billing_status"], StatusView> = {
@@ -109,7 +116,7 @@ const STATUS: Record<OrgBilling["billing_status"], StatusView> = {
     banner: (b, now) => {
       const left = daysUntil(b.trial_ends_at, now);
       if (new Date(b.trial_ends_at).getTime() < now) return { kind: "error", text: "Your free trial has ended. Files stay readable. Choose a plan to keep working." };
-      return { kind: "info", text: `Free trial: ${left} ${left === 1 ? "day" : "days"} left.` };
+      return { kind: "info", text: `Free trial: ${daysText(left)} left.` };
     },
   },
   active: { locked: () => false, banner: () => null },
@@ -118,7 +125,7 @@ const STATUS: Record<OrgBilling["billing_status"], StatusView> = {
     banner: (b, now) => {
       const until = new Date(new Date(b.past_due_since ?? now).getTime() + GRACE_DAYS * DAY_MS);
       if (until.getTime() < now) return { kind: "error", text: "Payment failed and the grace period is over. Files stay readable. Update your card to keep working." };
-      return { kind: "warn", text: `Your last payment failed. Update your card within ${daysUntil(until, now)} days to keep working.` };
+      return { kind: "warn", text: `Your last payment failed. Update your card within ${daysText(daysUntil(until, now))} to keep working.` };
     },
   },
   canceled: {
@@ -474,17 +481,31 @@ const HANDLERS: Record<string, (obj: StripeObject) => Promise<void>> = {
   "radar.early_fraud_warning.created": chargeEvent("Possible card fraud", null),
 };
 
-/** Handle one webhook. Each event id is handled once. Returns false for a bad signature. */
+/**
+ * Handle one webhook. Each event id is handled once. Returns false for a bad signature.
+ * An event is marked done only after its work is done. One that a stopped server left half way is
+ * taken up again when Stripe sends it again, and until then Stripe is told to send it again.
+ */
 export async function handleWebhook(body: string, signature: string): Promise<boolean> {
   const secret = process.env.STRIPE_WEBHOOK_SECRET ?? "";
   if (!secret || !verifyStripeSignature(body, signature, secret)) return false;
   const event = JSON.parse(body) as StripeEvent;
   const handler = HANDLERS[event.type];
   if (!handler) return true;
-  const fresh = await query("INSERT INTO stripe_events (id, type) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING 1", [event.id, event.type]);
-  if (!fresh.length) return true;
+  const fresh = await query(
+    `INSERT INTO stripe_events (id, type) VALUES ($1, $2)
+     ON CONFLICT (id) DO UPDATE SET created_at = now()
+       WHERE stripe_events.done_at IS NULL AND stripe_events.created_at < now() - make_interval(mins => $3) RETURNING 1`,
+    [event.id, event.type, EVENT_CUT_OFF_MINUTES],
+  );
+  if (!fresh.length) {
+    const done = await query("SELECT 1 FROM stripe_events WHERE id = $1 AND done_at IS NOT NULL", [event.id]);
+    if (!done.length) throw new Error(`Stripe event ${event.id} is still being handled.`);
+    return true;
+  }
   try {
     await handler(event.data.object);
+    await query("UPDATE stripe_events SET done_at = now() WHERE id = $1", [event.id]);
   } catch (err) {
     await query("DELETE FROM stripe_events WHERE id = $1", [event.id]);
     throw err;
@@ -498,7 +519,7 @@ export async function queueSeatSync(orgId: string): Promise<void> {
   await enqueue("billing-seats", orgId, {}, { delayMs: SEAT_SYNC_DELAY_MS, uniqueKey: `seats:${orgId}` });
 }
 
-/** Set the subscription's quantity to the member count, with proration. */
+/** Set the subscription's quantity to the member count, with proration. Looks again after, in case someone joined meanwhile. */
 export async function syncSeats(orgId: string): Promise<void> {
   const b = await orgBilling(orgId);
   if (!billingEnabled() || !b.stripe_item_id || b.billing_status === "canceled") return;
@@ -507,6 +528,7 @@ export async function syncSeats(orgId: string): Promise<void> {
   await stripe(`/v1/subscription_items/${b.stripe_item_id}`, { quantity: String(members), proration_behavior: "create_prorations" });
   await query("UPDATE organizations SET seats = $2 WHERE id = $1", [orgId, members]);
   await withOrg(orgId, (db) => audit(db, orgId, null, "billing.seats_changed", `${b.seats} → ${members} seats`));
+  await syncSeats(orgId);
 }
 
 /** "$89" from a whole-dollar price. */
@@ -518,6 +540,24 @@ export async function setRenewal(orgId: string, renew: boolean): Promise<void> {
   const b = await orgBilling(orgId);
   if (!b.stripe_subscription_id || b.billing_status === "canceled") return;
   await stripe(`/v1/subscriptions/${b.stripe_subscription_id}`, { cancel_at_period_end: renew ? "false" : "true" });
+}
+
+/** Ask for Stripe to be told, in the background, whether the firm's plan still renews. */
+export async function queueRenewal(orgId: string): Promise<void> {
+  await enqueue("billing-renewal", orgId, {}, { delayMs: SEAT_SYNC_DELAY_MS, uniqueKey: `renewal:${orgId}`, maxAttempts: RENEWAL_ATTEMPTS });
+}
+
+/**
+ * Make the plan's renewal match the firm: a closing firm stops renewing, any other renews.
+ * Safe to run again. Does nothing once Stripe knows. Throws when Stripe can't be reached, and the firm then stays marked.
+ */
+export async function syncRenewal(orgId: string): Promise<void> {
+  const org = (await query<{ closing: boolean; renewal_pending: boolean }>("SELECT delete_after IS NOT NULL AS closing, renewal_pending FROM organizations WHERE id = $1", [orgId]))[0];
+  if (!org?.renewal_pending) return;
+  await setRenewal(orgId, !org.closing);
+  // Only when the owner has not changed their mind meanwhile. Otherwise the new answer goes to Stripe too.
+  const same = await query("UPDATE organizations SET renewal_pending = false WHERE id = $1 AND (delete_after IS NOT NULL) = $2 RETURNING 1", [orgId, org.closing]);
+  if (!same.length) await syncRenewal(orgId);
 }
 
 /** When a firm is deleted for good: end the subscription now. */

@@ -9,8 +9,8 @@ Billing uses Stripe Checkout and the Stripe billing portal. It is off until `STR
 | Starter | $39 | 500k | 10 GB | Google and Microsoft sign-in |
 | Team | $89 | 2M | 100 GB | Google and Microsoft sign-in, audit export |
 | Firm | $169 | 5M | 1000 GB | everything, including SAML, required SSO and SCIM |
+
 These prices are live. Change them in `lib/plans.ts` and in Stripe together.
-These prices are placeholders. Change them in `lib/plans.ts` and in Stripe together.
 
 ## How it works
 
@@ -21,6 +21,7 @@ These prices are placeholders. Change them in `lib/plans.ts` and in Stripe toget
 - Seats follow members. When someone joins or leaves, a job updates the Stripe quantity within a few seconds, with proration.
 - When a payment fails, a warning shows for 14 days. After that, and after a trial ends or a plan is canceled, the firm goes read-only: people can read and download, and new work returns 402.
 - Owners open the Stripe portal from Settings → Billing for cards and invoices.
+- When an owner closes the firm, its plan stops renewing at the end of the paid period. Undoing the close turns renewal back on. If Stripe can't be reached, a job keeps trying for about a day and a half, the nightly cleanup starts it again, and Settings shows the owner a note until it's done.
 - Whitlock acts on what Stripe says now, not on what a message says, because messages can arrive late or out of order.
 - Opening a checkout page closes the firm's earlier ones, so a firm cannot pay twice.
 - When a payment is refunded, disputed or flagged as possible fraud, everyone in `STAFF_EMAILS` gets an email. The firm is not locked; a person decides.
