@@ -12,6 +12,10 @@ const OK = 200;
 const NOT_FOUND = 404;
 const AMBIGUOUS = 300;
 const TOO_MANY = 429;
+/** CourtListener reads up to 64,000 characters in one citation lookup. */
+const LOOKUP_CHARS = 60_000;
+/** Each piece of a longer text starts this much before the last one ended, so a citation on the line is whole in one of them. */
+const LOOKUP_OVERLAP = 200;
 
 const base = () => {
   const url = process.env.COURTLISTENER_URL || "https://www.courtlistener.com";
@@ -105,8 +109,18 @@ type LookupRow = {
 
 const STATUS: Record<number, CitationStatus> = { [OK]: "found", [NOT_FOUND]: "not_found", [AMBIGUOUS]: "ambiguous" };
 
-/** Find every case citation in the text and look each one up. */
-export async function lookupCitations(text: string): Promise<CitationHit[]> {
+/** Find every case citation in the text and look each one up. A long text goes in pieces, one at a time. */
+export async function lookupCitations(text: string, from = 0): Promise<CitationHit[]> {
+  const end = from + LOOKUP_CHARS;
+  const hits = (await lookupPiece(text.slice(from, end))).map((h) => ({ ...h, start: h.start + from, end: h.end + from }));
+  if (end >= text.length) return hits;
+  const next = end - LOOKUP_OVERLAP;
+  const mine = hits.filter((h) => h.start < next);
+  const done = mine.at(-1)?.end ?? 0;
+  return [...mine, ...(await lookupCitations(text, next)).filter((h) => h.start >= done)];
+}
+
+async function lookupPiece(text: string): Promise<CitationHit[]> {
   const res = await clFetch("/api/rest/v4/citation-lookup/", { method: "POST", body: new URLSearchParams({ text }) });
   const rows = (await res.json()) as LookupRow[];
   return rows.map((r) => ({

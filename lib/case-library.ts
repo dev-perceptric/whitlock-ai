@@ -33,7 +33,6 @@ const FULL_MATCH = "(SELECT o.words @@ q.q FROM case_library_opinions o, q WHERE
 const SCORE = "ts_rank_cd(o.words, q.q) / sqrt(100 + length(o.words)) * (1 + ln(1 + o.cited_by) / 3)";
 const COVERAGE_MS = 300_000;
 const KEEP_DAYS = 90;
-const MAX_CITATIONS = 2000;
 
 export type CourtCoverage = { id: string; name: string; through: string; opinions: number };
 
@@ -157,7 +156,7 @@ export type FoundCitation = { citation: string; start: number; end: number; key:
 
 /** Everything in the text written like a citation. */
 export const citationsIn = (text: string): FoundCitation[] =>
-  Array.from(text.matchAll(CITATION), (m) => ({ citation: m[0], start: m.index, end: m.index + m[0].length, key: keyOf(m[1], m[2], m[3]) })).slice(0, MAX_CITATIONS);
+  Array.from(text.matchAll(CITATION), (m) => ({ citation: m[0], start: m.index, end: m.index + m[0].length, key: keyOf(m[1], m[2], m[3]) }));
 
 type CiteRow = { key: string; name: string; slug: string; cluster_id: string; decided: string | null; opinion_id: string | null };
 
@@ -187,6 +186,14 @@ export async function lookupLibrary(text: string): Promise<CitationHit[]> {
     ];
   });
 }
+
+// Abbreviations between two numbers that are not case reporters: laws, rules, dates and law reviews.
+// Matches "usc", "cfr", "jan" and "harvlrev"; rejects "calapp4th".
+// https://regex101.com/?regex=%5E%28%3F%3Ausc%5Ba-z%5D*%7Ccfr%7Cfedreg%7Cstat%7Cnos%3F%7Cjan%7Cfeb%7Cmar%7Capr%7Cjun%7Cjul%7Caug%7Csept%3F%7Coct%7Cnov%7Cdec%29%24%7Clrev%24%7Clj%24&testString=harvlrev
+const NOT_A_REPORTER = /^(?:usc[a-z]*|cfr|fedreg|stat|nos?|jan|feb|mar|apr|jun|jul|aug|sept?|oct|nov|dec)$|lrev$|lj$/;
+
+/** Written like a reporter, such as "Cal. App. 4th": an abbreviation with a dot. "40 Blue Widgets 12" is not. */
+export const looksLikeReporter = (c: FoundCitation): boolean => c.citation.includes(".") && !NOT_A_REPORTER.test(c.key.split("|")[1]);
 
 /** Is this written with a reporter the library knows, like "U.S." or "F.3d"? */
 export async function knownReporters(cites: FoundCitation[]): Promise<Set<string>> {

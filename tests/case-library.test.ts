@@ -292,6 +292,17 @@ test("citations: with no answer from CourtListener a missing case is unknown, ne
   }
 });
 
+test("citations: one to a reporter we have never seen is listed as not checked", opts, async () => {
+  const token = process.env.COURTLISTENER_TOKEN;
+  delete process.env.COURTLISTENER_TOKEN;
+  try {
+    const got = await law.lookupAll("Acme, 100 U.S. 1. Lee v. Kim, 12 Cal. App. 4th 345. It was filed under 29 C.F.R. 1910.");
+    assert.deepEqual(got.map((c) => [c.citation, c.status]), [["100 U.S. 1", "found"], ["12 Cal. App. 4th 345", "unknown"]]);
+  } finally {
+    process.env.COURTLISTENER_TOKEN = token;
+  }
+});
+
 test("load again: new cases come in, removed ones go, and other courts are left alone", opts, async () => {
   files = {};
   pack(OLD, FIRST);

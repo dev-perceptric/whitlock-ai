@@ -19,7 +19,7 @@ const cellarUrl = () => trimSlash(process.env.EU_CELLAR_URL || "https://publicat
 
 export type EuHit = { celex: string; title: string; date: string; url: string };
 export type EuPart = { label: string; text: string; url: string };
-export type EuText = { celex: string; title: string; url: string; parts: EuPart[]; articles: number };
+export type EuText = { celex: string; title: string; url: string; parts: EuPart[]; articles: number; /** Articles asked for that the law does not have. */ missing: string[] };
 
 const isAlnum = (ch: string) => (ch >= "0" && ch <= "9") || (ch.toLowerCase() >= "a" && ch.toLowerCase() <= "z");
 const isDigit = (ch: string) => ch >= "0" && ch <= "9";
@@ -108,6 +108,9 @@ export async function readEuLaw(celex: string, articles: string[] = []): Promise
   const lines = (all[0]?.text ?? "").split("\n").map((l) => l.trim());
   const title =
     lines.find((l) => TITLE_STARTS.some((w) => l.toUpperCase().startsWith(w))) ?? lines.find((l) => l.split(" ").length >= MIN_TITLE_WORDS) ?? celex;
-  const parts = (picked.length ? picked : all.slice(0, 1)).map((p) => ({ label: p.label, text: p.text.trim(), url: eurLexUrl(celex, p.article ?? undefined) }));
-  return { celex, title, url: eurLexUrl(celex), parts, articles: numbered.length };
+  const have = new Set(numbered.map((p) => (p.article ?? "").toLowerCase()));
+  // A court ruling has no articles, so its whole text is one part.
+  const start = all.slice(0, 1).map((p) => (numbered.length ? p : { ...p, label: "Full text" }));
+  const parts = (picked.length ? picked : start).map((p) => ({ label: p.label, text: p.text.trim(), url: eurLexUrl(celex, p.article ?? undefined) }));
+  return { celex, title, url: eurLexUrl(celex), parts, articles: numbered.length, missing: [...wanted].filter((a) => a && !have.has(a)) };
 }

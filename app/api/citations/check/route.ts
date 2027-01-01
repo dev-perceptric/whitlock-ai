@@ -7,6 +7,7 @@ import { getDocumentPages } from "@/lib/vaults";
 import { HttpError, json, readJson, route, str } from "@/lib/http";
 
 export const maxDuration = 300;
+/** For pasted text. A document is checked from start to end. */
 const MAX_TEXT = 200_000;
 const NOT_FOUND = 404;
 const NOT_READY = 503;
@@ -27,7 +28,7 @@ export const POST = route(async (req, ctx) => {
       })
     : { filename: "", text: str(body.text, "Text", MAX_TEXT) };
   if (!doc) throw new HttpError(NOT_FOUND, "Document not found.");
-  const report = await checkCitations(doc.text.slice(0, MAX_TEXT));
+  const report = await checkCitations(doc.text);
   const problems = report.citations.filter((c) => c.status !== "found" || c.support === "does_not").length;
   await withOrg(ctx.org.id, (db) =>
     audit(db, ctx.org.id, ctx.user.id, "citations.checked", doc.filename || "Pasted text", { documentId: documentId || null, citations: report.citations.length, problems }),
