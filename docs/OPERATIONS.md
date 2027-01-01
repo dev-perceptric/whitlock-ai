@@ -156,7 +156,15 @@ the daily `inbox-triage` job are in [OUTLOOK-ADDIN.md](OUTLOOK-ADDIN.md).
 ## Drafting sets
 
 Clauses, closing checklists and document sets are described in [DRAFTING.md](DRAFTING.md).
-Document sets are drafted by the `document-set` job, which runs once per set (no retries).
+Document sets are drafted by the `document-set` job, which runs once per set (no retries). If a
+restart stops it part way, the next worker marks the set as failed and asks the person to start it again.
+
+## Contract date alerts
+
+Alerts go out 90, 30 and 7 days before a date in a Vault of signed contracts. They go to the matter's
+team, or to the person who made the Vault if there's no team. If none of them can get it, the firm's
+admins do. Only current members who can open the Vault are told. A date marked done stays done when
+the contract is read again, and it leaves the calendar link.
 
 ## iManage and NetDocuments
 
