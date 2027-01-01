@@ -193,7 +193,7 @@ test("regulation watch saves each new rule once, lists affected contracts, and t
     assert.equal(await lib.watch.checkWatches(orgA, ""), 1);
     assert.ok(asked.includes("conditions%5Bterm%5D=data+privacy"), asked);
     assert.equal(await lib.watch.checkWatches(orgA, ""), 0, "the same rule is not saved twice");
-    const [w] = await lib.db.withOrg(orgA, (db) => lib.watch.listWatches(db));
+    const [w] = await lib.db.withOrg(orgA, (db) => lib.watch.listWatches(db, lawyer));
     assert.equal(w.id, watchId);
     assert.equal(w.hits.length, 1);
     assert.equal(w.hits[0].affected[0]?.filename, "supply.txt");
@@ -203,6 +203,82 @@ test("regulation watch saves each new rule once, lists affected contracts, and t
   } finally {
     globalThis.fetch = realFetch;
   }
+});
+
+/** Run with the web faked: `answer` gets each address and returns the JSON body, or a status to fail with. */
+async function withWeb(answer: (u: URL) => unknown, run: () => Promise<void>): Promise<void> {
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    const body = answer(new URL(String(input)));
+    return typeof body === "number" ? new Response("down", { status: body }) : new Response(JSON.stringify(body), { headers: { "Content-Type": "application/json" } });
+  }) as typeof fetch;
+  try {
+    await run();
+  } finally {
+    globalThis.fetch = realFetch;
+  }
+}
+
+const fedDoc = (n: number) => ({ document_number: `2026-${n}`, title: `Privacy rule ${n}`, html_url: `https://www.federalregister.gov/d/2026-${n}`, publication_date: "2026-04-01" });
+const SERVER_DOWN = 503;
+
+test("each reader of a watch sees only the contracts they can open, and is told the same number", opts, async () => {
+  const wanda = randomUUID();
+  await lib.db.query("INSERT INTO users (id, email, name, password_hash) VALUES ($1::uuid, $1::text || '@example.com', 'Wanda', 'x')", [wanda]);
+  try {
+    await lib.db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member')", [orgA, wanda]);
+    await lib.db.withOrg(orgA, (db) => db.query("INSERT INTO walls (org_id, matter_id, user_id, added_by) VALUES ($1, $2, $3, $4)", [orgA, ids.matter, wanda, lawyer]));
+    const mine = await lib.db.withOrg(orgA, (db) => lib.watch.listWatches(db, lawyer));
+    assert.equal(mine[0].hits[0].affected_total, 1);
+    const theirs = await lib.db.withOrg(orgA, (db) => lib.watch.listWatches(db, wanda));
+    assert.equal(theirs[0].hits.length, 1, "the rule itself is for the whole firm");
+    assert.deepEqual([theirs[0].hits[0].affected, theirs[0].hits[0].affected_total], [[], 0]);
+
+    await lib.db.withOrg(orgA, (db) => lib.watch.addWatch(db, orgA, wanda, { source: "federal_register", topic: "personal data" }));
+    await withWeb(() => ({ results: [fedDoc(1)] }), async () => void (await lib.watch.checkWatches(orgA, "")));
+    const told = await lib.db.withOrg(orgA, (db) => db.query<{ body: string }>("SELECT body FROM notifications WHERE kind = 'reg_watch' AND user_id = $1", [wanda]));
+    assert.deepEqual(told.rows.map((r) => r.body), ["1 new document."]);
+
+    await lib.db.withOrg(orgA, (db) => db.query("UPDATE documents SET status = 'failed' WHERE id = $1", [ids.doc]));
+    const later = await lib.db.withOrg(orgA, (db) => lib.watch.listWatches(db, lawyer));
+    assert.deepEqual(later[0].hits[0].affected, [], "a contract that is gone leaves the list");
+  } finally {
+    await lib.db.withOrg(orgA, async (db) => {
+      await db.query("UPDATE documents SET status = 'ready' WHERE id = $1", [ids.doc]);
+      await db.query("DELETE FROM reg_watches WHERE created_by = $1", [wanda]);
+    });
+    await lib.db.query("DELETE FROM users WHERE id = $1", [wanda]);
+  }
+});
+
+test("a regulation check says when a source is down, and clears that once it answers", opts, async () => {
+  await withWeb(() => SERVER_DOWN, async () => {
+    assert.equal(await lib.watch.checkWatches(orgA, ""), 0);
+    const problems = await lib.db.withOrg(orgA, lib.watch.watchProblems);
+    assert.ok(problems[0].includes("couldn't reach the Federal Register"), problems[0]);
+  });
+  await withWeb(() => ({ results: [] }), async () => void (await lib.watch.checkWatches(orgA, "")));
+  assert.deepEqual(await lib.db.withOrg(orgA, lib.watch.watchProblems), []);
+});
+
+test("every page of Federal Register results is read", opts, async () => {
+  await withWeb(
+    (u) => ({ total_pages: 2, results: [fedDoc(Number(u.searchParams.get("page")))] }),
+    async () => assert.deepEqual((await lib.watch.searchFederalRegister("privacy", "2026-01-01")).map((h) => h.ref), ["2026-1", "2026-2"]),
+  );
+});
+
+test("a law that EUR-Lex lists weeks after its own date is still found", opts, async () => {
+  let asked = "";
+  const binding = (celex: string, date: string) => ({ celex: { value: celex }, title: { value: "Data act" }, date: { value: date } });
+  await withWeb(
+    (u) => {
+      asked = u.searchParams.get("query") ?? "";
+      return { results: { bindings: [binding("32026R0001", "2026-02-20"), binding("32020R0001", "2020-02-20")] } };
+    },
+    async () => assert.deepEqual((await lib.watch.searchEurLex("data act", "2026-03-15")).map((h) => h.ref), ["32026R0001"]),
+  );
+  assert.ok(asked.includes('STR(?date) >= "2026-01-14"'), asked);
 });
 
 test("another firm sees none of the terms, alerts or watches", opts, async () => {
