@@ -11,7 +11,6 @@ Tools for plaintiff injury work: case details, a medical chronology, bill totals
 - Each case has one records Vault. A new case gets its own, open to the matter's team. Everyone
   who can open that Vault can see the case. A person behind the matter's ethical wall can't.
 - The records Vault can't be moved to another matter, because that would hide the case from the team.
-
 - Editing the details saves only what you changed. If someone else changed them after you opened the
   form, your save is refused and you're asked to refresh first.
 

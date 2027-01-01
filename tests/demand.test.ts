@@ -241,7 +241,7 @@ const READY = [section("treatment"), section("specials", { body: "Total $1,790.0
 const FINE = { amount: 85_000, policyLimit: 100_000, specialsTotal: 1_790, unchecked: 0, changedFiles: 0 };
 
 test("the check lists what is missing", opts, () => {
-  const problems = (sections: DemandSection[], more: Partial<typeof FINE> | { amount: null } = {}) => lib.check.demandChecks(sections, { ...FINE, ...more }).filter((c) => !c.ok).map((c) => c.text);
+  const problems = (sections: DemandSection[], more: Partial<typeof FINE> | { amount: null } | { undated: number } = {}) => lib.check.demandChecks(sections, { ...FINE, ...more }).filter((c) => !c.ok).map((c) => c.text);
   assert.ok(problems([], { undated: 2 }).includes("2 bills in the total have no date, so please check they aren't from before the date of loss."));
   const swap = (key: string, more: Partial<DemandSection>) => READY.map((s) => (s.key === key ? { ...s, ...more } : s));
   assert.deepEqual(problems(READY), []);
