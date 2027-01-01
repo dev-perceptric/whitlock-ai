@@ -34,7 +34,7 @@ test("sections of laws are not cross-references", () => {
 
 test("a term defined with words before it in the brackets counts as defined", () => {
   const text = ['Ann and Bo (collectively, the "Selling Holders") sell.', 'Each of them (each, a "Covered Person") agrees.', "The Buyer pays the Selling Holders and the Covered Person."];
-  assert.deepEqual(of("undefined_term", ...text), []);
+  assert.deepEqual(of("undefined_term", '"Price" means ten dollars.', ...text), []);
 });
 
 const books = ["Lease", "Master Services", "NDA", "Release", "Services", ""].map((contract_type, i) => ({ id: String(i), contract_type }));

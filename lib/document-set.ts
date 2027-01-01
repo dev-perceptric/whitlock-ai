@@ -434,39 +434,47 @@ async function saveDraft(orgId: string, userId: string, vaultId: string, deal: D
 
 /** The background job: read the deal, draft the set, check it and save each draft to the Vault. */
 export async function runDocumentSet(orgId: string, setId: string): Promise<void> {
-  const start = await withOrg(orgId, async (db) => {
+  const found = await withOrg(orgId, async (db) => {
     // Claim the set, so it is drafted once even if the job is picked up twice.
     const row = (await db.query<{ vault_id: string; term_sheet_id: string | null; created_by: string | null }>(
       "UPDATE document_sets SET started_at = now() WHERE id = $1 AND status = 'running' AND started_at IS NULL RETURNING vault_id, term_sheet_id, created_by",
       [setId],
     )).rows[0];
-    if (!row || !row.term_sheet_id || !row.created_by) return null;
+    // Claimed before: the last try stopped part way, for example in a restart. Starting over could save the same drafts twice.
+    if (!row) return "Drafting stopped part way. Any drafts it finished are in the Vault. Please start the set again.";
+    if (!row.term_sheet_id) return "The term sheet was deleted before the drafts were ready.";
+    if (!row.created_by) return "The person who started this set is no longer here. Please start it again.";
     await requireVault(db, row.created_by, row.vault_id, "edit");
     await requireDoc(db, row.created_by, row.term_sheet_id, "see");
     return { ...row, userId: row.created_by, termSheet: await pagesText(db, row.term_sheet_id), form: await purchaseForm(db, row.created_by) };
   });
-  if (!start) return;
+  // This leaves a set that is done or already failed as it is.
+  if (typeof found === "string") return documentSetFailed(orgId, setId, found);
+  const start = found;
   const scope = { vaultId: start.vault_id, task: "Document sets" };
   const deal = await inScope(scope, () => readDeal(start.termSheet));
   await withOrg(orgId, (db) => db.query("UPDATE document_sets SET deal = $2 WHERE id = $1", [setId, JSON.stringify(deal)]));
   const drafts = await inScope(scope, () => draftSet(deal, start.termSheet, start.form));
   const problems = checkSet(drafts, deal);
   const saved = await drafts.reduce<Promise<SavedDraft[]>>(async (prev, d) => [...(await prev), await saveDraft(orgId, start.userId, start.vault_id, deal, d)], Promise.resolve([]));
+  const kept = saved.filter((d) => d.documentId && !d.error).length;
+  const body = kept === saved.length ? `${kept} drafts saved to the Vault.` : `${kept} of ${saved.length} drafts saved to the Vault. Open the set to see what went wrong with the rest.`;
   await withOrg(orgId, async (db) => {
-    await db.query("UPDATE document_sets SET status = 'done', drafts = $2, problems = $3, finished_at = now() WHERE id = $1", [setId, JSON.stringify(saved), JSON.stringify(problems)]);
-    await audit(db, orgId, start.userId, "document_set.done", deal.target || deal.dealType, { setId, drafts: saved.length, problems: problems.length });
+    await db.query("UPDATE document_sets SET status = 'done', error = NULL, drafts = $2, problems = $3, finished_at = now() WHERE id = $1", [setId, JSON.stringify(saved), JSON.stringify(problems)]);
+    await audit(db, orgId, start.userId, "document_set.done", deal.target || deal.dealType, { setId, drafts: kept, problems: problems.length });
     await notify(
       db,
       orgId,
       [start.userId],
-      { kind: "document_set", title: `Drafts ready: ${deal.target || deal.dealType}`, body: `${saved.length} drafts saved to the Vault.`, link: `/vault/${start.vault_id}/sets/${setId}` },
+      { kind: "document_set", title: kept ? `Drafts ready: ${deal.target || deal.dealType}` : `Drafts not saved: ${deal.target || deal.dealType}`, body, link: `/vault/${start.vault_id}/sets/${setId}` },
       process.env.APP_URL ?? "",
     );
   });
 }
 
+/** Mark a set that is still running as failed, with the reason. */
 export async function documentSetFailed(orgId: string, setId: string, message: string): Promise<void> {
-  await withOrg(orgId, (db) => db.query("UPDATE document_sets SET status = 'failed', error = $2, finished_at = now() WHERE id = $1", [setId, message.slice(0, ERROR_MAX)]));
+  await withOrg(orgId, (db) => db.query("UPDATE document_sets SET status = 'failed', error = $2, finished_at = now() WHERE id = $1 AND status = 'running'", [setId, message.slice(0, ERROR_MAX)]));
 }
 
 export async function setsFor(db: Db, termSheetId: string): Promise<{ id: string; status: string; created_at: Date }[]> {
