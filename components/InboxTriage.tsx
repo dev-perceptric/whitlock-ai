@@ -66,16 +66,19 @@ function Item({ i, onDone }: { i: InboxRow; onDone: (id: string, done: boolean) 
 }
 
 /** Emails that need action, grouped by matter. */
-export function InboxTriage({ initial, connected, problem }: { initial: InboxRow[]; connected: boolean; problem: string | null }) {
+export function InboxTriage({ initial, connected, problem: firstProblem }: { initial: InboxRow[]; connected: boolean; problem: string | null }) {
   const [items, setItems] = useState(initial);
   const [note, setNote] = useState("");
+  const [problem, setProblem] = useState(firstProblem);
   const { busy, error, run } = useAction();
 
   const check = () =>
     run(async () => {
-      const r = await api<{ added: number; items: InboxRow[] }>("/api/inbox/check", { body: {} });
+      const r = await api<{ added: number; items: InboxRow[]; problem: string | null }>("/api/inbox/check", { body: {} });
       setItems(r.items);
-      setNote(r.added ? `${r.added} new email${r.added === 1 ? "" : "s"} need${r.added === 1 ? "s" : ""} action.` : "No new email needs action.");
+      setProblem(r.problem);
+      const none = r.problem ? "" : "No new email needs action.";
+      setNote(r.added ? `${r.added} new email${r.added === 1 ? "" : "s"} need${r.added === 1 ? "s" : ""} action.` : none);
     });
 
   const setDone = (id: string, done: boolean) =>
@@ -126,7 +129,7 @@ export function InboxTriage({ initial, connected, problem }: { initial: InboxRow
       )}
       {note && <p className="small muted">{note}</p>}
       {!items.length && (
-        <EmptyState figure="inbox" title="Nothing needs action" action={checkNow}>
+        <EmptyState figure="inbox" title={problem ? "Your inbox wasn't read" : "Nothing needs action"} action={checkNow}>
           Whitlock reads your new email once a day.
         </EmptyState>
       )}
