@@ -197,6 +197,12 @@ async function claudeTerms(filename: string, text: string): Promise<ExtractedTer
   }
 }
 
+/** The one calendar date in the text as YYYY-MM-DD. Empty when there is none, more than one, or it isn't a real day. */
+export function dayOf(text: string): string {
+  const found = findDates(text);
+  return found.length === 1 ? iso(found[0]) : "";
+}
+
 export async function extractTerms(filename: string, text: string): Promise<ExtractedTerm[]> {
   const found = aiMode() === "demo" ? demoTerms(text, partiesIn(text)) : await claudeTerms(filename, text);
   return found.slice(0, MAX_TERMS).map((t) => ({
@@ -204,7 +210,7 @@ export async function extractTerms(filename: string, text: string): Promise<Extr
     label: t.label.slice(0, LABEL_MAX),
     value: t.value.slice(0, VALUE_MAX),
     quote: t.quote.slice(0, QUOTE_MAX),
-    date: findDates(t.date).length || t.date.length === ISO_DATE ? t.date : "",
+    date: dayOf(t.date),
   }));
 }
 
@@ -219,19 +225,49 @@ export async function readContract(orgId: string, documentId: string): Promise<n
   if (!doc) return 0;
   const terms = await inOrg(orgId, () => extractTerms(doc.filename, doc.text));
   return withOrg(orgId, async (db) => {
-    await db.query("DELETE FROM contract_terms WHERE document_id = $1 AND edited_by IS NULL", [documentId]);
-    const kept = await db.query<{ kind: string; label: string }>("SELECT kind, label FROM contract_terms WHERE document_id = $1", [documentId]);
+    const kept = await db.query<{ kind: string; label: string }>("SELECT kind, label FROM contract_terms WHERE document_id = $1 AND edited_by IS NOT NULL", [documentId]);
     const fixed = new Set(kept.rows.map((k) => `${k.kind}:${k.label.toLowerCase()}`));
     const fresh = terms.filter((t) => !fixed.has(`${t.kind}:${t.label.toLowerCase()}`));
-    if (!fresh.length) return 0;
-    await db.query(
+    const added = await db.query<NewTerm>(
       `INSERT INTO contract_terms (org_id, document_id, kind, label, value, due_on, party, quote)
        SELECT $1, $2, t.kind, t.label, t.value, NULLIF(t.due_on, '')::date, t.party, t.quote
-         FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[]) AS t(kind, label, value, due_on, party, quote)`,
+         FROM unnest($3::text[], $4::text[], $5::text[], $6::text[], $7::text[], $8::text[]) AS t(kind, label, value, due_on, party, quote)
+       RETURNING id, kind, label, to_char(due_on, 'YYYY-MM-DD') AS due_on`,
       [orgId, documentId, fresh.map((t) => t.kind), fresh.map((t) => t.label), fresh.map((t) => t.value), fresh.map((t) => t.date), fresh.map((t) => t.party), fresh.map((t) => t.quote)],
     );
+    const before = await db.query<NewTerm>(
+      `SELECT t.id, t.kind, t.label, to_char(t.due_on, 'YYYY-MM-DD') AS due_on FROM contract_terms t
+        WHERE t.document_id = $1 AND t.edited_by IS NULL AND NOT (t.id = ANY($2::uuid[]))`,
+      [documentId, added.rows.map((t) => t.id)],
+    );
+    await keepAlerts(db, before.rows, added.rows);
+    await db.query("DELETE FROM contract_terms WHERE id = ANY($1::uuid[])", [before.rows.map((t) => t.id)]);
     return fresh.length;
   });
+}
+
+type NewTerm = { id: string; kind: string; label: string; due_on: string | null };
+
+/**
+ * Move the alerts sent, done marks and snoozes to the same dates in the new read. The same date has the same kind,
+ * day and label. The AI can word a label differently, so the kind and day are enough when only one date has them.
+ */
+async function keepAlerts(db: Db, before: NewTerm[], after: NewTerm[]): Promise<void> {
+  const sameDay = (a: NewTerm, b: NewTerm) => a.due_on !== null && a.due_on === b.due_on && a.kind === b.kind;
+  const sameLabel = (a: NewTerm, b: NewTerm) => sameDay(a, b) && a.label.toLowerCase() === b.label.toLowerCase();
+  const taken = new Set<string>();
+  const pairs = before.flatMap((old) => {
+    const exact = after.find((t) => sameLabel(old, t) && !taken.has(t.id));
+    const close = after.filter((t) => sameDay(old, t));
+    const only = close.length === 1 && before.filter((t) => sameDay(old, t)).length === 1 ? close[0] : undefined;
+    const to = exact ?? only;
+    if (to) taken.add(to.id);
+    return to ? [{ from: old.id, to: to.id }] : [];
+  });
+  await db.query("UPDATE date_alerts a SET term_id = p.new_id FROM unnest($1::uuid[], $2::uuid[]) AS p(old_id, new_id) WHERE a.term_id = p.old_id", [
+    pairs.map((p) => p.from),
+    pairs.map((p) => p.to),
+  ]);
 }
 
 // ---------------------------------------------------------------------------

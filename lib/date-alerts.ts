@@ -1,5 +1,6 @@
 import "server-only";
 import crypto from "node:crypto";
+import { visibleVaultSql } from "./access";
 import { query, withOrg, type Db } from "./db";
 import { notify } from "./notifications";
 import { hashToken } from "./passwords";
@@ -24,7 +25,7 @@ const CALENDAR_DAYS = 730;
 const SOL_CALENDAR_DAYS = 3650;
 const SNOOZE_MAX_DAYS = 365;
 
-type Due = { term_id: string; label: string; value: string; due_on: string; filename: string; document_id: string; vault_id: string; matter_id: string | null; created_by: string | null; days_left: number };
+type Due = { term_id: string; label: string; value: string; due_on: string; filename: string; document_id: string; vault_id: string; days_left: number };
 
 /** The smallest lead time that has started for a date: 40 days away is the 90-day alert, 20 days is the 30-day alert. */
 export function leadFor(daysLeft: number): number | null {
@@ -39,12 +40,18 @@ const ALERT_TEXT = (d: Due) => ({
   link: `/vault/${d.vault_id}/terms#${d.term_id}`,
 });
 
-async function recipients(db: Db, d: Due): Promise<string[]> {
-  const owner = d.created_by ? [d.created_by] : [];
-  if (!d.matter_id) return owner;
-  const r = await db.query<{ user_id: string }>("SELECT user_id FROM matter_members WHERE matter_id = $1", [d.matter_id]);
-  const members = r.rows.map((m) => m.user_id);
-  return members.length ? members : owner;
+/** The matter's team; if that is empty, whoever made the Vault; if they are gone, the firm's admins. Only members who can open the Vault. */
+async function recipients(db: Db, vaultId: string): Promise<string[]> {
+  const r = await db.query<{ user_id: string; rank: number }>(
+    `SELECT p.user_id, CASE WHEN tm.user_id IS NOT NULL THEN 1 WHEN v.created_by = p.user_id THEN 2 ELSE 3 END AS rank
+       FROM vaults v JOIN memberships p ON p.org_id = v.org_id
+       LEFT JOIN matter_members tm ON tm.matter_id = v.matter_id AND tm.user_id = p.user_id
+      WHERE v.id = $1 AND (tm.user_id IS NOT NULL OR v.created_by = p.user_id OR p.role IN ('owner', 'admin'))
+        AND ${visibleVaultSql("v", "p.user_id")}`,
+    [vaultId],
+  );
+  const best = Math.min(...r.rows.map((x) => x.rank));
+  return r.rows.filter((x) => x.rank === best).map((x) => x.user_id);
 }
 
 /** Send the alerts due today for one firm. Each date and lead time is sent once; a snooze sends it again when it ends. */
@@ -52,7 +59,7 @@ export async function sendDateAlerts(orgId: string, base: string, today?: string
   return withOrg(orgId, async (db) => {
     const due = await db.query<Due>(
       `SELECT t.id AS term_id, t.label, t.value, to_char(t.due_on, 'YYYY-MM-DD') AS due_on, d.filename, d.id AS document_id,
-              v.id AS vault_id, v.matter_id, v.created_by, (t.due_on - COALESCE($1::date, current_date)) AS days_left
+              v.id AS vault_id, (t.due_on - COALESCE($1::date, current_date)) AS days_left
          FROM contract_terms t JOIN documents d ON d.id = t.document_id JOIN vaults v ON v.id = d.vault_id
         WHERE v.tracks_contracts AND t.due_on IS NOT NULL
           AND t.due_on >= COALESCE($1::date, current_date) AND t.due_on <= COALESCE($1::date, current_date) + $2::int
@@ -63,6 +70,8 @@ export async function sendDateAlerts(orgId: string, base: string, today?: string
       const n = await prev;
       const lead = leadFor(d.days_left);
       if (lead === null) return n;
+      const people = await recipients(db, d.vault_id);
+      if (!people.length) return n;
       const fresh = await db.query<{ id: string }>(
         `INSERT INTO date_alerts (org_id, term_id, days_before, due_on) VALUES ($1, $2, $3, $4::date)
          ON CONFLICT (term_id, days_before, due_on) DO NOTHING RETURNING id`,
@@ -76,7 +85,7 @@ export async function sendDateAlerts(orgId: string, base: string, today?: string
             [d.term_id, lead, d.due_on, today ?? null],
           );
       if (!fresh.rows[0] && !woke?.rows[0]) return n;
-      await notify(db, orgId, await recipients(db, d), ALERT_TEXT(d), base);
+      await notify(db, orgId, people, ALERT_TEXT(d), base);
       return n + 1;
     }, Promise.resolve(0));
     return sent;
@@ -201,7 +210,7 @@ export async function calendarFor(token: string, base: string): Promise<string |
   const link = r[0];
   if (!link) return null;
   return withOrg(link.org_id, async (db) => {
-    const dates = await upcomingDates(db, link.user_id, { days: CALENDAR_DAYS });
+    const dates = (await upcomingDates(db, link.user_id, { days: CALENDAR_DAYS })).filter((d) => !d.done);
     const deadlines = (await matterDeadlines(db, link.user_id, SOL_CALENDAR_DAYS)).filter((d) => !d.done);
     return toIcs(dates, base, new Date(), deadlines, await requestDeadlines(db, link.user_id, CALENDAR_DAYS));
   });
