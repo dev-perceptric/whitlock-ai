@@ -6,9 +6,8 @@ import { notFound } from "./errors";
 import { reviewDocument, type ReviewOptions } from "./playbook-ai";
 import { ruleStats, sortByChoices } from "./playbook-choices";
 import { getPlaybook, saveReview } from "./playbooks";
-import { docxParagraphs, type Edit, type PlannedEdit } from "./redline";
+import { docxParagraphs, plannedEdit, readDocx, type Edit } from "./redline";
 import { redlineSource } from "./redline-source";
-import { snapFind } from "./textmatch";
 import { inScope } from "./usage";
 
 // Work on a file that a chat or a button can start. Nothing here changes the file.
@@ -18,7 +17,7 @@ export async function checkPlaybook(orgId: string, userId: string, playbookId: s
   const pb = isUuid(playbookId) ? await withOrg(orgId, (db) => getPlaybook(db, playbookId)) : null;
   if (!pb) throw notFound("Playbook");
   const { doc, file } = await redlineSource(orgId, userId, documentId);
-  const paragraphs = await docxParagraphs(file);
+  const { paragraphs, unread } = await readDocx(file);
   const found = await inScope({ documentId: doc.id }, () => reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), doc.filename, paragraphs, options));
   const results = sortByChoices(found, await withOrg(orgId, (db) => ruleStats(db, pb.id)));
   const reviewId = await withOrg(orgId, async (db) => {
@@ -27,18 +26,15 @@ export async function checkPlaybook(orgId: string, userId: string, playbookId: s
     await audit(db, orgId, userId, "playbook.reviewed", doc.filename, { playbookId: pb.id, documentId: doc.id, reviewId: id, fails });
     return id;
   });
-  const card: Card = { kind: "playbook", documentId: doc.id, vaultId: doc.vault_id, filename: doc.filename, playbookId: pb.id, playbook: pb.name, results };
-  return { reviewId, results, card };
+  const card: Card = { kind: "playbook", documentId: doc.id, vaultId: doc.vault_id, filename: doc.filename, playbookId: pb.id, playbook: pb.name, results, ...(unread ? { unread } : {}) };
+  return { reviewId, results, unread, card };
 }
 
-/** Match proposed edits to the file's own wording. `missed` are the ones whose text is not in one paragraph of the file. */
+/** Match proposed edits to the file's own wording. `missed` are the ones with no single place in the file. */
 export async function suggestEdits(orgId: string, userId: string, documentId: string, proposed: Edit[]) {
   const { doc, file } = await redlineSource(orgId, userId, documentId);
   const paragraphs = await docxParagraphs(file);
-  const real = proposed.filter((e) => e.find.trim() && e.find !== e.replace).map((e): PlannedEdit => {
-    const find = snapFind(paragraphs, e.find);
-    return { ...e, find: find ?? e.find, found: !!find };
-  });
+  const real = proposed.filter((e) => e.find.trim() && e.find !== e.replace).map((e) => plannedEdit(paragraphs, e));
   const edits = real.filter((e) => e.found);
   await withOrg(orgId, (db) => audit(db, orgId, userId, "redline.planned", doc.filename, { documentId: doc.id, edits: edits.length }));
   return { file: { documentId: doc.id, vaultId: doc.vault_id, filename: doc.filename }, paragraphs, edits, missed: real.filter((e) => !e.found) };

@@ -38,7 +38,7 @@ import { checkPlaybook, suggestEdits } from "./chat-work";
 import { asksForWork } from "./chat-work-words";
 import { HttpError } from "./errors";
 import { planRedline } from "./redline";
-import { fold } from "./textmatch";
+import { fold, WHY_TEXT } from "./textmatch";
 import { searchApp, type SearchApp } from "./nango-search";
 
 // ---------------------------------------------------------------------------
@@ -649,13 +649,13 @@ const checkPlaybookTool = defineTool({
   schema: CheckPlaybookInput,
   run: async (input, ctx) => {
     await requireReach(ctx, input.file_id);
-    const { card, results } = await checkPlaybook(ctx.orgId, ctx.userId, input.playbook_id, input.file_id, { notes: input.notes });
+    const { card, results, unread } = await checkPlaybook(ctx.orgId, ctx.userId, input.playbook_id, input.file_id, { notes: input.notes });
     ctx.cards.push(card);
     const marks = await citeQuotes(ctx, card, results.map((r) => r.quote));
     const lines = results.map((r, i) => `- ${r.clause}: ${r.status}. ${r.reason}${r.quote ? ` Quote${marks[i] ? ` [source ${marks[i]}]` : ""}: "${r.quote}"` : ""}${r.edit?.found ? " (a fix is suggested on the card)" : ""}`);
     const fine = results.filter((r) => r.status === "meets" || r.status === "fallback").length;
     return {
-      content: `Checked. The user sees every rule on a card, so sum up what matters most.\n${asData(lines.join("\n"))}`,
+      content: `Checked. The user sees every rule on a card, so sum up what matters most.${unread ? ` Also tell them this: ${unread}` : ""}\n${asData(lines.join("\n"))}`,
       step: { kind: "playbook", text: `Checked ${card.filename} against ${card.kind === "playbook" ? card.playbook : ""}`, detail: `${fine} of ${results.length} rules are fine` },
     };
   },
@@ -669,9 +669,9 @@ const suggestEditsTool = defineTool({
     await requireReach(ctx, input.file_id);
     const r = await suggestEdits(ctx.orgId, ctx.userId, input.file_id, input.edits);
     if (r.edits.length) addEditCard(ctx.cards, r.file, r.edits);
-    const missed = r.missed.map((e) => `- "${e.find}"`).join("\n");
+    const missed = r.missed.map((e) => `- "${e.find}" (${WHY_TEXT[e.why ?? "missing"]}.)`).join("\n");
     return {
-      content: `${r.edits.length} edits are on the card.${missed ? ` These were left out, because the text is not in one paragraph of the file. Copy the wording exactly and send only these again:\n${asData(missed)}` : ""}`,
+      content: `${r.edits.length} edits are on the card.${missed ? ` These were left out. Copy the wording exactly from one paragraph, with enough of the words around it that it is in the file only once, and send only these again:\n${asData(missed)}` : ""}`,
       step: { kind: "edits", text: `Suggested edits to ${r.file.filename}`, detail: `${r.edits.length} ${r.edits.length === 1 ? "edit" : "edits"}` },
     };
   },

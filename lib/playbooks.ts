@@ -3,6 +3,7 @@ import { isUuid, type Db } from "./db";
 import type { OrgContext } from "./auth";
 import { isAdmin } from "./roles";
 import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
+import type { PlannedEdit } from "./redline";
 
 // A playbook is a firm's standard position on each clause of one contract type.
 
@@ -159,8 +160,8 @@ export type RuleResult = {
   status: RuleStatus;
   quote: string;
   reason: string;
-  /** A suggested change that brings the clause in line, or null. `found` is false when the text is not in the document. */
-  edit: { find: string; replace: string; reason: string; found: boolean } | null;
+  /** A suggested change that brings the clause in line, or null. `found` is false when it can't be placed in the document, and `why` says why. */
+  edit: PlannedEdit | null;
 };
 
 export async function saveReview(

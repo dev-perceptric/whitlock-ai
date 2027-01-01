@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { ArrowDown, ArrowLeftRight, ArrowUp, Ban, BookCheck, Check, ChevronRight, CircleCheck, FileUp, ListChecks, Plus, Quote, Save, Sparkles, Table2, Trash2, Users, X } from "lucide-react";
 import { api } from "@/lib/client";
-import { EditDiff, RedlineOut, TakeOrLeave } from "./RedlineOut";
+import { EditDiff, NotPlaced, outEdit, RedlineOut, TakeOrLeave, type PlacedEdit } from "./RedlineOut";
 import { Select } from "./Select";
 import { Panel, Wizard } from "./Wizard";
 import { Choices } from "./Choices";
@@ -485,7 +485,7 @@ export type RuleResult = {
   status: string;
   quote: string;
   reason: string;
-  edit: { find: string; replace: string; reason: string; found: boolean } | null;
+  edit: PlacedEdit | null;
   usuallySkipped?: boolean;
 };
 
@@ -514,6 +514,7 @@ export function PlaybookCheck({
   const [open, setOpen] = useState(false);
   const [playbookId, setPlaybookId] = useState(playbooks[0]?.id ?? "");
   const [results, setResults] = useState<RuleResult[] | null>(null);
+  const [unread, setUnread] = useState("");
   const [accepted, setAccepted] = useState<boolean[]>([]);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -525,8 +526,9 @@ export function PlaybookCheck({
     setBusy("run");
     setError("");
     try {
-      const r = await api<{ results: RuleResult[] }>(`/api/playbooks/${playbookId}/review`, { body: { documentId, strict: strict === "strict", notes } });
+      const r = await api<{ results: RuleResult[]; unread: string }>(`/api/playbooks/${playbookId}/review`, { body: { documentId, strict: strict === "strict", notes } });
       setResults(r.results);
+      setUnread(r.unread);
       setChecked(playbookId);
       setAccepted(r.results.map((x) => !!x.edit?.found && !x.usuallySkipped));
       router.refresh();
@@ -540,7 +542,7 @@ export function PlaybookCheck({
   const chosen = (results ?? [])
     .map((r, i) => ({ r, i }))
     .filter(({ r, i }) => accepted[i] && r.edit?.found)
-    .map(({ r }) => ({ find: r.edit?.find ?? "", replace: r.edit?.replace ?? "", reason: r.edit?.reason ?? "" }));
+    .flatMap(({ r }) => (r.edit ? [outEdit(r.edit)] : []));
 
   /** Tell Whitlock which suggested edits were applied and which were skipped. Counting is best effort. */
   async function sendChoices() {
@@ -632,6 +634,7 @@ export function PlaybookCheck({
       )}
       {results && (
         <>
+          {unread && <div className="alert warn">{unread}</div>}
           <div className="row small" data-testid="pb-summary">
             {Object.keys(STATUS_LABEL)
               .filter((s) => counts[s])
@@ -656,10 +659,11 @@ export function PlaybookCheck({
                   {r.edit?.found && (
                     <TakeOrLeave on={accepted[i]} set={(v) => setAccepted((a) => a.map((x, j) => (j === i ? v : x)))} words={["Fix", "Leave"]} />
                   )}
+                  {r.edit && !r.edit.found && <NotPlaced why={r.edit.why} />}
                 </div>
                 {r.quote && <div className="pb-quote">“{r.quote}”</div>}
                 <div className="small">{r.reason}</div>
-                {r.edit?.found && <EditDiff find={r.edit.find} replace={r.edit.replace} />}
+                {r.edit && <EditDiff find={r.edit.find} replace={r.edit.replace} />}
               </div>
             ))}
           </div>

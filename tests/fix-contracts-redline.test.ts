@@ -30,7 +30,7 @@ const kids = (el: Element) => Array.from({ length: el.childNodes.length }, (_, i
 /** The rules Word is strict about. Anything that breaks one makes Word say the file is damaged. */
 async function assertValid(file: Buffer): Promise<void> {
   const problems: string[] = [];
-  const doc = new DOMParser({ onError: (level, msg) => problems.push(`${level}: ${msg}`) }).parseFromString(await xmlOf(file), "text/xml") as unknown as Document;
+  const doc = new DOMParser({ errorHandler: (level, msg) => problems.push(`${level}: ${msg}`) }).parseFromString(await xmlOf(file), "text/xml") as unknown as Document;
   const ids: string[] = [];
   const walk = (el: Element, up: string[]): void => {
     const name = el.localName ?? "";
