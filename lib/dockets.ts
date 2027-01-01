@@ -180,7 +180,7 @@ export async function unlinkDocket(db: Db, orgId: string, userId: string, role: 
   const link = await linkFor(db, userId, linkId);
   if (link.created_by !== userId && !(await canLead(db, userId, role, link.matter_id))) throw new HttpError(FORBIDDEN, "Only the person who linked it or a matter lead can remove it.");
   await db.query("DELETE FROM docket_links WHERE id = $1", [linkId]);
-  await audit(db, orgId, userId, "docket.unlinked", link.case_name, { linkId });
+  await audit(db, orgId, userId, "docket.unlinked", link.case_name, { linkId, matterId: link.matter_id });
 }
 
 export async function checkNow(db: Db, orgId: string, userId: string, linkId: string): Promise<void> {

@@ -33,7 +33,7 @@ How Whitlock protects firm data. Use this page to answer security questionnaires
 ## Access control
 
 - Firms are kept apart by Row-Level Security in the database, checked by an automated test on every change.
-- Roles: owner, admin, member. Ethical walls block people from a matter, admins included.
+- Roles: owner, admin, member. Ethical walls block people from a matter, admins included. The audit log and its CSV leave out that matter for them, and say that some entries are hidden.
 - A workflow run is filed under the matter its files belong to, so that matter's walls and legal hold cover it.
 - Two-step sign-in (TOTP) for any person, and firms can require it.
 - Single sign-on: Google, Microsoft and SAML, with SCIM for adding and removing people. Firms can require SSO.

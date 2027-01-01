@@ -112,7 +112,9 @@ restore, start "Load case library" once more (`docs/CASE-LIBRARY.md`).
 ## Background jobs
 
 Workflow runs, review table fills, OCR, connector sync and backup copies run as jobs in the `jobs` table.
-If the server restarts, jobs it was running are picked up again within 5 minutes and carry on where they stopped.
+When a deploy stops the server, it hands its running jobs back, and the new server picks them up within about 20 seconds.
+This doesn't use up one of a job's tries. If the server crashes instead, its jobs are picked up again within 5 minutes.
+A job that was already on its last try is marked failed, and the person sees that the work stopped and can start it again.
 
 See what is queued or failed:
 
@@ -189,6 +191,9 @@ Facts, chronology and docket sync are described in [LITIGATION.md](LITIGATION.md
 - The owner can tick "zero data retention" when the firm's Anthropic organization has that
   agreement. Settings then says which retention terms apply.
 - A key change reaches every request at once (the key is read per request, one row).
+- If a saved key can't be opened (for example, `CONNECTOR_KEY` changed), AI is off for that firm until the owner adds the
+  key again or stops using it. It never falls back to Whitlock's key. Owners get a notice, at most once a day.
+- Tokens used on the firm's key never count toward the plan's allowance, also after the key is removed.
 - Removing the key sends AI back to Whitlock's key and the plan allowance.
 
 ## Compare to market and translation

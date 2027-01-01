@@ -130,13 +130,39 @@ test("the checklist ticks off real work and can be hidden", opts, async () => {
 });
 
 test("removing the sample deletes the sample Vault and thread only", opts, async () => {
-  assert.equal(await lib.ob.removeSample(org, owner), 1);
+  assert.deepEqual(await lib.ob.removeSample(org, owner), { removed: 1, kept: 0 });
   const left = await lib.db.withOrg(org, async (db) => ({
     sample: (await db.query("SELECT 1 FROM vaults WHERE sample UNION ALL SELECT 1 FROM chats WHERE sample")).rows.length,
     real: (await db.query("SELECT 1 FROM vaults WHERE NOT sample UNION ALL SELECT 1 FROM chats WHERE NOT sample")).rows.length,
   }));
   assert.equal(left.sample, 0);
   assert.equal(left.real, TWO_DAYS_AGO, "the real Vault and thread stay");
+});
+
+test("removing the sample keeps the Vault and everything people added to it", opts, async () => {
+  const vaultId = await lib.ob.seedSample(org, owner);
+  const { ingestFile } = await import("../lib/vaults");
+  const mine = await ingestFile(org, owner, vaultId, new File(["Our own client agreement."], "Client agreement.txt", { type: "text/plain" }));
+  const chat = await lib.db.withOrg(org, async (db) => {
+    const c = (await db.query<{ id: string }>("SELECT id FROM chats WHERE sample")).rows[0].id;
+    await db.query("INSERT INTO messages (org_id, chat_id, role, content) VALUES ($1, $2, 'user', 'And the lease?')", [org, c]);
+    return c;
+  });
+  assert.deepEqual(await lib.ob.removeSample(org, owner), { removed: 0, kept: 1 });
+  const left = await lib.db.withOrg(org, async (db) => ({
+    vault: (await db.query<{ sample: boolean }>("SELECT sample FROM vaults WHERE id = $1", [vaultId])).rows,
+    docs: (await db.query<{ id: string; storage_key: string }>("SELECT id, storage_key FROM documents WHERE vault_id = $1", [vaultId])).rows,
+    tables: (await db.query("SELECT 1 FROM review_tables WHERE vault_id = $1", [vaultId])).rows.length,
+    chat: (await db.query<{ sample: boolean }>("SELECT sample FROM chats WHERE id = $1", [chat])).rows,
+  }));
+  assert.deepEqual(left.vault, [{ sample: false }]);
+  assert.deepEqual(left.docs.map((d) => d.id), [mine.documentId]);
+  assert.equal(left.tables, 0);
+  assert.deepEqual(left.chat, [{ sample: false }], "a thread someone went on with stays");
+  const { fileSize } = await import("../lib/storage");
+  assert.ok(await fileSize(left.docs[0].storage_key), "the file itself is still there");
+  await lib.db.withOrg(org, (db) => db.query("DELETE FROM vaults WHERE id = $1", [vaultId]));
+  await lib.db.withOrg(org, (db) => db.query("DELETE FROM chats WHERE id = $1", [chat]));
 });
 
 test("trial emails are due on day 1, day 7, 3 days before the trial ends and when it has ended", opts, () => {

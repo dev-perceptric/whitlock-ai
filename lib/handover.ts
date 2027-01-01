@@ -60,13 +60,14 @@ export async function memberWork(orgId: string, userId: string): Promise<Work> {
 
 export type Left = { id: string; name: string; email: string; work: Work };
 
-/** People who no longer work here and still have matters, Vaults, threads or rows in their name. */
+/** People who no longer work here and still have any kind of work in KINDS in their name. */
 export async function leftBehind(orgId: string): Promise<Left[]> {
   return withOrg(orgId, async (db) => {
     const r = await db.query<{ id: string; name: string; email: string }>(
       `SELECT u.id, u.name, u.email FROM users u
         WHERE u.id IN (SELECT user_id FROM matter_members UNION SELECT created_by FROM vaults UNION SELECT user_id FROM review_assignments
-                       UNION SELECT user_id FROM chats WHERE matter_id IS NOT NULL OR vault_id IS NOT NULL)
+                       UNION SELECT user_id FROM chats WHERE matter_id IS NOT NULL OR vault_id IS NOT NULL
+                       UNION SELECT created_by FROM reg_watches UNION SELECT created_by FROM workflows WHERE NOT draft)
           AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = $1 AND m.user_id = u.id)
         ORDER BY u.name`,
       [orgId],

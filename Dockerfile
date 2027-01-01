@@ -33,4 +33,6 @@ COPY --from=build /app/scripts ./scripts
 USER app
 EXPOSE 3000
 # Node 22 runs the TypeScript migration script directly (type stripping).
-CMD ["sh", "-c", "node scripts/migrate.ts && node server.js"]
+# exec: the server gets the stop signal itself, so it can hand its running jobs back (stopCleanly in lib/jobs.ts).
+ENV NEXT_MANUAL_SIG_HANDLE=true
+CMD ["sh", "-c", "node scripts/migrate.ts && exec node server.js"]

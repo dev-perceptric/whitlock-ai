@@ -440,9 +440,9 @@ async function saveDraft(orgId: string, userId: string, vaultId: string, deal: D
 /** The background job: read the deal, draft the set, check it and save each draft to the Vault. */
 export async function runDocumentSet(orgId: string, setId: string): Promise<void> {
   const start = await withOrg(orgId, async (db) => {
-    // Claim the set, so it is drafted once even if the job is picked up twice.
+    // A set that is done or failed is not drafted again. One cut off by a restart starts over.
     const row = (await db.query<{ vault_id: string; term_sheet_id: string | null; created_by: string | null }>(
-      "UPDATE document_sets SET started_at = now() WHERE id = $1 AND status = 'running' AND started_at IS NULL RETURNING vault_id, term_sheet_id, created_by",
+      "UPDATE document_sets SET started_at = now() WHERE id = $1 AND status = 'running' RETURNING vault_id, term_sheet_id, created_by",
       [setId],
     )).rows[0];
     if (!row || !row.term_sheet_id || !row.created_by) return null;

@@ -125,6 +125,18 @@ test("people who left with work in their name are listed, and current members ar
   assert.equal(left[0].work.threads, 2);
 });
 
+test("someone who left with only a workflow or a watched topic is listed", opts, async () => {
+  const people = [randomUUID(), randomUUID()];
+  await lib.db.query("INSERT INTO users (id, email, name, password_hash) SELECT id, id::text || '@example.com', 'Q', 'x' FROM unnest($1::uuid[]) id", [people]);
+  await lib.db.withOrg(org, async (c) => {
+    await c.query("INSERT INTO workflows (org_id, name, steps, created_by) VALUES ($1, 'Lease check', '[]', $2)", [org, people[0]]);
+    await c.query("INSERT INTO reg_watches (org_id, source, topic, created_by) VALUES ($1, 'eurlex', 'Privacy rules', $2)", [org, people[1]]);
+  });
+  const left = await lib.hand.leftBehind(org);
+  assert.deepEqual(people.map((id) => left.find((p) => p.id === id)?.work).map((w) => [w?.workflows, w?.watches]), [[1, 0], [0, 1]]);
+  await lib.db.query("DELETE FROM users WHERE id = ANY($1::uuid[])", [people]);
+});
+
 test("a handover moves the work, and keeps back what the new person is walled off from", opts, async () => {
   const r = await lib.hand.handOver(org, owner, leaver, heir);
   assert.deepEqual(r, { matters: 1, vaults: 1, threads: 1, rows: 1, watches: 0, workflows: 0, keptBack: 1 });

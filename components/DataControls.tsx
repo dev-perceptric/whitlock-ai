@@ -221,7 +221,7 @@ export function CheckExport() {
 }
 
 /** Close the firm (owner). Shows the undo button while it is closing. */
-export function CloseFirm({ firmName, deleteAfter }: { firmName: string; deleteAfter: string | null }) {
+export function CloseFirm({ firmName, deleteAfter, planPending }: { firmName: string; deleteAfter: string | null; planPending: boolean }) {
   const router = useRouter();
   const [typed, setTyped] = useState("");
   const { busy, error, run } = useBusy();
@@ -237,9 +237,19 @@ export function CloseFirm({ firmName, deleteAfter }: { firmName: string; deleteA
       router.refresh();
     });
 
+  // Stripe could not be reached. A job keeps trying, so there is nothing to do here.
+  const planNote = planPending && (
+    <div className="alert warn" data-testid="close-plan-pending">
+      {deleteAfter
+        ? "We couldn't reach Stripe to stop your plan from renewing. We'll keep trying, and this note goes away when it's done."
+        : "We couldn't reach Stripe to turn your plan's renewal back on. We'll keep trying, and this note goes away when it's done."}
+    </div>
+  );
+
   if (deleteAfter) {
     return (
       <div data-testid="close-firm">
+        {planNote}
         {error && <div className="alert error">{error}</div>}
         <div className="alert error">
           {firmName} will be deleted for good on {formatDate(deleteAfter)}. Until then everything is read-only. Export your data first if you
@@ -253,6 +263,7 @@ export function CloseFirm({ firmName, deleteAfter }: { firmName: string; deleteA
   }
   return (
     <div data-testid="close-firm">
+      {planNote}
       {error && <div className="alert error">{error}</div>}
       <p className="muted small">
         Delete the firm and everything in it. Nothing is removed for 30 days, so you can change your mind. After that, all files, threads and

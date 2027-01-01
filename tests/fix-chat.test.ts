@@ -245,7 +245,7 @@ test("a plan whose answer was not posted posts it on the next run, once", opts, 
   assert.equal(all[1].content, done.content);
   assert.equal((await lib.plans.getPlan(org, user, planId)).status, "done");
   await lib.db.withOrg(org, (db) => db.query("UPDATE task_plans SET status = 'running' WHERE id = $1", [planId]));
-  await lib.plans.planJobFailed(org, planId);
+  await lib.plans.planFailed(org, planId, "The server stopped.");
   assert.equal((await lib.plans.getPlan(org, user, planId)).status, "failed");
 });
 

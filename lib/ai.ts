@@ -38,6 +38,7 @@ const FIRM_CLIENTS_MAX = 200;
 /** The Anthropic client: the firm's own key when it set one, otherwise the server's. */
 export function claude(): Anthropic {
   const own = currentFirmAi();
+  if (own?.problem) throw new LimitError(own.problem);
   if (own) {
     const found = firmClients.get(own.key);
     if (found) return found;

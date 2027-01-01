@@ -43,6 +43,10 @@ const emails: { to: string; subject: string; text: string }[] = [];
 const last = (path: string) => path.split("/").at(-1) ?? "";
 let made = 0;
 
+/** While set, Stripe answers subscription changes with an error. `during` runs while a change is being made. */
+let stripeDown = false;
+let during: (() => Promise<void>) | null = null;
+
 /** Answers like Stripe for the calls billing makes. */
 function fakeStripe(method: string, address: string): { status: number; body: unknown } {
   const { pathname: path, searchParams } = new URL(address, "http://x");
@@ -54,6 +58,7 @@ function fakeStripe(method: string, address: string): { status: number; body: un
   }
   if (path.startsWith("/v1/customers/")) return held.customers.has(last(path)) ? { status: OK, body: { id: last(path) } } : missing;
   if (path === "/v1/subscriptions") return { status: OK, body: { data: [...held.subs.values()].filter((s) => s.customer === searchParams.get("customer")) } };
+  if (stripeDown && path.startsWith("/v1/subscriptions/")) return { status: 500, body: { error: { message: "Try later" } } };
   if (path.startsWith("/v1/subscriptions/")) return held.subs.has(last(path)) ? { status: OK, body: held.subs.get(last(path)) } : missing;
   if (path === "/v1/checkout/sessions" && method === "GET") return { status: OK, body: { data: [...held.sessions].filter(([, st]) => st === "open").map(([id]) => ({ id })) } };
   if (path === "/v1/checkout/sessions") {
@@ -83,7 +88,10 @@ before(async () => {
   server = http.createServer((req, res) => {
     let body = "";
     req.on("data", (c) => (body += c));
-    req.on("end", () => {
+    req.on("end", async () => {
+      const wait = during;
+      during = null;
+      await wait?.();
       if (req.url === "/emails") emails.push(JSON.parse(body));
       else stripeCalls.push({ method: req.method ?? "", path: req.url ?? "", body });
       const answer = fakeStripe(req.method ?? "", req.url ?? "");
@@ -354,4 +362,99 @@ test("seats follow the member count, with proration", opts, async () => {
   assert.equal(form.get("proration_behavior"), "create_prorations");
   await lib.billing.syncSeats(org);
   assert.equal(stripeCalls.length, 1, "no call when seats already match");
+});
+
+test("someone who joins while the seats are being updated is counted too", opts, async () => {
+  stripeCalls.length = 0;
+  const late = randomUUID();
+  await lib.db.query("INSERT INTO users (id, email, name, password_hash) VALUES ($1, $2, 'Late', 'x')", [late, `${late}@example.com`]);
+  await setOrg("billing_status = 'active', stripe_item_id = 'si_1', seats = 1");
+  during = async () => void (await lib.db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'member')", [org, late]));
+  await lib.billing.syncSeats(org);
+  assert.deepEqual(stripeCalls.map((c) => new URLSearchParams(c.body).get("quantity")), ["2", "3"]);
+  await lib.db.query("DELETE FROM users WHERE id = $1", [late]);
+});
+
+test("a message cut off half way is handled when Stripe sends it again", opts, async () => {
+  stripeCalls.length = 0;
+  held.customers.add("cus_cut");
+  held.subs.set("sub_cut", { id: "sub_cut", customer: "cus_cut", status: "active", metadata: { org_id: org }, items: { data: [{ id: "si_cut", quantity: 2, price: { id: "price_team" }, current_period_end: PERIOD_END }] } });
+  const body = event("customer.subscription.updated", held.subs.get("sub_cut") as unknown as Record<string, unknown>);
+  const id = (JSON.parse(body) as { id: string }).id;
+  await lib.db.query("INSERT INTO stripe_events (id, type) VALUES ($1, 'customer.subscription.updated')", [id]);
+  await assert.rejects(lib.billing.handleWebhook(body, sign(body)), /still being handled/);
+  assert.equal(stripeCalls.length, 0, "another server may be working on it");
+  await lib.db.query("UPDATE stripe_events SET created_at = now() - interval '10 minutes' WHERE id = $1", [id]);
+  assert.equal(await lib.billing.handleWebhook(body, sign(body)), true);
+  const calls = stripeCalls.length;
+  assert.ok(calls > 0, "the work was done");
+  assert.equal(await lib.billing.handleWebhook(body, sign(body)), true);
+  assert.equal(stripeCalls.length, calls, "and only once");
+});
+
+test("closing a firm and keeping it reach Stripe even when the first try fails", opts, async () => {
+  const data = await import("../lib/data-controls");
+  const jobs = await import("../lib/jobs");
+  await import("../lib/job-handlers");
+  const owner = users[0];
+  held.subs.set("sub_1", { id: "sub_1", customer: "cus_1", status: "active", metadata: { org_id: org }, items: { data: [] } });
+  await setOrg("billing_status = 'active', stripe_subscription_id = 'sub_1', delete_after = NULL");
+  const runJob = async () => {
+    await lib.db.query("UPDATE jobs SET run_after = now() WHERE kind = 'billing-renewal' AND status = 'queued'");
+    await jobs.drainJobs();
+  };
+  const told = () => stripeCalls.filter((c) => c.path === "/v1/subscriptions/sub_1").map((c) => new URLSearchParams(c.body).get("cancel_at_period_end"));
+  stripeCalls.length = 0;
+  stripeDown = true;
+  const when = await data.closeFirm(org, owner, "Billing firm");
+  assert.equal(await data.renewalPending(org), true, "the owner sees a note");
+  stripeDown = false;
+  await runJob();
+  assert.equal(told().at(-1), "true");
+  assert.equal(await data.renewalPending(org), false);
+
+  const calls = told().length;
+  assert.deepEqual(await data.closeFirm(org, owner, "Billing firm"), when, "closing again changes nothing");
+  await runJob();
+  assert.equal(told().length, calls, "and Stripe is not asked twice");
+
+  stripeDown = true;
+  await data.undoClose(org, owner);
+  assert.equal(await data.closingInfo(org), null);
+  assert.equal(await data.renewalPending(org), true);
+  await runJob();
+  assert.equal(await data.renewalPending(org), true, "a try that fails is kept");
+  stripeDown = false;
+  await runJob();
+  assert.equal(told().at(-1), "false");
+  assert.equal(await data.renewalPending(org), false);
+});
+
+test("one day is a day", opts, async () => {
+  const { billingView } = await import("../lib/billing-view");
+  await setOrg("billing_status = 'trialing', trial_ends_at = now() + interval '20 hours'");
+  assert.equal((await billingView(org, true, false)).statusText, "Free trial, 1 day left");
+  await setOrg("billing_status = 'past_due', past_due_since = now() - interval '13 days 4 hours'");
+  assert.match((await lib.billing.getBilling(org)).banner?.text ?? "", /within 1 day to/);
+});
+
+test("the AI price and rate limit settings reach the server", () => {
+  const compose = readFileSync("deploy/docker-compose.yaml", "utf8");
+  const names = ["AI_PRICE_INPUT", "AI_PRICE_OUTPUT", "AI_PRICE_CACHE_READ", "AI_PRICE_CACHE_WRITE", "RATE_PER_PERSON_MINUTE", "RATE_PER_FIRM_MINUTE"];
+  assert.deepEqual(names.filter((n) => !compose.includes(`${n}: "\${${n}:-}"`)), []);
+});
+
+test("a closed firm is deleted only once Stripe has ended its plan", opts, async () => {
+  const data = await import("../lib/data-controls");
+  const firm = randomUUID();
+  await lib.db.query("INSERT INTO organizations (id, name, billing_status, stripe_subscription_id) VALUES ($1, 'Leaving', 'active', 'sub_leaving')", [firm]);
+  const there = async () => (await lib.db.query("SELECT 1 FROM organizations WHERE id = $1", [firm])).length;
+  stripeDown = true;
+  await assert.rejects(data.purgeFirm(firm));
+  assert.equal(await there(), 1);
+  stripeDown = false;
+  stripeCalls.length = 0;
+  await data.purgeFirm(firm);
+  assert.ok(stripeCalls.some((c) => c.method === "DELETE" && c.path === "/v1/subscriptions/sub_leaving"));
+  assert.equal(await there(), 0);
 });

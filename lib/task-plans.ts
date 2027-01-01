@@ -537,11 +537,11 @@ async function postAnswer(orgId: string, userId: string, planId: string, chat: {
   }
 }
 
-/** The job ended without saving how the plan went, so let the person resume it. */
-export async function planJobFailed(orgId: string, planId: string): Promise<void> {
-  await withOrg(orgId, (db) =>
-    db.query("UPDATE task_plans SET status = 'failed', error = $2, updated_at = now() WHERE id = $1 AND status = ANY($3)", [planId, "The plan was interrupted. You can resume it.", ACTIVE]),
-  );
+/** The job could not finish (the server stopped). The step is marked failed, so the plan can be resumed from it. */
+export async function planFailed(orgId: string, planId: string, message: string): Promise<void> {
+  const plan = await withOrg(orgId, (db) => loadPlan(db, planId));
+  if (!plan || !isActive(plan.status)) return;
+  await save(orgId, planId, "status = 'failed', error = $2, steps = $3", [message, JSON.stringify(withStep(plan.steps, plan.current, { status: "failed" }))]);
 }
 
 async function finish(orgId: string, userId: string, planId: string, { title, draft }: { title: string; draft: boolean }): Promise<void> {

@@ -10,10 +10,13 @@ export const GET = route(async (_req, ctx) => {
   return json(data);
 });
 
-/** Mark notifications read: one ({ id }), those for one page ({ link }), or all. */
-export const POST = route(async (req, ctx) => {
-  const body = await readJson(req);
-  const link = typeof body.link === "string" && body.link.startsWith("/") ? body.link : null;
-  await withOrg(ctx.org.id, (db) => (isUuid(body.id) ? markOneRead(db, ctx.user.id, body.id) : markRead(db, ctx.user.id, link)));
-  return json({ ok: true });
-});
+/** Mark notifications read: one ({ id }), those for one page ({ link }), or all. Works in a read-only firm too. */
+export const POST = route(
+  async (req, ctx) => {
+    const body = await readJson(req);
+    const link = typeof body.link === "string" && body.link.startsWith("/") ? body.link : null;
+    await withOrg(ctx.org.id, (db) => (isUuid(body.id) ? markOneRead(db, ctx.user.id, body.id) : markRead(db, ctx.user.id, link)));
+    return json({ ok: true });
+  },
+  { always: true },
+);

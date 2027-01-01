@@ -139,7 +139,7 @@ export async function unlinkWorkspace(db: Db, orgId: string, userId: string, rol
   const link = await linkFor(db, userId, linkId);
   if (link.created_by !== userId && !(await canLead(db, userId, role, link.matter_id))) throw new HttpError(FORBIDDEN, "Only the person who linked it or a matter lead can remove it.");
   await db.query("DELETE FROM dms_links WHERE id = $1", [linkId]);
-  await audit(db, orgId, userId, "dms.unlinked", link.workspace_name, { linkId });
+  await audit(db, orgId, userId, "dms.unlinked", link.workspace_name, { linkId, matterId: link.matter_id });
 }
 
 type Walked = { fresh: string[]; note: string | null };

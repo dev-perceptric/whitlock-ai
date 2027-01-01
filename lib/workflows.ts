@@ -299,6 +299,11 @@ async function failRun(orgId: string, runId: string, err: unknown): Promise<void
   await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now(), updated_at = now() WHERE id = $1", [message]);
 }
 
+/** The job could not finish (the server stopped). A run that already ended is left alone. */
+export async function workflowFailed(orgId: string, runId: string, message: string): Promise<void> {
+  await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now(), updated_at = now() WHERE id = $1 AND status = 'running'", [message]);
+}
+
 /**
  * Job: run (or finish) a workflow run. Inputs are loaded again as the person who
  * started it, so access is checked again. Steps already saved are not run twice,
