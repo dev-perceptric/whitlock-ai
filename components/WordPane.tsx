@@ -180,7 +180,7 @@ function AskTab({ home, token, run }: { home: Home; token: string; run: Runner }
   const [scope, setScope] = useState<"selection" | "document">("selection");
   const [vaultId, setVaultId] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ answer: string; sources: Cited[] } | null>(null);
+  const [result, setResult] = useState<{ answer: string; sources: Cited[]; notice: string } | null>(null);
 
   async function ask(e: React.FormEvent) {
     e.preventDefault();
@@ -189,7 +189,7 @@ function AskTab({ home, token, run }: { home: Home; token: string; run: Runner }
     const r = await run(async () => {
       const text = scope === "selection" ? await selectionText() : (await documentParagraphs()).join("\n");
       if (scope === "selection" && !text.trim() && !vaultId) throw new Error("Select some text first, or ask about the whole document.");
-      return call<{ answer: string; sources: Cited[] }>(token, "/api/word/ask", { question, text, scope, vaultId });
+      return call<{ answer: string; sources: Cited[]; notice: string }>(token, "/api/word/ask", { question, text, scope, vaultId });
     });
     setResult(r);
     setBusy(false);
@@ -218,6 +218,7 @@ function AskTab({ home, token, run }: { home: Home; token: string; run: Runner }
       </button>
       {result && (
         <div className="wp-answer" data-testid="word-answer">
+          {result.notice && <div className="alert warn">{result.notice}</div>}
           <Markdown text={result.answer} cite={(n, key) => <sup key={key} className="wp-cite" title={result.sources.find((s) => s.n === n)?.filename}>[{n}]</sup>} />
           <details>
             <summary className="small muted">{result.sources.length} sources</summary>
@@ -525,6 +526,7 @@ function DraftTab({ home, token, run }: { home: Home; token: string; run: Runner
   const [useSelection, setUseSelection] = useState(false);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
+  const [notice, setNotice] = useState("");
   const [inserted, setInserted] = useState(false);
 
   async function write(e: React.FormEvent) {
@@ -532,8 +534,9 @@ function DraftTab({ home, token, run }: { home: Home; token: string; run: Runner
     setBusy(true);
     setDraft("");
     setInserted(false);
-    const r = await run(async () => call<{ draft: string }>(token, "/api/word/draft", { request, text: useSelection ? await selectionText() : "" }));
+    const r = await run(async () => call<{ draft: string; notice: string }>(token, "/api/word/draft", { request, text: useSelection ? await selectionText() : "" }));
     setDraft(r?.draft ?? "");
+    setNotice(r?.notice ?? "");
     setBusy(false);
   }
 
@@ -559,6 +562,7 @@ function DraftTab({ home, token, run }: { home: Home; token: string; run: Runner
       </form>
       {draft && (
         <div className="wp-answer" data-testid="word-draft-text">
+          {notice && <div className="alert warn">{notice}</div>}
           <Markdown text={draft} />
           <button className="btn" onClick={insert} data-testid="word-insert">
             Insert at cursor

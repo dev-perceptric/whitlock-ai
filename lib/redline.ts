@@ -21,6 +21,7 @@ const INITIALS = "W";
 // so they do not clash with ids the file already has.
 const REVISION_ID_BASE = 90_000;
 const COMMENT_ID_BASE = 80_000;
+/** Most edits for one part of a document. */
 const MAX_EDITS = 40;
 const MAX_PROMPT_CHARS = 300_000;
 const DEMO_PARAGRAPH_CHARS = 300;
@@ -323,19 +324,38 @@ const PlanSchema = z.object({
 export async function planRedline(instructions: string, filename: string, paragraphs: string[]): Promise<PlannedEdit[]> {
   const edits = aiMode() === "demo" ? demoPlan(paragraphs) : await claudePlan(instructions, filename, paragraphs);
   // Snap each find to the document's own text (curly quotes, long dashes, extra spaces).
-  return edits.slice(0, MAX_EDITS).map((e) => {
+  return edits.map((e) => {
     const find = snapFind(paragraphs, e.find);
     return { ...e, find: find ?? e.find, found: !!find };
   });
 }
 
+/** The document as numbered paragraphs, in parts of up to `max` characters. Every paragraph is in one part. */
+export function numberedParts(paragraphs: string[], max: number): string[] {
+  const lines = paragraphs.map((p, i) => ({ p, i })).filter(({ p }) => p.trim()).map(({ p, i }) => `<p n="${i + 1}">${asData(p)}</p>`);
+  const parts = lines.reduce<{ lines: string[]; size: number }[]>((done, line) => {
+    const last = done[done.length - 1];
+    if (!last || last.size + line.length + 1 > max) done.push({ lines: [line], size: line.length + 1 });
+    else {
+      last.lines.push(line);
+      last.size += line.length + 1;
+    }
+    return done;
+  }, []);
+  return parts.map((p) => p.lines.join("\n"));
+}
+
+/** Plan a long document one part at a time, so its last pages are read too. */
 async function claudePlan(instructions: string, filename: string, paragraphs: string[]): Promise<Edit[]> {
-  const numbered = paragraphs
-    .map((p, i) => ({ p, i }))
-    .filter(({ p }) => p.trim())
-    .map(({ p, i }) => `<p n="${i + 1}">${asData(p)}</p>`)
-    .join("\n")
-    .slice(0, MAX_PROMPT_CHARS);
+  const parts = numberedParts(paragraphs, MAX_PROMPT_CHARS);
+  return parts.reduce<Promise<Edit[]>>(async (prev, part, i) => {
+    const done = await prev;
+    const which = parts.length > 1 ? `This is part ${i + 1} of ${parts.length} of a long document. Only edit text in this part, and don't add a clause just because it is not here.\n\n` : "";
+    return [...done, ...(await planPart(`${which}Instructions: ${instructions}`, filename, part)).slice(0, MAX_EDITS)];
+  }, Promise.resolve([]));
+}
+
+async function planPart(ask: string, filename: string, numbered: string): Promise<Edit[]> {
   try {
     await guardUsage();
     const res = await claude().beta.messages.parse({
@@ -348,7 +368,7 @@ async function claudePlan(instructions: string, filename: string, paragraphs: st
         "You are a careful transactional lawyer marking up a document. Propose precise edits that carry out the user's instructions. " +
         "Each edit's `find` must be copied character for character from a single paragraph and must be unique in the document. " +
         "Keep each edit as small as it can be while still clear. Do not rewrite text that does not need to change."),
-      messages: [{ role: "user", content: `<document name="${escapeAttr(filename)}">\n${numbered}\n</document>\n\nInstructions: ${instructions}` }],
+      messages: [{ role: "user", content: `<document name="${escapeAttr(filename)}">\n${numbered}\n</document>\n\n${ask}` }],
     });
     await trackUsage(res.usage);
     checkStop(res.stop_reason);

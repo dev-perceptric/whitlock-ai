@@ -211,13 +211,13 @@ function SaveTab({ email, vaultId, token, run }: TabProps) {
 function AskTab({ email, vaultId, token, run }: TabProps) {
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ answer: string; sources: Cited[] } | null>(null);
+  const [result, setResult] = useState<{ answer: string; sources: Cited[]; notice: string } | null>(null);
 
   async function ask(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
     setResult(null);
-    setResult(await run(async () => call<{ answer: string; sources: Cited[] }>(token, "/api/outlook/ask", { question, vaultId, email: await emailWithFiles(email) })));
+    setResult(await run(async () => call<{ answer: string; sources: Cited[]; notice: string }>(token, "/api/outlook/ask", { question, vaultId, email: await emailWithFiles(email) })));
     setBusy(false);
   }
 
@@ -229,6 +229,7 @@ function AskTab({ email, vaultId, token, run }: TabProps) {
       </button>
       {result && (
         <div className="wp-answer" data-testid="outlook-answer">
+          {result.notice && <div className="alert warn">{result.notice}</div>}
           <Markdown text={result.answer} cite={(n, key) => <sup key={key} className="wp-cite" title={result.sources.find((s) => s.n === n)?.filename}>[{n}]</sup>} />
           <details>
             <summary className="small muted">{result.sources.length} sources</summary>
@@ -249,12 +250,14 @@ function ReplyTab({ email, vaultId, token, run }: TabProps) {
   const [instructions, setInstructions] = useState("");
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
+  const [notice, setNotice] = useState("");
 
   async function write(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const r = await run(async () => call<{ draft: string }>(token, "/api/outlook/reply", { instructions, vaultId, email: await emailWithFiles(email) }));
+    const r = await run(async () => call<{ draft: string; notice: string }>(token, "/api/outlook/reply", { instructions, vaultId, email: await emailWithFiles(email) }));
     setDraft(r?.draft ?? "");
+    setNotice(r?.notice ?? "");
     setBusy(false);
   }
 
@@ -266,6 +269,7 @@ function ReplyTab({ email, vaultId, token, run }: TabProps) {
       </button>
       {draft && (
         <div className="wp-answer" data-testid="outlook-draft">
+          {notice && <div className="alert warn">{notice}</div>}
           <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={10} aria-label="Draft reply" />
           <button type="button" className="btn" onClick={() => run(async () => openReply(draft))} data-testid="outlook-open-reply">
             Open in reply window
