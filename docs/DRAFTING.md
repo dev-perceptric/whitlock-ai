@@ -17,7 +17,8 @@ Three tools for deal work: a clause library, a closing checklist and a document 
 
 - On a purchase agreement, "Closing checklist" lists every document, signature, consent, filing,
   payment and condition the agreement requires, with who is responsible and the section that
-  requires it. Each section opens the agreement at its page.
+  requires it. Each section opens the agreement at its page. A long agreement is read in parts, start to
+  finish, and the lists are joined.
 - The team sets each item's status (open, requested, received, done, waived), adds notes and
   extra items, and exports the list as CSV. Changes need edit access to the Vault.
 
