@@ -121,7 +121,7 @@ test("legal hold blocks deleting and unfiling, and lifting it allows them again"
   assert.ok(isHoldError(Object.assign(new Error("This matter is on legal hold."), { code: HOLD_CODE })), "the API answers 423 for this error");
   await lib.db.withOrg(org, (db) => lib.matters.setHold(db, org, owner, m.matter, false, ""));
   await lib.db.withOrg(org, (db) => db.query("DELETE FROM documents WHERE id = $1", [m.doc]));
-  const events = await lib.search.searchAudit(org, { user: "", action: "matter.hold", matter: m.matter, from: "", to: "" });
+  const events = await lib.search.searchAudit(org, owner, { user: "", action: "matter.hold", matter: m.matter, from: "", to: "" });
   assert.deepEqual(events.map((e) => e.action).sort(), ["matter.hold", "matter.hold_lifted"]);
 });
 
@@ -152,7 +152,7 @@ test("retention clears closed matters past their date, skips held and recent one
   await assert.rejects(lib.storage.getFile(old.keys[0]));
   await assert.rejects(lib.storage.getFile(old.keys[1]));
   assert.equal((await lib.storage.getFile(held.keys[0])).toString(), "v2 text");
-  const events = await lib.search.searchAudit(org, { user: "", action: "retention.", matter: old.matter, from: "", to: "" });
+  const events = await lib.search.searchAudit(org, owner, { user: "", action: "retention.", matter: old.matter, from: "", to: "" });
   assert.deepEqual(
     events.map((e) => `${e.action}:${e.target}`).sort(),
     ["retention.file_deleted:Old lease.txt", "retention.matter_cleared:Old", "retention.table_deleted:Old table", "retention.thread_deleted:Old thread"],
@@ -236,10 +236,10 @@ test("audit search filters by person and date, and keeps names after the person 
   });
   const today = new Date().toISOString().slice(0, "yyyy-mm-dd".length);
   const monthAgo = new Date(Date.now() - RETENTION_DAYS * DAY_MS).toISOString().slice(0, "yyyy-mm-dd".length);
-  const hits = await lib.search.searchAudit(org, { user: member, action: "", matter: "", from: monthAgo, to: today });
+  const hits = await lib.search.searchAudit(org, owner, { user: member, action: "", matter: "", from: monthAgo, to: today });
   assert.deepEqual(hits.map((e) => `${e.actor}:${e.target}`), ["Max Member:memo.docx"]);
   await lib.db.query("UPDATE users SET name = '' WHERE id = $1", [member]);
-  const again = await lib.search.searchAudit(org, { user: member, action: "document.", matter: "", from: "", to: "" });
+  const again = await lib.search.searchAudit(org, owner, { user: member, action: "document.", matter: "", from: "", to: "" });
   assert.ok(again.every((e) => e.actor === "Max Member"), "the stored name is used when the account has none");
   await lib.db.query("UPDATE users SET name = 'Max Member' WHERE id = $1", [member]);
   assert.deepEqual(lib.search.auditFilter({ user: "nope", from: "2026-02-31", to: "2026-03-01", action: " x " }), {
@@ -281,6 +281,58 @@ test("feature switches: paths map to switches and turned-off features are refuse
   await lib.orgs.assertSwitchOn(org, new Request("http://x/api/vaults"));
   await lib.orgs.setFirmSettings(org, owner, { ...settings, spaces: true });
   await lib.orgs.assertSwitchOn(org, new Request("http://x/api/spaces"));
+});
+
+test("the nightly cleanup removes export files after their 24 hours", opts, async () => {
+  const [old, fresh] = [`org/${org}/exports/old.zip`, `org/${org}/exports/new.zip`];
+  await Promise.all([old, fresh].map((k) => lib.storage.putFile(k, Buffer.from("zip"))));
+  await lib.db.withOrg(org, (db) =>
+    db.query(
+      "INSERT INTO data_exports (org_id, requested_by, status, storage_key, expires_at) VALUES ($1, $2, 'ready', $3, now() - interval '5 days'), ($1, $2, 'ready', $4, now() + interval '5 hours')",
+      [org, owner, old, fresh],
+    ),
+  );
+  await lib.data.nightlyCleanup();
+  assert.equal(await lib.storage.fileSize(old), null);
+  assert.ok(await lib.storage.fileSize(fresh));
+  const keys = await lib.db.withOrg(org, (db) => db.query<{ storage_key: string }>("SELECT storage_key FROM data_exports WHERE storage_key = ANY($1)", [[old, fresh]]));
+  assert.deepEqual(keys.rows.map((r) => r.storage_key), [fresh]);
+});
+
+test("the audit log leaves out matters the reader is walled off from", opts, async () => {
+  const { audit } = await import("../lib/audit");
+  const secret = await makeMatter("Falcon", null);
+  const open = await makeMatter("Heron", null);
+  const [goneVault, goneDoc] = [randomUUID(), randomUUID()];
+  await lib.db.withOrg(org, async (db) => {
+    const add = (action: string, target: string, detail: Record<string, unknown> = {}) => audit(db, org, owner, action, target, detail);
+    await add("wtest.matter", "Falcon", { matterId: secret.matter });
+    await add("wtest.file", "lease.txt", { documentId: secret.doc });
+    await add("wtest.files", "2 files", { documentIds: [open.doc, secret.doc] });
+    await add("wtest.vault", "Renamed since", { vaultId: secret.vault });
+    await add("wtest.name_only", "Falcon table");
+    await add("wtest.in_detail", "", { note: "moved from Falcon" });
+    // A Vault and its file that were deleted later. Only older events tie them to the matter.
+    await add("wtest.vault_made", "Old box", { vaultId: goneVault, matterId: secret.matter });
+    await add("wtest.file_added", "plan.txt", { documentId: goneDoc, vaultId: goneVault });
+    await add("wtest.file_gone", "plan.txt", { documentId: goneDoc });
+    await add("wtest.open", "Heron", { matterId: open.matter, userId: member });
+    await add("wtest.open_file", "Heron lease.txt", { documentId: open.doc });
+    await add("wtest.person", "Max", { userId: member });
+    await add("wtest.wall", "Falcon", { matterId: secret.matter, userId: member });
+    await db.query("INSERT INTO walls (org_id, matter_id, user_id) VALUES ($1, $2, $3)", [org, secret.matter, member]);
+  });
+  const find = async (viewer: string, over: Partial<Parameters<typeof lib.search.searchAudit>[2]> = {}, forExport = false) =>
+    (await lib.search.searchAudit(org, viewer, { user: "", action: "wtest.", matter: "", from: "", to: "", ...over }, forExport)).map((e) => e.action).sort();
+  const seen = ["wtest.open", "wtest.open_file", "wtest.person"];
+  assert.deepEqual(await find(member), seen);
+  assert.deepEqual(await find(member, {}, true), seen, "the CSV too");
+  assert.deepEqual(await find(member, { matter: secret.matter }), []);
+  assert.equal((await find(owner)).length, 13, "others see it all");
+  const names = async (viewer: string) => (await lib.search.auditMatters(org, viewer)).map((m) => m.name);
+  assert.ok(!(await names(member)).includes("Falcon"));
+  assert.ok((await names(owner)).includes("Falcon"));
+  assert.deepEqual([await lib.search.auditHides(org, member), await lib.search.auditHides(org, owner)], [true, false]);
 });
 
 test("closing the firm: name check, read-only, undo, then everything is deleted after 30 days", opts, async () => {

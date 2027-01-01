@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { isAdmin, requireOrgPage } from "@/lib/auth";
 import { plainAction } from "@/lib/activity";
-import { auditActions, auditFilter, auditMatters, auditPeople, filterQuery, PAGE_LIMIT, searchAudit } from "@/lib/audit-search";
+import { auditActions, auditFilter, auditHides, auditMatters, auditPeople, filterQuery, HIDDEN_NOTE, PAGE_LIMIT, searchAudit } from "@/lib/audit-search";
 import { hasFeature } from "@/lib/billing";
 import { Select } from "@/components/Select";
 import { DateField } from "@/components/DateField";
@@ -31,12 +31,13 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
   const ctx = await requireOrgPage();
   if (!isAdmin(ctx.role)) notFound();
   const filter = auditFilter(await searchParams);
-  const [events, people, matters, actions, canExport] = await Promise.all([
-    searchAudit(ctx.org.id, filter),
+  const [events, people, matters, actions, canExport, hides] = await Promise.all([
+    searchAudit(ctx.org.id, ctx.user.id, filter),
     auditPeople(ctx.org.id),
-    auditMatters(ctx.org.id),
+    auditMatters(ctx.org.id, ctx.user.id),
     auditActions(ctx.org.id),
     hasFeature(ctx.org.id, "audit_export"),
+    auditHides(ctx.org.id, ctx.user.id),
   ]);
   const qs = filterQuery(filter);
   const filtered = qs !== "";
@@ -84,6 +85,11 @@ export default async function AuditPage({ searchParams }: { searchParams: Promis
       <p className="muted small" data-testid="audit-count">
         {events.length === PAGE_LIMIT ? `The newest ${PAGE_LIMIT} are shown. Narrow the search or export to see more.` : `${events.length} ${events.length === 1 ? "event" : "events"}.`} Times are in UTC.
       </p>
+      {hides && (
+        <p className="muted small" data-testid="audit-hidden">
+          {HIDDEN_NOTE}
+        </p>
+      )}
       <ActivityTable events={events} who testId="audit-table" />
     </div>
   );
