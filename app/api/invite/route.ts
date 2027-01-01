@@ -17,7 +17,7 @@ export async function POST(req: Request) {
     const result = await redeemInvite(String(form.get("token") ?? ""));
     if (!result) await recordFailure(keys);
     if (!result) return NextResponse.redirect(new URL("/invite/used", base), SEE_OTHER);
-    await setGuestCookie(result.sessionToken, result.expires);
+    await setGuestCookie(result.spaceId, result.sessionToken, result.expires);
     return NextResponse.redirect(new URL(`/space/${result.spaceId}`, base), SEE_OTHER);
   } catch {
     return NextResponse.redirect(new URL("/invite/used", base), SEE_OTHER);
