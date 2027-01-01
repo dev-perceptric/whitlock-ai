@@ -122,10 +122,11 @@ export async function addMemory(db: Db, orgId: string, userId: string, note: str
 // https://regex101.com/?regex=%5E%5Cs*remember(%3F%3A%5Cs%2Bthat)%3F%5Cs*%5B%3A%2C-%5D%3F%5Cs%2B(.%2B)%24&flags=is&testString=Remember%20that%20I%20prefer%20bullet%20summaries
 const REMEMBER = /^\s*remember(?:\s+that)?\s*[:,-]?\s+(.+)$/is;
 
-/** The note in a "remember ..." message, or null. */
+/** The note in a "remember ..." message, or null. "Remember when the lease ends?" is a question. */
 export function rememberCommand(message: string): string | null {
   const m = REMEMBER.exec(message);
-  return m ? m[1].trim().slice(0, MEMORY_MAX_CHARS) : null;
+  const note = m?.[1].trim() ?? "";
+  return note && !note.endsWith("?") ? note : null;
 }
 
 // ---------------------------------------------------------------------------

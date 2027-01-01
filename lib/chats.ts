@@ -9,14 +9,14 @@ import { outsideAllowed } from "./orgs";
 import { mentionsApp, searchAppsFor } from "./nango-search";
 import { anySource, OUTSIDE, pickSources, type OutsideSources } from "./sources";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
-import { askText, cardNote, carrySources, checkQuotes, MAX_QUOTE_CHARS, tidyCitations, type AnswerNotes, type ChatFile } from "./chat-answer";
+import { askText, cardNote, carrySources, checkQuotes, citedNumbers, MAX_QUOTE_CHARS, saidSoFar, tidyCitations, type AnswerNotes, type ChatFile } from "./chat-answer";
 import { readyFiles, threadFiles } from "./chat-files";
 import { suggestTitle } from "./chat-title";
 import { endRun, startRun } from "./chat-runs";
 import { asksForWork } from "./chat-work-words";
 import { listPlaybooks } from "./playbooks";
 import { inScope } from "./usage";
-import { addMemory, rememberCommand } from "./firm-profile";
+import { addMemory, MEMORY_MAX_CHARS, rememberCommand } from "./firm-profile";
 
 const HISTORY_TURNS = 20;
 // The quick path (one search, one answer) is fine for a small Vault. Bigger
@@ -25,9 +25,6 @@ const QUICK_MAX_DOCS = 3;
 // Words that mean the question covers many files. Matches "compare the leases" and "list every NDA"; rejects "what is the term".
 // Test: https://regex101.com/?flavor=javascript&flags=i&regex=%5Cb%28compare%7Ccomparison%7Call%7Cevery%7Ceach%7Cwhich%7Clist%7Cacross%7Cdifferences%3F%29%5Cb&testString=compare%20the%20leases%0Alist%20every%20NDA%0Awhat%20is%20the%20term
 const MANY_FILES_RE = /\b(compare|comparison|all|every|each|which|list|across|differences?)\b/i;
-// A citation mark in an answer. In "see [2][14]" it matches "[2]" (captures "2") and "[14]"; rejects "[a]".
-// Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5C%5B%28%5Cd%7B1%2C3%7D%29%5C%5D&testString=see%20%5B2%5D%5B14%5D%20and%20%5Ba%5D
-const CITE_RE = /\[(\d{1,3})\]/g;
 // Runs of whitespace. Matches "  \n "; rejects "a".
 // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5Cs%2B&testString=a%20%20%0A%20b
 const SPACES_RE = /\s+/g;
@@ -41,7 +38,7 @@ export type ChatSources = OutsideSources;
 
 /** Keep only the sources an answer actually cites. */
 export function citedOnly(answer: string, sources: Source[]): Source[] {
-  const cited = new Set(Array.from(answer.matchAll(CITE_RE), (m) => Number(m[1])));
+  const cited = citedNumbers(answer, sources);
   return sources.filter((s) => cited.has(s.n));
 }
 
@@ -209,13 +206,26 @@ export async function questionNotes(orgId: string, userId: string, extra: AskExt
 
 type AnswerArgs = [orgId: string, userId: string, chatId: string, text: string, mode: ChatMode, requested: Partial<ChatSources> | null, emit: (e: ChatEvent) => void, speed?: Speed, extra?: AskExtra];
 
-/** Replace the first question with a short title, unless the person has already renamed the thread. */
+/** Replace the first question with a short title. Later questions, and a thread the person has renamed, ask for none. */
 async function nameThread(orgId: string, chatId: string, question: string, emit: (e: ChatEvent) => void): Promise<void> {
   if (question.trim().length <= SHORT_QUESTION) return;
+  const unnamed = await withOrg(orgId, async (db) => (await db.query("SELECT 1 FROM chats WHERE id = $1 AND title = $2", [chatId, cleanTitle(question)])).rows.length > 0);
+  if (!unnamed) return;
   const title = await inScope({ chatId }, () => suggestTitle(question)).catch(() => "");
   if (!title) return;
   const saved = await withOrg(orgId, (db) => db.query("UPDATE chats SET title = $3 WHERE id = $1 AND title = $2 RETURNING 1", [chatId, cleanTitle(question), cleanTitle(title)]));
   if (saved.rows.length) emit({ type: "title", title: cleanTitle(title) });
+}
+
+/** Save a "remember ..." note. Returns what to tell the person when it was not saved as written. */
+async function saveNote(db: Db, orgId: string, userId: string, note: string): Promise<string> {
+  try {
+    if (!(await addMemory(db, orgId, userId, note, "user"))) return "This wasn't saved to your memory, because memory is turned off.";
+    return note.length > MEMORY_MAX_CHARS ? `A note can hold ${MEMORY_MAX_CHARS} characters, so only the first part was saved to your memory.` : "";
+  } catch (err) {
+    if (!(err instanceof HttpError)) throw err;
+    return `This wasn't saved to your memory. ${err.message}`;
+  }
 }
 
 /**
@@ -247,16 +257,18 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
 
   // "Remember that ..." saves a note to the person's memory before the answer, so the answer can use it.
   const note = rememberCommand(text);
-  await withOrg(orgId, async (db) => {
-    if (note) await addMemory(db, orgId, userId, note, "user").catch(() => null);
+  const memory = await withOrg(orgId, async (db) => {
+    const problem = note ? await saveNote(db, orgId, userId, note) : "";
     if (again) await db.query("UPDATE messages SET notes = notes || $2::jsonb WHERE id = $1", [last.id, JSON.stringify(about)]);
     else await db.query("INSERT INTO messages (org_id, chat_id, role, content, mode, notes) VALUES ($1, $2, 'user', $3, $4, $5)", [orgId, chatId, text, mode, JSON.stringify(about)]);
     await db.query("UPDATE chats SET sources = sources || $2::jsonb WHERE id = $1", [chatId, JSON.stringify(sources)]);
+    return problem;
   });
 
   // Files attached now or earlier in the thread.
   const files = await threadFiles(orgId, userId, chatId);
-  const question = askText(text, again ? { ...last.notes, ...about } : about);
+  const question = askText(text, again ? { ...last.notes, ...about } : about) + (memory && `\n\n(Tell the user: ${memory})`);
+  const said = saidSoFar(text, before.slice(-HISTORY_TURNS).map((m) => ({ ...m, content: m.edited ?? m.content })));
   const vault = vaultId ? { id: vaultId, name: data.chat.vault_name ?? "the Vault" } : null;
   // Connected apps (Notion, Confluence, Slack) are searched when the question names one.
   const apps = await searchAppsFor(orgId, userId);
@@ -265,14 +277,15 @@ async function answerMessage(signal: AbortSignal, ...[orgId, userId, chatId, tex
   const playbooks = (await withOrg(orgId, listPlaybooks)).slice(0, MAX_PLAYBOOKS);
   const result = await inScope({ chatId }, async () =>
     mentionsApp(text, apps) || (clauses && mentionsClauses(text)) || (await shouldUseAgent(orgId, vaultId, files.map((f) => f.id), text, sources))
-      ? runAgent({ orgId, vault, files, worker: { userId, playbooks }, request: text, sources, apps, clauses, speed, history, question, mode, emit, signal, startSources: earlier, canAsk: mode === "ask" })
-      : quickAnswer(orgId, vault, files, history, question, mode, emit, speed, earlier, signal),
+      ? runAgent({ orgId, vault, files, worker: { userId, playbooks }, request: text, said, sources, apps, clauses, speed, history, question, mode, emit, signal, startSources: earlier, canAsk: mode === "ask" })
+      : quickAnswer(orgId, vault, files, history, question, mode, emit, speed, earlier, signal, said),
   );
 
   // With no passages at all there are no numbers to tidy, only the AI's own words.
   const { content, sources: usedSources } = tidyCitations(result.answer, result.sources);
   const notes: AnswerNotes = {
     ...(signal.aborted && { stopped: true }),
+    ...(memory && { memory }),
     ...(result.badQuotes?.length && { badQuotes: result.badQuotes }),
     ...(result.cards?.length && { cards: result.cards }),
     ...(result.choices?.length && { choices: result.choices }),
@@ -310,6 +323,7 @@ async function quickAnswer(
   speed: Speed,
   earlier: Source[],
   signal: AbortSignal,
+  said: string,
 ): Promise<AgentResult> {
   const fresh = vault || attached.length ? await withOrg(orgId, (db) => findSources(db, vault?.id ?? null, text, attached.map((f) => f.id))) : null;
   // New passages are numbered after the ones earlier answers cited.
@@ -321,6 +335,6 @@ async function quickAnswer(
   }
   emit({ type: "status", text: mode === "draft" ? "Drafting" : "Writing the answer" });
   const answer = await streamChat(history, text, found, mode, (delta) => emit({ type: "delta", text: delta }), speed, { earlier, signal });
-  const checked = checkQuotes(answer, [...earlier, ...(found ?? [])], [text, ...history.map((t) => t.content)].join("\n"));
+  const checked = checkQuotes(answer, [...earlier, ...(found ?? [])], said);
   return { answer, sources: storedSources(checked.sources), steps: [], badQuotes: checked.bad };
 }

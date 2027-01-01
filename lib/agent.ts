@@ -23,6 +23,7 @@ import {
   type ChatTurn,
   type Source,
   type Speed,
+  trackCutOff,
 } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
 import { inReachSql, searchChunks } from "./vaults";
@@ -82,6 +83,8 @@ export type AgentOptions = {
   question: string;
   /** The words the person typed, without the files and selected text added to `question`. */
   request?: string;
+  /** Wording the answer may quote without a source (see saidSoFar). */
+  said: string;
   mode: ChatMode;
   emit: (e: AgentEvent) => void;
   /** Ends the work early. The answer is then whatever was written so far. */
@@ -116,6 +119,8 @@ const FILING_CHARS = 80_000;
 const FILING_PAGE_CHARS = 4000;
 const WEB_MAX_USES = 5;
 const OPINION_CHARS = 80_000;
+/** EU law text the AI reads in one go, and the size of each numbered piece of it. */
+const LAW_CHARS = 80_000;
 const LAW_PART_CHARS = 6000;
 const STEP_QUERY_CHARS = 80;
 
@@ -425,21 +430,29 @@ const searchEuLawTool = defineTool({
   },
 });
 
-const readEuLawTool = defineTool({
+export const readEuLawTool = defineTool({
   name: "read_eu_law",
   description: "Read articles of an EU law or ruling by CELEX number. Each article is its own source number.",
   schema: ReadEuInput,
   run: async (input, ctx) => {
     const law = await readEuLaw(input.celex.trim(), input.articles ?? []);
-    const parts = law.parts.map((p) => {
-      const text = p.text.slice(0, LAW_PART_CHARS);
-      const s = { documentId: "", vaultId: "", filename: `${law.celex} ${p.label}`, page: 0, text, kind: "eulaw" as const, url: p.url };
-      return sourceTag(ctx.addSource(s), s, text);
+    // A long article or ruling becomes several numbered pieces, so none of it is lost.
+    const pieces = law.parts.flatMap((p) => splitText(p.text, LAW_PART_CHARS).map((text) => ({ label: p.label, url: p.url, text })));
+    const kept = takeWithin(pieces, (p) => p.text.length, LAW_CHARS);
+    const parts = kept.map((p) => {
+      const s = { documentId: "", vaultId: "", filename: `${law.celex} ${p.label}`, page: 0, text: p.text, kind: "eulaw" as const, url: p.url };
+      return sourceTag(ctx.addSource(s), s, p.text);
     });
-    const more = law.articles > law.parts.length ? `\n\n(This law has ${law.articles} articles. Ask for others with the articles field.)` : "";
+    const cut = kept.length < pieces.length;
+    const notes = [
+      cut && `The text is longer than can be read at once. It stops in ${kept.at(-1)?.label}, and the rest was NOT read. Say so in the answer. Ask for fewer articles to read more.`,
+      law.missing.length > 0 && `This law has no article ${law.missing.join(", ")}. Say so in the answer.`,
+      law.articles > law.parts.length && `This law has ${law.articles} articles. Ask for others with the articles field.`,
+    ].filter(Boolean);
+    const labels = Array.from(new Set(kept.map((p) => p.label))).join(", ");
     return {
-      content: parts.join("\n\n") + more,
-      step: { kind: "eulaw", text: `Read ${law.celex}`, detail: law.parts.map((p) => p.label).join(", ") },
+      content: [...parts, ...notes.map((n) => `(${n})`)].join("\n\n"),
+      step: { kind: "eulaw", text: cut ? `Read the first part of ${law.celex}` : `Read ${law.celex}`, detail: cut ? `${labels}. The rest was too long to read` : labels },
     };
   },
 });
@@ -877,6 +890,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       await trackUsage(final.usage);
       return final;
     } catch (err) {
+      await trackCutOff(stream);
       // A typed API error is final. Anything else (like a cut-off stream) is retried.
       if (err instanceof APIError || attempt >= MAX_STREAM_RETRIES) throw err;
       if (shownText !== before) opts.emit({ type: "retract" });
@@ -895,7 +909,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   }
   // The question is set inside turn(), which TypeScript cannot see.
   const clarify = asked as { question: string; choices: string[] } | null;
-  if (clarify) return { answer: clarify.question, choices: clarify.choices, sources: [], steps };
+  if (clarify) return { answer: clarify.question, choices: clarify.choices, sources: [], steps, cards };
   const answer = answerWithWebCites(answerBlocks, addSource).trim();
   if (!answer) throw new AiError("The AI returned an empty answer. Try again.");
   return { ...finished(opts, answer, sources, steps), cards };
@@ -903,7 +917,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
 
 /** Check the quotes while the sources still have their full text, then shorten them for saving. */
 function finished(opts: AgentOptions, answer: string, sources: Source[], steps: AgentStep[]): AgentResult {
-  const checked = checkQuotes(answer, sources, [opts.question, ...opts.history.map((t) => t.content)].join("\n"));
+  const checked = checkQuotes(answer, sources, opts.said);
   return { answer, sources: storedSources(checked.sources), steps, badQuotes: checked.bad };
 }
 
