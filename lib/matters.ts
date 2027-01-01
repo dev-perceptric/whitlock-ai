@@ -4,6 +4,7 @@ import { audit } from "./audit";
 import { isAdmin, type Role } from "./roles";
 import { notWalledSql, requireMatter, requireVault, visibleVaultSql } from "./access";
 import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
+import { logActivity } from "./spaces";
 
 // Matters: one client case or deal. Vaults, threads and workflow runs can be filed
 // under a matter. Review tables follow their Vault. A matter has a team (leads and
@@ -92,8 +93,27 @@ export async function requireOpenMatter(db: Db, userId: string, matterId: string
   return m;
 }
 
-/** File a Vault (and its threads) under a matter, or take it out (null). */
-export async function fileVault(db: Db, orgId: string, userId: string, vaultId: string, matterId: string | null): Promise<void> {
+/** Take a Vault's files, threads and drafts out of the Spaces of any matter but this one. Returns how many were taken out. */
+async function unshareVault(db: Db, orgId: string, userId: string, vaultId: string, matterId: string | null): Promise<number> {
+  const r = await db.query<{ space_id: string; kind: string; label: string }>(
+    `DELETE FROM space_items i USING spaces s
+      WHERE s.id = i.space_id AND s.matter_id IS DISTINCT FROM $2::uuid
+        AND (i.document_id IN (SELECT id FROM documents WHERE vault_id = $1)
+          OR i.chat_id IN (SELECT id FROM chats WHERE vault_id = $1)
+          OR i.message_id IN (SELECT m.id FROM messages m JOIN chats c ON c.id = m.chat_id WHERE c.vault_id = $1))
+      RETURNING i.space_id, i.kind,
+        COALESCE((SELECT filename FROM documents WHERE id = i.document_id), (SELECT title FROM chats WHERE id = i.chat_id), '') AS label`,
+    [vaultId, matterId],
+  );
+  for (const x of r.rows) await logActivity(db, orgId, x.space_id, { userId }, `${x.kind}.removed`, x.label);
+  return r.rows.length;
+}
+
+/**
+ * File a Vault (and its threads) under a matter, or take it out (null). What was shared in the old
+ * matter's Spaces is taken out of them. Returns how many shared items that was.
+ */
+export async function fileVault(db: Db, orgId: string, userId: string, vaultId: string, matterId: string | null): Promise<number> {
   await requireVault(db, userId, vaultId, "manage");
   const m = matterId ? await requireOpenMatter(db, userId, matterId) : null;
   // Moving it would hide the case and its deadline from the matter's team.
@@ -103,7 +123,9 @@ export async function fileVault(db: Db, orgId: string, userId: string, vaultId: 
   await db.query("UPDATE vaults SET matter_id = $2, visibility = CASE WHEN $2::uuid IS NULL AND visibility = 'matter' THEN 'private' ELSE visibility END WHERE id = $1", [vaultId, matterId]);
   await db.query("UPDATE chats SET matter_id = $2 WHERE vault_id = $1", [vaultId, matterId]);
   const name = (await db.query<{ name: string }>("SELECT name FROM vaults WHERE id = $1", [vaultId])).rows[0]?.name ?? "";
-  await audit(db, orgId, userId, "vault.matter", name, { vaultId, matterId, matter: m?.name ?? null });
+  const unshared = await unshareVault(db, orgId, userId, vaultId, matterId);
+  await audit(db, orgId, userId, "vault.matter", name, { vaultId, matterId, matter: m?.name ?? null, unshared });
+  return unshared;
 }
 
 export type TeamMember = { user_id: string; name: string; email: string; role: "lead" | "member" };
@@ -197,8 +219,8 @@ export { notFound };
 
 /** Put a matter on legal hold, or lift the hold. Admins only (checked by the route). */
 export async function setHold(db: Db, orgId: string, userId: string, matterId: string, on: boolean, reason: string): Promise<MatterRow> {
-  const m = await getMatter(db, matterId);
-  if (!m) throw notFound("Matter");
+  await requireMatter(db, userId, matterId);
+  const m = (await getMatter(db, matterId))!;
   await db.query(
     "UPDATE matters SET hold = $2, hold_reason = $3, hold_by = CASE WHEN $2 THEN $4::uuid END, hold_at = CASE WHEN $2 THEN now() END WHERE id = $1",
     [matterId, on, on ? reason.slice(0, REASON_MAX) : "", userId],

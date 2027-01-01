@@ -2,7 +2,7 @@ import { requireDoc, requireFolder, requireTable, requireVault } from "@/lib/acc
 import { withOrg } from "@/lib/db";
 import { audit } from "@/lib/audit";
 import { deleteFile } from "@/lib/storage";
-import { getVault } from "@/lib/vaults";
+import { deleteVault, getVault } from "@/lib/vaults";
 import { HttpError, json, route } from "@/lib/http";
 
 // Only the Vault's creator or a firm admin can delete it.
@@ -20,7 +20,7 @@ export const DELETE = route<{ id: string }>(
          SELECT storage_key FROM upload_items WHERE vault_id = $1 AND status IN ('waiting', 'uploaded', 'processing', 'failed')`,
         [id],
       );
-      await db.query("DELETE FROM vaults WHERE id = $1", [id]);
+      await deleteVault(db, id);
       await audit(db, ctx.org.id, ctx.user.id, "vault.deleted", vault.name, { vaultId: id });
       return docs.rows.map((d) => d.storage_key).filter(Boolean);
     });

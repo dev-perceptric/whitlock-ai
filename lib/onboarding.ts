@@ -88,6 +88,7 @@ export async function removeSample(orgId: string, userId: string): Promise<numbe
     const files = await db.query<{ storage_key: string }>(
       "SELECT d.storage_key FROM documents d JOIN vaults v ON v.id = d.vault_id WHERE v.sample AND d.storage_key <> ''",
     );
+    await db.query("UPDATE chats SET shared = false WHERE vault_id IN (SELECT id FROM vaults WHERE sample)");
     const v = await db.query("DELETE FROM vaults WHERE sample");
     await db.query("DELETE FROM chats WHERE sample");
     if (v.rowCount) await audit(db, orgId, userId, "sample.removed", SAMPLE_VAULT);

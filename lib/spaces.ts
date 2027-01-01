@@ -5,6 +5,7 @@ import { requireDoc, requireMatter } from "./access";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { hashToken, normalizeEmail } from "./passwords";
 import type { Source } from "./ai";
+import { matchSql, searchWords } from "./search-words";
 
 /** One day in milliseconds. */
 const DAY_MS = 86_400_000;
@@ -18,7 +19,6 @@ const QUESTION_MAX = 4000;
 /** Shared files up to this size are sent whole; bigger sets are searched. */
 const WHOLE_CHARS = 120_000;
 const SEARCH_LIMIT = 24;
-const MAX_SEARCH_WORDS = 30;
 /** A page view is logged at most once in this window. */
 const VIEW_LOG_GAP_MS = 600_000; // ten minutes
 
@@ -287,12 +287,15 @@ export type SharedDocument = { item_id: string; id: string; filename: string; pa
 export type SharedChat = { item_id: string; id: string; title: string; messages: { role: string; content: string }[] };
 export type SharedDraft = { item_id: string; id: string; title: string; content: string };
 
+/** True in SQL when a shared item is still filed under its Space's matter. `matter` is the item's own matter column. */
+const sameMatterSql = (matter: string) => `${matter} = (SELECT s.matter_id FROM spaces s WHERE s.id = i.space_id)`;
+
 /** Everything shared into the Space. Guests see exactly this. */
 export async function spaceItems(db: Db, spaceId: string) {
   const documents = await db.query<SharedDocument>(
     `SELECT i.id AS item_id, d.id, d.filename, d.page_count, d.size_bytes, d.status
-       FROM space_items i JOIN documents d ON d.id = i.document_id
-      WHERE i.space_id = $1 ORDER BY i.created_at`,
+       FROM space_items i JOIN documents d ON d.id = i.document_id JOIN vaults v ON v.id = d.vault_id
+      WHERE i.space_id = $1 AND ${sameMatterSql("v.matter_id")} ORDER BY i.created_at`,
     [spaceId],
   );
   const chats = await db.query<SharedChat>(
@@ -300,13 +303,13 @@ export async function spaceItems(db: Db, spaceId: string) {
             COALESCE((SELECT json_agg(json_build_object('role', m.role, 'content', m.content) ORDER BY m.created_at)
                         FROM messages m WHERE m.chat_id = c.id), '[]'::json) AS messages
        FROM space_items i JOIN chats c ON c.id = i.chat_id
-      WHERE i.space_id = $1 ORDER BY i.created_at`,
+      WHERE i.space_id = $1 AND ${sameMatterSql("c.matter_id")} ORDER BY i.created_at`,
     [spaceId],
   );
   const drafts = await db.query<SharedDraft>(
     `SELECT i.id AS item_id, m.id, c.title, COALESCE(i.content, m.content) AS content
        FROM space_items i JOIN messages m ON m.id = i.message_id JOIN chats c ON c.id = m.chat_id
-      WHERE i.space_id = $1 ORDER BY i.created_at`,
+      WHERE i.space_id = $1 AND ${sameMatterSql("c.matter_id")} ORDER BY i.created_at`,
     [spaceId],
   );
   return { documents: documents.rows, chats: chats.rows, drafts: drafts.rows };
@@ -317,8 +320,8 @@ export async function guestDocument(db: Db, spaceId: string, documentId: string)
   if (!isUuid(documentId)) return null;
   const r = await db.query<{ id: string; filename: string; mime_type: string; storage_key: string }>(
     `SELECT d.id, d.filename, d.mime_type, d.storage_key
-       FROM space_items i JOIN documents d ON d.id = i.document_id
-      WHERE i.space_id = $1 AND i.document_id = $2`,
+       FROM space_items i JOIN documents d ON d.id = i.document_id JOIN vaults v ON v.id = d.vault_id
+      WHERE i.space_id = $1 AND ${sameMatterSql("v.matter_id")} AND i.document_id = $2`,
     [spaceId, documentId],
   );
   return r.rows[0] ?? null;
@@ -329,7 +332,7 @@ export async function guestDraft(db: Db, spaceId: string, messageId: string) {
   if (!isUuid(messageId)) return null;
   const r = await db.query<{ title: string; content: string }>(
     `SELECT c.title, COALESCE(i.content, m.content) AS content FROM space_items i JOIN messages m ON m.id = i.message_id JOIN chats c ON c.id = m.chat_id
-      WHERE i.space_id = $1 AND i.message_id = $2`,
+      WHERE i.space_id = $1 AND ${sameMatterSql("c.matter_id")} AND i.message_id = $2`,
     [spaceId, messageId],
   );
   return r.rows[0] ?? null;
@@ -342,16 +345,16 @@ type ChunkRow = { document_id: string; vault_id: string; filename: string; page_
  * Small sets are sent whole; bigger ones are searched.
  */
 export async function guestSources(db: Db, spaceId: string, question: string): Promise<Source[]> {
-  const shared = `SELECT document_id FROM space_items WHERE space_id = $1 AND document_id IS NOT NULL`;
+  const shared = `SELECT i.document_id FROM space_items i JOIN documents x ON x.id = i.document_id JOIN vaults v ON v.id = x.vault_id
+                   WHERE i.space_id = $1 AND ${sameMatterSql("v.matter_id")}`;
   const size = await db.query<{ total: string }>(
     `SELECT COALESCE(SUM(length(c.text)), 0) AS total FROM chunks c WHERE c.document_id IN (${shared})`,
     [spaceId],
   );
   const whole = Number(size.rows[0].total) <= WHOLE_CHARS;
-  // Search words: runs of 2+ letters or digits. Matches "rent" in "the rent?"; rejects "a".
-  // https://regex101.com/r/5yq0Ke/1
-  const words = Array.from(new Set(question.toLowerCase().match(/[a-z0-9]{2,}/g) ?? [])).slice(0, MAX_SEARCH_WORDS);
-  if (!whole && !words.length) return [];
+  const words = searchWords(question);
+  if (!whole && !words.query && !words.pairs.length) return [];
+  const match = matchSql(words, "$2", "$4");
   const rows = whole
     ? await db.query<ChunkRow>(
         `SELECT c.document_id, d.vault_id, d.filename, c.page_no, c.text
@@ -362,10 +365,10 @@ export async function guestSources(db: Db, spaceId: string, question: string): P
       )
     : await db.query<ChunkRow>(
         `SELECT c.document_id, d.vault_id, d.filename, c.page_no, c.text
-           FROM chunks c JOIN documents d ON d.id = c.document_id, to_tsquery('english', $2) q
-          WHERE c.document_id IN (${shared}) AND d.status = 'ready' AND c.tsv @@ q
-          ORDER BY ts_rank_cd(c.tsv, q) DESC LIMIT $3`,
-        [spaceId, words.join(" | "), SEARCH_LIMIT],
+           FROM chunks c JOIN documents d ON d.id = c.document_id
+          WHERE c.document_id IN (${shared}) AND d.status = 'ready' AND ${match.where}
+          ORDER BY ${match.rank} DESC LIMIT $3`,
+        [spaceId, words.query, SEARCH_LIMIT, words.pairs],
       );
   return rows.rows.map((r, i) => ({ n: i + 1, documentId: r.document_id, vaultId: r.vault_id, filename: r.filename, page: r.page_no, text: r.text }));
 }

@@ -22,7 +22,8 @@ export const PATCH = route<{ id: string }>(async (req, ctx, { id }) => {
       await audit(db, ctx.org.id, ctx.user.id, "matter.side_set", m.name, { matterId: id, side });
     }
     if (typeof body.name === "string") {
-      const input = matterInput(body);
+      // A field left out keeps its value.
+      const input = matterInput({ number: m.number, client: m.client, ...body });
       await db.query("UPDATE matters SET number = $2, name = $3, client = $4 WHERE id = $1", [id, input.number, input.name, input.client]);
       await audit(db, ctx.org.id, ctx.user.id, "matter.updated", input.name, { matterId: id });
     }
