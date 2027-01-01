@@ -52,7 +52,12 @@ function search(all: Letter[], needle: string): Range[][] {
   return found;
 }
 
-/** The first place a quote appears: the whole quote, or its start when the rest is on the next page. */
+/** The first place the whole quote appears. */
+export function findWhole(items: string[], quote: string): Range[] | null {
+  return search(letters(items), key(quote))[0] ?? null;
+}
+
+/** The first place a quote appears: the whole quote, or its start when the rest is on the next page. Look for the whole quote on every page first. */
 export function findQuoteIn(items: string[], quote: string): Range[] | null {
   const all = letters(items);
   const needle = key(quote);

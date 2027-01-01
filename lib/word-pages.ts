@@ -1,5 +1,5 @@
-import { findAll, findQuoteIn, type Range } from "./pdf-find";
-import { MAX_ZOOM, MIN_ZOOM, type PageFile } from "./page-file";
+import { findAll, findQuoteIn, findWhole, type Range } from "./pdf-find";
+import { MAX_ZOOM, MIN_ZOOM, type PageFile, type QuoteMark } from "./page-file";
 
 // Draws a Word file as pages in a scrolling box, with tracked changes shown. The file's own
 // styles live in a shadow root, so they cannot touch the app. Browser only.
@@ -106,15 +106,17 @@ export class WordPages implements PageFile {
     if (this.box.scrollTop) this.box.scrollTop += this.top(now) + within * now.getBoundingClientRect().height;
   }
 
-  /** Word files are cited by their text, whose pages differ from the drawn ones, so every page is searched. */
-  async showQuote(quote: string): Promise<"marked" | "missing"> {
+  /** Word files are cited by their text, whose pages differ from the drawn ones, so every page is searched: first for the whole quote, then for its start. */
+  async showQuote(quote: string): Promise<QuoteMark> {
     this.unmark();
-    for (const [page, el] of this.pages.entries()) {
-      const ranges = findQuoteIn(texts(el, false).map((t) => t.data), quote);
-      if (!ranges) continue;
-      this.mark([{ page, ranges }], false);
-      this.show(0);
-      return "marked";
+    for (const [look, mark] of [[findWhole, "marked"], [findQuoteIn, "part"]] as const) {
+      for (const [page, el] of this.pages.entries()) {
+        const ranges = look(texts(el, false).map((t) => t.data), quote);
+        if (!ranges) continue;
+        this.mark([{ page, ranges }], false);
+        this.show(0);
+        return mark;
+      }
     }
     return "missing";
   }

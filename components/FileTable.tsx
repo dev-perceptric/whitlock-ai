@@ -11,7 +11,7 @@ import { fromDrop } from "@/lib/pick-files";
 import { docTypeColor } from "@/lib/doctype";
 import { FileIcon, FolderIcon } from "./FileIcon";
 import { Select } from "./Select";
-import { confirmBox } from "./Confirm";
+import { confirmBox, noticeBox } from "./Confirm";
 
 type Folder = { id: string; name: string; files: number; created_at: string };
 type Doc = {
@@ -171,8 +171,12 @@ export function FileTable({
 
   async function deleteFolder(f: Folder) {
     if (!(await confirmBox(`Delete the folder "${f.name}"? Its files move back to the top of the Vault.`, "Delete"))) return;
-    await api(`/api/folders/${f.id}`, { method: "DELETE" });
-    router.refresh();
+    try {
+      await api(`/api/folders/${f.id}`, { method: "DELETE" });
+      router.refresh();
+    } catch (err) {
+      await noticeBox((err as Error).message);
+    }
   }
 
   const empty = folders.length === 0 && docs.length === 0;
