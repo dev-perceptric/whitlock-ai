@@ -1,8 +1,8 @@
 import "server-only";
 import { requireDoc, requireMatter, requireVault } from "./access";
 import { audit } from "./audit";
-import { accessToken, driverFor, importFiles, isDms, PROVIDER_LABEL, type ConnectionRow, type DmsProvider } from "./connectors";
-import { ConnectorError, type RemoteItem, type Saved } from "./connector-http";
+import { accessToken, ALREADY_HERE, driverFor, importFiles, isDms, PROVIDER_LABEL, type ConnectionRow, type DmsProvider } from "./connectors";
+import { ConnectorError, type RemoteList, type Saved } from "./connector-http";
 import { documentKey } from "./dms-drivers";
 import { isUuid, withOrg, type Db } from "./db";
 import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
@@ -11,17 +11,18 @@ import { MAX_UPLOAD_BYTES } from "./parse";
 import type { Role } from "./roles";
 import { getFile } from "./storage";
 import { enqueue } from "./jobs";
-import { getFirmSettings } from "./orgs";
+import { getFirmSettings, requireSwitch } from "./orgs";
 import { secretsReady } from "./secretbox";
+import { sameDocx } from "./same-docx";
 import { uploadVersion } from "./versions";
 
 // iManage and NetDocuments: link a matter to its workspace, bring new files into the matter's
 // Vault, and save drafts and redlines back as new versions.
 
 const INPUT_MAX = 500;
-/** How deep to walk a workspace's folders, and how many files to look at in one check. */
+/** How deep to walk a workspace's folders, and how many new files to bring in at one check. */
 const MAX_DEPTH = 4;
-const MAX_FILES = 500;
+const MAX_NEW = 500;
 const ERROR_MAX = 300;
 const TARGETS_MAX = 50;
 const HOUR_MS = 3_600_000;
@@ -131,26 +132,41 @@ export async function unlinkWorkspace(db: Db, orgId: string, userId: string, rol
   await audit(db, orgId, userId, "dms.unlinked", link.workspace_name, { linkId });
 }
 
-/** Every importable file in a workspace, walking its folders a few levels down. */
-async function workspaceFiles(list: (folder: string) => Promise<RemoteItem[]>, start: string): Promise<RemoteItem[]> {
-  const walk = async (folders: string[], depth: number, found: RemoteItem[]): Promise<RemoteItem[]> => {
-    if (!folders.length || depth > MAX_DEPTH || found.length >= MAX_FILES) return found;
-    const items = (await Promise.all(folders.map(list))).flat();
-    const files = items.filter((i) => !i.folder && i.importable);
+type Walked = { fresh: string[]; note: string | null };
+
+/** The importable files in a workspace that `isNew` lets through, walking its folders a few levels down, and a note when some were not reached. */
+export async function newFiles(list: (folder: string) => Promise<RemoteList>, start: string, isNew: (id: string) => boolean): Promise<Walked> {
+  const walk = async (folders: string[], depth: number, found: string[], cut: boolean): Promise<Walked> => {
+    if (found.length > MAX_NEW) return { fresh: found.slice(0, MAX_NEW), note: `${MAX_NEW} files came in. The rest will follow at the next hourly checks.` };
+    if (folders.length && depth > MAX_DEPTH) return { fresh: found, note: `Files more than ${MAX_DEPTH} folders deep are left out. Link the deeper folder to bring them in.` };
+    if (!folders.length) return { fresh: found, note: cut ? "One folder has more files than Whitlock can list, so some may be missing." : null };
+    const lists = await Promise.all(folders.map(list));
+    const items = lists.flat();
+    const files = items.filter((i) => !i.folder && i.importable && isNew(i.id)).map((i) => i.id);
     return walk(
       items.filter((i) => i.folder).map((i) => i.id),
       depth + 1,
-      [...found, ...files].slice(0, MAX_FILES),
+      [...found, ...files],
+      cut || lists.some((l) => l.more),
     );
   };
-  return walk([start], 0, []);
+  return walk([start], 0, [], false);
+}
+
+const MOVED = "The Vault moved to another matter, so new files have stopped coming in. Link the workspace again with a Vault under this matter.";
+
+/** Note files that are in the link's Vault, so one that someone deletes later stays deleted. */
+async function remember(db: Db, orgId: string, link: LinkRow, ids: string[]): Promise<void> {
+  const keys = Array.from(new Set(ids.map((id) => documentKey(link.provider, id))));
+  await db.query("INSERT INTO dms_seen (org_id, link_id, vault_id, source_key) SELECT $1, $2, $3, k FROM unnest($4::text[]) k ON CONFLICT DO NOTHING", [orgId, link.id, link.vault_id, keys]);
 }
 
 /** Check one workspace: new files there are imported into the matter's Vault. Returns how many. */
 export async function syncLink(orgId: string, linkId: string): Promise<number> {
+  await requireSwitch(orgId, "connectors");
   const ctx = await withOrg(orgId, async (db) => {
-    const r = await db.query<LinkRow & { status: string }>(
-      "SELECT l.*, m.status FROM dms_links l JOIN matters m ON m.id = l.matter_id WHERE l.id = $1",
+    const r = await db.query<LinkRow & { status: string; vault_matter: string | null }>(
+      "SELECT l.*, m.status, v.matter_id AS vault_matter FROM dms_links l JOIN matters m ON m.id = l.matter_id JOIN vaults v ON v.id = l.vault_id WHERE l.id = $1",
       [linkId],
     );
     const link = r.rows[0];
@@ -162,20 +178,24 @@ export async function syncLink(orgId: string, linkId: string): Promise<number> {
   const { link, conn } = ctx;
   const record = (error: string | null) =>
     withOrg(orgId, (db) => db.query("UPDATE dms_links SET last_checked_at = now(), last_error = $2 WHERE id = $1", [link.id, error?.slice(0, ERROR_MAX) ?? null]));
+  if (link.vault_matter !== link.matter_id) {
+    await record(MOVED);
+    return 0;
+  }
   try {
     if (!conn || conn.status !== "active") throw new ConnectorError("The account that linked this workspace is no longer connected. Link it again.");
     const token = await accessToken(orgId, conn);
     const driver = driverFor(conn.provider, conn.config);
-    const files = await workspaceFiles((folder) => driver.list(token, folder, ""), link.workspace_id);
-    const have = await withOrg(orgId, (db) =>
-      db.query<{ source_id: string }>("SELECT source_id FROM documents WHERE vault_id = $1 AND source_provider = $2", [link.vault_id, link.provider]),
-    );
-    const key = (id: string) => documentKey(link.provider, id);
-    const known = new Set(have.rows.map((r) => key(r.source_id)));
-    const fresh = files.filter((f) => !known.has(key(f.id))).map((f) => f.id);
+    const seen = await withOrg(orgId, async (db) => {
+      const have = await db.query<{ source_id: string }>("SELECT source_id FROM documents WHERE vault_id = $1 AND source_provider = $2 AND source_id IS NOT NULL", [link.vault_id, link.provider]);
+      await remember(db, orgId, link, have.rows.map((r) => r.source_id));
+      return new Set((await db.query<{ source_key: string }>("SELECT source_key FROM dms_seen WHERE link_id = $1 AND vault_id = $2", [link.id, link.vault_id])).rows.map((r) => r.source_key));
+    });
+    const { fresh, note } = await newFiles((folder) => driver.list(token, folder, ""), link.workspace_id, (id) => !seen.has(documentKey(link.provider, id)));
     const results = fresh.length ? await importFiles(orgId, conn.user_id, link.vault_id, conn.id, fresh, null) : [];
-    const failed = results.find((r) => !r.ok && r.error !== "Already in this Vault.");
-    await record(failed ? `${failed.filename}: ${failed.error}` : null);
+    await withOrg(orgId, (db) => remember(db, orgId, link, results.filter((r) => r.ok).map((r) => r.id)));
+    const failed = results.find((r) => !r.ok && r.error !== ALREADY_HERE);
+    await record([failed && `${failed.filename}: ${failed.error}`, note].filter(Boolean).join(" ") || null);
     return results.filter((r) => r.ok).length;
   } catch (err) {
     await record(err instanceof Error ? err.message : "Check failed.");
@@ -203,6 +223,7 @@ export type SaveResult = Saved & { provider: DmsProvider; created: boolean };
  * Uses the person's own sign-in, so their permissions there apply.
  */
 export async function saveToDms(orgId: string, userId: string, documentId: string): Promise<SaveResult> {
+  await requireSwitch(orgId, "connectors");
   const plan = await withOrg(orgId, async (db) => {
     const doc = await requireDoc(db, userId, documentId, "edit");
     const src = await db.query<{ source_provider: string | null; source_id: string | null }>("SELECT source_provider, source_id FROM documents WHERE id = $1", [documentId]);
@@ -212,7 +233,7 @@ export async function saveToDms(orgId: string, userId: string, documentId: strin
       return { doc, conn, target: { kind: "version" as const, id: from.source_id } };
     }
     const links = await db.query<LinkRow>(
-      `SELECT l.* FROM dms_links l JOIN connections c ON c.provider = l.provider AND c.user_id = $2 AND c.status = 'active'
+      `SELECT l.* FROM dms_links l JOIN connections c ON c.provider = l.provider AND c.user_id = $2 AND c.status = 'active' JOIN vaults v ON v.id = l.vault_id AND v.matter_id = l.matter_id
         WHERE l.vault_id = $1 ORDER BY l.created_at LIMIT 1`,
       [doc.vault_id, userId],
     );
@@ -233,12 +254,21 @@ export async function saveToDms(orgId: string, userId: string, documentId: strin
     // The new version there is the one we just saved, so the next sync does not bring it back as a change.
     await db.query(
       `UPDATE documents SET source_provider = $2, source_id = COALESCE($3, source_id), source_version = $4, source_label = $5, source_url = COALESCE(NULLIF($6, ''), source_url),
-              source_connection_id = $7, source_synced_at = now() WHERE id = $1`,
-      [documentId, provider, target.kind === "new" ? saved.id : null, saved.version, saved.label, saved.url, conn.id],
+              source_connection_id = $7, source_account = $8, source_synced_at = now() WHERE id = $1`,
+      [documentId, provider, target.kind === "new" ? saved.id : null, saved.version, saved.label, saved.url, conn.id, conn.account_email],
     );
     await audit(db, orgId, userId, "dms.saved", doc.filename, { documentId, provider, label: saved.label, created: target.kind === "new" });
   });
   return { ...saved, provider, created: target.kind === "new" };
+}
+
+/** The file's current version when the Word file is the same document, so a second try does not add another. */
+async function sameVersion(doc: { storage_key: string; version: number }, data: Buffer): Promise<number | null> {
+  try {
+    return (await sameDocx(await getFile(doc.storage_key), data)) ? doc.version : null;
+  } catch {
+    return null;
+  }
 }
 
 /** Save the open Word file: it becomes a new Whitlock version, then a new version in iManage or NetDocuments. */
@@ -248,11 +278,18 @@ export async function saveFromWord(orgId: string, userId: string, body: Record<s
   const data = Buffer.from(raw, "base64");
   if (!data.length) throw new HttpError(BAD_REQUEST, "The Word file was empty.");
   if (data.length > MAX_UPLOAD_BYTES) throw new HttpError(BAD_REQUEST, "File is larger than 25 MB.");
-  const filename = await withOrg(orgId, async (db) => (await requireDoc(db, userId, documentId, "edit")).filename);
+  await requireSwitch(orgId, "connectors");
+  const doc = await withOrg(orgId, (db) => requireDoc(db, userId, documentId, "edit"));
+  const { filename } = doc;
   const dot = filename.lastIndexOf(".");
   const name = filename.toLowerCase().endsWith(".docx") ? filename : `${dot > 0 ? filename.slice(0, dot) : filename}.docx`;
-  const { version } = await uploadVersion(orgId, userId, documentId, new File([new Uint8Array(data)], name));
-  return { ...(await saveToDms(orgId, userId, documentId)), whitlockVersion: version };
+  const version = (await sameVersion(doc, data)) ?? (await uploadVersion(orgId, userId, documentId, new File([new Uint8Array(data)], name))).version;
+  try {
+    return { ...(await saveToDms(orgId, userId, documentId)), whitlockVersion: version };
+  } catch (err) {
+    const why = err instanceof HttpError ? err.message : "The document system didn't answer.";
+    throw new ConnectorError(`Whitlock has it as version ${version}, but the copy to your document system didn't go through. ${why} You can save again, and Whitlock won't add another version.`);
+  }
 }
 
 export type WordTarget = { id: string; filename: string; vault: string; label: string | null; provider: DmsProvider | null };
@@ -265,7 +302,7 @@ export async function wordTargets(db: Db, userId: string, q: string): Promise<Wo
             CASE WHEN d.source_provider IN ('imanage', 'netdocuments') THEN d.source_provider END AS provider
        FROM documents d JOIN vaults v ON v.id = d.vault_id
       WHERE d.status = 'ready' AND d.filename ILIKE $1 AND lower(d.filename) LIKE '%.docx'
-        AND (d.source_provider IN ('imanage', 'netdocuments') OR EXISTS (SELECT 1 FROM dms_links l WHERE l.vault_id = d.vault_id))
+        AND (d.source_provider IN ('imanage', 'netdocuments') OR EXISTS (SELECT 1 FROM dms_links l WHERE l.vault_id = d.vault_id AND l.matter_id = v.matter_id))
       ORDER BY d.created_at DESC LIMIT $2`,
     [like, TARGETS_MAX],
   );

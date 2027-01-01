@@ -73,7 +73,7 @@ export default async function DocumentPage({
       [docId, id],
     );
     if (!d.rows.length) return null;
-    const dmsLink = await db.query<{ provider: string }>("SELECT provider FROM dms_links WHERE vault_id = $1 ORDER BY created_at LIMIT 1", [id]);
+    const dmsLink = await db.query<{ provider: string }>("SELECT l.provider FROM dms_links l JOIN vaults v ON v.id = l.vault_id AND v.matter_id = l.matter_id WHERE l.vault_id = $1 ORDER BY l.created_at LIMIT 1", [id]);
     const fromDms = d.rows[0].source_provider === "imanage" || d.rows[0].source_provider === "netdocuments";
     return {
       dmsTarget: fromDms ? d.rows[0].source_provider : (dmsLink.rows[0]?.provider ?? null),
