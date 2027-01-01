@@ -2,7 +2,7 @@ import "server-only";
 import { isUuid, type Db } from "./db";
 import { audit } from "./audit";
 import { isAdmin, type Role } from "./roles";
-import { notWalledSql, requireMatter, requireVault, visibleVaultSql } from "./access";
+import { notWalledSql, requireMatter, requireVault, runNotWalledSql, visibleVaultSql } from "./access";
 import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
 
 // Matters: one client case or deal. Vaults, threads and workflow runs can be filed
@@ -147,7 +147,7 @@ export async function matterWork(db: Db, userId: string, matterId: string) {
   );
   const runs = await db.query<{ id: string; workflow: string; status: string; created_at: Date }>(
     `SELECT r.id, w.name AS workflow, r.status, r.created_at FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
-      WHERE r.matter_id = $1 AND r.created_by = $2 ORDER BY r.created_at DESC LIMIT 50`,
+      WHERE r.matter_id = $1 AND r.created_by = $2 AND ${runNotWalledSql("r", "$2")} ORDER BY r.created_at DESC LIMIT 50`,
     [matterId, userId],
   );
   return { vaults: vaults.rows, tables: tables.rows, threads: threads.rows, runs: runs.rows };

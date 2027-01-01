@@ -98,6 +98,15 @@ export function notWalledSql(col: string, param: string): string {
   return `NOT EXISTS (SELECT 1 FROM walls wl WHERE wl.matter_id = ${col} AND wl.user_id = ${param})`;
 }
 
+/**
+ * SQL condition: the user is not walled off from a workflow run (alias `r`). It checks the matter the run
+ * is filed under, and those its files belonged to when it started and belong to now.
+ */
+export function runNotWalledSql(r: string, param: string): string {
+  return `NOT EXISTS (SELECT 1 FROM walls wl WHERE wl.user_id = ${param}
+    AND (wl.matter_id = ${r}.matter_id OR wl.matter_id = ANY(${r}.file_matters) OR wl.matter_id = ANY(workflow_run_matters(${r}.inputs))))`;
+}
+
 export async function canSeeVault(db: Db, userId: string, vaultId: string): Promise<boolean> {
   return (await vaultAccess(db, userId, vaultId)).see;
 }

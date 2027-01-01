@@ -26,7 +26,7 @@ import {
   trackCutOff,
 } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
-import { inReachSql, searchChunks } from "./vaults";
+import { inReachSql, queryVector, searchChunks } from "./vaults";
 import { readFiling, searchFilings, urlForFilingId } from "./edgar";
 import { findCases, readCase } from "./case-law";
 import { readEuLaw, searchEuLaw } from "./eulaw";
@@ -225,6 +225,7 @@ const searchVault = defineTool({
     "Use several short searches with different words rather than one long one.",
   schema: SearchVaultInput,
   run: async (input, ctx) => {
+    const vector = await queryVector(input.query);
     const hits = await withOrg(ctx.orgId, (db) => searchChunks(db, ctx.vaultId, input.query, SEARCH_HITS, {
         documentId: input.file_id && isId(input.file_id) ? input.file_id : undefined,
         folder: input.folder,
@@ -232,6 +233,7 @@ const searchVault = defineTool({
         after: input.uploaded_after,
         before: input.uploaded_before,
         docs: ctx.docs,
+        vector,
       }),);
     const parts = hits.map((h) => {
       const s = { documentId: h.document_id, vaultId: h.vault_id, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const };
@@ -1115,7 +1117,8 @@ export function storedSources(sources: Source[]): Source[] {
  */
 export async function demoResearch(orgId: string, vault: { id: string; name: string } | null, query: string, startSources: Source[], attached: ChatFile[] = []): Promise<{ sources: Source[]; steps: AgentStep[] }> {
   if (!vault && !attached.length) return { sources: startSources, steps: [] };
-  const found = await withOrg(orgId, (db) => searchChunks(db, vault?.id ?? null, query, SEARCH_HITS, { docs: docIds(attached) }));
+  const vector = await queryVector(query);
+  const found = await withOrg(orgId, (db) => searchChunks(db, vault?.id ?? null, query, SEARCH_HITS, { docs: docIds(attached), vector }));
   const fresh = found.filter((h) => !startSources.some((s) => s.documentId === h.document_id && s.page === h.page_no));
   const added = fresh.map((h, i) => ({ documentId: h.document_id, vaultId: h.vault_id, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const, n: startSources.length + i + 1 }));
   const files = new Set(found.map((h) => h.filename)).size;

@@ -33,7 +33,7 @@ export default async function ReviewIndex() {
         `SELECT t.id, t.name, t.vault_id, v.name AS vault, t.created_at,
                 (SELECT count(*)::int FROM review_columns c WHERE c.table_id = t.id) AS columns,
                 (SELECT count(*)::int FROM documents d WHERE d.vault_id = t.vault_id) AS files,
-                (SELECT count(*)::int FROM review_cells rc JOIN review_columns c ON c.id = rc.column_id WHERE c.table_id = t.id) AS filled
+                (SELECT count(*)::int FROM review_cells rc JOIN review_columns c ON c.id = rc.column_id WHERE c.table_id = t.id AND (rc.manual OR (rc.status = 'done' AND NOT rc.stale))) AS filled
            FROM review_tables t JOIN vaults v ON v.id = t.vault_id
           WHERE ${visibleVaultSql("v", "$1")}
           ORDER BY t.created_at DESC`,

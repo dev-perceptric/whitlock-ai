@@ -200,8 +200,9 @@ export async function editCell(db: Db, actor: Actor, table: TableRef, input: { c
 /** Unread mentions and assignments plus assigned rows not yet verified or flagged: the sidebar count. */
 export async function reviewWaiting(db: Db, userId: string): Promise<number> {
   const r = await db.query<{ n: number }>(
-    `SELECT count(*)::int AS n FROM review_assignments a
-      WHERE a.user_id = $1
+    `SELECT count(*)::int AS n
+       FROM review_assignments a JOIN review_tables t ON t.id = a.table_id JOIN vaults v ON v.id = t.vault_id
+      WHERE a.user_id = $1 AND ${visibleVaultSql("v", "$1")}
         AND NOT EXISTS (SELECT 1 FROM review_rows r WHERE r.table_id = a.table_id AND r.document_id = a.document_id)`,
     [userId],
   );

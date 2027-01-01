@@ -228,14 +228,14 @@ test("browse lists workspaces by matter number, then folders, then files", opts,
 test("linking needs the matter, an open matter and a Vault filed under it", opts, async () => {
   const body = { connectionId: ids.imConn, workspaceId: "ws:ACTIVE!55", workspaceName: "Acme v. Harbor", vaultId: ids.otherVault };
   await assert.rejects(
-    lib.db.withOrg(orgA, (db) => lib.dms.linkWorkspace(db, orgA, lee, ids.matter, body)),
+    lib.dms.linkWorkspace(orgA, lee, ids.matter, body),
     (e: Error) => e.message.includes("filed under this matter"),
   );
   await assert.rejects(
-    lib.db.withOrg(orgA, (db) => lib.dms.linkWorkspace(db, orgA, walled, ids.matter, { ...body, vaultId: ids.vault })),
+    lib.dms.linkWorkspace(orgA, walled, ids.matter, { ...body, vaultId: ids.vault }),
     (e: { status?: number }) => e.status === NOT_FOUND,
   );
-  ids.link = await lib.db.withOrg(orgA, (db) => lib.dms.linkWorkspace(db, orgA, lee, ids.matter, { ...body, vaultId: ids.vault }));
+  ids.link = await lib.dms.linkWorkspace(orgA, lee, ids.matter, { ...body, vaultId: ids.vault });
   const [l] = await lib.db.withOrg(orgA, (db) => lib.dms.dmsLinksFor(db, ids.matter));
   assert.equal(l.workspace_name, "Acme v. Harbor");
   const saveFolder = await lib.db.withOrg(orgA, (db) => db.query<{ save_folder_id: string }>("SELECT save_folder_id FROM dms_links WHERE id = $1", [ids.link]));
@@ -331,9 +331,7 @@ test("NetDocuments: Basic auth sign-in, cabinet and workspace browse, import, sy
   assert.equal(cabs[0].id, "cab:NG-CAB1");
   const ws = await lib.conn.browse(orgA, lee, ids.ndConn, "cab:NG-CAB1", "");
   assert.deepEqual(ws[0], { id: "f:4800-0000-0001", name: "Acme v. Harbor", folder: true, size: 0, modified: "", importable: false });
-  const link = await lib.db.withOrg(orgA, (db) =>
-    lib.dms.linkWorkspace(db, orgA, lee, ids.matter, { connectionId: ids.ndConn, workspaceId: ws[0].id, workspaceName: ws[0].name, vaultId: ids.vault }),
-  );
+  const link = await lib.dms.linkWorkspace(orgA, lee, ids.matter, { connectionId: ids.ndConn, workspaceId: ws[0].id, workspaceName: ws[0].name, vaultId: ids.vault });
   assert.equal(await lib.dms.syncLink(orgA, link), FIRST);
   ids.ndDoc = await docByName("NDA.txt");
   assert.equal((await docRow(ids.ndDoc)).source_label, "NetDocuments 4824-1234-5678 v1");

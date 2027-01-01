@@ -21,25 +21,33 @@ export function RunStatus({ status }: { status: string }) {
   return <span className={`pill ${p.cls}`}>{p.text}</span>;
 }
 
+/** The longest title a Word file takes. */
+const TITLE_MAX = 200;
+
 /** Retry for failed or stopped runs, and Word download for finished output. */
 export function RunActions({
   runId,
   state,
-  title,
+  title: fullTitle,
   outputs,
+  deleted,
 }: {
   runId: string;
   state: RunState;
   title: string;
   outputs: { title: string; output: string }[];
+  /** The workflow was deleted, so there is nothing to run again. */
+  deleted: boolean;
 }) {
+  // A run on several files has all their names in its title.
+  const title = fullTitle.length > TITLE_MAX ? `${fullTitle.slice(0, TITLE_MAX - 1)}…` : fullTitle;
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [asking, setAsking] = useState(false);
   const [building, setBuilding] = useState(false);
   const [court, setCourt] = useState<Court | null>(null);
-  const canRetry = state === "failed" || state === "stalled";
+  const canRetry = !deleted && (state === "failed" || state === "stalled");
 
   async function retry() {
     setBusy(true);

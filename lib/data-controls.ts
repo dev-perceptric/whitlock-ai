@@ -145,7 +145,11 @@ async function clearMatter(db: Db, orgId: string, matter: DueMatter, userId: str
     ...tables.rows.map((t) => audit(db, orgId, userId, "retention.table_deleted", t.name, { ...detail, tableId: t.id })),
   ]);
   await db.query("DELETE FROM chats WHERE matter_id = $1 OR vault_id IN (SELECT id FROM vaults WHERE matter_id = $1)", [matter.id]);
-  await db.query("DELETE FROM workflow_runs WHERE matter_id = $1", [matter.id]);
+  // A run that also used files from a matter on legal hold stays.
+  await db.query(
+    "DELETE FROM workflow_runs r WHERE (r.matter_id = $1 OR $1 = ANY(r.file_matters)) AND NOT EXISTS (SELECT 1 FROM unnest(r.file_matters || r.matter_id) AS m WHERE matter_on_hold(m))",
+    [matter.id],
+  );
   await db.query("DELETE FROM spaces WHERE matter_id = $1", [matter.id]);
   await db.query("DELETE FROM vaults WHERE matter_id = $1", [matter.id]);
   // The matter itself stays, so its injury case and letter have to be deleted by name.

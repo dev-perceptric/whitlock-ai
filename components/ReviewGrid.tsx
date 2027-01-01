@@ -25,10 +25,11 @@ import {
   X,
 } from "lucide-react";
 import { api } from "@/lib/client";
+import { cellLabel } from "@/lib/cell-label";
 import type { ColumnKind } from "@/lib/presets";
 import { EmptyState } from "./EmptyState";
 import { FileIcon } from "./FileIcon";
-import { AskTable, AssignSelect, CellTeamPanel, TeamProgress, type Assignment, type Member, type TeamComment } from "./ReviewTeam";
+import { AskTable, AssignSelect, CellTeamPanel, TeamProgress, type Assignment, type CellDraft, type Member, type TeamComment } from "./ReviewTeam";
 import { confirmBox } from "./Confirm";
 import { ColumnWizard, KIND_ICON, type Column } from "./ColumnWizard";
 
@@ -117,6 +118,8 @@ export function ReviewGrid({
   const [asking, setAsking] = useState(false);
   const [marks, setMarks] = useState<Map<string, RowMark["status"]>>(new Map(rows.map((r) => [r.document_id, r.status])));
   const table = useRef<HTMLTableElement>(null);
+  /** Comments and edits typed but not sent yet, by cell, so opening another cell keeps them. */
+  const drafts = useRef(new Map<string, CellDraft>());
 
   useEffect(() => setMarks(new Map(rows.map((r) => [r.document_id, r.status]))), [rows]);
 
@@ -200,7 +203,11 @@ export function ReviewGrid({
           timer = setTimeout(check, POLL_MS);
           return;
         }
-        if (!busy) return;
+        if (!busy) {
+          // The last fill stopped while this page was closed.
+          if (r.error && r.remaining > 0) setError(r.error);
+          return;
+        }
         setBusy(false);
         setProgress("");
         if (r.error) setError(r.error);
@@ -227,17 +234,21 @@ export function ReviewGrid({
   }
 
   async function mark(docId: string, status: "verified" | "flagged") {
-    const next = marks.get(docId) === status ? "clear" : status;
-    setMarks((m) => {
-      const n = new Map(m);
-      if (next === "clear") n.delete(docId);
-      else n.set(docId, next);
-      return n;
-    });
+    const before = marks.get(docId);
+    const next = before === status ? undefined : status;
+    const show = (value: RowMark["status"] | undefined) =>
+      setMarks((m) => {
+        const n = new Map(m);
+        if (value) n.set(docId, value);
+        else n.delete(docId);
+        return n;
+      });
+    show(next);
     try {
-      await api(`/api/review-tables/${tableId}/rows`, { body: { documentId: docId, status: next } });
+      await api(`/api/review-tables/${tableId}/rows`, { body: { documentId: docId, status: next ?? "clear" } });
       router.refresh();
     } catch (err) {
+      show(before);
       setError((err as Error).message);
     }
   }
@@ -257,16 +268,16 @@ export function ReviewGrid({
           </button>
         )}
         <div className="seg">
-          <button className={filter === "all" ? "on" : ""} onClick={() => setFilter("all")}>
+          <button className={filter === "all" ? "on" : ""} aria-pressed={filter === "all"} onClick={() => setFilter("all")}>
             <Rows3 size={12} /> All {docs.length}
           </button>
-          <button className={filter === "flagged" ? "on" : ""} onClick={() => setFilter("flagged")}>
+          <button className={filter === "flagged" ? "on" : ""} aria-pressed={filter === "flagged"} onClick={() => setFilter("flagged")}>
             <Flag size={12} /> Flagged {flagged}
           </button>
-          <button className={filter === "verified" ? "on" : ""} onClick={() => setFilter("verified")}>
+          <button className={filter === "verified" ? "on" : ""} aria-pressed={filter === "verified"} onClick={() => setFilter("verified")}>
             <CircleCheck size={12} /> Verified {verified}
           </button>
-          <button className={filter === "mine" ? "on" : ""} onClick={() => setFilter("mine")} data-testid="filter-mine">
+          <button className={filter === "mine" ? "on" : ""} aria-pressed={filter === "mine"} onClick={() => setFilter("mine")} data-testid="filter-mine">
             <UserRound size={12} /> Assigned to me {mine.length}
           </button>
         </div>
@@ -349,14 +360,14 @@ export function ReviewGrid({
                           <Link href={`/vault/${vaultId}/documents/${d.id}`} title={d.filename}>
                             {d.filename}
                           </Link>
-                          <span className={`row-acts ${m ? "show" : ""}`}>
-                            <button className={`icon-btn ${m === "verified" ? "on" : ""}`} style={{ width: 24, height: 24 }} title="Mark verified" aria-label={`Verify ${d.filename}`} onClick={() => mark(d.id, "verified")}>
+                          {canEdit && <span className={`row-acts ${m ? "show" : ""}`}>
+                            <button className={`icon-btn ${m === "verified" ? "on" : ""}`} style={{ width: 24, height: 24 }} title="Mark verified" aria-pressed={m === "verified"} aria-label={`Verify ${d.filename}`} onClick={() => mark(d.id, "verified")}>
                               <CircleCheck size={14} />
                             </button>
-                            <button className={`icon-btn ${m === "flagged" ? "on" : ""}`} style={{ width: 24, height: 24 }} title="Flag" aria-label={`Flag ${d.filename}`} onClick={() => mark(d.id, "flagged")}>
+                            <button className={`icon-btn ${m === "flagged" ? "on" : ""}`} style={{ width: 24, height: 24 }} title="Flag" aria-pressed={m === "flagged"} aria-label={`Flag ${d.filename}`} onClick={() => mark(d.id, "flagged")}>
                               <Flag size={13} />
                             </button>
-                          </span>
+                          </span>}
                         </div>
                       </td>
                       <td className="revc">
@@ -371,7 +382,7 @@ export function ReviewGrid({
                         const isOn = open?.col === c.id && open.doc === d.id;
                         return (
                           <td key={c.id}>
-                            <div className={`cell ${isOn ? "on" : ""} ${v?.stale ? "stale" : ""}`} role="button" tabIndex={0} aria-expanded={isOn} aria-label={`${c.label} for ${d.filename}`} data-cell={`${c.id}:${d.id}`} onKeyDown={(e) => cellKeys(e, c.id, d.id)} onClick={() => setOpen(isOn ? null : { col: c.id, doc: d.id })} data-testid="cell">
+                            <div className={`cell ${isOn ? "on" : ""} ${v?.stale ? "stale" : ""}`} role="button" tabIndex={0} aria-expanded={isOn} aria-label={cellLabel(c.label, d.filename, d.status, v, openNotes.get(`${c.id}:${d.id}`) ?? 0)} data-cell={`${c.id}:${d.id}`} onKeyDown={(e) => cellKeys(e, c.id, d.id)} onClick={() => setOpen(isOn ? null : { col: c.id, doc: d.id })} data-testid="cell">
                               {d.status !== "ready" ? (
                                 <span className="none">{d.status === "failed" ? "File failed" : "Processing..."}</span>
                               ) : !v ? (
@@ -439,11 +450,12 @@ export function ReviewGrid({
                   {openCol.question}
                 </div>
                 <div style={{ fontSize: 15 }}>
-                  {!openCell ? <span className="muted">Not filled yet.</span> : !openCell.found ? <span className="muted">Not found in this document.</span> : openCell.answer}
+                  {!openCell ? <span className="muted">Not filled yet.</span> : openCell.status === "error" ? <span className="muted">There is no answer, because this cell could not be read.</span> : !openCell.found ? <span className="muted">Not found in this document.</span> : openCell.answer}
                 </div>
               </div>
               <CellTeamPanel
-                key={`${openCol.id}:${openDoc.id}:${openCell?.answer ?? ""}`}
+                key={`${openCol.id}:${openDoc.id}`}
+                drafts={drafts.current}
                 tableId={tableId}
                 columnId={openCol.id}
                 docId={openDoc.id}
@@ -478,14 +490,14 @@ export function ReviewGrid({
                   </div>
                 </div>
               )}
-              <div className="sec row" style={{ borderBottom: 0 }}>
+              {canEdit && <div className="sec row" style={{ borderBottom: 0 }}>
                 <button className={`btn sm ${marks.get(openDoc.id) === "verified" ? "" : "secondary"}`} onClick={() => mark(openDoc.id, "verified")}>
                   <CircleCheck size={14} /> {marks.get(openDoc.id) === "verified" ? "Verified" : "Mark row verified"}
                 </button>
                 <button className={`btn sm ${marks.get(openDoc.id) === "flagged" ? "" : "secondary"}`} onClick={() => mark(openDoc.id, "flagged")}>
                   <Flag size={13} /> {marks.get(openDoc.id) === "flagged" ? "Flagged" : "Flag"}
                 </button>
-              </div>
+              </div>}
             </aside>
           )}
         </div>

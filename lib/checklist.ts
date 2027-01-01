@@ -3,8 +3,8 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { asData, AiError, aiMode, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { requireDoc } from "./access";
-import type { Db } from "./db";
-import { isUuid } from "./db";
+import { audit } from "./audit";
+import { isUuid, withOrg, type Db } from "./db";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { withFirm } from "./firm-profile";
 import { guardUsage, trackUsage } from "./usage";
@@ -23,8 +23,11 @@ export type ChecklistItem = FoundItem & { id: string; seq: number; page: number 
 export type Checklist = { id: string; document_id: string; vault_id: string; filename: string; title: string; created_at: Date; items: ChecklistItem[] };
 
 const MAX_TOKENS = 16_000;
-const MAX_DOC_CHARS = 150_000;
-const MAX_ITEMS = 150;
+/** About 25 pages go to the AI at a time, so its list has room for every item in them. */
+const PART_CHARS = 80_000;
+/** Each part repeats the end of the one before, so an item that crosses the cut is read whole. */
+const OVERLAP_CHARS = 2_000;
+const PARALLEL = 4;
 const ITEM_MAX = 300;
 const PARTY_MAX = 80;
 const SECTION_MAX = 40;
@@ -111,7 +114,47 @@ const ChecklistSchema = z.object({
   ),
 });
 
+/** The agreement in parts that each fit in one AI call, cut at the end of a line when there is one. */
+export function partsOf(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  while (start + PART_CHARS < text.length) {
+    const line = text.lastIndexOf("\n", start + PART_CHARS);
+    const end = line > start + PART_CHARS / 2 ? line : start + PART_CHARS;
+    parts.push(text.slice(start, end));
+    start = end - OVERLAP_CHARS;
+  }
+  return [...parts, text.slice(start)];
+}
+
+/** Letters and digits only, so the same words match whatever their spacing and punctuation. */
+const plain = (s: string) => s.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** One list from every part. An item two parts both found, in the text they share, is kept once. */
+export function mergeItems(lists: FoundItem[][]): FoundItem[] {
+  const same = (a: FoundItem, b: FoundItem) =>
+    plain(a.section) === plain(b.section) && (plain(a.item) === plain(b.item) || (plain(a.quote) !== "" && plain(a.quote) === plain(b.quote) && a.kind === b.kind));
+  return lists.reduce((all, list, i) => {
+    const before = i ? lists[i - 1] : [];
+    return [...all, ...list.filter((x) => !before.some((y) => same(x, y)))];
+  }, []);
+}
+
 async function claudeChecklist(filename: string, text: string): Promise<FoundItem[]> {
+  const parts = partsOf(text);
+  const lists: FoundItem[][] = [];
+  let next = 0;
+  const worker = async () => {
+    while (next < parts.length) {
+      const i = next++;
+      lists[i] = await claudePart(filename, parts[i], parts.length > 1 ? `This is part ${i + 1} of ${parts.length} of the agreement. List the items in this part. The other parts are read separately.` : "");
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL, parts.length) }, worker));
+  return mergeItems(lists);
+}
+
+async function claudePart(filename: string, text: string, note: string): Promise<FoundItem[]> {
   try {
     await guardUsage();
     const res = await claude().beta.messages.parse({
@@ -125,7 +168,7 @@ async function claudeChecklist(filename: string, text: string): Promise<FoundIte
           "each third-party consent, each government filing, each payment and each closing condition. Give who is responsible and the exact section " +
           "(with its letter, like 7.2(c)), and quote the words that require it. One line per item. Do not skip items in schedules or exhibits that the closing sections name.",
       ),
-      messages: [{ role: "user", content: `<agreement name="${escapeAttr(filename)}">\n${asData(text.slice(0, MAX_DOC_CHARS))}\n</agreement>` }],
+      messages: [{ role: "user", content: `<agreement name="${escapeAttr(filename)}">\n${asData(text)}\n</agreement>${note ? `\n${note}` : ""}` }],
     });
     await trackUsage(res.usage);
     checkStop(res.stop_reason);
@@ -139,7 +182,7 @@ async function claudeChecklist(filename: string, text: string): Promise<FoundIte
 export async function findItems(filename: string, pages: string[]): Promise<FoundItem[]> {
   const text = pages.join("\n");
   const found = aiMode() === "demo" ? demoChecklist(text) : await claudeChecklist(filename, text);
-  return found.slice(0, MAX_ITEMS).map((i) => ({
+  return found.map((i) => ({
     item: i.item.slice(0, ITEM_MAX),
     kind: i.kind,
     party: i.party.slice(0, PARTY_MAX),
@@ -159,16 +202,28 @@ export function pageOf(quote: string, pages: string[]): number | null {
 // Saving and editing
 // ---------------------------------------------------------------------------
 
-/** Build a checklist from a file the person can see, and save it. */
-export async function buildChecklist(db: Db, orgId: string, userId: string, documentId: string): Promise<string> {
-  const doc = await requireDoc(db, userId, documentId, "see");
-  const pages = (await db.query<{ text: string }>("SELECT text FROM document_pages WHERE document_id = $1 ORDER BY page_no", [documentId])).rows.map((p) => p.text);
+/** Build a checklist from a file the person can see, and save it. No database connection is held while the AI reads. */
+export async function buildChecklist(orgId: string, userId: string, documentId: string): Promise<string> {
+  const { doc, pages } = await withOrg(orgId, async (db) => ({
+    doc: await requireDoc(db, userId, documentId, "see"),
+    pages: (await db.query<{ text: string }>("SELECT text FROM document_pages WHERE document_id = $1 ORDER BY page_no", [documentId])).rows.map((p) => p.text),
+  }));
   if (!pages.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "This file has no text to read yet.");
   const items = await findItems(doc.filename, pages);
   if (!items.length) throw new HttpError(BAD_REQUEST, "No closing items were found. Is this a purchase agreement?");
+  return withOrg(orgId, async (db) => {
+    // Checked again, because the AI can take minutes.
+    await requireDoc(db, userId, documentId, "see");
+    const id = await saveChecklist(db, orgId, userId, doc, items, pages);
+    await audit(db, orgId, userId, "checklist.built", documentId, { checklistId: id, documentId });
+    return id;
+  });
+}
+
+async function saveChecklist(db: Db, orgId: string, userId: string, doc: { id: string; filename: string }, items: FoundItem[], pages: string[]): Promise<string> {
   const r = await db.query<{ id: string }>("INSERT INTO checklists (org_id, document_id, title, created_by) VALUES ($1, $2, $3, $4) RETURNING id", [
     orgId,
-    documentId,
+    doc.id,
     `Closing checklist: ${doc.filename}`.slice(0, TITLE_MAX),
     userId,
   ]);

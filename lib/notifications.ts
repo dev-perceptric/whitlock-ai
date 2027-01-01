@@ -1,5 +1,5 @@
 import "server-only";
-import type { Db } from "./db";
+import { afterCommit, type Db } from "./db";
 import { escapeHtml, sendEmail } from "./email";
 
 // In-app notifications (mentions and assignments). When email is set up, each one is also emailed.
@@ -10,7 +10,7 @@ const RECENT = 30;
 
 export type NewNotification = { kind: string; title: string; body: string; link: string };
 
-/** Save a notification for each person, then email them. `base` is the app's address for email links. */
+/** Save a notification for each person, and email them once the change is saved. `base` is the app's address for email links. */
 export async function notify(db: Db, orgId: string, userIds: string[], n: NewNotification, base: string): Promise<void> {
   const ids = Array.from(new Set(userIds));
   if (!ids.length) return;
@@ -21,15 +21,15 @@ export async function notify(db: Db, orgId: string, userIds: string[], n: NewNot
   );
   const people = await db.query<{ email: string }>("SELECT email FROM users WHERE id = ANY($1::uuid[])", [ids]);
   const url = `${base}${n.link}`;
-  await Promise.all(
-    people.rows.map((p) =>
+  afterCommit(db, () =>
+    Promise.all(people.rows.map((p) =>
       sendEmail({
         to: p.email,
         subject: n.title,
         text: `${n.title}\n\n${n.body}\n\nOpen it: ${url}`,
         html: `<p>${escapeHtml(n.title)}</p><blockquote>${escapeHtml(n.body)}</blockquote><p><a href="${escapeHtml(url)}">Open in Whitlock</a></p>`,
       }),
-    ),
+    )),
   );
 }
 

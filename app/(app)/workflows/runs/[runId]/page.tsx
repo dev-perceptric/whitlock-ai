@@ -27,11 +27,11 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
         <Crumbs
           path={[
             { href: "/workflows", label: "Workflows" },
-            { href: `/workflows/${run.workflow_id}`, label: run.workflow_name },
+            ...(run.deleted ? [] : [{ href: `/workflows/${run.workflow_id}`, label: run.workflow_name }]),
           ]}
         />
         <span className="spacer" />
-        <RunActions runId={run.id} state={state} title={`${run.workflow_name} - ${run.input_label}`} outputs={run.outputs} />
+        <RunActions runId={run.id} state={state} title={`${run.workflow_name} - ${run.input_label}`} outputs={run.outputs} deleted={run.deleted} />
       </div>
       <div className="title-row">
         <h1 className="title">{run.workflow_name}</h1>
@@ -49,7 +49,8 @@ export default async function RunPage({ params }: { params: Promise<{ runId: str
       <div className="run-grid">
         <div>
           {run.error && <div className="alert error">{run.error}</div>}
-          {state === "stalled" && <div className="alert error">This run stopped before it finished. Click Retry to run it again.</div>}
+          {state === "stalled" && <div className="alert error">This run stopped before it finished.{!run.deleted && " Click Retry to run it again."}</div>}
+          {run.deleted && <div className="alert info">This workflow was deleted. Your run stays here, and it can&apos;t be run again.</div>}
           {live && <div className="alert info">This run keeps going if you close the page. Come back any time.</div>}
           {run.outputs.map((o, i) => (
             <div className="output-card" key={i} id={`step-${i + 1}`}>

@@ -151,7 +151,7 @@ test("the test purchase agreement gives a checklist with every condition linked 
   assert.equal(items.find((i) => i.section === "7.2(b)")?.party, "Seller");
   assert.ok(items.every((i) => SPA.includes(i.quote)));
 
-  const id = await lib.db.withOrg(orgA, (db) => lib.checklist.buildChecklist(db, orgA, lee, ids.spa));
+  const id = await lib.checklist.buildChecklist(orgA, lee, ids.spa);
   const list = await lib.db.withOrg(orgA, (db) => lib.checklist.getChecklist(db, lee, id));
   assert.equal(list.items.length, ALL_ITEMS);
   assert.ok(list.items.every((i) => i.page === 1 && i.status === "open"));
@@ -164,7 +164,7 @@ test("the test purchase agreement gives a checklist with every condition linked 
   await rejectsWith(lib.db.withOrg(orgA, (db) => lib.checklist.getChecklist(db, walled, id)), "not found");
   const rows = lib.checklist.checklistRows(list);
   assert.equal(rows.length, ALL_ITEMS + 1);
-  await rejectsWith(lib.db.withOrg(orgA, (db) => lib.checklist.buildChecklist(db, orgA, lee, ids.msa)), "no closing items");
+  await rejectsWith(lib.checklist.buildChecklist(orgA, lee, ids.msa), "no closing items");
 });
 
 test("the term sheet is read into a deal with the parties' names and defined terms", opts, () => {

@@ -86,32 +86,42 @@ async function saveFolder(token: string, conn: ConnWithTokens, workspaceId: stri
   return docs.id;
 }
 
-/** Link a matter to a workspace. Needs an open matter and edit access to a Vault under it. */
-export async function linkWorkspace(db: Db, orgId: string, userId: string, matterId: string, body: Record<string, unknown>): Promise<string> {
+/** Checks a new link: an open matter, edit access to a Vault under it, and the person's own account. */
+async function checkLink(db: Db, userId: string, matterId: string, body: Record<string, unknown>): Promise<{ vaultId: string; conn: ConnWithTokens }> {
   const matter = await requireMatter(db, userId, matterId);
   if (matter.status !== "open") throw new HttpError(BAD_REQUEST, "This matter is closed.");
   const vaultId = str(body.vaultId, "Vault", INPUT_MAX);
   await requireVault(db, userId, vaultId, "edit");
   const v = await db.query<{ matter_id: string | null }>("SELECT matter_id FROM vaults WHERE id = $1", [vaultId]);
   if (v.rows[0]?.matter_id !== matterId) throw new HttpError(BAD_REQUEST, "Pick a Vault filed under this matter.");
-  const conn = await ownDmsConnection(db, userId, { id: str(body.connectionId, "Account", INPUT_MAX) });
+  return { vaultId, conn: await ownDmsConnection(db, userId, { id: str(body.connectionId, "Account", INPUT_MAX) }) };
+}
+
+/** Link a matter to a workspace. */
+export async function linkWorkspace(orgId: string, userId: string, matterId: string, body: Record<string, unknown>): Promise<string> {
+  const { conn } = await withOrg(orgId, (db) => checkLink(db, userId, matterId, body));
   const workspaceId = str(body.workspaceId, "Workspace", INPUT_MAX);
   if (!workspaceId.startsWith("ws:") && !workspaceId.startsWith("f:")) throw new HttpError(BAD_REQUEST, "Pick a workspace or folder.");
   const workspaceName = str(body.workspaceName ?? "", "Workspace name", INPUT_MAX, false) || workspaceId;
   const token = await accessToken(orgId, conn);
   const folder = await saveFolder(token, conn, workspaceId);
-  const r = await db.query<{ id: string }>(
-    `INSERT INTO dms_links (org_id, matter_id, vault_id, connection_id, provider, workspace_id, workspace_name, save_folder_id, created_by)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-     ON CONFLICT (org_id, matter_id, provider, workspace_id) DO UPDATE SET vault_id = $3, connection_id = $4, save_folder_id = $8, last_error = NULL
-     RETURNING id`,
-    [orgId, matterId, vaultId, conn.id, conn.provider, workspaceId, workspaceName, folder, userId],
-  );
-  await audit(db, orgId, userId, "dms.linked", workspaceName, { matterId, vaultId, provider: conn.provider, workspaceId });
+  const id = await withOrg(orgId, async (db) => {
+    // Checked again, because asking the other system can take a while.
+    const { vaultId } = await checkLink(db, userId, matterId, body);
+    const r = await db.query<{ id: string }>(
+      `INSERT INTO dms_links (org_id, matter_id, vault_id, connection_id, provider, workspace_id, workspace_name, save_folder_id, created_by)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+       ON CONFLICT (org_id, matter_id, provider, workspace_id) DO UPDATE SET vault_id = $3, connection_id = $4, save_folder_id = $8, last_error = NULL
+       RETURNING id`,
+      [orgId, matterId, vaultId, conn.id, conn.provider, workspaceId, workspaceName, folder, userId],
+    );
+    await audit(db, orgId, userId, "dms.linked", workspaceName, { matterId, vaultId, provider: conn.provider, workspaceId });
+    return r.rows[0].id;
+  });
   // Bring the workspace's files in now, then keep checking every hour.
   await enqueue("connector-sync", orgId, { once: true }, { uniqueKey: `sync-now:${orgId}` });
   await enqueue("connector-sync", orgId, {}, { uniqueKey: `sync:${orgId}`, delayMs: HOUR_MS });
-  return r.rows[0].id;
+  return id;
 }
 
 type LinkRow = { id: string; matter_id: string; vault_id: string; connection_id: string | null; provider: DmsProvider; workspace_id: string; workspace_name: string; save_folder_id: string; created_by: string | null };

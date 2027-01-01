@@ -49,7 +49,7 @@ const LOOKUPS: { kind: HitKind; sub: string; sql: string; href: (r: Row) => stri
   {
     kind: "workflow",
     sub: "Workflow",
-    sql: `SELECT id, name AS title, NULL AS sub FROM workflows WHERE NOT draft AND name ILIKE $1 AND $2::uuid IS NOT NULL ORDER BY name LIMIT ${FEW}`,
+    sql: `SELECT id, name AS title, NULL AS sub FROM workflows WHERE NOT draft AND archived_at IS NULL AND name ILIKE $1 AND $2::uuid IS NOT NULL ORDER BY name LIMIT ${FEW}`,
     href: (r) => `/workflows/${r.id}`,
   },
 ];

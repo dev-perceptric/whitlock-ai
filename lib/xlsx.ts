@@ -18,7 +18,8 @@ function columnName(i: number): string {
   return `${rest ? columnName(rest - 1) : ""}${String.fromCharCode(CODE_A + (i % LETTERS))}`;
 }
 
-const isXmlChar = (c: string) => c >= " " || c === "\n" || c === "\t";
+/** Characters XML allows. One it refuses, like U+FFFF or half of a surrogate pair, would stop the whole file from opening. */
+const isXmlChar = (c: string) => c === "\n" || c === "\t" || (c >= " " && !/^[\uFFFE\uFFFF\p{Cs}]$/u.test(c));
 const escapeXml = (s: string) =>
   Array.from(s).filter(isXmlChar).join("").replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 

@@ -492,7 +492,8 @@ table.rt .docc .in a:hover { text-decoration: underline; }
 tr.flagged td { background: #fffaf0; }
 tr.verified td.rn { color: var(--green); }
 .row-acts { display: inline-flex; opacity: 0; }
-tr:hover .row-acts, .row-acts.show { opacity: 1; }
+tr:hover .row-acts, .row-acts:focus-within, .row-acts.show { opacity: 1; }
+@media (hover: none) { .row-acts { opacity: 1; } }
 .rt-panel { border: 1px solid var(--line); border-left: 0; border-radius: 0 12px 12px 0; background: #fff; max-height: calc(100vh - 240px); overflow-y: auto; }
 .rt-panel .sec { padding: 16px 18px; border-bottom: 1px solid var(--line); }
 .rt-panel .rt-step { padding: 8px 14px; gap: 2px; }

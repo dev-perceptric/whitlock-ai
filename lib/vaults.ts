@@ -223,7 +223,7 @@ export const inReachSql = (vaultCol: string, docCol: string, vault = "$1", docs 
  * Find the passages in a Vault (and any attached files) that best match a question.
  * A small set: every chunk. A larger one: Postgres full-text search on the question's words.
  */
-export async function findSources(db: Db, vaultId: string | null, question: string, docs: string[] = []): Promise<Source[]> {
+export async function findSources(db: Db, vaultId: string | null, question: string, docs: string[] = [], vector?: number[] | null): Promise<Source[]> {
   const size = await db.query<{ total: string }>(
     `SELECT COALESCE(SUM(length(text)), 0) AS total FROM chunks WHERE ${inReachSql("vault_id", "document_id")}`,
     [vaultId, docs],
@@ -241,7 +241,7 @@ export async function findSources(db: Db, vaultId: string | null, question: stri
       )
     ).rows;
   } else {
-    rows = await searchChunks(db, vaultId, question, SEARCH_LIMIT, { docs });
+    rows = await searchChunks(db, vaultId, question, SEARCH_LIMIT, { docs, vector });
   }
   return rows.map((r, i) => ({
     n: i + 1,
@@ -255,8 +255,8 @@ export async function findSources(db: Db, vaultId: string | null, question: stri
 
 export type ChunkHit = { document_id: string; vault_id: string; filename: string; page_no: number; text: string };
 
-/** Narrow a search, or widen it to `docs`: files outside the Vault that also count. folder is a folder name; fileType an extension like "pdf" or a type like "Email"; dates are YYYY-MM-DD (upload date). */
-export type SearchFilters = { documentId?: string; folder?: string; fileType?: string; after?: string; before?: string; docs?: string[] };
+/** Narrow a search, or widen it to `docs`: files outside the Vault that also count. folder is a folder name; fileType an extension like "pdf" or a type like "Email"; dates are YYYY-MM-DD (upload date). `vector` is queryVector(query), worked out before the transaction. */
+export type SearchFilters = { documentId?: string; folder?: string; fileType?: string; after?: string; before?: string; docs?: string[]; vector?: number[] | null };
 
 const MAX_WORDS = 30;
 const MAX_LIMIT = 50;
@@ -304,7 +304,9 @@ async function wordSearch(db: Db, vaultId: string | null, query: string, limit: 
   ).rows;
 }
 
-async function queryVector(query: string): Promise<number[] | null> {
+/** What a search means, for the meaning search. It calls an outside service, so get it before opening a transaction. */
+export async function queryVector(query: string): Promise<number[] | null> {
+  if (!embeddingsOn() || !(await vectorColumn())) return null;
   try {
     return (await embed([query], "query"))[0] ?? null;
   } catch {
@@ -313,8 +315,7 @@ async function queryVector(query: string): Promise<number[] | null> {
 }
 
 async function meaningSearch(db: Db, vaultId: string | null, query: string, limit: number, f: SearchFilters): Promise<ChunkHit[]> {
-  if (!embeddingsOn() || !(await vectorColumn())) return [];
-  const vector = await queryVector(query);
+  const vector = f.vector === undefined ? await queryVector(query) : f.vector;
   if (!vector) return [];
   const params: unknown[] = [vaultId, toVector(vector), limit, f.docs ?? []];
   const where = filterSql(f, params);

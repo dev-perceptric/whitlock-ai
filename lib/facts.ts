@@ -948,13 +948,14 @@ async function claudeAnswer(question: string, facts: Fact[], entities: Entity[])
   }
 }
 
-export async function askFacts(db: Db, orgId: string, userId: string, vaultId: string, body: Record<string, unknown>): Promise<FactAnswer> {
-  await requireVault(db, userId, vaultId, "see");
+export async function askFacts(orgId: string, userId: string, vaultId: string, body: Record<string, unknown>): Promise<FactAnswer> {
   const question = str(body.question, "Question", QUESTION_MAX);
-  const facts = await listFacts(db, vaultId);
+  const { facts, entities } = await withOrg(orgId, async (db) => {
+    await requireVault(db, userId, vaultId, "see");
+    return { facts: await listFacts(db, vaultId), entities: await listEntities(db, vaultId) };
+  });
   if (!facts.length) throw new HttpError(BAD_REQUEST, "There are no facts yet. Read the files first.");
-  const entities = await listEntities(db, vaultId);
   const out = aiMode() === "demo" ? demoAnswer(question, facts, entities) : await claudeAnswer(question, facts, entities);
-  await audit(db, orgId, userId, "facts.ask", question.slice(0, DESC_MAX), { vaultId, confidence: out.confidence });
+  await withOrg(orgId, (db) => audit(db, orgId, userId, "facts.ask", question.slice(0, DESC_MAX), { vaultId, confidence: out.confidence }));
   return out;
 }

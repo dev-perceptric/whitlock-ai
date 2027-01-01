@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ArrowDown, ArrowUp, Layers, LogIn, Plus, Save, Sparkles, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { checkNames, inputName, INPUT_TYPE_LABEL, INPUT_TYPES, PRACTICE_AREAS, type InputType, type PracticeArea } from "@/lib/templates";
@@ -17,11 +17,14 @@ export function WorkflowEditor({
   id,
   initial,
   samples = [],
+  onEdited,
 }: {
   id?: string;
   initial?: { name: string; description: string; steps: Step[]; practiceArea: PracticeArea; inputs: EditInput[] };
   /** Files the user can pick for a test run. */
   samples?: Sample[];
+  /** Told whether the form now differs from what it opened with. */
+  onEdited?: (edited: boolean) => void;
 }) {
   const router = useRouter();
   const [name, setName] = useState(initial?.name ?? "");
@@ -35,6 +38,9 @@ export function WorkflowEditor({
   const [busy, setBusy] = useState(false);
   const [draftId, setDraftId] = useState("");
   const [improving, setImproving] = useState<number | null>(null);
+  const now = JSON.stringify({ name, description, steps, practiceArea, inputs });
+  const [opened] = useState(now);
+  useEffect(() => onEdited?.(now !== opened), [now, opened, onEdited]);
   const keys = inputs.map((x) => inputName(x));
   const issues = checkNames(keys, steps);
   const badSteps = new Set(issues.map((x) => x.step));
@@ -238,7 +244,7 @@ function ImproveStep({ step, names, first, onDone }: { step: Step; names: string
   return (
     <div className="wf-improve" data-testid="improve-step">
       {error && <div className="alert error">{error}</div>}
-      <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What should change? e.g. Put the dates in a table" aria-label="What to change" maxLength={2000} />
+      <input type="text" value={note} onChange={(e) => setNote(e.target.value)} placeholder="What should change? e.g. Put the dates in a table" aria-label="What to change" onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); if (!busy && note.trim()) void run(); }} maxLength={2000} />
       <button type="button" className="btn sm" disabled={busy || !note.trim()} onClick={run}>
         {busy ? "Rewriting..." : "Rewrite prompt"}
       </button>
