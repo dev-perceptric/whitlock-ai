@@ -232,6 +232,7 @@ function LetterSection({ s, number, canEdit, locked, drafting, cite, onCite, onD
       {!editing && s.body && (
         <Markdown
           text={s.body}
+          known={new Set(s.sources.map((_, i) => i + 1))}
           cite={(n, key) => {
             const source = s.sources[n - 1];
             if (!source) return <span key={key}>[{n}]</span>;

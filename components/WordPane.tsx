@@ -218,7 +218,7 @@ function AskTab({ home, token, run }: { home: Home; token: string; run: Runner }
       </button>
       {result && (
         <div className="wp-answer" data-testid="word-answer">
-          <Markdown text={result.answer} cite={(n, key) => <sup key={key} className="wp-cite" title={result.sources.find((s) => s.n === n)?.filename}>[{n}]</sup>} />
+          <Markdown text={result.answer} known={new Set(result.sources.map((s) => s.n))} cite={(n, key) => <sup key={key} className="wp-cite" title={result.sources.find((s) => s.n === n)?.filename}>[{n}]</sup>} />
           <details>
             <summary className="small muted">{result.sources.length} sources</summary>
             {result.sources.map((s) => (
