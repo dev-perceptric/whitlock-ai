@@ -4,7 +4,7 @@ import { audit } from "./audit";
 import { caseLawConfigured, caseUrl, clFetch } from "./courtlistener";
 import { isUuid, query, withOrg, type Db } from "./db";
 import { safeFilename } from "./docx";
-import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
+import { BAD_REQUEST, FORBIDDEN, HttpError, NOT_FOUND, notFound, str } from "./errors";
 import { enqueue } from "./jobs";
 import { canLead } from "./matters";
 import { notify } from "./notifications";
@@ -142,7 +142,10 @@ export async function linkDocket(db: Db, orgId: string, userId: string, matterId
   const v = await db.query<{ matter_id: string | null }>("SELECT matter_id FROM vaults WHERE id = $1", [vaultId]);
   if (v.rows[0]?.matter_id !== matterId) throw new HttpError(BAD_REQUEST, "Pick a Vault filed under this matter.");
   const docketId = docketIdFrom(str(body.docket, "Docket", INPUT_MAX));
-  const d = (await (await clFetch(`/api/rest/v4/dockets/${docketId}/`)).json()) as { case_name?: string; docket_number?: string; court_id?: string; absolute_url?: string };
+  const found = await clFetch(`/api/rest/v4/dockets/${docketId}/`).catch((err) => {
+    throw err instanceof HttpError && err.status === NOT_FOUND ? new HttpError(NOT_FOUND, "CourtListener has no docket with that number. Please check the link.") : err;
+  });
+  const d = (await found.json()) as { case_name?: string; docket_number?: string; court_id?: string; absolute_url?: string };
   const r = await db.query<{ id: string }>(
     `INSERT INTO docket_links (org_id, matter_id, vault_id, cl_docket_id, court, docket_number, case_name, url, created_by)
      VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)

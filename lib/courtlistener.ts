@@ -1,5 +1,6 @@
 import "server-only";
 import { htmlToText } from "./edgar";
+import { BAD_GATEWAY, HttpError } from "./errors";
 
 // US case law from CourtListener's website (Free Law Project). lib/case-law.ts tries Whitlock's
 // own library first. Its API needs a free token:
@@ -22,13 +23,18 @@ export const caseLawConfigured = () => Boolean(process.env.COURTLISTENER_TOKEN);
 export async function clFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const token = process.env.COURTLISTENER_TOKEN;
   if (!token) throw new Error("Case law needs a CourtListener token. Ask your Whitlock admin to set COURTLISTENER_TOKEN.");
+  // HttpErrors, so the person sees what went wrong.
   const res = await fetch(`${base()}${path}`, {
     ...init,
     headers: { Authorization: `Token ${token}`, Accept: "application/json", ...(init.headers ?? {}) },
     signal: AbortSignal.timeout(TIMEOUT_MS),
+  }).catch((err) => {
+    console.error("CourtListener", err);
+    throw new HttpError(BAD_GATEWAY, "Whitlock couldn't reach CourtListener. Please try again in a few minutes.");
   });
-  if (res.status === TOO_MANY) throw new Error("CourtListener's request limit has been reached. Try again later.");
-  if (!res.ok) throw new Error(`CourtListener returned ${res.status}.`);
+  if (res.status === TOO_MANY) throw new HttpError(TOO_MANY, "CourtListener's request limit has been reached. Try again later.");
+  if (res.status === NOT_FOUND) throw new HttpError(NOT_FOUND, "CourtListener has nothing under that number.");
+  if (!res.ok) throw new HttpError(BAD_GATEWAY, `CourtListener returned ${res.status}.`);
   return res;
 }
 

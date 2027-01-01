@@ -5,6 +5,7 @@ import { groundRules, aiMode, asData, AiError, checkStop, claude, escapeAttr, FA
 import { guardUsage, trackUsage } from "./usage";
 import { lookupAll, readCase } from "./case-law";
 import type { CitationHit } from "./courtlistener";
+import type { Support } from "./citation-look";
 
 // Citation check: find every case cited in a brief or memo, check that each one
 // exists, that the name in the text matches the case, and (with Claude) whether
@@ -17,7 +18,6 @@ const MAX_SUPPORT_CHECKS = 8;
 const OPINION_CHARS = 60_000;
 const MAX_TOKENS = 3000;
 
-export type Support = "supports" | "partly" | "does_not" | "unclear";
 export type CheckedCitation = {
   citation: string;
   claim: string;
@@ -130,6 +130,8 @@ async function checkSupport(c: CheckedCitation, opinionId: string): Promise<Pick
   return res.parsed_output;
 }
 
+const NOT_CHECKED = { support: "failed" as const, reason: "Whitlock couldn't check whether this case supports the sentence. Please read it yourself." };
+
 /** One support check. A failure leaves that citation unchecked and the others go on. */
 async function supportOrNull(c: CheckedCitation, opinionId: string, i: number) {
   try {
@@ -154,8 +156,8 @@ export async function checkCitations(text: string): Promise<CitationReport> {
     const results = await Promise.all(toCheck.map(({ c, i }) => supportOrNull(c, opinionFor.get(i) ?? "", i)));
     const byIndex = new Map(results.map((x) => [x.i, x.r]));
     const citations = checked.map((c, i) => {
-      const r = byIndex.get(i);
-      return r ? { ...c, ...r } : c;
+      if (!byIndex.has(i)) return c;
+      return { ...c, ...(byIndex.get(i) ?? NOT_CHECKED) };
     });
     const skipped = checked.filter((c) => c.status === "found").length - toCheck.length;
     return { citations, supportChecked: true, note: skipped > 0 ? `Support was checked for the first ${MAX_SUPPORT_CHECKS} cases only.` : "" };
