@@ -27,22 +27,18 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: Object.fromEntries(["/blog", "/blog/[slug]", "/sitemap.xml"].map((page) => [page, ["./content/guides/*.md"]])),
   async headers() {
     return [
-      // Everything except the Word task pane: never shown in a frame.
-      // Path pattern: matches "/chat" and "/wordsmith"; skips "/word" and "/word/signin".
-      // https://regex101.com/?regex=%5E%2F((%3F!word(%3F%3A%2F%7C%24)).*)%24&testString=%2Fword%2Fsignin
+      // Everything except the Word and Outlook task panes: never shown in a frame.
+      // Path pattern: matches "/chat" and "/wordsmith"; skips "/word", "/word/signin" and "/outlook".
+      // https://regex101.com/?regex=%5E%2F((%3F!(%3F%3Aword%7Coutlook)(%3F%3A%2F%7C%24)).*)%24&testString=%2Fword%2Fsignin
       {
-        source: "/((?!word(?:/|$)).*)",
+        source: "/((?!(?:word|outlook)(?:/|$)).*)",
         headers: [{ key: "X-Frame-Options", value: "DENY" }, ...COMMON],
       },
-      // The Word task pane: only Office may frame it.
-      {
-        source: "/word/:path*",
+      // The task panes: only Office may frame them.
+      ...["/word", "/word/:path*", "/outlook", "/outlook/:path*"].map((source) => ({
+        source,
         headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${OFFICE_FRAMES}` }, ...COMMON],
-      },
-      {
-        source: "/word",
-        headers: [{ key: "Content-Security-Policy", value: `frame-ancestors ${OFFICE_FRAMES}` }, ...COMMON],
-      },
+      })),
     ];
   },
 };
