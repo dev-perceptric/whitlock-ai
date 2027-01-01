@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { goTo } from "@/lib/app-url";
 import { isOidcProvider, startOidc } from "@/lib/sso";
 import { safeNext } from "@/lib/safe-next";
 
@@ -12,7 +13,7 @@ const SSO_COOKIE = "wl_sso";
 export async function GET(req: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   const next = safeNext(new URL(req.url).searchParams.get("next"));
-  if (!isOidcProvider(provider)) return NextResponse.redirect(new URL("/login?sso_error=Unknown+sign-in+option.", req.url), SEE_OTHER);
+  if (!isOidcProvider(provider)) return goTo(req, "/login?sso_error=Unknown+sign-in+option.");
   try {
     const { url, state, verifier } = startOidc(provider);
     const jar = await cookies();
@@ -26,6 +27,6 @@ export async function GET(req: Request, { params }: { params: Promise<{ provider
     return NextResponse.redirect(url, SEE_OTHER);
   } catch (err) {
     const message = err instanceof Error ? err.message : "Sign-in failed.";
-    return NextResponse.redirect(new URL(`/login?sso_error=${encodeURIComponent(message)}`, req.url), SEE_OTHER);
+    return goTo(req, `/login?sso_error=${encodeURIComponent(message)}`);
   }
 }

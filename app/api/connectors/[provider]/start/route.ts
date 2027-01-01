@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
+import { goTo } from "@/lib/app-url";
 import { getOrgContext } from "@/lib/auth";
 import { isConfigured, isProvider, startAuth } from "@/lib/connectors";
 
@@ -9,14 +10,14 @@ const FLOW_SECONDS = 600;
 const OAUTH_COOKIE = "wl_oauth";
 
 function back(req: Request, message: string) {
-  return NextResponse.redirect(new URL(`/settings?connector_error=${encodeURIComponent(message)}#connections`, req.url), SEE_OTHER);
+  return goTo(req, `/settings?connector_error=${encodeURIComponent(message)}#connections`);
 }
 
 /** Send the user to Google or Microsoft to sign in. State and the PKCE verifier wait in a short-lived cookie. */
 export async function GET(req: Request, { params }: { params: Promise<{ provider: string }> }) {
   const { provider } = await params;
   const ctx = await getOrgContext();
-  if (!ctx) return NextResponse.redirect(new URL("/login", req.url), SEE_OTHER);
+  if (!ctx) return goTo(req, "/login");
   if (!isProvider(provider)) return back(req, "Unknown file service.");
   if (!isConfigured(provider)) return back(req, "This connector is not set up on the server yet.");
   const { url, state, verifier } = startAuth(provider);
