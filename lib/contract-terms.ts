@@ -8,7 +8,7 @@ import { BAD_REQUEST, HttpError, notFound } from "./errors";
 import { withFirm } from "./firm-profile";
 import { enqueue } from "./jobs";
 import { guardUsage, inOrg, trackUsage } from "./usage";
-import { wordsToNumber } from "./proofread";
+import { numberAtEnd } from "./proofread";
 
 // Signed contracts: key dates and obligations, each with its quote. A value a person fixed stays fixed.
 
@@ -83,10 +83,12 @@ function findPeriods(text: string): Period[] {
   return Array.from(text.matchAll(PERIOD_RE))
     .map((m) => {
       const digits = Number(m[2] ?? m[3] ?? Number.NaN);
-      const words = m[1] ? wordsToNumber(m[1]) : null;
-      const amount = Number.isFinite(digits) ? digits : words;
-      const text = m[1] && words === null ? m[0].slice(m[1].length).trim() : m[0].trim();
-      return amount ? { amount, unit: m[4].toLowerCase() as Period["unit"], text, at: m.index ?? 0 } : null;
+      const start = (m.index ?? 0) + (m[1]?.length ?? 0);
+      const words = m[1] ? numberAtEnd(text.slice(0, start)) : null;
+      const amount = Number.isFinite(digits) ? digits : words?.value;
+      const at = start - (words?.words.length ?? 0);
+      const said = text.slice(at, (m.index ?? 0) + m[0].length).trim();
+      return amount ? { amount, unit: m[4].toLowerCase() as Period["unit"], text: said, at: m.index ?? 0 } : null;
     })
     .filter((p): p is Period => !!p);
 }

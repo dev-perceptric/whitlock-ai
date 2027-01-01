@@ -63,15 +63,31 @@ const PROOF_TITLE: Record<ProofIssue["kind"], string> = {
   numbering: "Section numbering",
 };
 
+// Anything between words. Splits "Acme_NDA-final.docx" into "Acme", "NDA", "final" and "docx"; never splits "Agenda".
+// https://regex101.com/?regex=%5B%5E%5Cp%7BL%7D%5Cp%7BN%7D%5D%2B&flags=gu&testString=Acme_NDA-final.docx
+const NOT_WORD_RE = /[^\p{L}\p{N}]+/u;
+/** Words that say nothing about the type: "Release Agreement" is a release. */
+const ANY_CONTRACT = new Set(["agreement", "agreements", "contract", "contracts", "the", "a", "of"]);
+const typeWords = (s: string) => s.toLowerCase().split(NOT_WORD_RE).filter((w) => w && !ANY_CONTRACT.has(w));
+/** Whether these words are in the text, whole and in this order. */
+const hasWords = (text: string[], words: string[]) => words.length > 0 && ` ${text.join(" ")} `.includes(` ${words.join(" ")} `);
+
+/** The playbook whose contract type fits best. The file's type counts before its name, and the closest match wins. */
+export function matchPlaybook<P extends { contract_type: string }>(playbooks: P[], docType: string, filename: string): P | null {
+  const type = typeWords(docType);
+  const name = typeWords(filename);
+  const ranked = playbooks.flatMap((p) => {
+    const words = typeWords(p.contract_type);
+    if (hasWords(type, words) || hasWords(words, type)) return [{ p, by: 0, gap: Math.abs(type.length - words.length) }];
+    return hasWords(name, words) ? [{ p, by: 1, gap: name.length - words.length }] : [];
+  });
+  return ranked.sort((a, b) => a.by - b.by || a.gap - b.gap)[0]?.p ?? null;
+}
+
 /** The playbook for this file: the one picked, or the one whose contract type matches the file's type or name. */
 export async function pickPlaybook(db: Db, playbookId: string | null, docType: string, filename: string): Promise<Playbook | null> {
   if (playbookId) return getPlaybook(db, playbookId);
-  const name = filename.toLowerCase();
-  const type = docType.toLowerCase();
-  const match = (await listPlaybooks(db)).find((p) => {
-    const t = p.contract_type.trim().toLowerCase();
-    return t && (t === type || name.includes(t) || (type && (type.includes(t) || t.includes(type))));
-  });
+  const match = matchPlaybook(await listPlaybooks(db), docType, filename);
   return match ? getPlaybook(db, match.id) : null;
 }
 
