@@ -2,18 +2,19 @@ import { withOrg } from "@/lib/db";
 import { checkStorage } from "@/lib/billing";
 import { putFile } from "@/lib/storage";
 import { detectType, MAX_UPLOAD_BYTES } from "@/lib/parse";
+import { GUEST_UPLOAD_MAX, tooManyFiles } from "@/lib/guest-limits";
 import { guestRoute } from "@/lib/guests";
 import { logActivity, uploadKey } from "@/lib/spaces";
 import { BAD_REQUEST, HttpError, json } from "@/lib/http";
 
-const MAX_FILES = 10;
 const MAX_NAME = 255;
 
 /** A guest uploads files into the Space inbox. Firm members file them into a Vault. */
 export const POST = guestRoute(async (req, guest) => {
   const form = await req.formData();
-  const files = form.getAll("files").filter((f): f is File => f instanceof File).slice(0, MAX_FILES);
+  const files = form.getAll("files").filter((f): f is File => f instanceof File);
   if (!files.length) throw new HttpError(BAD_REQUEST, "Pick a file to upload.");
+  if (files.length > GUEST_UPLOAD_MAX) throw new HttpError(BAD_REQUEST, tooManyFiles(files.length));
   const bad = files.find((f) => !detectType(f.name) || f.size === 0 || f.size > MAX_UPLOAD_BYTES);
   if (bad) throw new HttpError(BAD_REQUEST, `${bad.name}: use a PDF, DOCX, XLSX, PPTX, TXT or MD file up to 25 MB.`);
   await checkStorage(guest.orgId, files.reduce((n, f) => n + f.size, 0));

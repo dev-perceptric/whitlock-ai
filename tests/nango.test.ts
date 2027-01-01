@@ -134,6 +134,33 @@ test("the proxy sends the connection headers, and app search and file lists come
   assert.deepEqual(items.map((i) => [i.name, i.folder, i.importable]), [["lease.pdf", false, true], ["Deals", true, false]]);
 });
 
+test("turning an app off, or file connectors off, stops browsing, importing and syncing at once", opts, async () => {
+  const dbx = (await lib.db.withOrg(orgA, (db) => lib.nango.listNango(db, lee))).find((c) => c.app === "dropbox");
+  assert.ok(dbx);
+  const vault = await lib.db.withOrg(orgA, async (db) => (await db.query<{ id: string }>("INSERT INTO vaults (org_id, name, created_by, visibility) VALUES ($1, 'Apps', $2, 'private') RETURNING id", [orgA, lee])).rows[0].id);
+  const blocked = async (why: string) => {
+    calls = [];
+    await rejectsWith(lib.files.browseApp(orgA, lee, dbx.id, "", ""), why);
+    await rejectsWith(lib.files.importFromApp(orgA, lee, vault, dbx.id, ["id:1"], null), why);
+    await rejectsWith(lib.files.syncAppNow(orgA, lee, dbx.id), why);
+    await lib.files.syncApps(orgA);
+    assert.equal(calls.length, 0, "nothing was asked of the app");
+  };
+  await lib.nango.setAllowedApps(orgA, lee, ["slack"]);
+  await blocked("has not turned on");
+  await lib.nango.setAllowedApps(orgA, lee, ["slack", "dropbox"]);
+  const orgs = await import("../lib/orgs");
+  const on = await orgs.getFirmSettings(orgA);
+  await orgs.setFirmSettings(orgA, lee, { ...on, connectors: false });
+  await blocked("is turned off");
+  await orgs.setFirmSettings(orgA, lee, on);
+  assert.ok((await lib.files.browseApp(orgA, lee, dbx.id, "", "")).length > 0);
+});
+
+test("a made-up connection id is not found", opts, async () => {
+  await rejectsWith(lib.db.withOrg(orgA, (db) => lib.nango.requireNango(db, lee, "made-up")), "not found");
+});
+
 test("removing a member deletes their connections at Nango too", opts, async () => {
   calls = [];
   assert.equal(await lib.nango.forgetNango(orgA, lee), SAVED);

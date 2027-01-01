@@ -4,7 +4,7 @@ import { json, readJson, route } from "@/lib/http";
 import { addWatch, listWatches, watchInput } from "@/lib/reg-watch";
 
 /** The firm's regulation watch topics and what each one found. */
-export const GET = route(async (_req, ctx) => withOrg(ctx.org.id, async (db) => json({ watches: await listWatches(db) })));
+export const GET = route(async (_req, ctx) => withOrg(ctx.org.id, async (db) => json({ watches: await listWatches(db, ctx.user.id) })));
 
 export const POST = route(async (req, ctx) => {
   const w = watchInput(await readJson(req));

@@ -7,6 +7,8 @@ import { htmlToText } from "./edgar";
 
 const TIMEOUT_MS = 60_000;
 const MAX_HITS = 8;
+/** Laws per page when reading everything since a day. */
+const PAGE_SIZE = 200;
 const MAX_WORDS = 6;
 const MIN_WORD = 2;
 const MAX_ARTICLES = 12;
@@ -37,7 +39,7 @@ export function searchWords(q: string): string[] {
     .slice(0, MAX_WORDS);
 }
 
-function titleQuery(words: string[]): string {
+function titleQuery(words: string[], since: string, offset: number): string {
   const filters = words.map((w) => `CONTAINS(LCASE(STR(?title)), "${w}")`).join(" && ");
   return `PREFIX cdm: <http://publications.europa.eu/ontology/cdm#>
 SELECT DISTINCT ?celex ?title ?date WHERE {
@@ -47,26 +49,31 @@ SELECT DISTINCT ?celex ?title ?date WHERE {
   OPTIONAL { ?work cdm:work_date_document ?date }
   FILTER(STRSTARTS(STR(?celex), "3") || STRSTARTS(STR(?celex), "6"))
   FILTER(!CONTAINS(STR(?celex), "_"))
-  FILTER(${filters})
-} ORDER BY DESC(?date) LIMIT ${MAX_HITS}`;
+  FILTER(${filters})${since ? `\n  FILTER(STR(?date) >= "${since}")` : ""}
+} ORDER BY DESC(?date) ?celex LIMIT ${since ? PAGE_SIZE : MAX_HITS}${offset ? ` OFFSET ${offset}` : ""}`;
 }
 
 type Binding = Record<string, { value: string } | undefined>;
 
-/** Search the titles of EU regulations, directives, decisions (CELEX sector 3) and court rulings (sector 6). */
-export async function searchEuLaw(q: string): Promise<EuHit[]> {
+/**
+ * Search the titles of EU regulations, directives, decisions (CELEX sector 3) and court rulings (sector 6).
+ * Returns the newest few, or with `since` (a day as YYYY-MM-DD) every one dated from that day.
+ */
+export async function searchEuLaw(q: string, since = "", offset = 0): Promise<EuHit[]> {
   const words = searchWords(q);
   if (!words.length) return [];
-  const url = `${sparqlUrl()}?${new URLSearchParams({ query: titleQuery(words) })}`;
+  const url = `${sparqlUrl()}?${new URLSearchParams({ query: titleQuery(words, since, offset) })}`;
   const res = await fetch(url, { headers: { Accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`The EU law search returned ${res.status}.`);
   const data = (await res.json()) as { results?: { bindings?: Binding[] } };
-  return (data.results?.bindings ?? [])
+  const rows = data.results?.bindings ?? [];
+  const hits = rows
     .filter((b) => b.celex?.value)
     .map((b) => {
       const celex = b.celex?.value ?? "";
       return { celex, title: (b.title?.value ?? "").split("#").join(" - "), date: b.date?.value ?? "", url: eurLexUrl(celex) };
     });
+  return since && rows.length === PAGE_SIZE ? [...hits, ...(await searchEuLaw(q, since, offset + PAGE_SIZE))] : hits;
 }
 
 const isCelex = (s: string) => s.length > 0 && Array.from(s).every((ch) => isAlnum(ch) || ch === "_" || ch === "(" || ch === ")");

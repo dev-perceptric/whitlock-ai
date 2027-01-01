@@ -115,9 +115,46 @@ test("edit plans tracked changes from the paragraphs", opts, async () => {
   assert.ok(edits[0].replace.includes("will"));
 });
 
+test("a long document: asking says what was not read, and edits and reviews reach the last pages", opts, async () => {
+  const ctx = await lib.addin.addinContext(bearer(ids.token));
+  const text = "Filler text. ".repeat(lib.addin.MAX_DOC_CHARS / 10);
+  const asked = await lib.addin.askInWord(ctx, { question: "Is there a cap?", text });
+  assert.ok(asked.notice.includes("read the first 150,000 characters"));
+  assert.equal((await lib.addin.askInWord(ctx, { question: "Is there a cap?", text: "Short." })).notice, "");
+  assert.ok((await lib.addin.draftInWord(ctx, { request: "A cap", text })).notice.includes("150,000"));
+  assert.ok(lib.addin.withNotice("Is there a cap?", asked.notice).includes("this part was not read"), "the AI is told too");
+
+  const LINES = 3_500;
+  const paragraphs = [...Array.from({ length: LINES }, (_, i) => `Filler line ${i}.`), "The Supplier shall accept unlimited liability."];
+  const edits = await lib.addin.redlineInWord(ctx, { instructions: "Plain English", paragraphs });
+  assert.ok(edits[0]?.find.includes("unlimited liability"));
+  const review = await lib.addin.reviewInWord(ctx, { paragraphs });
+  assert.ok(review.issues.some((i) => i.title === "Uncapped liability" && i.paragraph === LINES));
+});
+
+test("edits are planned over every paragraph, in parts", async () => {
+  const { numberedParts } = await import("../lib/redline");
+  const paragraphs = ["aaaa", "", "bbbb", "cccc"];
+  const MAX = 40;
+  const parts = numberedParts(paragraphs, MAX);
+  assert.ok(parts.length > 1);
+  assert.equal(parts.join("\n"), '<p n="1">aaaa</p>\n<p n="3">bbbb</p>\n<p n="4">cccc</p>');
+});
+
+test("a file name with a percent sign is read as it is", async () => {
+  const { documentName } = await import("../lib/office");
+  const named = (url: string) => {
+    Reflect.set(globalThis, "window", { Office: { context: { document: { url } } } });
+    return documentName();
+  };
+  assert.equal(named("C:\\Deals\\50% JV.docx"), "50% JV.docx");
+  assert.equal(named("https://x.test/My%20Lease.docx"), "My Lease.docx");
+  Reflect.deleteProperty(globalThis, "window");
+});
+
 test("draft returns text and is audited", opts, async () => {
   const ctx = await lib.addin.addinContext(bearer(ids.token));
-  const draft = await lib.addin.draftInWord(ctx, { request: "A confidentiality clause" });
+  const { draft } = await lib.addin.draftInWord(ctx, { request: "A confidentiality clause" });
   assert.ok(draft.length > 0);
   const actions = await lib.db.withOrg(org, async (db) => (await db.query<{ action: string }>("SELECT action FROM audit_events WHERE action LIKE 'word.%'")).rows.map((r) => r.action));
   assert.ok(["word.asked", "word.redlined", "word.drafted"].every((a) => actions.includes(a)));

@@ -236,7 +236,12 @@ export function documentName(): string {
   // Splits a path on "/" or "\\". Matches the "/" in "docs/Lease.docx" and the "\\" in "C:\\Lease.docx"; nothing in "Lease.docx".
   // https://regex101.com/?regex=%5B%5C%5C%2F%5D&testString=C%3A%5CLease.docx
   const last = url.split(/[\\/]/).pop() ?? "";
-  return decodeURIComponent(last);
+  try {
+    return decodeURIComponent(last);
+  } catch {
+    // A file on disk can have a plain "%" in its name, as in "50% JV.docx".
+    return last;
+  }
 }
 
 function readSlice(file: OfficeFile, index: number): Promise<Uint8Array> {

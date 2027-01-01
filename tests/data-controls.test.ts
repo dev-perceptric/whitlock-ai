@@ -275,6 +275,10 @@ test("feature switches: paths map to switches and turned-off features are refuse
   assert.equal(lib.orgs.switchForPath("/api/connections"), "connectors");
   assert.equal(lib.orgs.switchForPath("/api/spacesuit"), null);
   assert.equal(lib.orgs.switchForPath("/api/chats"), null);
+  ["/api/vaults/v1/import", "/api/vaults/v1/import-app", "/api/matters/m1/dms", "/api/dms-links/l1/check", "/api/documents/d1/save-to-dms", "/api/inbox/check"].forEach((p) =>
+    assert.equal(lib.orgs.switchForPath(p), "connectors", p),
+  );
+  ["/api/vaults/v1", "/api/vaults/v1/imports", "/api/documents/d1", "/api/matters/m1", "/api/inbox"].forEach((p) => assert.equal(lib.orgs.switchForPath(p), null, p));
   const settings = await lib.orgs.getFirmSettings(org);
   await lib.orgs.setFirmSettings(org, owner, { ...settings, spaces: false });
   await assert.rejects(lib.orgs.assertSwitchOn(org, new Request("http://x/api/spaces")), statusOf(FORBIDDEN));

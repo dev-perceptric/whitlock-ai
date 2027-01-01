@@ -14,7 +14,7 @@ export async function POST(req: Request) {
     const result = await redeemInvite(String(form.get("token") ?? ""));
     if (!result) await recordFailure(keys);
     if (!result) return goTo(req, "/invite/used");
-    await setGuestCookie(result.sessionToken, result.expires);
+    await setGuestCookie(result.spaceId, result.sessionToken, result.expires);
     return goTo(req, `/space/${result.spaceId}`);
   } catch {
     return goTo(req, "/invite/used");

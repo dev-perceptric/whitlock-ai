@@ -17,7 +17,7 @@ export default async function DatesPage() {
   const ctx = await requireOrgPage();
   const { dates, watches, emails, cases, requests } = await withOrg(ctx.org.id, async (db) => ({
     dates: await upcomingDates(db, ctx.user.id, { days: DAYS_SHOWN }),
-    watches: await listWatches(db),
+    watches: await listWatches(db, ctx.user.id),
     cases: await matterDeadlines(db, ctx.user.id, DAYS_SHOWN),
     requests: await requestDeadlines(db, ctx.user.id, DAYS_SHOWN),
     emails: await inboxDeadlines(db, ctx.user.id, DAYS_SHOWN),

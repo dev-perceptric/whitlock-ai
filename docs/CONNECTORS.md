@@ -4,7 +4,11 @@ Each person connects their own account in **Settings → Connected accounts**. T
 use **Import** on any Vault they can edit. Imported files keep a link to where they came from.
 Every hour Whitlock checks each linked file. When it changed, the new copy becomes a new version.
 
-Disconnecting deletes the sign-in tokens. Imported files stay in their Vaults and stop syncing.
+Disconnecting deletes the sign-in tokens. Imported files stay in their Vaults and stop syncing. Connect the
+same account again and they pick up where they left off.
+
+If the service is down for a while, the connection stays and Whitlock tries again at the next check. Only a
+refused sign-in, or a new `CONNECTOR_KEY`, marks it "Connect again", and the person gets a notification.
 
 ## 1. Encryption key (needed for both)
 

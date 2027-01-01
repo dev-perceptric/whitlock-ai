@@ -1,9 +1,11 @@
 import "server-only";
 import crypto from "node:crypto";
-import { query, withOrg, type Db } from "./db";
+import { isUuid, query, withOrg, type Db } from "./db";
+import { visibleVaultSql } from "./access";
 import { audit } from "./audit";
 import { BAD_GATEWAY, BAD_REQUEST, FORBIDDEN, HttpError, notFound } from "./errors";
 import { notify } from "./notifications";
+import { requireSwitch } from "./orgs";
 
 // Apps connected through Nango. Nango runs the sign-in pop-up, keeps the tokens fresh and passes
 // Whitlock's API calls through (its proxy). Whitlock keeps only Nango's connection id, per person.
@@ -80,10 +82,12 @@ export async function setAllowedApps(orgId: string, userId: string, apps: unknow
   return list;
 }
 
-async function requireAllowed(orgId: string, app: string): Promise<NangoApp> {
+/** The app, when the firm allows it. File apps also need the firm's file connectors switch. Checked each time an app is used, so turning one off works at once. */
+export async function requireAllowed(orgId: string, app: string): Promise<NangoApp> {
   const a = appOf(app);
   if (!a) throw notFound("App");
   if (!(await allowedApps(orgId)).includes(app)) throw new HttpError(FORBIDDEN, `Your firm has not turned on ${a.label}.`);
+  if (a.kind === "files") await requireSwitch(orgId, "connectors");
   return a;
 }
 
@@ -134,6 +138,12 @@ async function saveConnection(db: Db, orgId: string, userId: string, c: RemoteCo
      RETURNING id, (xmax = 0) AS fresh`,
     [orgId, userId, c.provider_config_key, c.connection_id, broken ? "error" : "active", broken ? "Sign-in broke. Reconnect." : null],
   );
+  // Files this person brought in from the app before they removed it start syncing again.
+  await db.query(
+    `UPDATE documents d SET source_nango_id = $1 FROM vaults v
+      WHERE v.id = d.vault_id AND d.source_nango_id IS NULL AND d.source_provider = $2 AND d.source_account = $3::text AND ${visibleVaultSql("v", "$3::uuid")}`,
+    [r.rows[0].id, c.provider_config_key, userId],
+  );
   if (r.rows[0].fresh) await audit(db, orgId, userId, "app.connected", appOf(c.provider_config_key)?.label ?? c.provider_config_key, { connectionId: r.rows[0].id });
   return r.rows[0].id;
 }
@@ -161,8 +171,10 @@ export async function listNango(db: Db, userId: string): Promise<NangoConnection
 
 /** The person's own connection. Anyone else's is a 404. */
 export async function requireNango(db: Db, userId: string, id: string): Promise<NangoConnection> {
-  const r = await db.query<NangoConnection>("SELECT id, user_id, app, nango_id, status, last_error, last_sync_at, 0 AS files FROM nango_connections WHERE id = $1 AND user_id = $2", [id, userId]);
-  if (!r.rows[0]) throw notFound("Connection");
+  const r = isUuid(id)
+    ? await db.query<NangoConnection>("SELECT id, user_id, app, nango_id, status, last_error, last_sync_at, 0 AS files FROM nango_connections WHERE id = $1 AND user_id = $2", [id, userId])
+    : null;
+  if (!r?.rows[0]) throw notFound("Connection");
   return r.rows[0];
 }
 

@@ -16,6 +16,8 @@ const NOT_FOUND = 404;
 const BAD_GATEWAY = 502;
 const OK = 200;
 const UNAUTHORIZED = 401;
+const FORBIDDEN = 403;
+const UNAVAILABLE = 503;
 const KEY_BYTES = 32;
 const TOKEN_SECONDS = 3600;
 const LEASE_BYTES = 30;
@@ -34,7 +36,7 @@ const colleague = randomUUID();
 const ids = { vault: "", conn: "", doc: "" };
 
 // The fake Graph: one drive with one file whose text and cTag the tests change.
-const file = { text: "Lease. Rent is $10,000 a month.", tag: "c1", refreshOk: true, tokenCalls: 0 };
+const file = { text: "Lease. Rent is $10,000 a month.", tag: "c1", refreshOk: true, serviceUp: true, tokenCalls: 0 };
 const server = http.createServer((req, res) => {
   const send = (status: number, body: unknown, raw = false) => {
     res.writeHead(status, { "Content-Type": raw ? "application/octet-stream" : "application/json" });
@@ -44,6 +46,7 @@ const server = http.createServer((req, res) => {
   const routes: Record<string, () => void> = {
     "/common/oauth2/v2.0/token": () => {
       file.tokenCalls += 1;
+      if (!file.serviceUp) return send(UNAVAILABLE, { error: "temporarily_unavailable" });
       const body = { access_token: `at-${file.tokenCalls}`, refresh_token: "rt", expires_in: TOKEN_SECONDS };
       return file.refreshOk ? send(OK, body) : send(UNAUTHORIZED, { error: "invalid_grant" });
     },
@@ -53,6 +56,14 @@ const server = http.createServer((req, res) => {
     "/drives/d1/items/f1": () => send(OK, { id: "f1", name: "lease.txt", cTag: file.tag, webUrl: "https://onedrive.test/lease.txt", file: {} }),
     "/drives/d1/items/f1/content": () => send(OK, Buffer.from(file.text), true),
   };
+  const row = (id: string, drive = "d1") => ({ id, name: `${id}.txt`, size: 1, file: {}, parentReference: { driveId: drive } });
+  Object.assign(routes, {
+    "/me/drive/sharedWithMe": () =>
+      u.searchParams.get("$skiptoken") ? send(OK, { value: [row("p2")] }) : send(OK, { value: [row("p1")], "@odata.nextLink": `http://${req.headers.host}/me/drive/sharedWithMe?$skiptoken=2` }),
+    "/sites/many/drives": () => send(OK, { value: [{ id: "lib1", name: "Documents" }, { id: "lib2", name: "Contracts" }] }),
+    "/sites/one/drives": () => send(OK, { value: [{ id: "lib2", name: "Contracts" }] }),
+    "/drives/lib2/root/children": () => send(OK, { value: [row("deed", "lib2")] }),
+  });
   const handler = routes[u.pathname];
   return handler ? handler() : send(NOT_FOUND, { error: "not found" });
 });
@@ -165,4 +176,78 @@ test("disconnect deletes the tokens and keeps the imported file", opts, async ()
   }));
   assert.equal(left.conns, 0);
   assert.equal(left.doc.source_connection_id, null);
+});
+
+const connRow = async () =>
+  lib.db.withOrg(org, async (db) => (await db.query<{ status: string; last_error: string | null }>("SELECT status, last_error FROM connections WHERE id = $1", [ids.conn])).rows[0]);
+const alerts = async () => lib.db.withOrg(org, async (db) => (await db.query("SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'app_broken'", [owner])).rows.length);
+const useOldToken = (sealed = lib.box.seal({ access_token: "old", refresh_token: "rt", expires_at: 0 })) =>
+  lib.db.withOrg(org, (db) => db.query("UPDATE connections SET tokens = $2, status = 'active', last_error = NULL WHERE id = $1", [ids.conn, sealed]));
+const sourceConn = async () => lib.db.withOrg(org, async (db) => (await db.query<{ c: string | null }>("SELECT source_connection_id AS c FROM documents WHERE id = $1", [ids.doc])).rows[0].c);
+
+test("connecting the same account again picks up syncing for files imported before", opts, async () => {
+  ids.conn = await lib.conn.finishAuth(org, owner, "microsoft", "code", "v");
+  assert.equal(await sourceConn(), ids.conn);
+  // A file from before accounts were kept: importing it again links it.
+  await lib.db.withOrg(org, (db) => db.query("UPDATE documents SET source_connection_id = NULL, source_account = NULL WHERE id = $1", [ids.doc]));
+  const [r] = await lib.conn.importFiles(org, owner, ids.vault, ids.conn, ["d1/f1"], null);
+  assert.deepEqual([r.ok, r.documentId], [true, ids.doc]);
+  assert.equal(await sourceConn(), ids.conn);
+});
+
+test("a sign-in service that is down does not end the connection", opts, async () => {
+  const before = await alerts();
+  await useOldToken();
+  file.serviceUp = false;
+  await assert.rejects(lib.conn.browse(org, owner, ids.conn, "", ""), (e: Error) => e.message.includes("try again in a few minutes"));
+  assert.equal(await lib.conn.syncOrg(org), 0);
+  const row = await connRow();
+  assert.equal(row.status, "active");
+  assert.ok(row.last_error?.includes("didn't answer"), "Settings says why the last check failed");
+  file.serviceUp = true;
+  assert.ok((await lib.conn.browse(org, owner, ids.conn, "", "")).length > 0, "it works again by itself");
+  assert.equal(await alerts(), before);
+});
+
+test("a refused sign-in, or a changed key, asks the owner to connect again, once", opts, async () => {
+  const before = await alerts();
+  await useOldToken();
+  file.refreshOk = false;
+  await assert.rejects(lib.conn.browse(org, owner, ids.conn, "", ""));
+  await assert.rejects(lib.conn.browse(org, owner, ids.conn, "", ""));
+  file.refreshOk = true;
+  assert.equal((await connRow()).status, "error");
+  assert.equal(await alerts(), before + 1);
+  await useOldToken("v1.sealed.with.anotherkey");
+  await assert.rejects(lib.conn.browse(org, owner, ids.conn, "", ""), (e: Error) => e.message.includes("Connect it again"));
+  assert.equal((await connRow()).status, "error");
+  assert.equal(await alerts(), before + 1 + 1);
+  await useOldToken();
+});
+
+test("browsing reads every page and every library of a site", opts, async () => {
+  const names = async (folder: string) => (await lib.conn.browse(org, owner, ids.conn, folder, "")).map((i) => i.name);
+  assert.deepEqual(await names("shared"), ["p1.txt", "p2.txt"]);
+  assert.deepEqual(await names("site:many"), ["Documents", "Contracts"]);
+  assert.deepEqual(await names("drive:lib2"), ["deed.txt"]);
+  assert.deepEqual(await names("site:one"), ["deed.txt"], "a single library opens straight away");
+});
+
+test("a list is marked as cut when the service keeps sending the same page", async () => {
+  const { allPages } = await import("../lib/connector-http");
+  const same = { id: "a", name: "a", folder: false, size: 0, modified: "", importable: true };
+  const list = await allPages<number>(async () => ({ items: [same], next: 1 }));
+  assert.deepEqual([list.length, list.more], [1, true]);
+});
+
+test("with file connectors off, browsing, importing and signing in all stop", opts, async () => {
+  const orgs = await import("../lib/orgs");
+  const on = await orgs.getFirmSettings(org);
+  await orgs.setFirmSettings(org, owner, { ...on, connectors: false });
+  const off = (e: { status?: number }) => e.status === FORBIDDEN;
+  await assert.rejects(lib.conn.browse(org, owner, ids.conn, "", ""), off);
+  await assert.rejects(lib.conn.importFiles(org, owner, ids.vault, ids.conn, ["d1/f1"], null), off);
+  await assert.rejects(lib.conn.finishAuth(org, owner, "microsoft", "code", "v"), off);
+  await orgs.assertSwitchOn(org, new Request(`http://x/api/connections/${ids.conn}`, { method: "DELETE" }));
+  await orgs.setFirmSettings(org, owner, on);
 });

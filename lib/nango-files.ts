@@ -6,8 +6,10 @@ import { BAD_REQUEST, HttpError } from "./errors";
 import { detectType, MAX_UPLOAD_BYTES } from "./parse";
 import { ingestFile } from "./vaults";
 import { uploadVersion } from "./versions";
-import { appOf, NangoError, nangoOn, proxy, proxyJson, requireNango, type NangoConnection } from "./nango";
-import type { ImportResult, RemoteItem } from "./connectors";
+import { allowedApps, appOf, NangoError, nangoOn, proxy, proxyJson, requireAllowed, requireNango, type NangoConnection } from "./nango";
+import { allPages } from "./connector-http";
+import { getFirmSettings } from "./orgs";
+import { ALREADY_HERE, type ImportResult, type RemoteItem, type RemoteList } from "./connectors";
 
 // Box, Dropbox and personal OneDrive through Nango's proxy: browse, import into a Vault, and hourly sync.
 // The import and version code is the same as for Google Drive and Microsoft 365.
@@ -15,7 +17,7 @@ import type { ImportResult, RemoteItem } from "./connectors";
 type Conn = Pick<NangoConnection, "nango_id" | "app">;
 type Meta = { name: string; version: string; url: string; gone: boolean };
 type FileDriver = {
-  list: (c: Conn, folder: string, q: string) => Promise<RemoteItem[]>;
+  list: (c: Conn, folder: string, q: string) => Promise<RemoteList>;
   meta: (c: Conn, id: string) => Promise<Meta>;
   download: (c: Conn, id: string) => Promise<Buffer>;
 };
@@ -45,15 +47,21 @@ async function bytes(res: Response, label: string): Promise<Buffer> {
 // --- Dropbox ---------------------------------------------------------------
 
 type DbxEntry = { ".tag": string; id: string; name: string; size?: number; server_modified?: string; rev?: string; path_display?: string };
+type DbxPage = { entries?: DbxEntry[]; matches?: { metadata: { metadata: DbxEntry } }[]; has_more?: boolean; cursor?: string };
 
 const dropbox: FileDriver = {
   list: async (c, folder, q) => {
-    const entries = q
-      ? (await proxyJson<{ matches: { metadata: { metadata: DbxEntry } }[] }>(c, "2/files/search_v2", { method: "POST", body: { query: q, options: { max_results: LIST_LIMIT } } })).matches.map(
-          (m) => m.metadata.metadata,
-        )
-      : (await proxyJson<{ entries: DbxEntry[] }>(c, "2/files/list_folder", { method: "POST", body: { path: folder, limit: LIST_LIMIT } })).entries;
-    return entries.map((e) => item(e.id, e.name, e[".tag"] === "folder", e.size ?? 0, e.server_modified ?? ""));
+    const first = q ? { query: q, options: { max_results: LIST_LIMIT } } : { path: folder, limit: LIST_LIMIT };
+    const start = q ? "2/files/search_v2" : "2/files/list_folder";
+    const more = q ? "2/files/search/continue_v2" : "2/files/list_folder/continue";
+    return allPages<string>(async (cursor) => {
+      const r = await proxyJson<DbxPage>(c, cursor ? more : start, { method: "POST", body: cursor ? { cursor } : first });
+      const entries = r.entries ?? (r.matches ?? []).map((m) => m.metadata.metadata);
+      return {
+        items: entries.map((e) => item(e.id, e.name, e[".tag"] === "folder", e.size ?? 0, e.server_modified ?? "")),
+        next: (r.has_more && r.cursor) || null,
+      };
+    });
   },
   meta: async (c, id) => {
     const res = await proxy(c, "2/files/get_metadata", { method: "POST", body: { path: id } });
@@ -74,10 +82,15 @@ const BOX_FIELDS = "id,type,name,size,modified_at";
 
 const box: FileDriver = {
   list: async (c, folder, q) => {
-    const r = q
-      ? await proxyJson<{ entries: BoxEntry[] }>(c, `2.0/search?${new URLSearchParams({ query: q, limit: String(LIST_LIMIT), fields: BOX_FIELDS })}`)
-      : await proxyJson<{ entries: BoxEntry[] }>(c, `2.0/folders/${encodeURIComponent(folder || BOX_ROOT)}/items?${new URLSearchParams({ limit: String(LIST_LIMIT), fields: BOX_FIELDS })}`);
-    return r.entries.filter((e) => e.type !== "web_link").map((e) => item(e.id, e.name, e.type === "folder", e.size ?? 0, e.modified_at ?? ""));
+    const path = q ? "2.0/search" : `2.0/folders/${encodeURIComponent(folder || BOX_ROOT)}/items`;
+    return allPages<number>(async (offset = 0) => {
+      const params = new URLSearchParams({ ...(q ? { query: q } : {}), limit: String(LIST_LIMIT), offset: String(offset), fields: BOX_FIELDS });
+      const r = await proxyJson<{ entries: BoxEntry[]; total_count?: number }>(c, `${path}?${params}`);
+      return {
+        items: r.entries.filter((e) => e.type !== "web_link").map((e) => item(e.id, e.name, e.type === "folder", e.size ?? 0, e.modified_at ?? "")),
+        next: offset + LIST_LIMIT < (r.total_count ?? 0) ? offset + LIST_LIMIT : null,
+      };
+    });
   },
   meta: async (c, id) => {
     const res = await proxy(c, `2.0/files/${encodeURIComponent(id)}?fields=name,sha1,etag,item_status`);
@@ -102,7 +115,15 @@ const onedrive: FileDriver = {
     const path = q
       ? `v1.0/me/drive/root/search(q='${encodeURIComponent(odataQuote(q))}')?$top=${LIST_LIMIT}`
       : `v1.0/me/drive/${folder ? `items/${encodeURIComponent(folder)}` : "root"}/children?$top=${LIST_LIMIT}`;
-    return (await proxyJson<{ value: GraphEntry[] }>(c, path)).value.map((e) => item(e.id, e.name, Boolean(e.folder), e.size ?? 0, e.lastModifiedDateTime ?? ""));
+    return allPages<string>(async (next = path) => {
+      const r = await proxyJson<{ value: GraphEntry[]; "@odata.nextLink"?: string }>(c, next);
+      const link = r["@odata.nextLink"] ? new URL(r["@odata.nextLink"]) : null;
+      return {
+        items: r.value.map((e) => item(e.id, e.name, Boolean(e.folder), e.size ?? 0, e.lastModifiedDateTime ?? "")),
+        // The proxy wants the path alone, without the first slash.
+        next: link ? `${link.pathname}${link.search}`.slice(1) : null,
+      };
+    });
   },
   meta: async (c, id) => {
     const res = await proxy(c, `v1.0/me/drive/items/${encodeURIComponent(id)}?$select=id,name,cTag,eTag,webUrl,deleted`);
@@ -126,8 +147,15 @@ function driverFor(app: string): FileDriver {
 // Browse, import and sync
 // ---------------------------------------------------------------------------
 
-export async function browseApp(orgId: string, userId: string, id: string, folder: string, q: string): Promise<RemoteItem[]> {
+/** The person's connection, when the firm still allows its app. */
+async function allowedConn(orgId: string, userId: string, id: string): Promise<NangoConnection> {
   const conn = await withOrg(orgId, (db) => requireNango(db, userId, id));
+  await requireAllowed(orgId, conn.app);
+  return conn;
+}
+
+export async function browseApp(orgId: string, userId: string, id: string, folder: string, q: string): Promise<RemoteList> {
+  const conn = await allowedConn(orgId, userId, id);
   return driverFor(conn.app).list(conn, folder, q);
 }
 
@@ -141,24 +169,34 @@ async function fetchFile(conn: Conn, id: string) {
   return { meta, data };
 }
 
+type Existing = { id: string; filename: string; source_id: string; source_nango_id: string | null };
+
 /** Import picked files into a Vault. Each keeps its source id so sync can bring in new versions. */
 export async function importFromApp(orgId: string, userId: string, vaultId: string, id: string, ids: string[], folderId: string | null): Promise<ImportResult[]> {
-  const { conn, have } = await withOrg(orgId, async (db) => {
+  const conn = await allowedConn(orgId, userId, id);
+  const have = await withOrg(orgId, async (db) => {
     await requireVault(db, userId, vaultId, "edit");
-    const c = await requireNango(db, userId, id);
-    const existing = await db.query<{ source_id: string }>("SELECT source_id FROM documents WHERE vault_id = $1 AND source_provider = $2 AND source_id = ANY($3)", [vaultId, c.app, ids]);
-    return { conn: c, have: new Set(existing.rows.map((r) => r.source_id)) };
+    const existing = await db.query<Existing>("SELECT id, filename, source_id, source_nango_id FROM documents WHERE vault_id = $1 AND source_provider = $2 AND source_id = ANY($3)", [vaultId, conn.app, ids]);
+    return new Map(existing.rows.map((r) => [r.source_id, r]));
   });
+  /** A file whose connection was removed: check this one can read it, then let it sync again. */
+  const relink = async (old: Existing): Promise<ImportResult> => {
+    if ((await driverFor(conn.app).meta(conn, old.source_id)).gone) throw new NangoError("This file was deleted.");
+    await withOrg(orgId, (db) => db.query("UPDATE documents SET source_nango_id = $2, source_account = $3 WHERE id = $1", [old.id, conn.id, userId]));
+    return { id: old.source_id, filename: old.filename, ok: true, documentId: old.id };
+  };
   const one = async (fileId: string): Promise<ImportResult> => {
-    if (have.has(fileId)) return { id: fileId, filename: fileId, ok: false, error: "Already in this Vault." };
+    const old = have.get(fileId);
+    if (old?.source_nango_id) return { id: fileId, filename: old.filename, ok: false, error: ALREADY_HERE };
     try {
+      if (old) return await relink(old);
       const { meta, data } = await fetchFile(conn, fileId);
       const result = await ingestFile(orgId, userId, vaultId, new File([new Uint8Array(data)], meta.name), folderId);
       if (result.documentId) {
         await withOrg(orgId, (db) =>
           db.query(
-            `UPDATE documents SET source_provider = $2, source_id = $3, source_version = $4, source_url = $5, source_nango_id = $6, source_synced_at = now() WHERE id = $1`,
-            [result.documentId, conn.app, fileId, meta.version, meta.url, conn.id],
+            `UPDATE documents SET source_provider = $2, source_id = $3, source_version = $4, source_url = $5, source_nango_id = $6, source_account = $7, source_synced_at = now() WHERE id = $1`,
+            [result.documentId, conn.app, fileId, meta.version, meta.url, conn.id, userId],
           ),
         );
       }
@@ -198,12 +236,13 @@ async function syncOne(orgId: string, conn: NangoConnection): Promise<number> {
 
 /** Job: check every file app connection in the firm for new versions. One bad connection does not stop the others. */
 export async function syncApps(orgId: string): Promise<number> {
-  if (!nangoOn()) return 0;
+  if (!nangoOn() || !(await getFirmSettings(orgId)).connectors) return 0;
+  const allowed = await allowedApps(orgId);
   const conns = await withOrg(orgId, async (db) =>
     (
       await db.query<NangoConnection>(
         "SELECT id, user_id, app, nango_id, status, last_error, last_sync_at, 0 AS files FROM nango_connections WHERE status = 'active' AND app = ANY($1)",
-        [Object.keys(DRIVERS)],
+        [Object.keys(DRIVERS).filter((k) => allowed.includes(k))],
       )
     ).rows,
   );
@@ -213,6 +252,5 @@ export async function syncApps(orgId: string): Promise<number> {
 
 /** Sync one connection now, for the Sync button. */
 export async function syncAppNow(orgId: string, userId: string, id: string): Promise<number> {
-  const conn = await withOrg(orgId, (db) => requireNango(db, userId, id));
-  return syncOne(orgId, conn);
+  return syncOne(orgId, await allowedConn(orgId, userId, id));
 }

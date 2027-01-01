@@ -132,9 +132,10 @@ A Space shares chosen files, threads and drafts from one matter with people outs
 
 - Guests sign in only through a one-time invite link. It expires after 7 days. Opening the link shows a page with a button; the button uses the link up, so email scanners that open links do not.
 - Turn email on (see [Email](#email)) to email invites. Without them the invite link is shown on the Space page to copy and send by hand.
-- Guest sign-ins use their own cookie (`wl_guest`) and the `guest_sessions` table. A guest never gets a firm session, so every firm page and API is closed to them.
+- Guest sign-ins use their own cookies (`wl_guest_<space id>`, one for each Space) and the `guest_sessions` table. A guest never gets a firm session, so every firm page and API is closed to them.
 - Revoking a guest deletes their sessions and any unused link at once.
 - Guest uploads are stored under `<firm>/space-uploads/` in file storage until a firm member files them into a Vault.
+- A shared thread or draft is a copy from the moment it was shared. Later messages and edits stay private until someone shares it again.
 - Guest questions use only the files shared in the Space, and count toward the firm's monthly AI limit.
 
 ## Connectors

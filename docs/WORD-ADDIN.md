@@ -6,6 +6,8 @@ The add-in opens Whitlock in a panel next to the document in Word. People can:
 - **Edit**: describe the change. Whitlock suggests edits, then puts them into the document as
   tracked changes, each with its reason as a comment. Accept or reject them in Word (Review tab).
 - **Draft**: write a clause and insert it at the cursor.
+- Long documents: Edit, Playbook and Review read the whole document (Playbook and Review say so if a very
+  long one doesn't fit). Ask and Draft read the first 150,000 characters and say when text was left out.
 - Use the firm's **Library prompts** in Ask and Draft.
 
 It needs Word 2021 or later, Word for Microsoft 365 (Windows or Mac), or Word for the web.

@@ -1,7 +1,7 @@
 import "server-only";
 import { detectType } from "./parse";
 import { BAD_REQUEST, HttpError } from "./errors";
-import { ConnectorError, env, getJson, postForm, redirectUri, call, type ConnConfig, type Driver, type RemoteItem, type RemoteMeta, type Saved } from "./connector-http";
+import { allPages, asList, ConnectorError, env, getJson, postForm, redirectUri, call, type ConnConfig, type Driver, type RemoteItem, type RemoteMeta, type Saved } from "./connector-http";
 
 /**
  * iManage Work (REST API v2) and NetDocuments (REST API v1).
@@ -77,6 +77,14 @@ export function imanageDriver(config: ConnConfig = {}): Driver {
   const customer = config.customerId ?? "";
   const lib = (id = "") => `${host}${IMANAGE_PATHS.library(enc(customer), enc(libraryOf(id, config.library ?? "")))}`;
   const label = (d: ImDoc) => `iManage ${d.document_number ?? ""}.${d.version ?? ""}`;
+  /** Every page of an iManage list. */
+  const all = <T>(token: string, url: string, params: Record<string, string>, toItem: (x: T) => RemoteItem) =>
+    allPages<number>(async (offset = 0) => {
+      const r = await getJson<{ data?: T[] }>(`${url}?${new URLSearchParams({ ...params, limit: String(LIST_LIMIT), offset: String(offset) })}`, token);
+      const rows = r.data ?? [];
+      return { items: rows.map(toItem), next: rows.length < LIST_LIMIT ? null : offset + LIST_LIMIT };
+    });
+  const folderItem = (f: ImContainer): RemoteItem => ({ id: `f:${f.id}`, name: f.name ?? f.id, folder: true, size: 0, modified: f.edit_date ?? "", importable: false });
   const docItem = (d: ImDoc): RemoteItem => {
     const name = fileName(d.name ?? d.id, d.extension);
     return { id: d.id, name, folder: false, size: d.size ?? 0, modified: d.edit_date ?? "", importable: Boolean(detectType(name)) };
@@ -115,8 +123,7 @@ export function imanageDriver(config: ConnConfig = {}): Driver {
     },
     list: async (token, folder, q) => {
       if (!folder || q) {
-        const r = await getJson<{ data?: ImContainer[] }>(`${lib()}${IMANAGE_PATHS.workspaces}?${new URLSearchParams({ name: q, limit: String(LIST_LIMIT) })}`, token);
-        return (r.data ?? []).map((w) => ({
+        return all<ImContainer>(token, `${lib()}${IMANAGE_PATHS.workspaces}`, { name: q }, (w) => ({
           id: `ws:${w.id}`,
           name: [w.name ?? w.id, [w.custom1, w.custom2].filter(Boolean).join("-")].filter(Boolean).join(" · "),
           folder: true,
@@ -127,16 +134,15 @@ export function imanageDriver(config: ConnConfig = {}): Driver {
       }
       if (folder.startsWith("ws:")) {
         const id = checkPrefix(folder, "ws:");
-        const r = await getJson<{ data?: ImContainer[] }>(`${lib(id)}${IMANAGE_PATHS.workspaceChildren(enc(id))}`, token);
-        return (r.data ?? []).map((f) => ({ id: `f:${f.id}`, name: f.name ?? f.id, folder: true, size: 0, modified: f.edit_date ?? "", importable: false }));
+        return all<ImContainer>(token, `${lib(id)}${IMANAGE_PATHS.workspaceChildren(enc(id))}`, {}, folderItem);
       }
       const id = checkPrefix(folder, "f:");
       const [subs, docs] = await Promise.all([
-        getJson<{ data?: ImContainer[] }>(`${lib(id)}${IMANAGE_PATHS.folderChildren(enc(id))}`, token),
-        getJson<{ data?: ImDoc[] }>(`${lib(id)}${IMANAGE_PATHS.folderDocuments(enc(id))}?limit=${LIST_LIMIT}`, token),
+        // A folder's children can include its documents. They come from the second call, so they are not folders here.
+        all<ImContainer>(token, `${lib(id)}${IMANAGE_PATHS.folderChildren(enc(id))}`, {}, (f) => ({ ...folderItem(f), folder: !("document_number" in f) })),
+        all<ImDoc>(token, `${lib(id)}${IMANAGE_PATHS.folderDocuments(enc(id))}`, {}, docItem),
       ]);
-      const folders = (subs.data ?? []).filter((f) => !("document_number" in f)).map((f) => ({ id: `f:${f.id}`, name: f.name ?? f.id, folder: true, size: 0, modified: f.edit_date ?? "", importable: false }));
-      return [...folders, ...(docs.data ?? []).map(docItem)];
+      return asList([...subs.filter((f) => f.folder), ...docs], subs.more || docs.more);
     },
     meta: async (token, id): Promise<RemoteMeta> => {
       const d = await latest(token, id);
@@ -198,6 +204,13 @@ export function netdocsDriver(): Driver {
     return { id: a.id ?? "", name, folder: false, size: a.size ?? 0, modified: a.modified ?? "", importable: Boolean(detectType(name)) };
   };
   const saved = (a: NdAttrs): Saved => ({ id: a.id ?? "", version: String(a.version ?? ""), label: label(a), url: a.url ?? "" });
+  /** Every page of a NetDocuments list. */
+  const all = (token: string, url: string, params: Record<string, string>) =>
+    allPages<number>(async (skip = 0) => {
+      const page = { ...params, $top: String(LIST_LIMIT), ...(skip ? { $skip: String(skip) } : {}) };
+      const rows = ndItems(await getJson<NdList>(`${url}?${new URLSearchParams(page)}`, token));
+      return { items: rows.map(item), next: rows.length < LIST_LIMIT ? null : skip + LIST_LIMIT };
+    });
   const info = async (token: string, id: string) => ndAttrs(await getJson<NdItem>(`${api}${NETDOCS_PATHS.info(enc(id))}`, token));
   return {
     authUrl: (state) =>
@@ -224,11 +237,10 @@ export function netdocsDriver(): Driver {
         const cabinet = checkPrefix(folder, "cab:");
         // Workspaces in the cabinet, or anything matching the search words.
         const query = q ? q : "=11(ndws)";
-        const r = await getJson<NdList>(`${api}${NETDOCS_PATHS.search(enc(cabinet))}?${new URLSearchParams({ q: query, $top: String(LIST_LIMIT) })}`, token);
-        return ndItems(r).map(item);
+        return all(token, `${api}${NETDOCS_PATHS.search(enc(cabinet))}`, { q: query });
       }
       const id = checkPrefix(folder, "f:");
-      return ndItems(await getJson<NdList>(`${api}${NETDOCS_PATHS.content(enc(id))}`, token)).map(item);
+      return all(token, `${api}${NETDOCS_PATHS.content(enc(id))}`, {});
     },
     meta: async (token, id) => {
       const a = await info(token, id);
