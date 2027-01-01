@@ -1,5 +1,5 @@
 import { withOrg } from "@/lib/db";
-import { DOCX_MIME, markdownToDocx, safeFilename } from "@/lib/docx";
+import { DOCX_MIME, markdownToDocx, safeFilename, sourceNumbers } from "@/lib/docx";
 import { guestRoute } from "@/lib/guests";
 import { guestDraft, logActivity } from "@/lib/spaces";
 import { fileResponse, notFound } from "@/lib/http";
@@ -12,6 +12,6 @@ export const GET = guestRoute<{ id: string }>(async (_req, guest, { id }) => {
     return d;
   });
   if (!draft) throw notFound("Draft");
-  const data = await markdownToDocx(draft.content, draft.title);
+  const data = await markdownToDocx(draft.content, draft.title, sourceNumbers(draft.cited));
   return fileResponse(data, safeFilename(draft.title, ".docx"), DOCX_MIME);
 });

@@ -431,7 +431,7 @@ async function writeAnswer(ctx: RunCtx): Promise<StepResult> {
           emit: () => undefined,
         });
   const memoTitle = plan.kind === "dd_memo" ? "Due diligence memo" : "Plan memo";
-  const memo = draft && ctx.vault ? await saveMemo(ctx.orgId, ctx.userId, ctx.vault.id, memoTitle, answer.answer) : null;
+  const memo = draft && ctx.vault ? await saveMemo(ctx.orgId, ctx.userId, ctx.vault.id, memoTitle, answer.answer, new Set(answer.sources.map((s) => s.n))) : null;
   const saved = memo ? `\n\n_Saved to ${ctx.vault?.name} as ${memo.filename}._` : "";
   return { output: answer.answer + saved, sources: storedSources(answer.sources), agentSteps: answer.steps, files: [], memo: memo ?? undefined };
 }

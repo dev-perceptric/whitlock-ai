@@ -109,9 +109,9 @@ async function fillTable(orgId: string, userId: string, tableId: string, round: 
   if (r.remaining > 0 && r.processed > 0) await fillTable(orgId, userId, tableId, round + 1, tried);
 }
 
-/** Save the memo into the Vault as a Word file. Returns the new document's id, or null. */
-export async function saveMemo(orgId: string, userId: string, vaultId: string, title: string, markdown: string): Promise<{ id: string; filename: string } | null> {
-  const data = await markdownToDocx(markdown, title);
+/** Save the memo into the Vault as a Word file, without the citation marks for `known` sources. Returns the new document's id, or null. */
+export async function saveMemo(orgId: string, userId: string, vaultId: string, title: string, markdown: string, known: ReadonlySet<number>): Promise<{ id: string; filename: string } | null> {
+  const data = await markdownToDocx(markdown, title, known);
   const file = new File([new Uint8Array(data)], safeFilename(title, ".docx"), { type: DOCX_MIME });
   const r = await ingestFile(orgId, userId, vaultId, file);
   return r.ok && r.documentId ? { id: r.documentId, filename: r.filename ?? file.name } : null;

@@ -23,7 +23,7 @@ const SPACING_RE = /<w:spacing [^>]*>/g;
 
 test("both papers carry the court, both sides, the title and a blank signature line", async () => {
   for (const paper of ["standard", "california"] as const) {
-    const { doc } = await parts(await courtDocx(DRAFT, { ...BASE, paper }));
+    const { doc } = await parts(await courtDocx(DRAFT, { ...BASE, paper }, new Set([2])));
     const text = textOf(doc);
     for (const t of ["SUPERIOR COURT OF THE STATE OF CALIFORNIA", "Maria Reyes,", "Plaintiff,", "Defendants.", "Case No. ____________________", "Dana Okafor", "Attorney for Plaintiff Maria Reyes"]) assert.ok(text.includes(t), `${paper}: ${t}`);
     assert.equal(text.filter((t) => t === "OPPOSITION TO MOTION").length, 1, "the title isn't repeated in the body");
