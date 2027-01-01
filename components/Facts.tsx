@@ -30,6 +30,7 @@ export type FactRow = {
   provider: string;
   amount: string | null;
   counted: boolean;
+  early: boolean;
   duplicate_ok: boolean;
   needs_review: boolean;
   review_note: string;
@@ -270,7 +271,7 @@ export function FactsTable({ vaultId, facts, canEdit, medical = false }: { vault
                   {medical ? (
                     <td className="num">
                       {f.amount && dollarsAndCents(Number(f.amount))}
-                      {!f.counted && f.kind === "bill" && <div className="muted small">Left out</div>}
+                      {!f.counted && f.kind === "bill" && <div className="muted small">{f.early ? "Left out: before the date of loss" : "Left out"}</div>}
                     </td>
                   ) : (
                     <td>{f.issue && <span className="pill">{f.issue}</span>}</td>

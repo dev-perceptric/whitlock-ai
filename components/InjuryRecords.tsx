@@ -110,6 +110,7 @@ function LeftOut({ f, records, canEdit }: { f: FactRow; records: Records; canEdi
     <div className="row small">
       <span className="grow">
         {money(f)} · {factDate(f)} · {f.provider} · <SourceLink vaultId={records.vaultId} f={f} />
+        {f.early && <span className="muted"> · From before the date of loss</span>}
       </span>
       {canEdit && (
         <button type="button" className="btn ghost sm" disabled={busy} onClick={() => run(async () => void (await api(`/api/facts/${f.id}`, { method: "PATCH", body: { counted: true } })))}>
@@ -161,8 +162,13 @@ function Specials({ records, canEdit }: { records: Records; canEdit: boolean }) 
           </tbody>
         </table>
       </div>
+      {records.undated > 0 && (
+        <p className="small muted" data-testid="injury-undated">
+          {records.undated === 1 ? "One bill in this total has no date" : `${records.undated} bills in this total have no date`}, so please check {records.undated === 1 ? "it isn't" : "they aren't"} from before the date of loss.
+        </p>
+      )}
       {leftOut.length > 0 && (
-        <div className="injury-left-out">
+        <div className="injury-left-out" data-testid="injury-left-out">
           <b className="small">Left out of the total</b>
           {leftOut.map((f) => (
             <LeftOut key={f.id} f={f} records={records} canEdit={canEdit} />

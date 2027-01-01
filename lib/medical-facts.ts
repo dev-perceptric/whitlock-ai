@@ -4,6 +4,7 @@ import { z } from "zod";
 import { AiError, aiMode, asData, checkStop, claude, escapeAttr, FALLBACK_BETA, friendly, MODEL, textOf } from "./ai";
 import { nameWords, SPECIALTIES, specialtyOf } from "./care-names";
 import { datesIn, isoDate, sentences } from "./fact-text";
+import { amountMatches, dateMatches } from "./fact-match";
 import { withFirm } from "./firm-profile";
 import { CLUE_KINDS, pageLabels, type Clue } from "./missing-records";
 import { guardUsage, trackUsage } from "./usage";
@@ -39,11 +40,11 @@ type RawClue = Pick<Clue, "provider" | "people" | "specialty" | "what" | "quote"
 export type Chunk = { first: number; pages: string[] };
 
 const MAX_TOKENS = 16_000;
-const CHUNK_CHARS = 60_000;
+export const CHUNK_CHARS = 60_000;
 /** Parts read at the same time. */
 const AT_ONCE = 3;
 /** A part this short is not split again. */
-const MIN_SPLIT_CHARS = 500;
+export const MIN_SPLIT_CHARS = 500;
 const PROVIDER_MAX = 120;
 const DESC_MAX = 400;
 const QUOTE_MAX = 800;
@@ -62,7 +63,11 @@ export function chunkPages(pages: string[], maxChars: number): Chunk[] {
   let size = 0;
   pages.forEach((page, i) => {
     if (page.length > maxChars) {
-      for (let at = 0; at < page.length; at += maxChars) chunks.push({ first: i + 1, pages: [page.slice(at, at + maxChars)] });
+      for (let rest = page; rest; ) {
+        const at = rest.length > maxChars ? cutAt(rest, maxChars) : rest.length;
+        chunks.push({ first: i + 1, pages: [rest.slice(0, at)] });
+        rest = rest.slice(at);
+      }
       size = maxChars;
       return;
     }
@@ -78,8 +83,16 @@ export function chunkPages(pages: string[], maxChars: number): Chunk[] {
   return chunks;
 }
 
+/** Where to cut a text before "max": after a line if there is one, so no amount or date is split. */
+function cutAt(text: string, max: number): number {
+  const line = text.lastIndexOf("\n", max - 1);
+  const space = text.lastIndexOf(" ", max - 1);
+  const at = line > 0 ? line : space;
+  return at > 0 ? at + 1 : max;
+}
+
 /** Two halves of a part: half its pages, or half the text of a single page. */
-function halves(c: Chunk): Chunk[] {
+export function halves(c: Chunk): Chunk[] {
   if (c.pages.length > 1) {
     const mid = Math.floor(c.pages.length / HALF);
     return [
@@ -88,9 +101,7 @@ function halves(c: Chunk): Chunk[] {
     ];
   }
   const text = c.pages[0];
-  const middle = Math.floor(text.length / HALF);
-  const line = text.lastIndexOf("\n", middle);
-  const at = line > 0 ? line : middle;
+  const at = cutAt(text, Math.floor(text.length / HALF));
   return [
     { first: c.first, pages: [text.slice(0, at)] },
     { first: c.first, pages: [text.slice(at)] },
@@ -131,7 +142,13 @@ export function checkFact(f: RawFact, pages: string[]): MedicalFact {
   const date = dayOf(f.date);
   const page = quotePage(f.quote, pages, f.page);
   const amount = f.kind === "bill" && f.amount > 0 ? Math.round(f.amount * CENTS) / CENTS : null;
-  const notes = [!date && "No date found in the record.", !page && "Quote not found in the file.", f.kind === "bill" && amount === null && "No amount found in the record."].filter(Boolean);
+  const notes = [
+    !date && "No date found in the record.",
+    !page && "Quote not found in the file.",
+    f.kind === "bill" && amount === null && "No amount found in the record.",
+    page && date && !dateMatches(date, f.quote, pages) && "The date doesn't match the words in the file.",
+    page && amount !== null && !amountMatches(amount, f.quote, pages) && "The amount doesn't match the words in the file.",
+  ].filter(Boolean);
   return {
     kind: f.kind,
     date,
@@ -146,7 +163,8 @@ export function checkFact(f: RawFact, pages: string[]): MedicalFact {
   };
 }
 
-const dayOf = (text: string): string => {
+/** A date the AI gave as YYYY-MM-DD, or "" when there is no such day. */
+export const dayOf = (text: string): string => {
   const [y, m, d] = text.split("-").map(Number);
   return isoDate(y, m, d);
 };
@@ -390,7 +408,8 @@ function answerIn(res: { stop_reason: string | null; content: Parameters<typeof 
   return parsed.data;
 }
 
-function parseJson(text: string): unknown {
+/** An answer's JSON, or null when it was cut off. */
+export function parseJson(text: string): unknown {
   try {
     return JSON.parse(text);
   } catch {

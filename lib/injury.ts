@@ -30,10 +30,13 @@ export type InjuryCase = {
   sol_date: string | null;
   /** True once suit is filed, which stops the alerts. */
   sol_done: boolean;
+  /** Goes up when the details change, so a save from an older page is refused. */
+  revision: number;
 };
-type CaseFields = Omit<InjuryCase, "matter_id" | "vault_id" | "sol_done">;
+type CaseFields = Omit<InjuryCase, "matter_id" | "vault_id" | "sol_done" | "revision">;
 
-const COLUMNS = `matter_id, vault_id, stage, incident, incident_date::text AS incident_date, state, insurer, claim_number, policy_limit, sol_date::text AS sol_date, sol_done_at IS NOT NULL AS sol_done`;
+const COLUMNS = `matter_id, vault_id, stage, incident, incident_date::text AS incident_date, state, insurer, claim_number, policy_limit, sol_date::text AS sol_date, sol_done_at IS NOT NULL AS sol_done, revision`;
+const CONFLICT = 409;
 const INCIDENT_MAX = 2000;
 const STATE_MAX = 60;
 const INSURER_MAX = 200;
@@ -113,7 +116,7 @@ async function setRecordsVault(db: Db, userId: string, matterId: string, vaultId
   await db.query("DELETE FROM fact_files WHERE document_id IN (SELECT id FROM documents WHERE vault_id = $1)", [vaultId]);
 }
 
-/** Save the fields that were sent. On an open matter with no case yet, this adds one (new_vault also makes its Vault). */
+/** Save the fields that were sent. "revision" is the one the person was looking at. On an open matter with no case yet, this adds one (new_vault also makes its Vault). */
 export async function saveInjuryCase(db: Db, orgId: string, userId: string, matterId: string, body: Record<string, unknown>): Promise<InjuryCase> {
   const m = await requireMatter(db, userId, matterId);
   const current = await getInjuryCase(db, matterId);
@@ -125,12 +128,16 @@ export async function saveInjuryCase(db: Db, orgId: string, userId: string, matt
     await db.query("INSERT INTO injury_cases (org_id, matter_id, created_by) VALUES ($1, $2, $3)", [orgId, matterId, userId]);
     await audit(db, orgId, userId, "injury.created", m.name, { matterId });
   }
+  if (current && "revision" in body) {
+    const now = await db.query<{ revision: number }>("SELECT revision FROM injury_cases WHERE matter_id = $1 FOR UPDATE", [matterId]);
+    if (now.rows[0]?.revision !== body.revision) throw new HttpError(CONFLICT, "Someone else changed this case after you opened it, so your changes weren't saved. Please refresh the page to see it as it is now, then make them again.");
+  }
   if ("vault_id" in body && body.vault_id !== current?.vault_id) await setRecordsVault(db, userId, matterId, body.vault_id);
   const fields = Object.entries(injuryInput(body));
   if (fields.length) {
     // Column names come from FIELDS above, never from the request.
     const set = fields.map(([k], i) => `${k} = $${i + 2}`).join(", ");
-    await db.query(`UPDATE injury_cases SET ${set} WHERE matter_id = $1`, [matterId, ...fields.map(([, v]) => v)]);
+    await db.query(`UPDATE injury_cases SET ${set}, revision = revision + 1 WHERE matter_id = $1`, [matterId, ...fields.map(([, v]) => v)]);
     if (current) await audit(db, orgId, userId, "injury.updated", m.name, { matterId, fields: fields.map(([k]) => k) });
   }
   if (typeof body.sol_done === "boolean" && body.sol_done !== current?.sol_done) {
@@ -140,15 +147,7 @@ export async function saveInjuryCase(db: Db, orgId: string, userId: string, matt
   return (await getInjuryCase(db, matterId)) as InjuryCase;
 }
 
-const DAY_MS = 86_400_000;
-const ISO_LEN = 10;
-
-/** Whole days from today to a date. Negative once it has passed. */
-export function daysLeft(date: string, today = new Date().toISOString().slice(0, ISO_LEN)): number {
-  return Math.round((Date.parse(date) - Date.parse(today)) / DAY_MS);
-}
-
-export type InjuryView = { injury: InjuryCase; canEdit: boolean; solDaysLeft: number | null; records: InjuryRecords | null; requestStart: RequestStart };
+export type InjuryView = { injury: InjuryCase; canEdit: boolean; records: InjuryRecords | null; requestStart: RequestStart };
 
 /** What the matter page shows. "exists" is true even when this person cannot open the records. */
 export async function injuryView(db: Db, userId: string, matterId: string): Promise<{ exists: boolean; view: InjuryView | null }> {
@@ -164,7 +163,7 @@ export async function injuryView(db: Db, userId: string, matterId: string): Prom
     }
   };
   if (!(await can("see"))) return { exists: true, view: null };
-  return { exists: true, view: { injury, canEdit: await can("edit"), solDaysLeft: injury.sol_date ? daysLeft(injury.sol_date) : null, records: await injuryRecords(db, injury), requestStart: await requestStart(db, userId, matterId) } };
+  return { exists: true, view: { injury, canEdit: await can("edit"), records: await injuryRecords(db, injury), requestStart: await requestStart(db, userId, matterId) } };
 }
 
 /** Facts shown on the matter page. The rest are one click away, in the records Vault. */
@@ -184,6 +183,8 @@ export type InjuryRecords = {
   specials: ProviderTotal[];
   duplicates: Fact[][];
   leftOut: Fact[];
+  /** Bills in the total with no date, so nobody can tell if they came before the date of loss. */
+  undated: number;
   gaps: Gap[];
   /** What the records point to and the file does not hold. */
   missing: MissingItem[];
@@ -214,6 +215,7 @@ export async function injuryRecords(db: Db, injury: InjuryCase): Promise<InjuryR
     specials: specialsByProvider(facts),
     duplicates: possibleDuplicates(facts).map((group) => group.flatMap((id) => byId.get(id) ?? [])),
     leftOut: facts.filter((f) => f.kind === "bill" && !f.counted),
+    undated: facts.filter((f) => f.kind === "bill" && f.counted && f.amount !== null && !f.happened_on).length,
     gaps: findGaps(facts, injury.incident_date),
     ...found,
     requests: await listRequests(db, injury.matter_id, found),

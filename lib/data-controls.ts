@@ -1,6 +1,7 @@
 import "server-only";
 import { safeName, uniquePath } from "./zip-names";
 import { forgetNango } from "./nango";
+import { COUNTED_SQL } from "./facts";
 import { getProfile } from "./firm-profile";
 import { listForms } from "./standard-forms";
 import { createHash } from "node:crypto";
@@ -415,7 +416,7 @@ async function factsCsv(db: Db, reach: Reach): Promise<string> {
     `SELECT v.name AS vault, COALESCE(f.happened_on::text, f.date_text) AS date, f.kind, f.description, f.issue, f.provider, COALESCE(f.amount::text, '') AS amount,
             COALESCE((SELECT string_agg(e.name, '; ' ORDER BY e.name) FROM fact_entities e WHERE e.id = ANY(f.entity_ids)), '') AS people,
             COALESCE(d.filename, '') AS filename, COALESCE(f.page::text, '') AS page, f.quote,
-            CASE WHEN f.counted THEN 'yes' ELSE 'no' END AS counted, CASE WHEN f.edited_by IS NULL THEN 'no' ELSE 'yes' END AS edited,
+            CASE WHEN ${COUNTED_SQL} THEN 'yes' ELSE 'no' END AS counted, CASE WHEN f.edited_by IS NULL THEN 'no' ELSE 'yes' END AS edited,
             CASE WHEN f.needs_review THEN 'yes' ELSE 'no' END AS check
        FROM facts f JOIN vaults v ON v.id = f.vault_id LEFT JOIN documents d ON d.id = f.document_id
       WHERE ${inReach("v")} ORDER BY v.name, f.happened_on NULLS LAST, f.created_at`,

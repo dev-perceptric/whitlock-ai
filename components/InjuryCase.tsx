@@ -6,11 +6,13 @@ import { Archive, CalendarX2, Check, CircleDollarSign, Hash, HeartPulse, Hourgla
 import { api } from "@/lib/client";
 import { INJURY_STAGES, STAGE_LABEL } from "@/lib/injury-stages";
 import { dollarsAndCents } from "@/lib/money";
+import { daysLeft } from "@/lib/typed-day";
 import type { InjuryCase as Case, InjuryView } from "@/lib/injury";
 import { InjuryRecords } from "./InjuryRecords";
 import { Choices } from "./Choices";
 import { badDate, DEADLINE_HINT, DeadlineField, IncidentFields, InsuranceFields, type InjuryText } from "./InjuryFields";
 import { useAction } from "./Matters";
+import { useToday } from "./useToday";
 import { Wizard } from "./Wizard";
 
 type VaultOption = { id: string; name: string };
@@ -31,7 +33,8 @@ function solTone(days: number): string {
 }
 
 /** How long is left before the limitations date. */
-export function SolBadge({ days }: { days: number }) {
+export function SolBadge({ date }: { date: string }) {
+  const days = daysLeft(date, useToday());
   const text = days < 0 ? "Passed" : `${daysText(days)} left`;
   return (
     <span className={`pill ${solTone(days)}`} data-testid="sol-badge">
@@ -91,9 +94,13 @@ function EditCase({ injury, vaults, onClose }: { injury: Case; vaults: VaultOpti
     policy_limit: injury.policy_limit ?? "",
     sol_date: injury.sol_date ?? "",
   });
+  const [opened] = useState({ stage, ...text });
+  const [revision] = useState(injury.revision);
   const save = () =>
     void run(async () => {
-      await api(`/api/matters/${injury.matter_id}/injury`, { method: "PATCH", body: { stage, ...text, ...(vaultId ? { vault_id: vaultId } : {}) } });
+      const changed = Object.entries({ stage, ...text }).filter(([k, v]) => v !== opened[k as keyof typeof opened]);
+      const body = { ...Object.fromEntries(changed), ...(vaultId ? { vault_id: vaultId } : {}) };
+      if (Object.keys(body).length) await api(`/api/matters/${injury.matter_id}/injury`, { method: "PATCH", body: { ...body, revision } });
       onClose();
     });
   const needsVault = !injury.vault_id && vaults.length > 0;
@@ -121,7 +128,7 @@ function EditCase({ injury, vaults, onClose }: { injury: Case; vaults: VaultOpti
 }
 
 /** The injury case on a matter page: its details, how long is left to file suit, and what the records say. */
-export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, requestStart, vaults, note, letter }: InjuryView & { vaults: VaultOption[]; note: string; letter: { approved: number; total: number } | null }) {
+export function InjuryCaseCard({ injury, canEdit, records, requestStart, vaults, note, letter }: InjuryView & { vaults: VaultOption[]; note: string; letter: { approved: number; total: number } | null }) {
   const [editing, setEditing] = useState(false);
   const { busy, error, run } = useAction();
   const setFiled = (sol_done: boolean) => run(async () => void (await api(`/api/matters/${injury.matter_id}/injury`, { method: "PATCH", body: { sol_done } })));
@@ -136,7 +143,7 @@ export function InjuryCaseCard({ injury, canEdit, solDaysLeft, records, requestS
       icon: Hourglass,
       value: injury.sol_date && (
         <>
-          {niceDate(injury.sol_date)} {injury.sol_done ? <span className="pill green">Suit filed</span> : solDaysLeft !== null && <SolBadge days={solDaysLeft} />}
+          {niceDate(injury.sol_date)} {injury.sol_done ? <span className="pill green">Suit filed</span> : injury.sol_date && <SolBadge date={injury.sol_date} />}
           {canEdit && (
             <button type="button" className="icon-btn" disabled={busy} aria-label={injury.sol_done ? "Suit not filed yet" : "Mark suit filed"} title={injury.sol_done ? "Suit not filed yet" : "Mark suit filed"} onClick={() => setFiled(!injury.sol_done)} data-testid="injury-filed">
               {injury.sol_done ? <RotateCcw size={15} /> : <Check size={15} />}
