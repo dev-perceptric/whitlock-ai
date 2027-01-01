@@ -150,9 +150,13 @@ function narrow(find: string, replace: string): { start: number; end: number; in
   const rawSuffix = Array.from({ length: max - prefix }).findIndex((_, i) => find[find.length - 1 - i] !== replace[replace.length - 1 - i]);
   const suffix = rawSuffix < 0 ? max - prefix : rawSuffix;
   // Back up to whole words so the change reads cleanly in Word.
-  const start = prefix ? find.lastIndexOf(" ", prefix - 1) + 1 : 0;
+  // Words added at the very end or start leave the old text alone.
+  const addsAfter = prefix === find.length && (replace[prefix] ?? " ").trim() === "";
+  const wordStart = prefix ? find.lastIndexOf(" ", prefix - 1) + 1 : 0;
+  const start = addsAfter ? prefix : wordStart;
   const tailStart = find.length - suffix;
-  const tailIsWords = !suffix || find[tailStart - 1] === " " || find[tailStart] === " ";
+  const addsBefore = !tailStart && (replace[replace.length - suffix - 1] ?? " ").trim() === "";
+  const tailIsWords = !suffix || addsBefore || find[tailStart - 1] === " " || find[tailStart] === " ";
   const endGap = find.slice(tailStart).indexOf(" ");
   const partialTail = endGap < 0 ? 0 : suffix - endGap;
   const keepTail = tailIsWords ? suffix : partialTail;
