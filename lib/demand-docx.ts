@@ -15,7 +15,7 @@ import { getMatter, type MatterRow } from "./matters";
 
 const SPACE_AFTER = 160;
 const SMALL_HALF_POINTS = 20; // 10 pt
-const LONG_DATE: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", year: "numeric" };
+const LONG_DATE: Intl.DateTimeFormatOptions = { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" };
 // Control characters that Word refuses to open. Matches "\u0001" from a bad scan; rejects tabs and new lines.
 // https://regex101.com/?flavor=javascript&regex=%5B%5Cu0000-%5Cu0008%5Cu000b%5Cu000c%5Cu000e-%5Cu001f%5D&flags=g&testString=a%01b
 const CONTROL_RE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g;
@@ -68,13 +68,13 @@ export async function demandToDocx(o: LetterInput): Promise<Buffer> {
   );
 }
 
-/** The letter for a person who can see the case. */
-export async function exportDemand(db: Db, o: { orgId: string; userId: string; firm: string; matterId: string; citations: boolean }): Promise<{ file: Buffer; filename: string }> {
+/** The letter for a person who can see the case. "today" is the date where they are. */
+export async function exportDemand(db: Db, o: { orgId: string; userId: string; firm: string; matterId: string; citations: boolean; today: string }): Promise<{ file: Buffer; filename: string }> {
   const injury = await requireInjuryCase(db, o.userId, o.matterId, "see");
   const { sections } = await openDemand(db, o.orgId, o.userId, o.matterId);
   if (!sections.some((s) => s.body.trim())) throw new HttpError(BAD_REQUEST, "Write at least one section before you download the letter.");
   const matter = (await getMatter(db, o.matterId)) as MatterRow;
-  const file = await demandToDocx({ firm: o.firm, matter: matter.name, client: matter.client, injury, sections, citations: o.citations, date: new Date() });
+  const file = await demandToDocx({ firm: o.firm, matter: matter.name, client: matter.client, injury, sections, citations: o.citations, date: new Date(`${o.today}T00:00:00Z`) });
   await audit(db, o.orgId, o.userId, "demand.exported", matter.name, { matterId: matter.id, citations: o.citations });
   return { file, filename: safeFilename(`Demand letter${o.citations ? " with citations" : ""} - ${matter.name}`, ".docx") };
 }

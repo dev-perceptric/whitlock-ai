@@ -79,6 +79,8 @@ export type CheckInput = {
   specialsTotal: number;
   /** Facts still marked "Check this". */
   unchecked: number;
+  /** Bills in the total with no date. */
+  undated?: number;
   changedFiles: number;
 };
 export type DemandCheck = { ok: boolean; text: string };
@@ -108,6 +110,7 @@ export function demandChecks(sections: DemandSection[], o: CheckInput): DemandCh
     { ok: !uncited.length, text: uncited.length ? `${names(uncited)}: no citations yet.` : "Every section cites the records." },
     ...(o.changedFiles ? [{ ok: false, text: `${plural(o.changedFiles, "cited file has", "cited files have")} changed or been removed since the letter was drafted.` }] : []),
     { ok: !o.unchecked, text: o.unchecked ? `${plural(o.unchecked, "fact in the records is", "facts in the records are")} still marked "Check this."` : "Every fact in the records is checked." },
+    ...(o.undated ? [{ ok: false, text: `${plural(o.undated, "bill in the total has", "bills in the total have")} no date, so please check they aren't from before the date of loss.` }] : []),
     { ok: !waiting.length, text: waiting.length ? `Waiting for approval: ${names(waiting)}.` : "Every section is approved." },
   ];
 }
