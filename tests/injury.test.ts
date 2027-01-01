@@ -235,7 +235,7 @@ test("the matter page hides the records from people outside the team", opts, asy
   const view = (user: string) => inA((db) => lib.injury.injuryView(db, user, ids.matter));
   assert.equal((await view(sam)).view?.canEdit, true);
   assert.deepEqual(await view(pat), { exists: true, view: null });
-  assert.equal(lib.injury.daysLeft("2028-03-14", "2028-03-01"), 13);
+  assert.equal((await import("../lib/typed-day")).daysLeft("2028-03-14", "2028-03-01"), 13);
 });
 
 // ---------------------------------------------------------------------------
@@ -352,6 +352,19 @@ test("the reading note compares the likely use with what is left this month", op
   assert.equal(note({ files: 2, tokens: 600_000 }, 2_000_000), "Reading 2 new files will use about 600,000 of the 2,000,000 AI tokens your firm has left this month.");
   assert.equal(note({ files: 1, tokens: 540_123 }, null), "Reading 1 new file will use about 540,000 AI tokens.");
   assert.match(note({ files: 1, tokens: 540_000 }, 500_000), /more than is left, so some files may not be read/);
+});
+
+test("an amount or a date that its quote contradicts is flagged", opts, () => {
+  const text = "Total due $1,250.00 on 03/15/2026";
+  const check = (amount: number, date: string, quote = text, page = text) => lib.medical.checkFact({ kind: "bill", date, provider: "Mercy", description: "ER bill", amount, quote, page: 1 }, [page]);
+  assert.deepEqual([check(1250, "2026-03-15").needsReview, check(1250, "2026-03-15").note], [false, ""]);
+  assert.match(check(12500, "2026-03-15").note, /amount doesn't match/);
+  assert.match(check(1250, "2026-03-14").note, /date doesn't match/);
+  const page = "Statement for care on March 14th, 2026\nX-ray 73110\n85.00";
+  assert.equal(check(85, "2026-03-14", "X-ray 73110", page).note, "", "a quote with neither is checked against the file");
+  assert.match(check(850, "2026-03-14", "X-ray 73110", page).note, /amount/);
+  assert.match(check(85, "2026-04-13", "X-ray 73110", page).note, /date/);
+  ["3-14-26 $85", "Mar. 14, 2026 $85", "14 March 2026 $85.00", "3/14 visit $85", "2026-03-14: 85.00"].forEach((q) => assert.equal(check(85, "2026-03-14", q, q).note, "", q));
 });
 
 // ---------------------------------------------------------------------------
@@ -731,4 +744,91 @@ test("a general matter keeps the side that was typed and ignores case details", 
     assert.equal((await lib.matters.getMatter(db, id))?.client_side, "buyer");
     assert.equal(await lib.injury.getInjuryCase(db, id), null);
   });
+});
+
+// ---------------------------------------------------------------------------
+// Saves from an older page, bills from before the accident, and reads that stop
+// ---------------------------------------------------------------------------
+
+test("a save from an older page is refused, and only the fields sent change", opts, async () => {
+  const { matter } = await newCase("Two editors");
+  const save = (body: Record<string, unknown>) => inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, matter, body));
+  const { revision } = await save({ insurer: "Harbor", sol_date: "2028-03-14" });
+  const saved = await save({ sol_date: "2028-03-10", revision });
+  assert.deepEqual([saved.sol_date, saved.insurer], ["2028-03-10", "Harbor"]);
+  await assert.rejects(save({ insurer: "Old tab", revision }), (err: Error & { status?: number }) => err.status === 409 && /refresh/.test(err.message));
+  assert.equal((await inA((db) => lib.injury.getInjuryCase(db, matter)))?.insurer, "Harbor");
+  assert.equal((await save({ insurer: "Coastal", revision: saved.revision })).sol_date, "2028-03-10");
+});
+
+test("bills from before the date of loss are left out until a person counts them, and undated ones count", opts, async () => {
+  const { matter, vault } = await newCase("Earlier care");
+  const add = (date: string, amount: string) => inA((db) => lib.facts.addFact(db, orgA, lee, vault, { date, description: "Bill", kind: "bill", provider: "Mercy", amount, people: [], issue: "" }));
+  const old = await add("2019-05-01", "$500");
+  await add("2026-03-14", "$100");
+  await add("", "$10");
+  const records = async () => {
+    const c = await inA((db) => lib.injury.getInjuryCase(db, matter));
+    assert.ok(c);
+    return inA((db) => lib.injury.injuryRecords(db, c));
+  };
+  assert.equal((await records())?.total, 610, "with no date of loss, every bill counts");
+  await inA((db) => lib.injury.saveInjuryCase(db, orgA, lee, matter, { incident_date: "2026-03-14" }));
+  const before = await records();
+  assert.deepEqual([before?.total, before?.undated, before?.leftOut.map((f) => [f.id, f.early])], [110, 1, [[old, true]]]);
+  await inA((db) => lib.facts.setCounted(db, lee, old, true));
+  await inA((db) => lib.facts.setCounted(db, lee, old, true)); // A second click changes nothing.
+  const counted = await records();
+  assert.deepEqual([counted?.total, counted?.leftOut.length], [610, 0]);
+  await inA((db) => lib.facts.setCounted(db, lee, old, false));
+  const out = await records();
+  assert.deepEqual([out?.total, out?.leftOut.length], [110, 1]);
+});
+
+test("a read goes on after a restart, and one with no job left can be started again", opts, async () => {
+  const { vault } = await newCase("Restarted");
+  await addFile(vault, "hospital-bill.txt", fixture("hospital-bill.txt"));
+  const start = () => inA((db) => lib.facts.startFacts(db, orgA, lee, vault));
+  const first = await start();
+  await lib.db.query("UPDATE fact_runs SET started_at = now() - interval '6 minutes' WHERE id = $1", [first]);
+  assert.equal(await start(), first, "its job is still waiting");
+  await lib.facts.runFacts(orgA, first);
+  const done = await inA((db) => lib.facts.latestRun(db, vault));
+  assert.deepEqual([done?.status, done?.files_done], ["done", 1]);
+
+  await addFile(vault, "ledger.txt", "Facility: Mercy\n03/20/2026 Total due $40.00");
+  const second = await start();
+  await lib.db.query("UPDATE fact_runs SET started_at = now() WHERE id = $1", [second]);
+  await lib.db.query("UPDATE jobs SET status = 'done' WHERE payload->>'runId' = $1", [second]);
+  const stopped = await inA((db) => lib.facts.latestRun(db, vault));
+  assert.deepEqual([stopped?.status, /stopped/.test(stopped?.error ?? "")], ["failed", true]);
+  const third = await start();
+  assert.notEqual(third, second);
+  await lib.facts.runFacts(orgA, third);
+  assert.equal((await factsIn(vault)).filter((f) => f.kind === "bill").length, 2);
+});
+
+test("a file with no text is named, and stays on the list of files to read", opts, async () => {
+  const { vault } = await newCase("Blank scan");
+  await addFile(vault, "hospital-bill.txt", fixture("hospital-bill.txt"));
+  const blank = await addFile(vault, "scan.txt", "x");
+  await inA((db) => db.query("UPDATE document_pages SET text = '' WHERE document_id = $1", [blank]));
+  await inA((db) => db.query("UPDATE documents SET char_count = 0 WHERE id = $1", [blank]));
+  const facts = await readVault(vault);
+  const run = await inA((db) => lib.facts.latestRun(db, vault));
+  assert.equal(run?.status, "failed");
+  assert.match(run?.error ?? "", /scan\.txt: There's no text/);
+  assert.ok(facts.some((f) => f.kind === "bill"), "the other file is read");
+  assert.equal((await inA((db) => lib.facts.unreadSize(db, vault))).files, 1);
+});
+
+test("a fact with a rough date keeps it when something else is changed", opts, async () => {
+  const { vault } = await newCase("Rough date");
+  const id = await inA((db) => lib.facts.addFact(db, orgA, lee, vault, { date: "", description: "Fell", people: [], issue: "" }));
+  await inA((db) => db.query("UPDATE facts SET date_text = 'Spring 2024' WHERE id = $1", [id]));
+  const save = (date: string) => inA((db) => lib.facts.updateFact(db, orgA, lee, id, { date, description: "Fell at work", people: [], issue: "" }));
+  await save("Spring 2024");
+  const [f] = await factsIn(vault);
+  assert.deepEqual([f.date_text, f.happened_on, f.description], ["Spring 2024", null, "Fell at work"]);
+  await fails(save("Summer 2024"), BAD_REQUEST);
 });
