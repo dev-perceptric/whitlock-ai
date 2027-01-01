@@ -7,7 +7,7 @@ import { wordRoute } from "@/lib/word-route";
 /** Search the clause library from Word. */
 export const GET = wordRoute(async (req, ctx) => {
   const q = new URL(req.url).searchParams.get("q") ?? "";
-  return json({ clauses: await withOrg(ctx.org.id, (db) => listClauses(db, q)) });
+  return json({ clauses: await withOrg(ctx.org.id, (db) => listClauses(db, ctx.user.id, q)) });
 });
 
 /** Save the selected text in Word as a clause. */

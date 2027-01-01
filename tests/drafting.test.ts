@@ -114,10 +114,15 @@ test("a saved clause is found by search, fits into Word with the firm's terms, a
       sourceDocumentId: ids.msa,
     }),
   );
-  const found = await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, "indemnify claims"));
+  const found = await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, sam, "indemnify claims"));
   assert.ok(found.some((c) => c.id === clause.id));
-  const byKind = await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, "", "Indemnity"));
+  const byKind = await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, sam, "", "Indemnity"));
   assert.equal(byKind.length, 1);
+  assert.equal(found[0].source_document_id, ids.msa);
+  const hidden = (await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, walled, "indemnify claims")))[0];
+  assert.equal(hidden.body, clause.body, "everyone in the firm can use the clause");
+  assert.deepEqual([hidden.source, hidden.source_document_id, hidden.source_vault_id], [null, null, null], "the file it came from shows only to people who can open it");
+  assert.equal((await lib.db.withOrg(orgA, (db) => lib.clauses.getClause(db, walled, clause.id))).source, null);
   const fitted = await lib.clauses.adaptClause(clause.body, SPA);
   assert.ok(fitted.text.includes("The Seller shall indemnify the Buyer"), fitted.text);
   await lib.db.withOrg(orgA, async (db) => {
@@ -129,7 +134,7 @@ test("a saved clause is found by search, fits into Word with the firm's terms, a
     lib.db.withOrg(orgA, (db) => lib.clauses.saveClause(db, orgA, walled, { name: "Walled", body: "x", sourceDocumentId: ids.spa })),
     "not found",
   );
-  const other = await lib.db.withOrg(orgB, (db) => lib.clauses.listClauses(db, "indemnify"));
+  const other = await lib.db.withOrg(orgB, (db) => lib.clauses.listClauses(db, outsider, "indemnify"));
   assert.equal(other.length, 0);
 });
 

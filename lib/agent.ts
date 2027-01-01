@@ -516,7 +516,7 @@ const searchClauseLibrary = defineTool({
   description: "Search the firm's own clause library: clauses the firm saved with a name, a type and notes on when to use them. Prefer these over writing a clause from scratch.",
   schema: SearchClausesInput,
   run: async (input, ctx) => {
-    const found = (await withOrg(ctx.orgId, (db) => listClauses(db, input.query))).slice(0, CLAUSE_HITS);
+    const found = (await withOrg(ctx.orgId, (db) => listClauses(db, ctx.userId, input.query))).slice(0, CLAUSE_HITS);
     const parts = found.map((c) => {
       const text = [c.kind && `Type: ${c.kind}`, c.notes && `When to use: ${c.notes}`, c.body].filter(Boolean).join("\n");
       const src = { documentId: "", vaultId: "", filename: `Clause library: ${c.name}`, page: 1, text, kind: "clause" as const, url: `/library?tab=clauses#clause-${c.id}` };

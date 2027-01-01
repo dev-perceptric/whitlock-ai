@@ -9,7 +9,7 @@ export const PATCH = route<{ id: string }>(async (req, ctx, { id }) => {
   const body = await readJson(req);
   const clause = await withOrg(ctx.org.id, async (db) => {
     await requireClauseChange(db, ctx.user.id, isAdmin(ctx.role), id);
-    const c = await updateClause(db, id, body);
+    const c = await updateClause(db, ctx.user.id, id, body);
     await audit(db, ctx.org.id, ctx.user.id, "clause.changed", c.name, { clauseId: id });
     return c;
   });

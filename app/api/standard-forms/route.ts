@@ -5,7 +5,7 @@ import { redlineSource } from "@/lib/redline-source";
 import { listForms, markForm } from "@/lib/standard-forms";
 
 /** The firm's standard forms. */
-export const GET = route(async (_req, ctx) => json({ forms: await withOrg(ctx.org.id, (db) => listForms(db)) }));
+export const GET = route(async (_req, ctx) => json({ forms: await withOrg(ctx.org.id, (db) => listForms(db, ctx.user.id)) }));
 
 /** Admins mark a file as the firm's form for one contract type. */
 export const POST = route(

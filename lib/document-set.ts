@@ -388,13 +388,8 @@ async function pagesText(db: Db, documentId: string): Promise<string> {
 
 /** The firm's purchase agreement form, if it has one this person can see. */
 async function purchaseForm(db: Db, userId: string): Promise<string> {
-  const form = (await listForms(db)).find((f) => f.contract_type.toLowerCase().includes("purchase"));
-  if (!form) return "";
-  const seen = await requireDoc(db, userId, form.document_id, "see").then(
-    () => true,
-    () => false,
-  );
-  return seen ? pagesText(db, form.document_id) : "";
+  const form = (await listForms(db, userId)).find((f) => f.document_id && f.contract_type.toLowerCase().includes("purchase"));
+  return form?.document_id ? pagesText(db, form.document_id) : "";
 }
 
 /** Start drafting a set from a term sheet in a Vault the person can edit. */
