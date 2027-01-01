@@ -551,7 +551,7 @@ function failedNote(failed: string[]): string {
 export async function runFacts(orgId: string, runId: string): Promise<void> {
   const start = await withOrg(orgId, async (db) => {
     const run = (await db.query<{ vault_id: string; created_by: string | null }>(
-      "UPDATE fact_runs SET started_at = now() WHERE id = $1 AND status = 'running' AND started_at IS NULL RETURNING vault_id, created_by",
+      "UPDATE fact_runs SET started_at = now(), files_done = 0 WHERE id = $1 AND status = 'running' RETURNING vault_id, created_by",
       [runId],
     )).rows[0];
     if (!run || !run.created_by) return null;

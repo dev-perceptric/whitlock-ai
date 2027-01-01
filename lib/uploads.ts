@@ -277,6 +277,12 @@ async function setItem(orgId: string, itemId: string, status: ItemStatus, patch:
   );
 }
 
+/** The job could not finish. Other errors are logged, so the person sees a plain message. */
+export async function uploadItemFailed(orgId: string, itemId: string): Promise<void> {
+  const item = await withOrg(orgId, (db) => loadItem(db, itemId));
+  if (item && ["uploaded", "processing"].includes(item.status)) await setItem(orgId, itemId, "failed", { error: "This file could not be read. Send it again." });
+}
+
 /** New rows for files found inside a zip or attached to an email, already in storage. */
 async function addChildren(
   orgId: string,

@@ -508,6 +508,13 @@ async function runFrom(orgId: string, userId: string, planId: string, chat: Pick
   }
 }
 
+/** The job could not finish (the server stopped). The step is marked failed, so the plan can be resumed from it. */
+export async function planFailed(orgId: string, planId: string, message: string): Promise<void> {
+  const plan = await withOrg(orgId, (db) => loadPlan(db, planId));
+  if (!plan || !isActive(plan.status)) return;
+  await save(orgId, planId, "status = 'failed', error = $2, steps = $3", [message, JSON.stringify(withStep(plan.steps, plan.current, { status: "failed" }))]);
+}
+
 async function finish(orgId: string, userId: string, planId: string, result: StepResult, title: string): Promise<void> {
   const plan = await withOrg(orgId, (db) => loadPlan(db, planId));
   if (!plan) return;

@@ -1,4 +1,5 @@
 import "server-only";
+import { randomUUID } from "node:crypto";
 import { query } from "./db";
 import { browserUploadsReady, deleteFile, getFile, putFile } from "./storage";
 import { nangoUp } from "./nango";
@@ -8,7 +9,6 @@ import { nangoUp } from "./nango";
 const TIMEOUT_MS = 5000;
 /** A queued job this many minutes past its start time means the worker is stuck. */
 const STUCK_MINUTES = 15;
-const HEALTH_KEY = "health/check";
 // Slashes at the end of an address. Matches "/" in "https://app.example.com/"; rejects "https://app.example.com".
 // https://regex101.com/?regex=%5C%2F%2B%24&testString=https%3A%2F%2Fapp.example.com%2F
 const TRAILING_SLASH = /\/+$/;
@@ -56,10 +56,14 @@ export async function healthCheck(): Promise<Health> {
     passes(async () => (await query<{ one: number }>("SELECT 1 AS one"))[0]?.one === 1),
     passes(async () => {
       const stamp = String(Date.now());
-      await putFile(HEALTH_KEY, Buffer.from(stamp));
-      const back = (await getFile(HEALTH_KEY)).toString();
-      await deleteFile(HEALTH_KEY);
-      return back === stamp;
+      // Its own file, so checks that run at the same time don't read or delete each other's.
+      const key = `health/${randomUUID()}`;
+      try {
+        await putFile(key, Buffer.from(stamp));
+        return (await getFile(key)).toString() === stamp;
+      } finally {
+        await deleteFile(key);
+      }
     }),
     passes(async () => {
       const r = await query<{ n: string }>(
