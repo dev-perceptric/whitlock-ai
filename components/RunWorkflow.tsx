@@ -54,15 +54,23 @@ function estimate(stepCount: number, pages: number): string {
 }
 
 function FileInput({ input, value, docs, set }: { input: WorkflowInput; value: Value; docs: Doc[]; set: (v: Value) => void }) {
-  const [mode, setMode] = useState<"doc" | "text">(docs.length ? "doc" : "text");
+  const [mode, setMode] = useState<"doc" | "text">(docs.length && value.text === undefined ? "doc" : "text");
+  // Each side keeps what it had, so looking at the other one loses nothing.
+  const [other, setOther] = useState<Value>({});
+  const switchTo = (next: "doc" | "text") => {
+    if (next === mode) return;
+    setMode(next);
+    setOther(value);
+    set(next === "doc" ? { documentId: other.documentId ?? docs[0]?.id } : { text: other.text ?? "" });
+  };
   const pickDoc = mode === "doc";
   return (
     <>
       <div className="seg" style={{ marginBottom: 8 }}>
-        <button type="button" className={pickDoc ? "on" : ""} disabled={!docs.length} onClick={() => { setMode("doc"); set({ documentId: docs[0]?.id }); }}>
+        <button type="button" className={pickDoc ? "on" : ""} disabled={!docs.length} onClick={() => switchTo("doc")}>
           <FileText size={13} /> Vault file
         </button>
-        <button type="button" className={pickDoc ? "" : "on"} onClick={() => { setMode("text"); set({ text: "" }); }}>
+        <button type="button" className={pickDoc ? "" : "on"} onClick={() => switchTo("text")}>
           <Type size={13} /> Paste text
         </button>
       </div>

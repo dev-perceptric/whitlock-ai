@@ -473,13 +473,18 @@ export const TEMPLATES: WorkflowTemplate[] = [
   },
 ];
 
+// A {{name}} placeholder, with or without spaces inside. Matches "{{client_name}}" in "For {{client_name}}."; rejects "{client_name}".
+// https://regex101.com/?regex=%5C%7B%5C%7B%5Cs*(%5B%5E%7B%7D%5Cs%5D%2B)%5Cs*%5C%7D%5C%7D&flags=g&testString=For%20%7B%7Bclient_name%7D%7D.
+const NAME_RE = /\{\{\s*([^{}\s]+)\s*\}\}/g;
+
 /**
  * Fills a step prompt. Each {{name}} becomes the input with that name, and
- * {{previous}} becomes the output of the step before.
+ * {{previous}} becomes the output of the step before. The prompt is read once and
+ * values go in exactly as they are, so nothing inside a file is filled in.
  */
 export function fillPrompt(template: string, values: Record<string, string>, previous: string): string {
-  const withInputs = Object.entries(values).reduce((text, [key, value]) => text.replaceAll(`{{${key}}}`, value), template);
-  return withInputs.replaceAll("{{previous}}", previous);
+  const known = new Map([...Object.entries(values), ["previous", previous]]);
+  return template.replace(NAME_RE, (whole, name: string) => known.get(name) ?? whole);
 }
 
 const KEY_MAX = 30;
@@ -493,8 +498,12 @@ export function inputKey(label: string): string {
   // Accepts: underscores at the start or end, as in "_client_notes_".
   // Rejects: underscores in the middle, as in "client_notes".
   // https://regex101.com/?regex=%5E_%2B%7C_%2B%24&flags=g&testString=_client_notes_
-  return key.replace(/^_+|_+$/g, "").slice(0, KEY_MAX) || "input";
+  const trim = (s: string) => s.replace(/^_+|_+$/g, "");
+  return trim(trim(key).slice(0, KEY_MAX)) || "input";
 }
+
+/** A name a saved input already has. It is kept as it is, because the prompts use it. */
+export const isInputKey = (key: unknown): key is string => typeof key === "string" && key.length <= KEY_MAX && /^[a-z0-9_]+$/.test(key);
 
 /** The name a prompt uses for an input. A saved input keeps its name when its label changes, so its prompts still work. */
 export const inputName = (x: { key?: string; label: string }): string => x.key || inputKey(x.label);
@@ -503,9 +512,7 @@ export type NameIssue = { step: number; name: string; message: string };
 
 /** The {{names}} a prompt uses, in order, without repeats. */
 export function promptNames(prompt: string): string[] {
-  // A {{name}} placeholder. Matches "{{client_name}}" in "For {{client_name}}."; rejects "{client_name}".
-  // https://regex101.com/?regex=%5C%7B%5C%7B%5Cs*(%5B%5E%7B%7D%5Cs%5D%2B)%5Cs*%5C%7D%5C%7D&flags=g&testString=For%20%7B%7Bclient_name%7D%7D.
-  return Array.from(new Set(Array.from(prompt.matchAll(/\{\{\s*([^{}\s]+)\s*\}\}/g), (m) => m[1])));
+  return Array.from(new Set(Array.from(prompt.matchAll(NAME_RE), (m) => m[1])));
 }
 
 /**

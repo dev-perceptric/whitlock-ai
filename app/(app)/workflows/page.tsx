@@ -7,6 +7,8 @@ import { figureFor } from "@/lib/workflow-figures";
 import { ensureGallery } from "@/lib/workflows";
 import { AreaIcon } from "@/components/AreaIcon";
 import { ImportWorkflow } from "@/components/ImportWorkflow";
+import { runNotWalledSql } from "@/lib/access";
+import { formatDate } from "@/lib/client";
 import { Meta, MetaItem } from "@/components/Meta";
 import { Drawing } from "@/components/Drawing";
 
@@ -21,8 +23,18 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
       await db.query<{ id: string; name: string; description: string; steps: WorkflowStep[]; practice_area: string; runs: number }>(
         `SELECT w.id, w.name, w.description, w.steps, w.practice_area, count(r.id)::int AS runs
            FROM workflows w LEFT JOIN workflow_runs r ON r.workflow_id = w.id
-          WHERE NOT w.draft
+          WHERE NOT w.draft AND w.archived_at IS NULL
           GROUP BY w.id ORDER BY w.name`,
+      )
+    ).rows,
+  );
+  // Runs stay when their workflow is deleted, and this is the way back to them.
+  const pastRuns = await withOrg(ctx.org.id, async (db) =>
+    (
+      await db.query<{ id: string; name: string; input_label: string; created_at: Date }>(
+        `SELECT r.id, w.name, r.input_label, r.created_at FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
+          WHERE w.archived_at IS NOT NULL AND r.created_by = $1 AND ${runNotWalledSql("r", "$1")} ORDER BY r.created_at DESC`,
+        [ctx.user.id],
       )
     ).rows,
   );
@@ -78,6 +90,21 @@ export default async function WorkflowsPage({ searchParams }: { searchParams: Pr
           </Link>
         ))}
       </div>
+      {pastRuns.length > 0 && (
+        <details className="card">
+          <summary>Your runs of deleted workflows ({pastRuns.length})</summary>
+          {pastRuns.map((r) => (
+            <Link key={r.id} href={`/workflows/runs/${r.id}`} className="rp-file">
+              <span style={{ minWidth: 0, flex: 1 }}>
+                <span className="ellipsis run-name">
+                  {r.name} · {r.input_label}
+                </span>
+                <span className="small muted">{formatDate(r.created_at)}</span>
+              </span>
+            </Link>
+          ))}
+        </details>
+      )}
     </div>
   );
 }

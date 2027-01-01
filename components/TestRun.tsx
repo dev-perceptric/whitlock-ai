@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { FlaskConical, Play } from "lucide-react";
 import { api } from "@/lib/client";
 import { inputName, type InputType, type PracticeArea } from "@/lib/templates";
@@ -21,6 +21,8 @@ type Run = { status: "running" | "done" | "failed"; outputs: { title: string; ou
 type Value = { documentId?: string; documentIds?: string[]; vaultId?: string; text?: string };
 
 const POLL_MS = 2000;
+/** Checks that may fail in a row, about a minute, before the page stops waiting. */
+const MAX_MISSES = 30;
 /** A "several files" input needs at least this many. */
 const MIN_FILES = 2;
 
@@ -54,17 +56,26 @@ export function TestRun({
   const [error, setError] = useState("");
   const hasText = workflow.inputs.some((x) => x.type === "text");
 
+  const misses = useRef(0);
+
   useEffect(() => {
     if (!runId || run?.status === "done" || run?.status === "failed") return;
     const timer = setTimeout(async () => {
       try {
         setRun(await api<Run>(`/api/workflow-runs/${runId}`));
+        misses.current = 0;
+        setError("");
       } catch (err) {
+        // The run goes on without this page, so a lost connection only means checking again.
+        misses.current++;
         setError((err as Error).message);
+        setRun((r) => r && (misses.current < MAX_MISSES ? { ...r } : { ...r, status: "failed", error: "Whitlock lost touch with this test. Please try it again." }));
       }
     }, POLL_MS);
     return () => clearTimeout(timer);
   }, [runId, run]);
+
+  const canStart = !busy && !blocked && run?.status !== "running";
 
   const start = async () => {
     const sample = samples.find((x) => x.id === sampleId);
@@ -74,6 +85,7 @@ export function TestRun({
     setBusy(true);
     setError("");
     setRun(null);
+    misses.current = 0;
     try {
       const r = await api<{ draftId: string; runId: string }>("/api/workflows/test-run", { body: { ...workflow, draftId, values: inputs } });
       onDraft(r.draftId);
@@ -96,8 +108,8 @@ export function TestRun({
       ) : (
         <div className="row test-run-row">
           <Select value={sampleId} onChange={setSampleId} aria-label="Sample file" options={samples.map((x) => ({ value: x.id, label: `${x.filename} · ${x.vault_name}` }))} />
-          {hasText && <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Sample answer for text inputs" aria-label="Sample text" maxLength={5000} />}
-          <button type="button" className="btn secondary sm" onClick={start} disabled={busy || blocked || run?.status === "running"}>
+          {hasText && <input type="text" value={text} onChange={(e) => setText(e.target.value)} placeholder="Sample answer for text inputs" aria-label="Sample text" onKeyDown={(e) => { if (e.key !== "Enter") return; e.preventDefault(); if (canStart) void start(); }} maxLength={5000} />}
+          <button type="button" className="btn secondary sm" onClick={start} disabled={!canStart}>
             <Play size={13} /> {run?.status === "running" ? "Running..." : "Try it"}
           </button>
         </div>

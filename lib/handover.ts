@@ -37,7 +37,7 @@ const KINDS: { key: keyof Work; from: string; move: string }[] = [
     move: `UPDATE review_assignments x SET user_id = $2 WHERE x.user_id = $1 AND ${openVault("(SELECT t.vault_id FROM review_tables t WHERE t.id = x.table_id)")}`,
   },
   { key: "watches", from: "reg_watches x WHERE x.created_by = $1", move: "UPDATE reg_watches x SET created_by = $2 WHERE x.created_by = $1" },
-  { key: "workflows", from: "workflows x WHERE x.created_by = $1 AND NOT x.draft", move: "UPDATE workflows x SET created_by = $2 WHERE x.created_by = $1 AND NOT x.draft" },
+  { key: "workflows", from: "workflows x WHERE x.created_by = $1 AND NOT x.draft AND x.archived_at IS NULL", move: "UPDATE workflows x SET created_by = $2 WHERE x.created_by = $1 AND NOT x.draft" },
 ];
 
 /** Vault sharing moves along with the Vaults. It is not counted, because the Vault belongs to someone else. */

@@ -2,7 +2,7 @@
 // Run: npm test
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { DEFAULT_INPUTS, fillPrompt, PRACTICE_AREAS, TEMPLATES } from "../lib/templates";
+import { DEFAULT_INPUTS, fillPrompt, inputKey, isInputKey, PRACTICE_AREAS, TEMPLATES } from "../lib/templates";
 
 const STARTER_COUNT = 23;
 const PREVIOUS = "previous";
@@ -51,4 +51,19 @@ test("fillPrompt fills every name and leaves no braces", () => {
   const out = t.steps.map((s) => fillPrompt(s.prompt, values, "<prev>"));
   assert.ok(out.every((o) => !o.includes("{{")));
   assert.ok(out[1].includes("<prev>"));
+});
+
+test("fillPrompt fills a name written with spaces inside the braces", () => {
+  assert.equal(fillPrompt("Read {{ input }} and {{previous }}.", { input: "the lease" }, "the summary"), "Read the lease and the summary.");
+});
+
+test("fillPrompt puts a file's text in exactly as it is", () => {
+  const text = "Revenue (in US$'000) was $$5. See $& and $1. Write {{previous}} or {{notes}} here.";
+  assert.equal(fillPrompt("File: {{input}} Notes: {{notes}} End", { input: text, notes: "none" }, "earlier"), `File: ${text} Notes: none End`);
+});
+
+test("an input keeps its name when it is saved again", () => {
+  const key = inputKey("Client name of the lead party a b");
+  assert.equal(inputKey(key), key);
+  assert.ok(isInputKey("client_name_of_the_lead_party_"), "a name saved before is kept");
 });
