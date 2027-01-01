@@ -61,9 +61,10 @@ export async function embedDocument(orgId: string, documentId: string): Promise<
     await withOrg(orgId, (db) =>
       db.query(
         `UPDATE chunks c SET embedding = v.embedding::vector
-           FROM unnest($2::int[], $3::text[]) AS v(seq, embedding)
-          WHERE c.document_id = $1 AND c.seq = v.seq`,
-        [documentId, batch.map((c) => c.seq), vectors.map(toVector)],
+           FROM unnest($2::int[], $3::text[], $4::text[]) AS v(seq, embedding, text)
+          -- The text too: a new version may have replaced the passages in the meantime.
+          WHERE c.document_id = $1 AND c.seq = v.seq AND c.text = v.text`,
+        [documentId, batch.map((c) => c.seq), vectors.map(toVector), batch.map((c) => c.text)],
       ),
     );
   }, Promise.resolve());

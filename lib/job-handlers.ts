@@ -10,7 +10,7 @@ import { syncOrg } from "./connectors";
 import { syncDmsLinks } from "./dms";
 import { indexFirm, indexMarket, MARKET_EVERY_MS, marketPerType } from "./market";
 import { syncApps } from "./nango-files";
-import { runUploadItem } from "./uploads";
+import { runUploadItem, uploadItemFailed } from "./uploads";
 import { embedDocument } from "./embed";
 import { readContract } from "./contract-terms";
 import { documentSetFailed, runDocumentSet } from "./document-set";
@@ -40,6 +40,7 @@ registerJob("workflow", {
 
 registerJob("upload-item", {
   run: (job) => runUploadItem(job.org_id ?? "", id(job.payload.itemId), id(job.payload.userId)),
+  failed: (job) => uploadItemFailed(job.org_id ?? "", id(job.payload.itemId)),
 });
 
 registerJob("embed", {

@@ -1,7 +1,7 @@
 import "server-only";
 import { parseMail, type ParsedMail } from "./mail";
 import { canReadAway, runAway } from "./parse-away";
-import { readFile, type FileType } from "./parse-file";
+import { cutPages, readFile, type FileType } from "./parse-file";
 
 export { ACCEPTED, detectType, MAIL_TYPES, splitTextPages } from "./parse-file";
 
@@ -12,6 +12,11 @@ export const MAX_FILE_BYTES = 209_715_200;
 /** The text of a file, one string per page. */
 export async function extractPages(data: Buffer, mime: FileType): Promise<string[]> {
   return canReadAway() ? runAway({ kind: "pages", mime, data }) : readFile(data, mime);
+}
+
+/** A smaller PDF with only these pages (counted from 1), in the order given. */
+export async function slicePdf(data: Buffer, pages: number[]): Promise<Buffer> {
+  return canReadAway() ? runAway({ kind: "slice", pages, data }) : cutPages(data, pages);
 }
 
 /** A saved email and its attachments. */
