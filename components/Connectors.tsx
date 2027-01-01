@@ -359,6 +359,7 @@ function Browser({ base, label, busy, onImport, onCancel }: { base: string; labe
   const [q, setQ] = useState("");
   const [search, setSearch] = useState("");
   const [items, setItems] = useState<Item[] | null>(null);
+  const [more, setMore] = useState(false);
   const [error, setError] = useState("");
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const folder = trail[trail.length - 1].id;
@@ -369,7 +370,9 @@ function Browser({ base, label, busy, onImport, onCancel }: { base: string; labe
     setError("");
     const load = async () => {
       try {
-        setItems((await api<{ items: Item[] }>(`${base}?${params}`)).items);
+        const r = await api<{ items: Item[]; more: boolean }>(`${base}?${params}`);
+        setItems(r.items);
+        setMore(r.more);
       } catch (err) {
         setError((err as Error).message);
       }
@@ -416,6 +419,7 @@ function Browser({ base, label, busy, onImport, onCancel }: { base: string; labe
         {error && <div className="alert error">{error}</div>}
         {!items && !error && <p className="muted small">Loading...</p>}
         {items?.length === 0 && <p className="muted small">Nothing here.</p>}
+        {items && more && <div className="alert warn small">There are more files than Whitlock can list here. Search by name to find one that is missing.</div>}
         {items?.map((it) =>
           it.folder ? (
             <button key={it.id} className="browse-row" onClick={() => { setSearch(""); setTrail([...trail, { id: it.id, name: it.name }]); }}>

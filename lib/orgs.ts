@@ -82,25 +82,39 @@ export async function outsideAllowed(orgId: string): Promise<OutsideSources> {
   return { web: s.web, edgar: s.edgar, caselaw: s.caselaw && (await caseLawReady()), eulaw: s.eulaw, statutes: s.statutes };
 }
 
-// API paths that belong to a switch. A path matches its prefix exactly or with more after a slash.
+// API paths that belong to a switch. A path matches its prefix exactly or with more after a slash; ":id" stands for any one part.
 const SWITCH_PATHS: { prefix: string; key: Switch }[] = [
   { prefix: "/api/spaces", key: "spaces" },
   { prefix: "/api/guest", key: "spaces" },
   { prefix: "/api/connectors", key: "connectors" },
   { prefix: "/api/connections", key: "connectors" },
+  { prefix: "/api/inbox/check", key: "connectors" },
+  { prefix: "/api/vaults/:id/import", key: "connectors" },
+  { prefix: "/api/vaults/:id/import-app", key: "connectors" },
+  { prefix: "/api/matters/:id/dms", key: "connectors" },
+  { prefix: "/api/dms-links", key: "connectors" },
+  { prefix: "/api/documents/:id/save-to-dms", key: "connectors" },
   { prefix: "/api/word", key: "addin" },
   { prefix: "/api/outlook", key: "addin" },
   { prefix: "/api/citations", key: "caselaw" },
 ];
 
 export function switchForPath(path: string): Switch | null {
-  return SWITCH_PATHS.find((p) => path === p.prefix || path.startsWith(`${p.prefix}/`))?.key ?? null;
+  const parts = path.split("/");
+  const matches = (prefix: string) => prefix.split("/").every((want, i) => want === parts[i] || (want === ":id" && Boolean(parts[i])));
+  return SWITCH_PATHS.find((p) => matches(p.prefix))?.key ?? null;
 }
 
 /** Refuse a request to a feature the firm turned off. */
 export async function assertSwitchOn(orgId: string, req: Request): Promise<void> {
   const key = switchForPath(new URL(req.url).pathname);
-  if (!key) return;
+  // Taking a connection away stays possible while connectors are off.
+  if (!key || (key === "connectors" && req.method === "DELETE")) return;
+  await requireSwitch(orgId, key);
+}
+
+/** Refuse work that uses a feature the firm turned off, whichever page or job asked for it. */
+export async function requireSwitch(orgId: string, key: Switch): Promise<void> {
   const settings = await getFirmSettings(orgId);
   if (!settings[key]) throw new HttpError(FORBIDDEN, `${SWITCH_NAMES[key]} is turned off for this firm. An admin can turn it on in Settings.`);
 }

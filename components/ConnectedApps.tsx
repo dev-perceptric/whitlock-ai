@@ -51,9 +51,10 @@ export function ConnectedApps({ owner }: { owner: boolean }) {
       timer.current = setInterval(async () => {
         if (win && !win.closed) return;
         if (timer.current) clearInterval(timer.current);
-        await check();
-        setNote(`${label}: done. If it is not listed, try again.`);
-        setBusy("");
+        await act(label, async () => {
+          await check();
+          setNote(`${label}: done. If it is not listed, try again.`);
+        });
       }, POLL_MS);
     } catch (err) {
       setError((err as Error).message);

@@ -1,19 +1,38 @@
 import "server-only";
 import { outbound } from "./outbound";
-import { getFirmSettings } from "./orgs";
+import { getFirmSettings, requireSwitch } from "./orgs";
+import { notify } from "./notifications";
 import crypto from "node:crypto";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
-import { requireVault } from "./access";
+import { requireVault, visibleVaultSql } from "./access";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
 import { detectType, MAX_UPLOAD_BYTES } from "./parse";
 import { ingestFile } from "./vaults";
 import { uploadVersion } from "./versions";
 import { open, seal, secretsReady } from "./secretbox";
-import { call, ConnectorError, env, ERROR_MAX, getJson, redirectUri, tokenCall, toTokens, type ConnConfig, type Driver, type RemoteItem, type RemoteMeta, type Tokens } from "./connector-http";
+import {
+  allPages,
+  asList,
+  call,
+  ConnectorError,
+  env,
+  ERROR_MAX,
+  getJson,
+  redirectUri,
+  SignInRefused,
+  tokenCall,
+  toTokens,
+  type ConnConfig,
+  type Driver,
+  type RemoteItem,
+  type RemoteList,
+  type RemoteMeta,
+  type Tokens,
+} from "./connector-http";
 import { documentKey, imanageDriver, netdocsDriver } from "./dms-drivers";
 
-export { ConnectorError, redirectUri, type RemoteItem };
+export { ConnectorError, redirectUri, type RemoteItem, type RemoteList };
 
 export type Provider = "google" | "microsoft" | "imanage" | "netdocuments";
 export const PROVIDERS: readonly Provider[] = ["google", "microsoft", "imanage", "netdocuments"];
@@ -151,27 +170,45 @@ function graphItem(x: GraphItem): RemoteItem {
   };
 }
 
+type GraphPage<T> = { value: T[]; "@odata.nextLink"?: string };
+
+/** Every page of a Graph list. The next address must be Graph's own, because the token goes with it. */
+function graphAll<T>(token: string, path: string, toItem: (x: T) => RemoteItem): Promise<RemoteList> {
+  return allPages<string>(async (next) => {
+    const r = await getJson<GraphPage<T>>(next ?? `${msGraph()}${path}`, token);
+    const link = r["@odata.nextLink"];
+    if (link && !link.startsWith(`${msGraph()}/`)) throw new ConnectorError("Microsoft 365 gave a next page at an unknown address.");
+    return { items: r.value.map(toItem), next: link ?? null };
+  });
+}
+
+const graphFolder = (token: string, path: string) => graphAll<GraphItem>(token, `${path}?$top=${LIST_LIMIT}`, graphItem);
+const folderRow = (id: string, name: string, modified = ""): RemoteItem => ({ id, name, folder: true, size: 0, modified, importable: false });
+
 const VIRTUAL_ROOT: RemoteItem[] = [
   { id: "shared", name: "Shared with me", folder: true, size: 0, modified: "", importable: false },
   { id: "sites", name: "SharePoint sites", folder: true, size: 0, modified: "", importable: false },
 ];
 
-const GRAPH_LISTS: Record<string, (token: string, folder: string) => Promise<RemoteItem[]>> = {
+const GRAPH_LISTS: Record<string, (token: string) => Promise<RemoteList>> = {
   "": async (token) => {
-    const r = await getJson<{ value: GraphItem[] }>(`${msGraph()}/me/drive/root/children?$top=${LIST_LIMIT}`, token);
-    return [...VIRTUAL_ROOT, ...r.value.map(graphItem)];
+    const mine = await graphFolder(token, "/me/drive/root/children");
+    return asList([...VIRTUAL_ROOT, ...mine], mine.more);
   },
-  shared: async (token) => (await getJson<{ value: GraphItem[] }>(`${msGraph()}/me/drive/sharedWithMe?$top=${LIST_LIMIT}`, token)).value.map(graphItem),
-  sites: async (token) =>
-    (await getJson<{ value: GraphSite[] }>(`${msGraph()}/sites?search=*&$top=${LIST_LIMIT}`, token)).value.map((s) => ({
-      id: `site:${s.id}`,
-      name: s.displayName || s.name || "Site",
-      folder: true,
-      size: 0,
-      modified: s.lastModifiedDateTime ?? "",
-      importable: false,
-    })),
+  shared: (token) => graphFolder(token, "/me/drive/sharedWithMe"),
+  sites: (token) =>
+    graphAll<GraphSite>(token, `/sites?search=*&$top=${LIST_LIMIT}`, (s) => folderRow(`site:${s.id}`, s.displayName || s.name || "Site", s.lastModifiedDateTime)),
 };
+
+/** A site's document libraries. With only one, open it straight away. */
+async function siteLibraries(token: string, site: string): Promise<RemoteList> {
+  const libraries = await graphAll<GraphSite>(token, `/sites/${encodeURIComponent(site)}/drives?$top=${LIST_LIMIT}`, (d) =>
+    folderRow(`drive:${d.id}`, d.name || "Documents", d.lastModifiedDateTime),
+  );
+  return libraries.length === 1 ? libraryRoot(token, libraries[0].id) : libraries;
+}
+
+const libraryRoot = (token: string, folder: string) => graphFolder(token, `/drives/${encodeURIComponent(folder.slice("drive:".length))}/root/children`);
 
 // Doubles each single quote for an OData string. Matches the "'" in "O'Neil"; nothing in "Smith".
 // https://regex101.com/?regex=%27&testString=O%27Neil
@@ -196,17 +233,12 @@ const microsoft: Driver = {
     return { email: me.mail ?? me.userPrincipalName ?? "", name: me.displayName ?? "" };
   },
   list: async (token, folder, q) => {
-    if (q) {
-      const r = await getJson<{ value: GraphItem[] }>(`${msGraph()}/me/drive/root/search(q='${encodeURIComponent(odataQuote(q))}')?$top=${LIST_LIMIT}`, token);
-      return r.value.map(graphItem);
-    }
-    if (GRAPH_LISTS[folder]) return GRAPH_LISTS[folder](token, folder);
-    if (folder.startsWith("site:")) {
-      const site = encodeURIComponent(folder.slice("site:".length));
-      return (await getJson<{ value: GraphItem[] }>(`${msGraph()}/sites/${site}/drive/root/children?$top=${LIST_LIMIT}`, token)).value.map(graphItem);
-    }
+    if (q) return graphFolder(token, `/me/drive/root/search(q='${encodeURIComponent(odataQuote(q))}')`);
+    if (GRAPH_LISTS[folder]) return GRAPH_LISTS[folder](token);
+    if (folder.startsWith("site:")) return siteLibraries(token, folder.slice("site:".length));
+    if (folder.startsWith("drive:")) return libraryRoot(token, folder);
     const { drive, item } = splitGraphId(folder);
-    return (await getJson<{ value: GraphItem[] }>(`${msGraph()}/drives/${drive}/items/${item}/children?$top=${LIST_LIMIT}`, token)).value.map(graphItem);
+    return graphFolder(token, `/drives/${drive}/items/${item}/children`);
   },
   meta: async (token, id) => {
     const { drive, item } = splitGraphId(id);
@@ -240,6 +272,7 @@ export function startAuth(provider: Provider): { url: string; state: string; ver
 
 /** Finish a sign-in: trade the code for tokens and save the connection (one per person per provider). */
 export async function finishAuth(orgId: string, userId: string, provider: Provider, code: string, verifier: string): Promise<string> {
+  await requireSwitch(orgId, "connectors");
   const d = driverFor(provider);
   const reply = await tokenCall(d, { grant_type: "authorization_code", code, redirect_uri: redirectUri(provider), code_verifier: verifier });
   const tokens = toTokens(reply);
@@ -248,10 +281,18 @@ export async function finishAuth(orgId: string, userId: string, provider: Provid
     const r = await db.query<{ id: string }>(
       `INSERT INTO connections (org_id, user_id, provider, account_email, account_name, tokens, config) VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (org_id, user_id, provider) DO UPDATE SET account_email = EXCLUDED.account_email, account_name = EXCLUDED.account_name,
-         tokens = EXCLUDED.tokens, config = EXCLUDED.config, status = 'active', last_error = NULL
+         tokens = EXCLUDED.tokens, config = EXCLUDED.config, status = 'active', last_error = NULL, mail_error = NULL
        RETURNING id`,
       [orgId, userId, provider, who.email, who.name, seal(tokens), JSON.stringify(who.config ?? {})],
     );
+    // Files brought in with this account before it was disconnected start syncing again.
+    if (who.email) {
+      await db.query(
+        `UPDATE documents d SET source_connection_id = $1 FROM vaults v
+          WHERE v.id = d.vault_id AND d.source_connection_id IS NULL AND d.source_provider = $2 AND d.source_account = $3 AND ${visibleVaultSql("v", "$4")}`,
+        [r.rows[0].id, provider, who.email, userId],
+      );
+    }
     await audit(db, orgId, userId, "connector.connected", PROVIDER_LABEL[provider], { connectionId: r.rows[0].id, account: who.email });
     return r.rows[0].id;
   });
@@ -292,20 +333,54 @@ export async function requireConnection(db: Db, userId: string, connectionId: st
   return r.rows[0];
 }
 
-/** A working access token, refreshed if it is about to run out. A failed refresh marks the connection. */
-export async function accessToken(orgId: string, conn: { id: string; provider: Provider; tokens: string; config?: ConnConfig }): Promise<string> {
-  const tokens = open<Tokens>(conn.tokens);
-  if (tokens.expires_at - REFRESH_EARLY_MS > Date.now()) return tokens.access_token;
+type TokenConn = { id: string; provider: Provider; tokens: string; config?: ConnConfig };
+
+/** The saved tokens, or null when they were sealed with another CONNECTOR_KEY. */
+function openTokens(sealed: string): Tokens | null {
+  try {
+    return open<Tokens>(sealed);
+  } catch {
+    return null;
+  }
+}
+
+/** Mark a connection whose sign-in is over and tell its owner once. Returns the newer tokens instead if another run just refreshed them. */
+async function signInOver(orgId: string, conn: TokenConn): Promise<string> {
+  const label = PROVIDER_LABEL[conn.provider];
+  const message = `Sign-in to ${label} expired. Connect it again.`;
+  const newer = await withOrg(orgId, async (db) => {
+    const r = await db.query<{ tokens: string; status: string; user_id: string }>("SELECT tokens, status, user_id FROM connections WHERE id = $1 FOR UPDATE", [conn.id]);
+    const now = r.rows[0];
+    if (now && now.tokens !== conn.tokens) return now.tokens;
+    if (now?.status !== "active") return null;
+    await db.query("UPDATE connections SET status = 'error', last_error = $2 WHERE id = $1", [conn.id, message]);
+    const body = "Syncing has stopped. Open Settings to connect it again.";
+    await notify(db, orgId, [now.user_id], { kind: "app_broken", title: message, body, link: "/settings#connections" }, process.env.APP_URL ?? "");
+    return null;
+  });
+  if (newer) return newer;
+  throw new ConnectorError(message);
+}
+
+/**
+ * A working access token, refreshed if it is about to run out. Only a refusal from the sign-in service ends the
+ * connection; when the service is slow or down the connection stays and the next run tries again.
+ */
+export async function accessToken(orgId: string, conn: TokenConn): Promise<string> {
+  const tokens = openTokens(conn.tokens);
+  if (tokens && tokens.expires_at - REFRESH_EARLY_MS > Date.now()) return tokens.access_token;
   const d = driverFor(conn.provider, conn.config);
   try {
-    if (!tokens.refresh_token) throw new ConnectorError("No refresh token.");
+    if (!tokens?.refresh_token) throw new SignInRefused("No refresh token.");
     const next = toTokens(await tokenCall(d, { grant_type: "refresh_token", refresh_token: tokens.refresh_token }), tokens);
     await withOrg(orgId, (db) => db.query("UPDATE connections SET tokens = $2, status = 'active', last_error = NULL WHERE id = $1", [conn.id, seal(next)]));
     return next.access_token;
-  } catch {
-    const message = `Sign-in to ${PROVIDER_LABEL[conn.provider]} expired. Connect it again.`;
-    await withOrg(orgId, (db) => db.query("UPDATE connections SET status = 'error', last_error = $2 WHERE id = $1", [conn.id, message]));
-    throw new ConnectorError(message);
+  } catch (err) {
+    if (!(err instanceof SignInRefused)) {
+      console.error(`[connectors] ${conn.provider} refresh: ${(err as Error).message}`);
+      throw new ConnectorError(`${PROVIDER_LABEL[conn.provider]} didn't answer. Please try again in a few minutes.`);
+    }
+    return accessToken(orgId, { ...conn, tokens: await signInOver(orgId, conn) });
   }
 }
 
@@ -319,8 +394,8 @@ export async function disconnect(orgId: string, userId: string, connectionId: st
   });
   if (conn.provider === "google") {
     // Best effort: also tell Google to drop the grant.
-    const token = open<Tokens>(conn.tokens);
-    await outbound(`${env("GOOGLE_REVOKE_URL", "https://oauth2.googleapis.com/revoke")}?token=${encodeURIComponent(token.refresh_token ?? token.access_token)}`, { method: "POST" }).catch(() => null);
+    const token = openTokens(conn.tokens);
+    if (token) await outbound(`${env("GOOGLE_REVOKE_URL", "https://oauth2.googleapis.com/revoke")}?token=${encodeURIComponent(token.refresh_token ?? token.access_token)}`, { method: "POST" }).catch(() => null);
   }
 }
 
@@ -328,7 +403,8 @@ export async function disconnect(orgId: string, userId: string, connectionId: st
 // Browse, import and sync
 // ---------------------------------------------------------------------------
 
-export async function browse(orgId: string, userId: string, connectionId: string, folder: string, q: string): Promise<RemoteItem[]> {
+export async function browse(orgId: string, userId: string, connectionId: string, folder: string, q: string): Promise<RemoteList> {
+  await requireSwitch(orgId, "connectors");
   const conn = await withOrg(orgId, (db) => requireConnection(db, userId, connectionId));
   return driverFor(conn.provider, conn.config).list(await accessToken(orgId, conn), folder, q);
 }
@@ -340,6 +416,7 @@ export async function pickerToken(orgId: string, userId: string, connectionId: s
   return accessToken(orgId, conn);
 }
 
+export const ALREADY_HERE = "Already in this Vault.";
 export type ImportResult = { id: string; filename: string; ok: boolean; error?: string; documentId?: string };
 
 async function fetchRemote(token: string, driver: Driver, id: string) {
@@ -351,27 +428,38 @@ async function fetchRemote(token: string, driver: Driver, id: string) {
   return { meta, data };
 }
 
+type Existing = { id: string; filename: string; source_id: string; source_connection_id: string | null };
+
 /** Import picked files into a Vault. Each keeps its source id so sync can bring in new versions. */
 export async function importFiles(orgId: string, userId: string, vaultId: string, connectionId: string, ids: string[], folderId: string | null): Promise<ImportResult[]> {
+  await requireSwitch(orgId, "connectors");
   const { conn, have } = await withOrg(orgId, async (db) => {
     await requireVault(db, userId, vaultId, "edit");
     const c = await requireConnection(db, userId, connectionId);
-    const existing = await db.query<{ source_id: string }>("SELECT source_id FROM documents WHERE vault_id = $1 AND source_provider = $2", [vaultId, c.provider]);
-    return { conn: c, have: new Set(existing.rows.map((r) => documentKey(c.provider, r.source_id))) };
+    const existing = await db.query<Existing>("SELECT id, filename, source_id, source_connection_id FROM documents WHERE vault_id = $1 AND source_provider = $2", [vaultId, c.provider]);
+    return { conn: c, have: new Map(existing.rows.map((r) => [documentKey(c.provider, r.source_id), r])) };
   });
   const driver = driverFor(conn.provider, conn.config);
   const token = await accessToken(orgId, conn);
+  /** A file whose account was disconnected: check this account can read it, then let it sync again. */
+  const relink = async (old: Existing, id: string): Promise<ImportResult> => {
+    if ((await driver.meta(token, old.source_id)).gone) throw new ConnectorError("This file was deleted.");
+    await withOrg(orgId, (db) => db.query("UPDATE documents SET source_connection_id = $2, source_account = $3 WHERE id = $1", [old.id, conn.id, conn.account_email]));
+    return { id, filename: old.filename, ok: true, documentId: old.id };
+  };
   const one = async (id: string): Promise<ImportResult> => {
-    if (have.has(documentKey(conn.provider, id))) return { id, filename: id, ok: false, error: "Already in this Vault." };
+    const old = have.get(documentKey(conn.provider, id));
+    if (old?.source_connection_id) return { id, filename: old.filename, ok: false, error: ALREADY_HERE };
     try {
+      if (old) return await relink(old, id);
       const { meta, data } = await fetchRemote(token, driver, id);
       const result = await ingestFile(orgId, userId, vaultId, new File([new Uint8Array(data)], meta.name), folderId);
       if (result.documentId) {
         await withOrg(orgId, (db) =>
           db.query(
-            `UPDATE documents SET source_provider = $2, source_id = $3, source_version = $4, source_url = $5, source_connection_id = $6, source_label = $7, source_synced_at = now()
+            `UPDATE documents SET source_provider = $2, source_id = $3, source_version = $4, source_url = $5, source_connection_id = $6, source_label = $7, source_account = $8, source_synced_at = now()
               WHERE id = $1`,
-            [result.documentId, conn.provider, id, meta.version, meta.url, conn.id, meta.label ?? null],
+            [result.documentId, conn.provider, id, meta.version, meta.url, conn.id, meta.label ?? null, conn.account_email],
           ),
         );
       }
@@ -439,6 +527,15 @@ export async function syncOrg(orgId: string): Promise<number> {
       `SELECT ${CONN_COLUMNS} FROM connections WHERE status = 'active'`,
     ),
   );
-  const changed = await Promise.all(conns.rows.map((c) => syncConnection(orgId, c).catch(() => 0)));
+  const one = async (c: ConnectionRow & { tokens: string }): Promise<number> => {
+    try {
+      return await syncConnection(orgId, c);
+    } catch (err) {
+      // An expired sign-in has its own message already.
+      await withOrg(orgId, (db) => db.query("UPDATE connections SET last_error = $2 WHERE id = $1 AND status = 'active'", [c.id, (err as Error).message.slice(0, ERROR_MAX)]));
+      return 0;
+    }
+  };
+  const changed = await Promise.all(conns.rows.map(one));
   return changed.reduce((a, b) => a + b, 0);
 }
