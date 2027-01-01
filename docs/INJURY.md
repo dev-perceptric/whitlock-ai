@@ -11,24 +11,34 @@ Tools for plaintiff injury work: case details, a medical chronology, bill totals
 - Each case has one records Vault. A new case gets its own, open to the matter's team. Everyone
   who can open that Vault can see the case. A person behind the matter's ethical wall can't.
 - The records Vault can't be moved to another matter, because that would hide the case from the team.
+- Editing the details saves only what you changed. If someone else changed them after you opened the
+  form, your save is refused and you're asked to refresh first.
 
 ## Reading the records
 
 - Add the medical records and bills to the records Vault, then choose "Read new files". The card shows
   roughly how much of the firm's monthly AI allowance the read will use.
 - Whitlock pulls out visits, injuries and bills. Each one has its date, provider, quote and page.
-- A fact is marked "Check this" when its quote, date or amount could not be matched to the page. Open
-  the source, fix the fact if needed, and save it to clear the mark.
+- A fact is marked "Check this" when its quote can't be found on the page, or when its date or amount
+  doesn't match the words in the file. Open the source, fix the fact if needed, and save it to clear the mark.
+- These checks run when a file is read. Files read before a check was added aren't checked again on their own.
 - Facts you add or change are kept when a file is read again. If a new version no longer has the words
   of one, or the new read finds something close to it, that fact is marked "Check this".
 - If the AI can't read some pages, the chronology gets a note with the page numbers. If it can't read a
   whole file, the card names the file and the others are still read.
 - A file that needs more AI tokens than the firm has left this month isn't started.
 - Scanned pages need text on them. A page with no text can't be read, so run text recognition (OCR) first.
+  A file with no text at all is named on the card and stays on the list of files to read.
+- If the server restarts during a read, the read goes on with the files that are left. If it can't, the
+  card says it stopped and you can start it again.
 
 ## Specials and gaps
 
 - "Specials" adds up the amounts billed, by provider. It does not know what was paid or written off.
+- Bills dated before the date of loss are left out of the total and the demand letter. They're listed
+  under the total with the reason, and "Count it" adds one on purpose.
+- Bills with no date count. The card and the demand letter's checks say how many there are, so you can
+  make sure none came before the date of loss.
 - Bills with the same provider, date and amount are marked as possible duplicates. They all count
   until someone chooses "Leave out". "Keep both" removes the mark.
 - A bill that equals the charges next to it is marked "Check this", because it may be their total. It
@@ -39,6 +49,7 @@ Tools for plaintiff injury work: case details, a medical chronology, bill totals
 
 - A person enters the limitations date. Whitlock does not work it out, because the rules differ by
   state and by type of claim.
+- The days left are counted from today's date where you are.
 - The matter's team is alerted 180, 90, 30 and 7 days before. If the team is empty, the alert goes to
   whoever added the case, then to the firm's admins.
 - The date shows on Key dates and in each person's calendar link. An overdue date stays in view.

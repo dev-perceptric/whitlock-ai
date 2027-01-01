@@ -122,17 +122,17 @@ function californiaTop(c: Court, l: Layout): (Paragraph | Table)[] {
 const same = (a: string, b: string) => a.replace(/[*_.:\s]+/g, " ").trim().toLowerCase() === b.replace(/[*_.:\s]+/g, " ").trim().toLowerCase();
 
 /** A table of plain columns. Lines between the rows would push California type off its numbers. */
-function columns(rows: string[][], l: Layout): Table {
+function columns(rows: string[][], l: Layout, known: ReadonlySet<number>): Table {
   const n = Math.max(...rows.map((r) => r.length));
   const width = Math.floor(l.textWidth / n);
   const borders = l.numbered ? {} : { top: RULE, bottom: RULE, left: RULE, right: RULE };
   return grid(
     Array.from({ length: n }, () => width),
-    rows.map((r, i) => new TableRow({ tableHeader: i === 0, cantSplit: true, children: Array.from({ length: n }, (_, k) => cell([new Paragraph({ spacing: l.tight, children: runs(r[k] ?? "", { bold: i === 0 }) })], width, { left: inch(0.08), borders })) })),
+    rows.map((r, i) => new TableRow({ tableHeader: i === 0, cantSplit: true, children: Array.from({ length: n }, (_, k) => cell([new Paragraph({ spacing: l.tight, children: runs(r[k] ?? "", { bold: i === 0 }, known) })], width, { left: inch(0.08), borders })) })),
   );
 }
 
-function block(item: Line, l: Layout): Paragraph[] {
+function block(item: Line, l: Layout, known: ReadonlySet<number>): Paragraph[] {
   const text = { spacing: l.body, widowControl: !l.numbered };
   const close = { spacing: { ...l.tight, after: l.gap }, widowControl: !l.numbered };
   switch (item.kind) {
@@ -141,28 +141,28 @@ function block(item: Line, l: Layout): Paragraph[] {
     case "row":
       return [];
     case "heading":
-      return [new Paragraph({ ...text, keepNext: true, alignment: item.level <= 2 ? AlignmentType.CENTER : AlignmentType.LEFT, children: runs(item.level <= 2 ? item.text.toUpperCase() : item.text, { bold: true }) })];
+      return [new Paragraph({ ...text, keepNext: true, alignment: item.level <= 2 ? AlignmentType.CENTER : AlignmentType.LEFT, children: runs(item.level <= 2 ? item.text.toUpperCase() : item.text, { bold: true }, known) })];
     case "number":
-      return [new Paragraph({ ...text, indent: { firstLine: INDENT }, tabStops: [{ type: TabStopType.LEFT, position: INDENT * 2 }], children: [plain(`${item.label}\t`), ...runs(item.text)] })];
+      return [new Paragraph({ ...text, indent: { firstLine: INDENT }, tabStops: [{ type: TabStopType.LEFT, position: INDENT * 2 }], children: [plain(`${item.label}\t`), ...runs(item.text, {}, known)] })];
     case "bullet":
-      return [new Paragraph({ ...close, indent: { left: INDENT * 2, hanging: INDENT / 2 }, tabStops: [{ type: TabStopType.LEFT, position: INDENT * 2 }], children: [plain("•\t"), ...runs(item.text)] })];
+      return [new Paragraph({ ...close, indent: { left: INDENT * 2, hanging: INDENT / 2 }, tabStops: [{ type: TabStopType.LEFT, position: INDENT * 2 }], children: [plain("•\t"), ...runs(item.text, {}, known)] })];
     case "quote":
-      return [new Paragraph({ ...close, indent: { left: INDENT * 2, right: INDENT * 2 }, children: runs(item.text) })];
+      return [new Paragraph({ ...close, indent: { left: INDENT * 2, right: INDENT * 2 }, children: runs(item.text, {}, known) })];
     case "text":
-      return [new Paragraph({ ...text, indent: { firstLine: INDENT }, children: runs(item.text) })];
+      return [new Paragraph({ ...text, indent: { firstLine: INDENT }, children: runs(item.text, {}, known) })];
   }
 }
 
 /** The draft itself, without a first heading that only repeats the title in the caption. */
-function body(markdown: string, c: Court, l: Layout): (Paragraph | Table)[] {
+function body(markdown: string, c: Court, l: Layout, known: ReadonlySet<number>): (Paragraph | Table)[] {
   const all = linesOf(markdown).filter((x) => x.kind !== "blank");
   const lines = all[0]?.kind === "heading" && same(all[0].text, c.title) ? all.slice(1) : all;
   const out: (Paragraph | Table)[] = [];
   for (let i = 0; i < lines.length; i++) {
     const rows: string[][] = [];
     for (let x = lines[i]; x?.kind === "row"; x = lines[++i]) rows.push(x.cells);
-    if (rows.length) out.push(columns(rows, l), blank(l));
-    if (lines[i]) out.push(...block(lines[i], l));
+    if (rows.length) out.push(columns(rows, l, known), blank(l));
+    if (lines[i]) out.push(...block(lines[i], l, known));
   }
   return out;
 }
@@ -215,18 +215,18 @@ function page(c: Court, l: Layout): Pick<ISectionOptions, "properties" | "header
   };
 }
 
-/** Build a court filing in Word from a Markdown draft. */
-export async function courtDocx(markdown: string, c: Court): Promise<Buffer> {
+/** Build a court filing in Word from a Markdown draft, without the citation marks for `known` sources. */
+export async function courtDocx(markdown: string, c: Court, known: ReadonlySet<number> = new Set()): Promise<Buffer> {
   const l = LAYOUTS[c.paper];
   const top = l.numbered ? californiaTop(c, l) : [...courtName(c, l), blank(l), blank(l)];
   const doc = new Document({
     title: c.title.trim(),
     creator: "Whitlock",
     styles: { default: { document: { run: { font: FONT, size: SIZE } } } },
-    sections: [{ ...page(c, l), children: [...top, caption(c, l), ...(l.numbered ? [] : [blank(l), blank(l)]), ...body(markdown, c, l), ...signature(c, l)] }],
+    sections: [{ ...page(c, l), children: [...top, caption(c, l), ...(l.numbered ? [] : [blank(l), blank(l)]), ...body(markdown, c, l, known), ...signature(c, l)] }],
   });
   return Packer.toBuffer(doc);
 }
 
 /** A draft as Word: a court filing when there are court details, or a plain document. */
-export const draftDocx = (markdown: string, title: string, court: Court | null) => (court ? courtDocx(markdown, court) : markdownToDocx(markdown, title));
+export const draftDocx = (markdown: string, title: string, court: Court | null, known: ReadonlySet<number> = new Set()) => (court ? courtDocx(markdown, court, known) : markdownToDocx(markdown, title, known));

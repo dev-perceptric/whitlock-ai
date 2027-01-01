@@ -7,17 +7,19 @@ import { notWalledSql } from "./access";
 import { accessToken, msGraph, type Provider } from "./connectors";
 import { findDates } from "./contract-terms";
 import { query, withOrg, type Db } from "./db";
-import { notFound } from "./errors";
+import { HttpError, notFound } from "./errors";
 import { withFirm } from "./firm-profile";
 import { listMatters } from "./matters";
 import { notify } from "./notifications";
+import { getFirmSettings } from "./orgs";
 import { guardUsage, inOrg, trackUsage } from "./usage";
 
 // Inbox triage: once a day, read each person's new Microsoft 365 email, find the ones that need
 // action, put each under its matter, and note any deadline so it shows on the Key dates page.
 
 const DAY_MS = 86_400_000;
-const MAX_MESSAGES = 50;
+/** Emails per page, and per question to the AI. */
+const PAGE_SIZE = 50;
 const PREVIEW_MAX = 1_000;
 const ACTION_MAX = 300;
 const SUBJECT_MAX = 500;
@@ -144,19 +146,22 @@ type GraphMessage = {
 
 class NoMailScope extends Error {}
 
-/** New inbox email since the last read, newest first. */
-export async function readInbox(token: string, since: Date): Promise<Mail[]> {
+/** One page of inbox email since a time, oldest first, and the address of the next page. */
+export async function readInbox(token: string, since: Date, next: string | null = null): Promise<{ mail: Mail[]; next: string | null }> {
   const params = new URLSearchParams({
     $filter: `receivedDateTime ge ${since.toISOString()}`,
     $select: "id,subject,from,receivedDateTime,bodyPreview,webLink",
-    $orderby: "receivedDateTime desc",
-    $top: String(MAX_MESSAGES),
+    $orderby: "receivedDateTime asc",
+    $top: String(PAGE_SIZE),
   });
-  const res = await outbound(`${msGraph()}/me/mailFolders/inbox/messages?${params}`, { headers: { Authorization: `Bearer ${token}` } });
+  const res = await outbound(next ?? `${msGraph()}/me/mailFolders/inbox/messages?${params}`, { headers: { Authorization: `Bearer ${token}` } });
   if (res.status === FORBIDDEN) throw new NoMailScope(MAIL_SCOPE_MESSAGE);
   if (!res.ok) throw new Error(`Microsoft 365 answered ${res.status} when reading the inbox.`);
-  const data = (await res.json()) as { value?: GraphMessage[] };
-  return (data.value ?? []).map((m) => ({
+  const data = (await res.json()) as { value?: GraphMessage[]; "@odata.nextLink"?: string };
+  const link = data["@odata.nextLink"] ?? null;
+  // The token goes with each call, so the next page must be at Graph's own address.
+  if (link && !link.startsWith(`${msGraph()}/`)) throw new Error("Microsoft 365 gave a next page at an unknown address.");
+  const mail = (data.value ?? []).map((m) => ({
     id: m.id,
     subject: (m.subject ?? "").slice(0, SUBJECT_MAX),
     from: m.from?.emailAddress?.name || m.from?.emailAddress?.address || "",
@@ -164,35 +169,70 @@ export async function readInbox(token: string, since: Date): Promise<Mail[]> {
     preview: (m.bodyPreview ?? "").slice(0, PREVIEW_MAX),
     webLink: m.webLink ?? "",
   }));
+  return { mail, next: link };
 }
 
 type Conn = { id: string; user_id: string; provider: Provider; tokens: string; mail_read_at: Date | null };
 
-/** Triage one person's inbox. Returns how many new emails need action. */
-async function triageConnection(orgId: string, conn: Conn, base: string, now: Date): Promise<number> {
-  try {
-    const token = await accessToken(orgId, conn);
-    const since = conn.mail_read_at ?? new Date(now.getTime() - DAY_MS);
-    const mail = await readInbox(token, since);
-    const matters = await withOrg(orgId, (db) => listMatters(db, conn.user_id, "", "open"));
+/**
+ * Read and sort one person's new email, a page at a time. Each page is saved before the next is read, so a run that
+ * stops part-way picks up from there. Returns how many new emails need action.
+ */
+async function readNewMail(orgId: string, conn: Conn, now: Date): Promise<number> {
+  const token = await accessToken(orgId, conn);
+  const since = conn.mail_read_at ?? new Date(now.getTime() - DAY_MS);
+  const matters = await withOrg(orgId, (db) => listMatters(db, conn.user_id, "", "open"));
+  const page = async (next: string | null): Promise<number> => {
+    const { mail, next: more } = await readInbox(token, since, next);
     const found = (await inOrg(orgId, () => triage(mail, matters, now), conn.user_id)).filter((t) => t.needsAction);
-    const byId = new Map(mail.map((m) => [m.id, m]));
-    return await withOrg(orgId, async (db) => {
-      const added = await saveItems(db, orgId, conn.user_id, found, byId);
-      await db.query("UPDATE connections SET mail_read_at = $2 WHERE id = $1", [conn.id, now]);
-      if (added) {
-        const title = `${added} new email${added === 1 ? "" : "s"} need${added === 1 ? "s" : ""} action`;
-        await notify(db, orgId, [conn.user_id], { kind: "inbox", title, body: "Whitlock sorted your new email by matter.", link: "/inbox" }, base);
-      }
-      return added;
+    const last = mail.length ? new Date(mail[mail.length - 1].received) : since;
+    const upTo = more ? last : now;
+    const added = await withOrg(orgId, async (db) => {
+      const n = await saveItems(db, orgId, conn.user_id, found, new Map(mail.map((m) => [m.id, m])));
+      await db.query("UPDATE connections SET mail_read_at = $2, mail_error = NULL WHERE id = $1", [conn.id, upTo]);
+      return n;
     });
+    return more ? added + (await page(more)) : added;
+  };
+  return page(null);
+}
+
+const INBOX_FAILED = "Whitlock couldn't finish reading your inbox, so some email may be missing here.";
+
+/** Triage one person's inbox and tell them what needs action. A failure is kept on the connection, for the Inbox page. */
+async function triageConnection(orgId: string, conn: Conn, base: string, now: Date): Promise<number> {
+  const before = await countItems(orgId, conn.user_id);
+  try {
+    await readNewMail(orgId, conn, now);
   } catch (err) {
-    if (err instanceof NoMailScope) {
-      await withOrg(orgId, (db) => db.query("UPDATE connections SET last_error = $2 WHERE id = $1", [conn.id, err.message]));
-    }
+    const noScope = err instanceof NoMailScope;
+    const why = err instanceof HttpError || err instanceof AiError ? err.message : "Please try again in a few minutes.";
+    const message = noScope ? err.message : `${INBOX_FAILED} ${why}`;
+    await withOrg(orgId, (db) => db.query("UPDATE connections SET mail_error = $2, last_error = CASE WHEN $3 THEN $2 ELSE last_error END WHERE id = $1", [conn.id, message, noScope]));
     console.error(`[triage] ${orgId}/${conn.user_id}: ${(err as Error).message}`);
-    return 0;
   }
+  // Pages saved before a failure still count.
+  const added = (await countItems(orgId, conn.user_id)) - before;
+  if (added > 0) {
+    const title = `${added} new email${added === 1 ? "" : "s"} need${added === 1 ? "s" : ""} action`;
+    await withOrg(orgId, (db) => notify(db, orgId, [conn.user_id], { kind: "inbox", title, body: "Whitlock sorted your new email by matter.", link: "/inbox" }, base));
+  }
+  return added;
+}
+
+async function countItems(orgId: string, userId: string): Promise<number> {
+  return withOrg(orgId, async (db) => (await db.query<{ n: number }>("SELECT count(*)::int AS n FROM inbox_items WHERE user_id = $1", [userId])).rows[0].n);
+}
+
+/** Why this person's inbox could not be read, or null when the last read worked. */
+export async function inboxProblem(db: Db, userId: string): Promise<string | null> {
+  const r = await db.query<{ status: string; last_error: string | null; mail_error: string | null }>(
+    "SELECT status, last_error, mail_error FROM connections WHERE user_id = $1 AND provider = 'microsoft'",
+    [userId],
+  );
+  const c = r.rows[0];
+  if (!c) return "Connect Microsoft 365 in Settings so Whitlock can read your inbox.";
+  return c.status === "active" ? c.mail_error : (c.last_error ?? "Your Microsoft 365 sign-in expired. Connect it again.");
 }
 
 async function saveItems(db: Db, orgId: string, userId: string, found: Triaged[], mail: Map<string, Mail>): Promise<number> {
@@ -224,6 +264,7 @@ const CONN_SQL = "SELECT id, user_id, provider, tokens, mail_read_at FROM connec
 
 /** Triage every Microsoft 365 inbox in one firm, or one person's. */
 export async function triageFirm(orgId: string, base: string, userId: string | null = null, now = new Date()): Promise<number> {
+  if (!(await getFirmSettings(orgId)).connectors) return 0;
   const conns = await withOrg(orgId, async (db) => (await db.query<Conn>(`${CONN_SQL} AND ($1::uuid IS NULL OR user_id = $1)`, [userId])).rows);
   return conns.reduce(async (prev, c) => (await prev) + (await triageConnection(orgId, c, base, now)), Promise.resolve(0));
 }

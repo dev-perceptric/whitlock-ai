@@ -1,4 +1,5 @@
 import "server-only";
+import { visibleVaultSql } from "./access";
 import { query, withOrg, type Db } from "./db";
 import { searchEuLaw, type EuHit } from "./eulaw";
 import { notify } from "./notifications";
@@ -12,16 +13,26 @@ export type RegSource = (typeof REG_SOURCES)[number];
 
 export type RegHit = { ref: string; title: string; url: string; published_on: string };
 export type Affected = { document_id: string; filename: string; vault_id: string; reason: string };
-export type RegWatch = { id: string; source: RegSource; topic: string; checked_at: string | null; hits: (RegHit & { id: string; affected: Affected[] })[] };
+export type RegWatch = {
+  id: string;
+  source: RegSource;
+  topic: string;
+  checked_at: string | null;
+  last_error: string | null;
+  hits: (RegHit & { id: string; affected: Affected[]; affected_total: number })[];
+  hits_total: number;
+};
 
 const TOPIC_MIN = 3;
 const TOPIC_MAX = 120;
 const TITLE_MAX = 400;
 const WATCH_MAX = 20;
-const PER_CHECK = 20;
+const PAGE_SIZE = 100;
 const AFFECTED_MAX = 10;
 const HITS_SHOWN = 10;
 const LOOKBACK_DAYS = 30;
+/** EUR-Lex can list a law weeks after the date on it, so each check looks back this much further. */
+const EU_LATE_DAYS = 60;
 const DAY_MS = 86_400_000;
 const TIMEOUT_MS = 20_000;
 const ISO_DAY = "YYYY-MM-DD".length;
@@ -49,15 +60,23 @@ export async function removeWatch(db: Db, id: string): Promise<void> {
   if (!r.rowCount) throw notFound("Watch");
 }
 
-export async function listWatches(db: Db): Promise<RegWatch[]> {
-  const w = await db.query<Omit<RegWatch, "hits">>("SELECT id, source, topic, checked_at FROM reg_watches ORDER BY created_at");
-  const h = await db.query<RegHit & { id: string; watch_id: string; affected: Affected[] }>(
-    `SELECT id, watch_id, ref, title, url, to_char(published_on, 'YYYY-MM-DD') AS published_on, affected
+/** The firm's watches as one person sees them: only contracts they can open are listed. */
+export async function listWatches(db: Db, userId: string): Promise<RegWatch[]> {
+  const w = await db.query<Omit<RegWatch, "hits">>(
+    "SELECT id, source, topic, checked_at, last_error, (SELECT count(*)::int FROM reg_hits h WHERE h.watch_id = w.id) AS hits_total FROM reg_watches w ORDER BY created_at",
+  );
+  const h = await db.query<RegHit & { id: string; watch_id: string }>(
+    `SELECT id, watch_id, ref, title, url, to_char(published_on, 'YYYY-MM-DD') AS published_on
        FROM (SELECT *, row_number() OVER (PARTITION BY watch_id ORDER BY published_on DESC NULLS LAST, created_at DESC) AS n FROM reg_hits) x
-      WHERE n <= $1`,
+      WHERE n <= $1 ORDER BY n`,
     [HITS_SHOWN],
   );
-  return w.rows.map((x) => ({ ...x, hits: h.rows.filter((r) => r.watch_id === x.id) }));
+  return w.rows.reduce<Promise<RegWatch[]>>(async (prev, x) => {
+    const list = await prev;
+    const affected = x.hits_total ? await affectedContracts(db, userId, x.topic) : { total: 0, contracts: [] };
+    const hits = h.rows.filter((r) => r.watch_id === x.id).map((r) => ({ ...r, affected: affected.contracts, affected_total: affected.total }));
+    return [...list, { ...x, hits }];
+  }, Promise.resolve([]));
 }
 
 // ---------------------------------------------------------------------------
@@ -65,26 +84,28 @@ export async function listWatches(db: Db): Promise<RegWatch[]> {
 // ---------------------------------------------------------------------------
 
 type FedRegDoc = { document_number?: string; title?: string; html_url?: string; publication_date?: string };
+type FedRegPage = { results?: FedRegDoc[]; total_pages?: number };
 
-/** New Federal Register documents on a topic since a day. */
-export async function searchFederalRegister(topic: string, since: string): Promise<RegHit[]> {
-  const params = new URLSearchParams({ "conditions[term]": topic, "conditions[publication_date][gte]": since, per_page: String(PER_CHECK), order: "newest" });
+/** New Federal Register documents on a topic since a day, every page of them. */
+export async function searchFederalRegister(topic: string, since: string, page = 1): Promise<RegHit[]> {
+  const params = new URLSearchParams({ "conditions[term]": topic, "conditions[publication_date][gte]": since, per_page: String(PAGE_SIZE), page: String(page), order: "newest" });
   ["document_number", "title", "html_url", "publication_date"].forEach((f) => params.append("fields[]", f));
   const res = await fetch(`${fedRegUrl()}/documents.json?${params}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(TIMEOUT_MS) });
   if (!res.ok) throw new Error(`The Federal Register returned ${res.status}.`);
-  const data = (await res.json()) as { results?: FedRegDoc[] };
-  return (data.results ?? [])
+  const data = (await res.json()) as FedRegPage;
+  const hits = (data.results ?? [])
     .filter((d) => d.document_number && d.title && d.html_url)
     .map((d) => ({ ref: d.document_number ?? "", title: d.title ?? "", url: d.html_url ?? "", published_on: (d.publication_date ?? "").slice(0, ISO_DAY) }));
+  return page < (data.total_pages ?? 1) ? [...hits, ...(await searchFederalRegister(topic, since, page + 1))] : hits;
 }
 
-/** New EUR-Lex documents on a topic since a day. */
+/** New EUR-Lex documents on a topic since a day, and any listed late. Ones seen before are saved only once. */
 export async function searchEurLex(topic: string, since: string): Promise<RegHit[]> {
-  const hits: EuHit[] = await searchEuLaw(topic);
+  const from = isoDay(new Date(Date.parse(since) - EU_LATE_DAYS * DAY_MS));
+  const hits: EuHit[] = await searchEuLaw(topic, from);
   return hits
     .map((h) => ({ ref: h.celex, title: h.title, url: h.url, published_on: h.date.slice(0, ISO_DAY) }))
-    .filter((h) => h.published_on >= since)
-    .slice(0, PER_CHECK);
+    .filter((h) => h.published_on >= from);
 }
 
 const SEARCH: Record<RegSource, (topic: string, since: string) => Promise<RegHit[]>> = {
@@ -92,26 +113,34 @@ const SEARCH: Record<RegSource, (topic: string, since: string) => Promise<RegHit
   eurlex: searchEurLex,
 };
 
-/** Signed contracts in tracked Vaults that talk about the topic, each with the passage that matched. */
-export async function affectedContracts(db: Db, topic: string): Promise<Affected[]> {
-  const r = await db.query<Affected>(
-    `SELECT DISTINCT ON (d.id) d.id AS document_id, d.filename, d.vault_id,
-            ts_headline('english', c.text, q, 'MaxWords=24, MinWords=8, StartSel="", StopSel=""') AS reason
-       FROM chunks c JOIN documents d ON d.id = c.document_id JOIN vaults v ON v.id = d.vault_id,
-            plainto_tsquery('english', $1) q
-      WHERE v.tracks_contracts AND d.status = 'ready' AND c.tsv @@ q
-      ORDER BY d.id, ts_rank_cd(c.tsv, q) DESC
-      LIMIT $2`,
-    [topic, AFFECTED_MAX],
+/**
+ * Signed contracts in tracked Vaults that talk about the topic, each with the passage that matched: the best
+ * few, and how many there are. Only contracts this person can open count, so this runs for each reader.
+ */
+export async function affectedContracts(db: Db, userId: string, topic: string): Promise<{ total: number; contracts: Affected[] }> {
+  const r = await db.query<Affected & { total: number }>(
+    `SELECT x.document_id, x.filename, x.vault_id, x.total,
+            ts_headline('english', x.text, plainto_tsquery('english', $1), 'MaxWords=24, MinWords=8, StartSel="", StopSel=""') AS reason
+       FROM (SELECT b.*, count(*) OVER ()::int AS total
+               FROM (SELECT DISTINCT ON (d.id) d.id AS document_id, d.filename, d.vault_id, c.text, ts_rank_cd(c.tsv, q) AS rank
+                       FROM chunks c JOIN documents d ON d.id = c.document_id JOIN vaults v ON v.id = d.vault_id,
+                            plainto_tsquery('english', $1) q
+                      WHERE v.tracks_contracts AND d.status = 'ready' AND c.tsv @@ q AND ${visibleVaultSql("v", "$2")}
+                      ORDER BY d.id, ts_rank_cd(c.tsv, q) DESC) b
+              ORDER BY b.rank DESC, b.filename LIMIT $3) x`,
+    [topic, userId, AFFECTED_MAX],
   );
-  return r.rows;
+  return { total: r.rows[0]?.total ?? 0, contracts: r.rows.map(({ total: _total, ...a }) => a) };
 }
 
-/** A source that is down is skipped today and tried again tomorrow. */
-async function tryFetch(run: () => Promise<RegHit[]>): Promise<RegHit[] | null> {
+const SOURCE_NAME: Record<RegSource, string> = { federal_register: "the Federal Register", eurlex: "EUR-Lex" };
+
+/** A source that is down is noted on the watch and tried again at the next check. */
+async function tryFetch(source: RegSource, run: () => Promise<RegHit[]>): Promise<RegHit[] | null> {
   try {
     return await run();
-  } catch {
+  } catch (err) {
+    console.error(`[reg-watch] ${source}: ${(err as Error).message}`);
     return null;
   }
 }
@@ -124,28 +153,37 @@ export async function checkWatches(orgId: string, base: string, now = new Date()
   return watches.reduce(async (prev, w) => {
     const n = await prev;
     const since = isoDay(w.checked_at ?? new Date(now.getTime() - LOOKBACK_DAYS * DAY_MS));
-    const found = await tryFetch(() => SEARCH[w.source](w.topic, since));
-    if (!found) return n;
+    const found = await tryFetch(w.source, () => SEARCH[w.source](w.topic, since));
+    if (!found) {
+      const message = `Whitlock couldn't reach ${SOURCE_NAME[w.source]}. It will try again at the next check.`;
+      await withOrg(orgId, (db) => db.query("UPDATE reg_watches SET last_error = $2 WHERE id = $1", [w.id, message]));
+      return n;
+    }
     const added = await withOrg(orgId, async (db) => {
-      const affected = found.length ? await affectedContracts(db, w.topic) : [];
       const fresh = await found.reduce(async (p, h) => {
         const list = await p;
         const r = await db.query<{ id: string }>(
-          `INSERT INTO reg_hits (org_id, watch_id, ref, title, url, published_on, affected) VALUES ($1, $2, $3, $4, $5, NULLIF($6, '')::date, $7)
+          `INSERT INTO reg_hits (org_id, watch_id, ref, title, url, published_on) VALUES ($1, $2, $3, $4, $5, NULLIF($6, '')::date)
            ON CONFLICT (watch_id, ref) DO NOTHING RETURNING id`,
-          [orgId, w.id, h.ref, h.title.slice(0, TITLE_MAX), h.url, h.published_on, JSON.stringify(affected)],
+          [orgId, w.id, h.ref, h.title.slice(0, TITLE_MAX), h.url, h.published_on],
         );
         return r.rows[0] ? [...list, h] : list;
       }, Promise.resolve<RegHit[]>([]));
-      await db.query("UPDATE reg_watches SET checked_at = $2 WHERE id = $1", [w.id, now]);
+      await db.query("UPDATE reg_watches SET checked_at = $2, last_error = NULL WHERE id = $1", [w.id, now]);
       if (fresh.length && w.created_by) {
-        const contracts = affected.length ? ` ${affected.length} signed contract${affected.length === 1 ? "" : "s"} may be affected.` : "";
+        const { total } = await affectedContracts(db, w.created_by, w.topic);
+        const contracts = total ? ` ${total} signed contract${total === 1 ? "" : "s"} may be affected.` : "";
         await notify(db, orgId, [w.created_by], { kind: "reg_watch", title: `New on "${w.topic}": ${fresh[0].title}`.slice(0, TITLE_MAX), body: `${fresh.length} new document${fresh.length === 1 ? "" : "s"}.${contracts}`, link: "/dates#watch" }, base);
       }
       return fresh.length;
     });
     return n + added;
   }, Promise.resolve(0));
+}
+
+/** Why the last check of any watch failed, each reason once. */
+export async function watchProblems(db: Db): Promise<string[]> {
+  return (await db.query<{ last_error: string }>("SELECT DISTINCT last_error FROM reg_watches WHERE last_error IS NOT NULL")).rows.map((r) => r.last_error);
 }
 
 /** Job: check every firm's watches once a day. */

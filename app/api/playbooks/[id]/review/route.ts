@@ -11,6 +11,6 @@ export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   const body = await readJson(req);
   if (!isUuid(body.documentId)) throw new HttpError(BAD_REQUEST, "Pick a document.");
   const options = { strict: body.strict === true, notes: str(body.notes, "Notes", NOTES_MAX, false) };
-  const { reviewId, results } = await checkPlaybook(ctx.org.id, ctx.user.id, id, body.documentId, options);
-  return json({ reviewId, results });
+  const { reviewId, results, unread } = await checkPlaybook(ctx.org.id, ctx.user.id, id, body.documentId, options);
+  return json({ reviewId, results, unread });
 });

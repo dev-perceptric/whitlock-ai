@@ -39,7 +39,7 @@ export default async function GuestSpacePage({ params }: { params: Promise<{ id:
         <span className="dim small">Shared by {firm}</span>
         <span className="spacer" />
         <span className="small">{guest.email}</span>
-        <GuestSignOut />
+        <GuestSignOut spaceId={id} />
       </header>
       <main className="guest-main">
         <h1 className="title">{space.name}</h1>
@@ -49,7 +49,7 @@ export default async function GuestSpacePage({ params }: { params: Promise<{ id:
           <h2>Files</h2>
           {items.documents.length === 0 && <div className="muted small">No files shared yet.</div>}
           {items.documents.map((d) => (
-            <a key={d.id} className="name matter-line" href={`/api/guest/documents/${d.id}/file`}>
+            <a key={d.id} className="name matter-line" href={`/api/guest/documents/${d.id}/file?space=${id}`}>
               <FileText size={15} />
               <span className="ellipsis">{d.filename}</span>
               <Download size={14} />
@@ -64,7 +64,7 @@ export default async function GuestSpacePage({ params }: { params: Promise<{ id:
               <details key={d.id} className="space-q">
                 <summary>
                   <PenLine size={15} /> {d.title}{" "}
-                  <a className="btn ghost sm" href={`/api/guest/drafts/${d.id}`}>
+                  <a className="btn ghost sm" href={`/api/guest/drafts/${d.id}?space=${id}`}>
                     <Download size={14} /> Word
                   </a>
                 </summary>
@@ -94,12 +94,12 @@ export default async function GuestSpacePage({ params }: { params: Promise<{ id:
 
         <section className="card">
           <h2>Ask about these files</h2>
-          <GuestAsk canAsk={ready.length > 0} asked={asked} />
+          <GuestAsk spaceId={id} canAsk={ready.length > 0} asked={asked} />
         </section>
 
         <section className="card">
           <h2>Send files to {firm}</h2>
-          <GuestUpload />
+          <GuestUpload spaceId={id} />
         </section>
       </main>
     </div>

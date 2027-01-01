@@ -128,6 +128,69 @@ test("only work filed under the Space's matter can be shared", opts, async () =>
   });
 });
 
+test("a shared thread keeps what it said when it was shared, with the lawyer's corrections", opts, async () => {
+  const s = await space();
+  await lib.db.withOrg(org, async (db) => {
+    const chat = (await db.query<{ id: string }>("INSERT INTO chats (org_id, user_id, matter_id, title) VALUES ($1, $2, $3, 'Rent') RETURNING id", [org, lead, ids.matter])).rows[0].id;
+    // now() is the same all through a transaction, so give each message its own time.
+    const say = (content: string, edited: string | null, at: number) =>
+      db.query("INSERT INTO messages (org_id, chat_id, role, content, edited, created_at) VALUES ($1, $2, 'assistant', $3, $4, now() + $5 * interval '1 second')", [org, chat, content, edited, at]);
+    const seen = async () => (await lib.spaces.spaceItems(db, ids.space)).chats.find((c) => c.id === chat)?.messages.map((m) => m.content);
+    await say("The rent is 9,999.", "The rent is 4,200.", 0);
+    const itemId = await lib.spaces.addItem(db, org, lead, s, "chat", chat);
+    await say("Internal: we could settle at 3,900.", null, 1);
+    await db.query("UPDATE messages SET edited = 'Changed later' WHERE chat_id = $1 AND edited IS NOT NULL", [chat]);
+    assert.deepEqual(await seen(), ["The rent is 4,200."]);
+    await lib.spaces.addItem(db, org, lead, s, "chat", chat);
+    assert.deepEqual(await seen(), ["Changed later", "Internal: we could settle at 3,900."], "sharing again brings it up to date");
+    const logged = await db.query("SELECT 1 FROM space_activity WHERE space_id = $1 AND action = 'chat.shared' AND target = 'Rent'", [ids.space]);
+    assert.equal(logged.rows.length, 2);
+    await lib.spaces.removeItem(db, org, lead, ids.space, itemId);
+  });
+});
+
+test("questions in any alphabet search a large set of shared files", opts, async () => {
+  const s = await space();
+  assert.deepEqual(lib.spaces.searchParts("租金多少? аренду"), ["租金", "金多", "多少", "арен"]);
+  await lib.db.withOrg(org, async (db) => {
+    const id = (
+      await db.query<{ id: string }>("INSERT INTO documents (org_id, vault_id, filename, mime_type, size_bytes, storage_key, status) VALUES ($1, $2, 'big.txt', 'text/plain', 5, 'x', 'ready') RETURNING id", [org, ids.vault])
+    ).rows[0].id;
+    const filler = "Nothing to see in this part. ".repeat(5000);
+    const add = (seq: number, text: string) => db.query("INSERT INTO chunks (org_id, vault_id, document_id, page_no, seq, text) VALUES ($1, $2, $3, 1, $4, $5)", [org, ids.vault, id, seq, text]);
+    await add(0, filler);
+    await add(1, "承租人每月支付租金四千二百元。");
+    await add(2, "Арендная плата составляет 4200 в месяц.");
+    const itemId = await lib.spaces.addItem(db, org, lead, s, "document", id);
+    const first = async (q: string) => (await lib.spaces.guestSources(db, ids.space, q))[0]?.text ?? "";
+    assert.ok((await first("租金是多少？")).includes("租金四千"));
+    assert.ok((await first("Какова арендной платы?")).includes("Арендная"));
+    assert.ok((await first("الإيجار كم")).length > 0, "no shared words: the files are still read from the start");
+    const matter = (await db.query<{ matter_id: string }>("SELECT matter_id FROM vaults WHERE id = $1", [ids.vault])).rows[0].matter_id;
+    await db.query("UPDATE vaults SET matter_id = NULL WHERE id = $1", [ids.vault]);
+    for (const q of ["租金是多少？", "Какова арендной платы?", "الإيجار كم"]) assert.equal(await first(q), "", "nothing once the Vault has left the matter");
+    await db.query("UPDATE vaults SET matter_id = $2 WHERE id = $1", [ids.vault, matter]);
+    await lib.spaces.removeItem(db, org, lead, ids.space, itemId);
+  });
+});
+
+test("one browser can hold several Spaces, and each page gets its own guest", opts, async () => {
+  const { guestSignIn } = lib.spaces;
+  const join = async (spaceId: string) => {
+    const g = await lib.db.withOrg(org, async (db) => (await db.query<{ id: string }>("INSERT INTO space_guests (org_id, space_id, email) VALUES ($1, $2, 'bo@client.com') RETURNING id", [org, spaceId])).rows[0].id);
+    return (await lib.spaces.redeemInvite(await lib.spaces.createInvite(org, spaceId, g)))!.sessionToken;
+  };
+  const jar: Record<string, string> = { [`wl_guest_${ids.space}`]: await join(ids.space), [`wl_guest_${ids.otherSpace}`]: await join(ids.otherSpace) };
+  const who = async (spaceId: string) => (await guestSignIn((n) => jar[n], spaceId))?.guest.spaceId;
+  assert.equal(await who(ids.space), ids.space);
+  assert.equal(await who(ids.otherSpace), ids.otherSpace);
+  assert.equal(await who(randomUUID()), undefined);
+  // Put one Space's sign-in under the other's name: it opens neither.
+  assert.equal(await guestSignIn((n) => (n === `wl_guest_${ids.otherSpace}` ? jar[`wl_guest_${ids.space}`] : undefined), ids.otherSpace), null);
+  // Sign-ins from before each Space had its own cookie still work.
+  assert.equal((await guestSignIn((n) => (n === "wl_guest" ? jar[`wl_guest_${ids.space}`] : undefined), ids.space))?.guest.spaceId, ids.space);
+});
+
 test("walled people cannot open the Space", opts, async () => {
   await lib.db.withOrg(org, async (db) => {
     await assert.rejects(lib.spaces.requireSpace(db, walled, ids.space), (e: { status: number }) => e.status === NOT_FOUND);

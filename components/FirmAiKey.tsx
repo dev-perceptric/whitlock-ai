@@ -30,7 +30,12 @@ export function FirmAiKey({ initial, canEdit }: { initial: FirmAiView; canEdit: 
   }
   return (
     <div className="firm-ai" data-testid="firm-ai">
-      {view.own ? (
+      {view.broken ? (
+        <div className="alert error" data-testid="firm-ai-broken">
+          We can&apos;t open your firm&apos;s Anthropic key (ending <code>{view.hint}</code>), so AI is off. Your firm&apos;s work won&apos;t run on another key.{" "}
+          {canEdit ? "Paste the key again below, or stop using it to run AI on Whitlock's key." : "Ask your firm's owner to add the key again."}
+        </div>
+      ) : view.own ? (
         <p data-testid="firm-ai-status">
           AI runs on your firm&apos;s Anthropic account (key ending <code>{view.hint}</code>). Anthropic bills your firm directly, and Whitlock&apos;s monthly AI allowance does not apply.
         </p>

@@ -1,3 +1,6 @@
+/** How marking a quote went. "part": only its first words were found. "scan": the cited page is a picture with no text to mark. */
+export type QuoteMark = "marked" | "part" | "scan" | "missing";
+
 /** A file drawn as pages: a PDF or a Word file. */
 export interface PageFile {
   readonly count: number;
@@ -7,7 +10,7 @@ export interface PageFile {
   pageNow(): number;
   setZoom(zoom: number): number;
   resize(): void;
-  showQuote(quote: string, page: number | null): Promise<"marked" | "scan" | "missing">;
+  showQuote(quote: string, page: number | null): Promise<QuoteMark>;
   find(words: string): Promise<number>;
   step(by: 1 | -1): number;
   close(): void;

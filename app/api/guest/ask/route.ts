@@ -1,7 +1,7 @@
 import { withOrg } from "@/lib/db";
 import { AiError, streamChat } from "@/lib/ai";
 import { guestRoute } from "@/lib/guests";
-import { guestSources, logActivity, questionInput } from "@/lib/spaces";
+import { guestSources, guestVector, logActivity, questionInput } from "@/lib/spaces";
 import { HttpError, json, readJson } from "@/lib/http";
 
 const NO_OP = () => {};
@@ -19,7 +19,8 @@ async function answerFrom(...args: Parameters<typeof streamChat>): Promise<strin
 /** A guest asks a question. Only files shared into their Space are read or cited. */
 export const POST = guestRoute(async (req, guest) => {
   const question = questionInput(await readJson(req));
-  const sources = await withOrg(guest.orgId, (db) => guestSources(db, guest.spaceId, question));
+  const vector = await guestVector(question);
+  const sources = await withOrg(guest.orgId, (db) => guestSources(db, guest.spaceId, question, vector));
   const answer = await answerFrom([], question, sources, "ask", NO_OP);
   const cited = sources.map((s) => ({ n: s.n, documentId: s.documentId, filename: s.filename, page: s.page, text: s.text }));
   const id = await withOrg(guest.orgId, async (db) => {

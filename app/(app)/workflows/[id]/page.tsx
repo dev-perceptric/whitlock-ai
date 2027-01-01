@@ -1,4 +1,4 @@
-import { visibleVaultSql, notWalledSql } from "@/lib/access";
+import { runNotWalledSql, visibleVaultSql } from "@/lib/access";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Download, FileText, History, Layers, MoreHorizontal, Pencil, Play } from "lucide-react";
@@ -20,7 +20,7 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
   const ctx = await requireOrgPage();
   const wf = await getWorkflow(ctx.org.id, id);
   if (!wf) notFound();
-  const { docs, vaults, runs } = await withOrg(ctx.org.id, async (db) => {
+  const { docs, vaults, runs, others } = await withOrg(ctx.org.id, async (db) => {
     const docs = await db.query<{ id: string; filename: string; vault_name: string; pages: number }>(
       `SELECT d.id, d.filename, v.name AS vault_name, d.page_count AS pages
          FROM documents d JOIN vaults v ON v.id = d.vault_id
@@ -34,14 +34,16 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
       [ctx.user.id],
     );
     const runs = await db.query<{ id: string; status: string; input_label: string; created_at: Date; updated_at: Date }>(
-      `SELECT id, status, input_label, created_at, updated_at FROM workflow_runs WHERE workflow_id = $1 AND created_by = $2 AND ${notWalledSql("matter_id", "$2")} ORDER BY created_at DESC LIMIT 20`,
+      `SELECT id, status, input_label, created_at, updated_at FROM workflow_runs r WHERE workflow_id = $1 AND created_by = $2 AND ${runNotWalledSql("r", "$2")} ORDER BY created_at DESC LIMIT 20`,
       [id, ctx.user.id],
     );
-    return { docs: docs.rows, vaults: vaults.rows, runs: runs.rows };
+    const others = await db.query("SELECT 1 FROM workflow_runs WHERE workflow_id = $1 AND created_by IS DISTINCT FROM $2 LIMIT 1", [id, ctx.user.id]);
+    return { docs: docs.rows, vaults: vaults.rows, runs: runs.rows, others: others.rows.length > 0 };
   });
 
   const now = Date.now();
   const canEdit = mayEditWorkflow(wf, ctx.user.id, ctx.role);
+  const runsNote = others ? " Past runs are kept for the people who made them." : runs.length > 0 ? " Your past runs of it are deleted too." : "";
 
   return (
     <div className="page">
@@ -57,7 +59,7 @@ export default async function WorkflowPage({ params }: { params: Promise<{ id: s
           <a className="btn secondary" href={`/api/workflows/${wf.id}/export`} download title="Save this workflow as a file you can share">
             <Download size={14} /> Export
           </a>
-          {canEdit && <DeleteButton url={`/api/workflows/${wf.id}`} confirmText={`Delete the "${wf.name}" workflow?`} redirectTo="/workflows" />}
+          {canEdit && <DeleteButton url={`/api/workflows/${wf.id}`} confirmText={`Delete the "${wf.name}" workflow?${runsNote}`} redirectTo="/workflows" />}
         </ToolMenu>
       </div>
       <div className="title-row">

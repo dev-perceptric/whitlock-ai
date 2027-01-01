@@ -9,8 +9,9 @@ import { mailText, type MailAttachment } from "./mail";
 import { embed, embeddingsOn, toVector, vectorColumn } from "./embed";
 import { putFile, storageKey } from "./storage";
 import type { Source } from "./ai";
+import { matchSql, searchWords } from "./search-words";
 import { guessDocType } from "./doctype";
-import { canOcr, needsOcr } from "./ocr";
+import { canOcr, scanNote, scannedPages } from "./ocr";
 import { enqueue } from "./jobs";
 import { readIfTracked } from "./contract-terms";
 
@@ -25,6 +26,12 @@ export async function getVault(db: Db, vaultId: string) {
     [vaultId],
   );
   return rows.rows[0] ?? null;
+}
+
+/** Delete a Vault. Its threads stay with their owners, but stop being shared: nobody can be checked against the Vault anymore. */
+export async function deleteVault(db: Db, vaultId: string): Promise<void> {
+  await db.query("UPDATE chats SET shared = false WHERE vault_id = $1", [vaultId]);
+  await db.query("DELETE FROM vaults WHERE id = $1", [vaultId]);
 }
 
 export type VaultCounts = { files: number; tables: number; facts: number; dates: number; tracked: boolean };
@@ -76,7 +83,7 @@ type Dupe = { id: string; filename: string; exact: boolean };
 const NEAR_CANDIDATES = 10;
 
 /** An earlier file in the Vault with the same bytes or nearly the same text. self: the file being checked. */
-async function findDuplicate(db: Db, vaultId: string, hash: string, sim: bigint | null, text = "", self: string | null = null): Promise<Dupe | null> {
+export async function findDuplicate(db: Db, vaultId: string, hash: string, sim: bigint | null, text = "", self: string | null = null): Promise<Dupe | null> {
   const exact = await db.query<{ id: string; filename: string }>(
     "SELECT id, filename FROM documents WHERE vault_id = $1 AND content_hash = $2 AND status <> 'failed' AND id IS DISTINCT FROM $3::uuid ORDER BY created_at LIMIT 1",
     [vaultId, hash, self],
@@ -112,6 +119,19 @@ export async function ingestBuffer(input: IngestInput): Promise<UploadResult> {
   const added = await withOrg(orgId, async (db) => {
     const vault = await getVault(db, vaultId);
     if (!vault) return null;
+    // A job that starts over finds the document its earlier run made for this stored file, and carries on with it.
+    const mine = input.storedAt
+      ? await db.query<{ id: string; duplicate: Dupe | null; done: boolean }>(
+          `SELECT d.id, EXISTS (SELECT 1 FROM document_pages p WHERE p.document_id = d.id) AS done,
+                  (SELECT json_build_object('id', o.id, 'filename', o.filename, 'exact', o.content_hash = d.content_hash) FROM documents o WHERE o.id = d.duplicate_of) AS duplicate
+             FROM documents d WHERE d.storage_key = $1`,
+          [input.storedAt],
+        )
+      : null;
+    if (mine?.rows[0]) {
+      if (!mine.rows[0].done) await db.query("UPDATE documents SET status = 'processing', error = NULL WHERE id = $1", [mine.rows[0].id]);
+      return mine.rows[0];
+    }
     if (input.skipExact) {
       // Two copies read at the same moment: the lock makes the second one see the first.
       await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`same:${vaultId}:${hash}`]);
@@ -126,7 +146,7 @@ export async function ingestBuffer(input: IngestInput): Promise<UploadResult> {
     );
     const id = row.rows[0].id;
     await db.query("UPDATE documents SET storage_key = $1 WHERE id = $2", [input.storedAt ?? storageKey(orgId, id), id]);
-    return { id };
+    return { id, done: false, duplicate: null };
   });
   if (!added) return { filename, ok: false, error: "Vault not found." };
   if ("same" in added) return { filename, ok: false, duplicateOf: added.same };
@@ -135,6 +155,7 @@ export async function ingestBuffer(input: IngestInput): Promise<UploadResult> {
   try {
     if (!input.storedAt) await putFile(storageKey(orgId, documentId), data);
     const mail = MAIL_TYPES.includes(mime) ? await readMail(filename, data) : null;
+    if (added.done) return { filename, ok: true, documentId, duplicateOf: added.duplicate ?? undefined, attachments: mail?.attachments };
     const read = async () => (mail ? splitTextPages(mailText(mail)) : extractPages(data, mime));
     const raw = await read().catch((err: unknown) => {
       if (err instanceof HttpError) throw err;
@@ -150,6 +171,9 @@ export async function ingestBuffer(input: IngestInput): Promise<UploadResult> {
       // One file per Vault at a time here, so near copies read together still find each other.
       await db.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`near:${vaultId}`]);
       const other = await findDuplicate(db, vaultId, hash, sim, pages.join("\n"), documentId);
+      // If an earlier run was slow and not gone, it may have saved the same pages.
+      await db.query("DELETE FROM document_pages WHERE document_id = $1", [documentId]);
+      await db.query("DELETE FROM chunks WHERE document_id = $1", [documentId]);
       await db.query(
         `INSERT INTO document_pages (org_id, document_id, page_no, text)
          SELECT $1, $2, p.page_no, p.text
@@ -164,13 +188,9 @@ export async function ingestBuffer(input: IngestInput): Promise<UploadResult> {
           [orgId, vaultId, documentId, chunks.map((c) => c.page_no), chunks.map((c) => c.seq), chunks.map((c) => c.text)],
         );
       }
-      const scanned = needsOcr(mime, pages);
-      const ocr = scanned && canOcr();
-      const notes = [
-        ocr && "Scanned file: reading the page images (OCR). This can take a few minutes.",
-        scanned && !ocr && "No text found. Scanned pages need OCR, which needs an Anthropic API key.",
-      ];
-      const note = notes.find(Boolean) || null;
+      const scans = scannedPages(mime, pages);
+      const ocr = scans.length > 0 && canOcr();
+      const note = scanNote(scans, pages.length, ocr);
       await db.query(
         `UPDATE documents SET status = $6, page_count = $2, char_count = $3, error = $4, doc_type = $5, simhash = $7, duplicate_of = $8 WHERE id = $1`,
         [documentId, pages.length, charCount, note, mail ? "Email" : guessDocType(filename, pages[0] ?? ""), ocr ? "processing" : "ready", sim?.toString() ?? null, other?.id ?? null],
@@ -197,11 +217,22 @@ export async function ingestFile(orgId: string, userId: string, vaultId: string,
   const r = await ingestBuffer({ orgId, userId, vaultId, folderId, filename, data: Buffer.from(await file.arrayBuffer()) });
   const parentId = r.documentId;
   if (!r.ok || !parentId || !r.attachments?.length) return r;
-  await r.attachments.reduce(async (prev, a) => {
-    await prev;
-    await ingestBuffer({ orgId, userId, vaultId, folderId, filename: a.filename, data: a.data, parentId });
-  }, Promise.resolve());
+  await ingestAttachments({ orgId, userId, vaultId, folderId }, parentId, r.attachments);
   return { ...r, attachments: undefined };
+}
+
+/** Add the files attached to an email, and the ones attached to emails among them. What could not be added is noted on the email. */
+async function ingestAttachments(to: Pick<IngestInput, "orgId" | "userId" | "vaultId" | "folderId">, parentId: string, attachments: MailAttachment[]): Promise<void> {
+  const missed = await attachments.reduce<Promise<string[]>>(async (prev, a) => {
+    const before = await prev;
+    const r = await ingestBuffer({ ...to, filename: a.filename, data: a.data, parentId });
+    if (!r.ok) return [...before, `${a.filename} (${r.error ?? "it could not be read"})`];
+    if (r.documentId && r.attachments?.length) await ingestAttachments(to, r.documentId, r.attachments);
+    return before;
+  }, Promise.resolve([]));
+  if (!missed.length) return;
+  const note = `${missed.length === 1 ? "An attachment" : `${missed.length} attachments`} could not be added: ${missed.join("; ")}`;
+  await withOrg(to.orgId, (db) => db.query("UPDATE documents SET error = $2 WHERE id = $1", [parentId, note]));
 }
 
 export async function getDocumentPages(db: Db, documentId: string): Promise<string[]> {
@@ -223,7 +254,7 @@ export const inReachSql = (vaultCol: string, docCol: string, vault = "$1", docs 
  * Find the passages in a Vault (and any attached files) that best match a question.
  * A small set: every chunk. A larger one: Postgres full-text search on the question's words.
  */
-export async function findSources(db: Db, vaultId: string | null, question: string, docs: string[] = []): Promise<Source[]> {
+export async function findSources(db: Db, vaultId: string | null, question: string, docs: string[] = [], vector?: number[] | null): Promise<Source[]> {
   const size = await db.query<{ total: string }>(
     `SELECT COALESCE(SUM(length(text)), 0) AS total FROM chunks WHERE ${inReachSql("vault_id", "document_id")}`,
     [vaultId, docs],
@@ -241,7 +272,7 @@ export async function findSources(db: Db, vaultId: string | null, question: stri
       )
     ).rows;
   } else {
-    rows = await searchChunks(db, vaultId, question, SEARCH_LIMIT, { docs });
+    rows = await searchChunks(db, vaultId, question, SEARCH_LIMIT, { docs, vector });
   }
   return rows.map((r, i) => ({
     n: i + 1,
@@ -255,10 +286,9 @@ export async function findSources(db: Db, vaultId: string | null, question: stri
 
 export type ChunkHit = { document_id: string; vault_id: string; filename: string; page_no: number; text: string };
 
-/** Narrow a search, or widen it to `docs`: files outside the Vault that also count. folder is a folder name; fileType an extension like "pdf" or a type like "Email"; dates are YYYY-MM-DD (upload date). */
-export type SearchFilters = { documentId?: string; folder?: string; fileType?: string; after?: string; before?: string; docs?: string[] };
+/** Narrow a search, or widen it to `docs`: files outside the Vault that also count. folder is a folder name; fileType an extension like "pdf" or a type like "Email"; dates are YYYY-MM-DD (upload date). `vector` is queryVector(query), worked out before the transaction. */
+export type SearchFilters = { documentId?: string; folder?: string; fileType?: string; after?: string; before?: string; docs?: string[]; vector?: number[] | null };
 
-const MAX_WORDS = 30;
 const MAX_LIMIT = 50;
 /** Reciprocal rank fusion constant: how much lower ranks still count when mixing the two searches. */
 const RRF_K = 60;
@@ -284,27 +314,27 @@ function filterSql(f: SearchFilters, params: unknown[]): string {
 }
 
 async function wordSearch(db: Db, vaultId: string | null, query: string, limit: number, f: SearchFilters): Promise<ChunkHit[]> {
-  // Accepts: words of two or more letters or digits, as in "notice" or "30". Rejects: one letter, as in "a".
-  // https://regex101.com/?regex=%5Ba-z0-9%5D%7B2%2C%7D&flags=g&testString=a%20notice%20of%2030%20days
-  const words = Array.from(new Set(query.toLowerCase().match(/[a-z0-9]{2,}/g) ?? [])).slice(0, MAX_WORDS);
-  if (!words.length) return [];
+  const words = searchWords(query);
+  if (!words.query && !words.pairs.length) return [];
+  const match = matchSql(words, "$2", "$5");
   // to_tsquery stems the words and drops stop words.
-  const params: unknown[] = [vaultId, words.join(" | "), limit, f.docs ?? []];
+  const params: unknown[] = [vaultId, words.query, limit, f.docs ?? [], words.pairs];
   const where = filterSql(f, params);
   return (
     await db.query<ChunkHit>(
       `SELECT c.document_id, c.vault_id, d.filename, c.page_no, c.text
-         FROM chunks c JOIN documents d ON d.id = c.document_id,
-              to_tsquery('english', $2) q
-        WHERE ${inReachSql("c.vault_id", "c.document_id", "$1", "$4")} AND d.status = 'ready' AND c.tsv @@ q ${where}
-        ORDER BY ts_rank_cd(c.tsv, q) DESC
+         FROM chunks c JOIN documents d ON d.id = c.document_id
+        WHERE ${inReachSql("c.vault_id", "c.document_id", "$1", "$4")} AND d.status = 'ready' AND ${match.where} ${where}
+        ORDER BY ${match.rank} DESC
         LIMIT $3`,
       params,
     )
   ).rows;
 }
 
-async function queryVector(query: string): Promise<number[] | null> {
+/** What a search means, for the meaning search. It calls an outside service, so get it before opening a transaction. */
+export async function queryVector(query: string): Promise<number[] | null> {
+  if (!embeddingsOn() || !(await vectorColumn())) return null;
   try {
     return (await embed([query], "query"))[0] ?? null;
   } catch {
@@ -313,8 +343,7 @@ async function queryVector(query: string): Promise<number[] | null> {
 }
 
 async function meaningSearch(db: Db, vaultId: string | null, query: string, limit: number, f: SearchFilters): Promise<ChunkHit[]> {
-  if (!embeddingsOn() || !(await vectorColumn())) return [];
-  const vector = await queryVector(query);
+  const vector = f.vector === undefined ? await queryVector(query) : f.vector;
   if (!vector) return [];
   const params: unknown[] = [vaultId, toVector(vector), limit, f.docs ?? []];
   const where = filterSql(f, params);

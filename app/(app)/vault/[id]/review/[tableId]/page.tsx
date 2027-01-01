@@ -60,7 +60,7 @@ export default async function ReviewPage({
         </ToolMenu>
         <ToolMenu iconOnly label="More" icon={<MoreHorizontal size={18} />} testId="table-more">
           <SaveColumnSet tableId={tableId} tableName={data.table.name} columnCount={data.columns.length} />
-          <DeleteButton url={`/api/review-tables/${tableId}`} confirmText="Delete this review table?" redirectTo={`/vault/${id}`} label="Delete" />
+          {team.access.edit && <DeleteButton url={`/api/review-tables/${tableId}`} confirmText="Delete this review table?" redirectTo={`/vault/${id}`} label="Delete" />}
         </ToolMenu>
       </div>
       <div className="title-row">

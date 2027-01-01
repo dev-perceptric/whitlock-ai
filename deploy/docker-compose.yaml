@@ -41,6 +41,14 @@ services:
       APP_URL: "https://${APP_HOST}"
       SITE_URL: "https://${SITE_HOST}"
       AI_MONTHLY_TOKEN_LIMIT: "${AI_MONTHLY_TOKEN_LIMIT:-}"
+      # Your prices for the AI use page, in dollars per million tokens. Needed when ANTHROPIC_MODEL is set.
+      AI_PRICE_INPUT: "${AI_PRICE_INPUT:-}"
+      AI_PRICE_OUTPUT: "${AI_PRICE_OUTPUT:-}"
+      AI_PRICE_CACHE_READ: "${AI_PRICE_CACHE_READ:-}"
+      AI_PRICE_CACHE_WRITE: "${AI_PRICE_CACHE_WRITE:-}"
+      # Busy routes: requests a minute per person and per firm. Empty = 20 and 120.
+      RATE_PER_PERSON_MINUTE: "${RATE_PER_PERSON_MINUTE:-}"
+      RATE_PER_FIRM_MINUTE: "${RATE_PER_FIRM_MINUTE:-}"
       # Vault vector search (Voyage AI embeddings). Empty = word search only.
       VOYAGE_API_KEY: "${VOYAGE_API_KEY:-}"
       VOYAGE_MODEL: "${VOYAGE_MODEL:-}"

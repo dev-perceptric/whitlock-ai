@@ -116,3 +116,38 @@ test("zero retention can be turned off on its own, and removing the key goes bac
     await rejectsWith(lib.usage.guardUsage(), "used its AI allowance");
   });
 });
+
+test("tokens used on the firm's own key do not count toward the plan's allowance", opts, async () => {
+  await lib.firm.setFirmAi(orgA, owner, { key: GOOD_KEY, zdr: false });
+  const before = await lib.usage.usageSummary(orgA);
+  await lib.usage.inOrg(orgA, () => lib.usage.trackUsage({ input_tokens: USED, output_tokens: USED }));
+  const own = await lib.usage.usageSummary(orgA);
+  assert.deepEqual([own.tokens, own.ownKeyTokens - before.ownKeyTokens], [before.tokens, USED + USED]);
+  await lib.firm.removeFirmAi(orgA);
+  await lib.usage.inOrg(orgA, () => lib.usage.trackUsage({ input_tokens: USED, output_tokens: 0 }));
+  const after = await lib.usage.usageSummary(orgA);
+  assert.deepEqual([after.tokens, after.ownKeyTokens], [before.tokens + USED, own.ownKeyTokens]);
+});
+
+test("when the firm's key can't be opened, AI stops and the owner is told, and no other key is used", opts, async () => {
+  await lib.firm.setFirmAi(orgA, owner, { key: GOOD_KEY, zdr: false });
+  await lib.db.withOrg(orgA, (db) => db.query("UPDATE firm_ai_keys SET sealed = 'not a sealed key'"));
+  const notices = async () => (await lib.db.withOrg(orgA, (db) => db.query("SELECT 1 FROM notifications WHERE user_id = $1 AND kind = 'ai_key'", [owner]))).rows.length;
+  await lib.usage.inOrg(orgA, async () => {
+    assert.equal(lib.ai.aiMode(), "claude", "no demo answers either");
+    assert.throws(() => lib.ai.claude(), /can't be opened/);
+    await rejectsWith(lib.usage.guardUsage(), "can't be opened");
+    await rejectsWith(lib.usage.guardUsage(), "can't be opened");
+  });
+  process.env.ANTHROPIC_API_KEY = "sk-ant-server";
+  try {
+    await lib.usage.inOrg(orgA, async () => assert.throws(() => lib.ai.claude(), /can't be opened/));
+  } finally {
+    delete process.env.ANTHROPIC_API_KEY;
+  }
+  assert.equal(await notices(), 1, "one notice, not one per call");
+  const view = await lib.firm.firmAiView(orgA);
+  assert.deepEqual([view.own, view.broken, view.hint], [true, true, "wxyz"]);
+  assert.equal((await lib.firm.setFirmAi(orgA, owner, { key: GOOD_KEY, zdr: false })).broken, false, "adding the key again fixes it");
+  await lib.firm.removeFirmAi(orgA);
+});

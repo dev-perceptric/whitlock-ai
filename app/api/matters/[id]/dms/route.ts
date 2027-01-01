@@ -15,6 +15,6 @@ export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
 /** Link the matter to a workspace. */
 export const POST = route<{ id: string }>(async (req, ctx, { id }) => {
   const body = await readJson(req);
-  const linkId = await withOrg(ctx.org.id, (db) => linkWorkspace(db, ctx.org.id, ctx.user.id, id, body));
+  const linkId = await linkWorkspace(ctx.org.id, ctx.user.id, id, body);
   return json({ id: linkId });
 });

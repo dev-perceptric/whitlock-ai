@@ -33,7 +33,8 @@ How Whitlock protects firm data. Use this page to answer security questionnaires
 ## Access control
 
 - Firms are kept apart by Row-Level Security in the database, checked by an automated test on every change.
-- Roles: owner, admin, member. Ethical walls block people from a matter, admins included.
+- Roles: owner, admin, member. Ethical walls block people from a matter, admins included. The audit log and its CSV leave out that matter for them, and say that some entries are hidden.
+- A workflow run is filed under the matter its files belong to, so that matter's walls and legal hold cover it.
 - Two-step sign-in (TOTP) for any person, and firms can require it.
 - Single sign-on: Google, Microsoft and SAML, with SCIM for adding and removing people. Firms can require SSO.
 - Sessions end after a set time and after idle time, both chosen by the firm. Admins can sign a person out everywhere.
@@ -51,6 +52,7 @@ How Whitlock protects firm data. Use this page to answer security questionnaires
 
 - Every sign-in, file action, share, setting change and AI action is in the audit log, kept for at least 7 years and searchable by person, action, matter and date. Admins can export it to CSV.
 - Legal hold stops anything in a matter from being deleted, by people or by retention rules.
+- Deleting a workflow that other people have run hides it and keeps its runs, so nobody loses results.
 - Retention rules delete a closed matter's work after a set number of days, with each deletion audited.
 - Owners can export everything (all files with versions, threads, review tables and the audit log) at any time.
 - Closing a firm deletes every row and file 30 days later. Backups age out within another 30 days.

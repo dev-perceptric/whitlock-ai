@@ -29,6 +29,27 @@ export function AuthShell({ title, sub, children }: { title: string; sub: string
   );
 }
 
+/** Ends this sign-in and opens another page, for pages without the sidebar. */
+export function SignOutButton({ next, children }: { next: string; children: React.ReactNode }) {
+  const [error, setError] = useState("");
+  async function onClick() {
+    try {
+      await api("/api/auth/logout", { body: {} });
+      window.location.href = next;
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  }
+  return (
+    <>
+      <button className="link" type="button" onClick={onClick}>
+        {children}
+      </button>
+      {error && <span className="alert error">{error}</span>}
+    </>
+  );
+}
+
 /** Shown above the button that creates an account, so people accept the terms before they use Whitlock. */
 export function Agree({ by, firm = false }: { by: string; firm?: boolean }) {
   return (
@@ -274,6 +295,7 @@ export function JoinForm({
       setBusy(false);
     }
   }
+  const signIn = `/login?next=${encodeURIComponent(`/join/${token}`)}`;
   const wrongAccount = signedInAs !== null && signedInAs !== email;
   return (
     <AuthShell title={`Join ${firm}`} sub={`You were invited as ${email}.`}>
@@ -288,8 +310,8 @@ export function JoinForm({
       )}
       {hasAccount && signedInAs !== email && (
         <p>
-          {wrongAccount ? `You are signed in as ${signedInAs}. ` : ""}
-          <Link href={`/login?next=${encodeURIComponent(`/join/${token}`)}`}>Sign in as {email}</Link> to accept.
+          {wrongAccount && <>You&apos;re signed in as {signedInAs}. </>}
+          {wrongAccount ? <SignOutButton next={signIn}>Sign in as {email}</SignOutButton> : <Link href={signIn}>Sign in as {email}</Link>} to accept.
         </p>
       )}
       {!hasAccount && (
@@ -299,6 +321,7 @@ export function JoinForm({
             join(Object.fromEntries(new FormData(e.currentTarget).entries()));
           }}
         >
+          {wrongAccount && <p className="hint">You&apos;re signed in as {signedInAs}. Joining as {email} signs that account out in this browser.</p>}
           <div className="field">
             <label htmlFor="name">Your name</label>
             <input id="name" name="name" type="text" required maxLength={NAME_MAX} defaultValue={name} autoComplete="name" />

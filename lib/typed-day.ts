@@ -14,6 +14,7 @@ const MONTH_LETTERS = 3;
 const WEEK = 7;
 const MONTHS_IN_YEAR = 12;
 const ISO_LEN = 10;
+const DAY_MS = 86_400_000;
 
 const utc = (day: string) => new Date(`${day}T00:00:00Z`);
 const iso = (d: Date) => d.toISOString().slice(0, ISO_LEN);
@@ -43,6 +44,21 @@ export function readDay(typed: string, thisYear = new Date().getUTCFullYear()): 
 /** Today where the person is, as YYYY-MM-DD. */
 export function today(now = new Date()): string {
   return isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
+}
+
+/** Whole days from today to a date. Negative once it has passed. */
+export const daysLeft = (date: string, from: string): number => Math.round((Date.parse(date) - Date.parse(from)) / DAY_MS);
+
+/** The person's own date as their browser sent it. Anything more than a day from the UTC date can't be today anywhere, so that falls back to UTC. */
+export function sentToday(sent: string | null, now = new Date()): string {
+  const here = iso(now);
+  const day = sent ? readDay(sent) : null;
+  return day && Math.abs(daysLeft(day, here)) <= 1 ? day : here;
+}
+
+/** A link to a file that is dated today where the person is. */
+export function datedLink(href: string, day = today()): string {
+  return `${href}${href.includes("?") ? "&" : "?"}today=${day}`;
 }
 
 /** "Mar 4, 2024", or "" for no date. */

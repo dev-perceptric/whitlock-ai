@@ -1,6 +1,7 @@
 import "server-only";
 import { safeName, uniquePath } from "./zip-names";
 import { forgetNango } from "./nango";
+import { COUNTED_SQL } from "./facts";
 import { getProfile } from "./firm-profile";
 import { listForms } from "./standard-forms";
 import { createHash } from "node:crypto";
@@ -17,7 +18,7 @@ import type { DemandSource } from "./demand-check";
 import { REQUEST_LABEL, waiting, type RequestItem } from "./request-items";
 import { letterFor, type LetterKind } from "./request-letters";
 import { requestsToExport, type ExportedRequest } from "./request-store";
-import { cancelNow, setRenewal } from "./billing";
+import { cancelNow, queueRenewal, syncRenewal } from "./billing";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
 
 // Retention rules, full exports and closing a firm.
@@ -144,7 +145,11 @@ async function clearMatter(db: Db, orgId: string, matter: DueMatter, userId: str
     ...tables.rows.map((t) => audit(db, orgId, userId, "retention.table_deleted", t.name, { ...detail, tableId: t.id })),
   ]);
   await db.query("DELETE FROM chats WHERE matter_id = $1 OR vault_id IN (SELECT id FROM vaults WHERE matter_id = $1)", [matter.id]);
-  await db.query("DELETE FROM workflow_runs WHERE matter_id = $1", [matter.id]);
+  // A run that also used files from a matter on legal hold stays.
+  await db.query(
+    "DELETE FROM workflow_runs r WHERE (r.matter_id = $1 OR $1 = ANY(r.file_matters)) AND NOT EXISTS (SELECT 1 FROM unnest(r.file_matters || r.matter_id) AS m WHERE matter_on_hold(m))",
+    [matter.id],
+  );
   await db.query("DELETE FROM spaces WHERE matter_id = $1", [matter.id]);
   await db.query("DELETE FROM vaults WHERE matter_id = $1", [matter.id]);
   // The matter itself stays, so its injury case and letter have to be deleted by name.
@@ -376,7 +381,7 @@ async function checkFiles(db: Db, reach: Reach): Promise<{ path: string; text: s
 /** The firm profile, the standard forms, and how often each playbook rule's fixes were applied. */
 async function firmProfileText(db: Db): Promise<string> {
   const p = await getProfile(db);
-  const forms = await listForms(db);
+  const forms = await listForms(db, null);
   const stats = await db.query<{ playbook: string; clause: string; accepted: number; skipped: number }>(
     `SELECT p.name AS playbook, r.clause, count(*) FILTER (WHERE c.accepted)::int AS accepted, count(*) FILTER (WHERE NOT c.accepted)::int AS skipped
        FROM playbook_choices c JOIN playbook_rules r ON r.id = c.rule_id JOIN playbooks p ON p.id = c.playbook_id
@@ -415,7 +420,7 @@ async function factsCsv(db: Db, reach: Reach): Promise<string> {
     `SELECT v.name AS vault, COALESCE(f.happened_on::text, f.date_text) AS date, f.kind, f.description, f.issue, f.provider, COALESCE(f.amount::text, '') AS amount,
             COALESCE((SELECT string_agg(e.name, '; ' ORDER BY e.name) FROM fact_entities e WHERE e.id = ANY(f.entity_ids)), '') AS people,
             COALESCE(d.filename, '') AS filename, COALESCE(f.page::text, '') AS page, f.quote,
-            CASE WHEN f.counted THEN 'yes' ELSE 'no' END AS counted, CASE WHEN f.edited_by IS NULL THEN 'no' ELSE 'yes' END AS edited,
+            CASE WHEN ${COUNTED_SQL} THEN 'yes' ELSE 'no' END AS counted, CASE WHEN f.edited_by IS NULL THEN 'no' ELSE 'yes' END AS edited,
             CASE WHEN f.needs_review THEN 'yes' ELSE 'no' END AS check
        FROM facts f JOIN vaults v ON v.id = f.vault_id LEFT JOIN documents d ON d.id = f.document_id
       WHERE ${inReach("v")} ORDER BY v.name, f.happened_on NULLS LAST, f.created_at`,
@@ -708,13 +713,20 @@ export async function exportFile(orgId: string, exportId: string, matterId: stri
 
 /** Remove export files after their 24 hours. */
 async function clearOldExports(): Promise<void> {
-  const old = await query<{ id: string; org_id: string; storage_key: string }>(
-    "SELECT id, org_id, storage_key FROM data_exports WHERE storage_key <> '' AND expires_at < now()",
-  );
+  // Exports can only be read one firm at a time.
+  const firms = await query<{ id: string }>("SELECT id FROM organizations");
+  await firms.reduce(async (prev, f) => {
+    await prev;
+    await logged(`old exports ${f.id}`, () => clearFirmExports(f.id));
+  }, Promise.resolve());
+}
+
+async function clearFirmExports(orgId: string): Promise<void> {
+  const old = await withOrg(orgId, async (db) => (await db.query<{ id: string; storage_key: string }>("SELECT id, storage_key FROM data_exports WHERE storage_key <> '' AND expires_at < now()")).rows);
   await old.reduce(async (prev, e) => {
     await prev;
     await deleteFile(e.storage_key);
-    await withOrg(e.org_id, (db) => db.query("UPDATE data_exports SET storage_key = '' WHERE id = $1", [e.id]));
+    await withOrg(orgId, (db) => db.query("UPDATE data_exports SET storage_key = '' WHERE id = $1", [e.id]));
   }, Promise.resolve());
 }
 
@@ -736,25 +748,40 @@ export async function closeFirm(orgId: string, userId: string, typedName: string
   const org = (await query<{ name: string; delete_after: Date | null }>("SELECT name, delete_after FROM organizations WHERE id = $1", [orgId]))[0];
   if (!org) throw notFound("Firm");
   if (typedName.trim() !== org.name.trim()) throw new HttpError(BAD_REQUEST, "Type the firm's name exactly to close it.");
-  if (org.delete_after) return org.delete_after;
+  if (org.delete_after) {
+    await tellStripe(orgId);
+    return org.delete_after;
+  }
   const r = await query<{ delete_after: Date }>(
-    "UPDATE organizations SET delete_after = now() + make_interval(days => $2), closed_by = $3 WHERE id = $1 RETURNING delete_after",
+    "UPDATE organizations SET delete_after = now() + make_interval(days => $2), closed_by = $3, renewal_pending = true WHERE id = $1 RETURNING delete_after",
     [orgId, CLOSE_DAYS, userId],
   );
   await withOrg(orgId, (db) => audit(db, orgId, userId, "firm.closing", org.name, { deleteAfter: r[0].delete_after }));
-  await setRenewal(orgId, false);
+  await tellStripe(orgId);
   return r[0].delete_after;
 }
 
 export async function undoClose(orgId: string, userId: string): Promise<void> {
-  await query("UPDATE organizations SET delete_after = NULL, closed_by = NULL WHERE id = $1", [orgId]);
+  await query("UPDATE organizations SET delete_after = NULL, closed_by = NULL, renewal_pending = renewal_pending OR delete_after IS NOT NULL WHERE id = $1", [orgId]);
   await withOrg(orgId, (db) => audit(db, orgId, userId, "firm.close_undone", "The firm will not be deleted"));
-  await setRenewal(orgId, true);
+  await tellStripe(orgId);
+}
+
+/** Tell Stripe now whether the plan renews. If that fails, a job keeps trying and the owner sees a note in Settings. */
+async function tellStripe(orgId: string): Promise<void> {
+  await queueRenewal(orgId);
+  await logged("plan renewal", () => syncRenewal(orgId));
+}
+
+/** True when Stripe has not been told yet that the firm is closing, or that it is staying. */
+export async function renewalPending(orgId: string): Promise<boolean> {
+  return Boolean((await query<{ renewal_pending: boolean }>("SELECT renewal_pending FROM organizations WHERE id = $1", [orgId]))[0]?.renewal_pending);
 }
 
 /** Delete a closed firm for good: every file in the bucket, every row, and members who belong to no other firm. */
 export async function purgeFirm(orgId: string): Promise<void> {
-  await logged("cancel subscription", () => cancelNow(orgId));
+  // Throws when Stripe can't be reached. The firm then stays until the next run, so its plan is never left charging.
+  await cancelNow(orgId);
   await logged("delete Nango connections", () => forgetNango(orgId, null));
   const keys = await listFiles(`org/${orgId}/`);
   await keys.reduce(async (prev, k) => {
@@ -790,6 +817,8 @@ export async function nightlyCleanup(): Promise<void> {
     await logged(`purge firm ${f.id}`, () => purgeFirm(f.id));
   }, Promise.resolve());
   await clearOldExports();
+  const untold = await query<{ id: string }>("SELECT id FROM organizations WHERE renewal_pending");
+  await Promise.all(untold.map((f) => logged(`plan renewal ${f.id}`, () => queueRenewal(f.id))));
 }
 
 export const NIGHTLY_MS = DAY_MS;

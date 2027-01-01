@@ -2,12 +2,21 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { Archive, Check, Download, X } from "lucide-react";
+import { useRef, useState } from "react";
+import { Archive, Check, Download, TriangleAlert, X } from "lucide-react";
 import { diffWords } from "diff";
 import { api, downloadPost } from "@/lib/client";
+import { SKIPPED_HEADER, type Skipped } from "@/lib/redline-input";
+import { WHY_TEXT, type Why } from "@/lib/textmatch";
 
-export type OutEdit = { find: string; replace: string; reason: string };
+/** `paragraph` says which paragraph the edit was written for. */
+export type OutEdit = { find: string; replace: string; reason: string; paragraph?: number };
+export type PlacedEdit = OutEdit & { found: boolean; why?: Why | null };
+type LeftOut = { find: string; why: Why };
+
+const SKIPPED_CHARS = 120;
+
+export const outEdit = ({ find, replace, reason, paragraph }: OutEdit): OutEdit => ({ find, replace, reason, paragraph });
 
 /** One change, with the old words struck out and the new ones underlined. */
 export function EditDiff({ find, replace }: { find: string; replace: string }) {
@@ -36,6 +45,73 @@ export function TakeOrLeave({ on, set, words = ["Accept", "Reject"] }: { on: boo
   );
 }
 
+/** Says why a suggested change can't be made, so the person can make it by hand. */
+export function NotPlaced({ why }: { why?: Why | null }) {
+  return (
+    <span className="pill amber" data-testid="edit-not-placed">
+      <TriangleAlert size={12} /> {WHY_TEXT[why ?? "missing"]}
+    </span>
+  );
+}
+
+/** The edits that are not in the Word file that was just made. */
+export function SkippedEdits({ items }: { items: LeftOut[] }) {
+  if (!items.length) return null;
+  return (
+    <div className="alert warn space-top" data-testid="redline-skipped">
+      {items.length === 1 ? "One edit isn't" : `${items.length} edits aren't`} in the Word file. Please make {items.length === 1 ? "it" : "them"} by hand.
+      <ul>
+        {items.map((x, i) => (
+          <li key={i}>
+            “{x.find.length > SKIPPED_CHARS ? `${x.find.slice(0, SKIPPED_CHARS)}...` : x.find}”: {WHY_TEXT[x.why]}.
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+/** Makes the Word file: downloads it, or saves it next to the original. `onOut` runs once, after the first file. */
+export function useRedlineFile({ documentId, filename, chosen, onOut }: { documentId: string; filename: string; chosen: OutEdit[]; onOut?: () => Promise<void> }) {
+  const router = useRouter();
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState<{ documentId: string; filename: string; key: string } | null>(null);
+  const [leftOut, setLeftOut] = useState<LeftOut[]>([]);
+  const counted = useRef(false);
+  const key = JSON.stringify(chosen);
+
+  async function go(what: "save" | "download") {
+    setBusy(what);
+    setError("");
+    setLeftOut([]);
+    const url = `/api/documents/${documentId}/redline`;
+    try {
+      let skipped: Skipped[];
+      if (what === "download") {
+        const headers = await downloadPost(url, { edits: chosen }, `${filename} (Whitlock redline).docx`);
+        skipped = JSON.parse(headers.get(SKIPPED_HEADER) ?? "[]") as Skipped[];
+      } else {
+        const r = await api<{ documentId: string; filename: string; skipped: Skipped[] }>(url, { body: { edits: chosen, save: true } });
+        setSaved({ documentId: r.documentId, filename: r.filename, key });
+        skipped = r.skipped;
+      }
+      setLeftOut(skipped.map((s) => ({ find: chosen[s.index]?.find ?? "", why: s.why })));
+      if (!counted.current) {
+        counted.current = true;
+        await onOut?.();
+      }
+      if (what === "save") router.refresh();
+    } catch (err) {
+      setError((err as Error).message);
+    } finally {
+      setBusy("");
+    }
+  }
+
+  return { busy, error, saved, done: saved?.key === key, leftOut, go };
+}
+
 /** Turn the picked edits into a Word file with tracked changes: download it, or save it next to the original. */
 export function RedlineOut({
   documentId,
@@ -55,35 +131,16 @@ export function RedlineOut({
   chosen: OutEdit[];
   count: string;
   saveLabel?: string;
-  /** Runs after a file was made, for example to count which edits were used. */
+  /** Runs once, after the first file was made, for example to count which edits were used. */
   onOut?: () => Promise<void>;
   onBack?: () => void;
 }) {
-  const router = useRouter();
-  const [busy, setBusy] = useState("");
-  const [error, setError] = useState("");
-  const [saved, setSaved] = useState<{ documentId: string; filename: string; key: string } | null>(null);
-  const key = JSON.stringify(chosen);
-  const done = saved?.key === key;
-
-  async function go(what: "save" | "download") {
-    setBusy(what);
-    setError("");
-    try {
-      if (what === "download") await downloadPost(`/api/documents/${documentId}/redline`, { edits: chosen }, `${filename} (Whitlock redline).docx`);
-      else setSaved({ ...(await api<{ documentId: string; filename: string }>(`/api/documents/${documentId}/redline`, { body: { edits: chosen, save: true } })), key });
-      await onOut?.();
-      if (what === "save") router.refresh();
-    } catch (err) {
-      setError((err as Error).message);
-    } finally {
-      setBusy("");
-    }
-  }
+  const { busy, error, saved, done, leftOut, go } = useRedlineFile({ documentId, filename, chosen, onOut });
 
   return (
     <>
       {error && <div className="alert error space-top">{error}</div>}
+      <SkippedEdits items={leftOut} />
       {saved && (
         <div className="alert success space-top">
           Saved as <Link href={`/vault/${vaultId}/documents/${saved.documentId}`}>{saved.filename}</Link>.

@@ -31,6 +31,7 @@ export type OrgContext = {
 export { hashPassword, hashToken, normalizeEmail, verifyPassword } from "./passwords";
 import { hashToken } from "./passwords";
 import { clientIp } from "./ratelimit";
+import { UNATTENDED_HEADER } from "./sign-in-path";
 
 const USER_AGENT_MAX = 300;
 /** Update a session's "last used" time at most this often. */
@@ -128,7 +129,9 @@ export const getOrgContext = cache(async (): Promise<OrgContext | null> => {
     await query("DELETE FROM sessions WHERE token_hash = $1", [s.token_hash]);
     return null;
   }
-  if (now - new Date(s.last_seen_at).getTime() > SEEN_EVERY_MS) {
+  // A page left open keeps asking for news on its own. Only a person using it counts as activity.
+  const unattended = (await headers()).get(UNATTENDED_HEADER) === "1";
+  if (!unattended && now - new Date(s.last_seen_at).getTime() > SEEN_EVERY_MS) {
     await query("UPDATE sessions SET last_seen_at = now() WHERE token_hash = $1", [s.token_hash]);
   }
   return {
@@ -142,10 +145,19 @@ export const getOrgContext = cache(async (): Promise<OrgContext | null> => {
   };
 });
 
-/** For pages: redirect to /login when signed out. */
+/** The signed-in person, also when they belong to no firm right now (removed from their last one). */
+export async function getSignedIn(): Promise<{ user: SessionUser; sessionHash: string } | null> {
+  const ctx = await getOrgContext();
+  if (ctx) return { user: ctx.user, sessionHash: ctx.sessionHash };
+  // getOrgContext deletes a session that is too old or breaks the firm's rules, so one still here has no firm.
+  const s = await readSession();
+  return s ? { user: { id: s.user_id, email: s.email, name: s.name }, sessionHash: s.token_hash } : null;
+}
+
+/** For pages: redirect to /login when signed out, and to /no-firm when the person belongs to no firm. */
 export async function requireOrgPage(): Promise<OrgContext> {
   const ctx = await getOrgContext();
-  if (!ctx) redirect("/login");
+  if (!ctx) redirect((await getSignedIn()) ? "/no-firm" : "/login");
   if (ctx.mfaSetupNeeded) redirect("/setup-two-step");
   return ctx;
 }

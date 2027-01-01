@@ -38,6 +38,7 @@ const FIRM_CLIENTS_MAX = 200;
 /** The Anthropic client: the firm's own key when it set one, otherwise the server's. */
 export function claude(): Anthropic {
   const own = currentFirmAi();
+  if (own?.problem) throw new LimitError(own.problem);
   if (own) {
     const found = firmClients.get(own.key);
     if (found) return found;
@@ -51,6 +52,8 @@ export function claude(): Anthropic {
 }
 
 export class AiError extends Error {}
+/** The AI was reached, but gave no usable answer to this one question. Other questions can still work. */
+export class NoAnswerError extends AiError {}
 
 export function textOf(content: Anthropic.Beta.BetaContentBlock[]): string {
   return content
@@ -61,8 +64,8 @@ export function textOf(content: Anthropic.Beta.BetaContentBlock[]): string {
 }
 
 export function checkStop(stopReason: string | null): void {
-  if (stopReason === "refusal") throw new AiError("The AI declined this request. Try rewording it.");
-  if (stopReason === "max_tokens") throw new AiError("The answer was too long and got cut off. Try a narrower request.");
+  if (stopReason === "refusal") throw new NoAnswerError("The AI declined this request. Try rewording it.");
+  if (stopReason === "max_tokens") throw new NoAnswerError("The answer was too long and got cut off. Try a narrower request.");
 }
 
 export function friendly(err: unknown): never {
@@ -155,6 +158,20 @@ export function earlierNote(earlier: Source[]): string {
   return earlier.length ? `Passages cited earlier in this conversation. You can cite them again by number:\n\n${formatSources(earlier)}\n\n` : "";
 }
 
+type LiveStream = { currentMessage: Anthropic.Beta.BetaMessage | undefined };
+const CHARS_PER_TOKEN = 4;
+
+/**
+ * Count the tokens of an answer that ended early, by Stop or a lost connection. Anthropic sends the
+ * final output count only at the end, so what was written so far is estimated from its length.
+ */
+export async function trackCutOff(stream: LiveStream | undefined): Promise<void> {
+  const so = stream?.currentMessage;
+  if (!so) return;
+  const chars = so.content.reduce((n, b) => n + (b.type === "text" ? b.text.length : b.type === "thinking" ? b.thinking.length : 0), 0);
+  await trackUsage({ ...so.usage, output_tokens: Math.max(so.usage.output_tokens, Math.ceil(chars / CHARS_PER_TOKEN)) });
+}
+
 /**
  * Stream an answer. onText gets each new piece of text as it arrives.
  * Returns the full answer. If the AI declines at the end, throws AiError and
@@ -183,6 +200,7 @@ export async function streamChat(
     }
     return text;
   }
+  const live: { stream?: LiveStream } = {};
   try {
     await guardUsage();
     const stream = claude().beta.messages.stream({
@@ -194,17 +212,20 @@ export async function streamChat(
       fallbacks: "default",
       messages: buildMessages(history, question, sources, mode, more.earlier),
     }, { signal: more.signal });
+    live.stream = stream;
     stream.on("text", (delta) => {
       written.text += delta;
       onText(delta);
     });
     const res = await stream.finalMessage();
+    live.stream = undefined;
     await trackUsage(res.usage);
     checkStop(res.stop_reason);
     const text = textOf(res.content);
     if (!text) throw new AiError("The AI returned an empty answer. Try again.");
     return text;
   } catch (err) {
+    await trackCutOff(live.stream);
     if (more.signal?.aborted) return written.text;
     friendly(err);
   }
@@ -304,13 +325,16 @@ export async function reviewCell(question: string, filename: string, pages: stri
     await trackUsage(res.usage);
     checkStop(res.stop_reason);
     const out = res.parsed_output;
-    if (!out) throw new AiError("The AI did not return a valid answer.");
+    if (!out) throw new NoAnswerError("The AI did not return a valid answer.");
     const choice = kind === "tag" ? pickOption(out.answer, options) : out.answer;
     if (out.found && choice === null) return { found: false, answer: "", quote: "", page: null, note: joinNotes(note, `The AI answered "${out.answer.slice(0, ODD_ANSWER_CHARS)}", which is not one of the choices.`) };
-    const page = out.found && out.page >= 1 && out.page <= pages.length ? out.page : null;
     const quote = out.found ? out.quote : "";
+    // A page the file does not have is replaced with the page the quote is on.
+    const given = out.found && out.page >= 1 && out.page <= pages.length ? out.page : null;
+    const page = given ?? (quote ? pages.findIndex((p) => normalize(p).includes(normalize(quote))) + 1 || null : null);
     // Flag quotes we cannot find in the page text, so reviewers check them.
-    const quoteNote = quote && page && !normalize(pages[page - 1]).includes(normalize(quote)) ? "Quote not found word for word on that page; please verify." : "";
+    const where = page ? "on that page" : "in this file";
+    const quoteNote = quote && !(page && normalize(pages[page - 1]).includes(normalize(quote))) ? `Quote not found word for word ${where}; please verify.` : "";
     return { found: out.found, answer: out.found ? (choice ?? "") : "", quote, page, note: joinNotes(note, quoteNote) };
   } catch (err) {
     friendly(err);

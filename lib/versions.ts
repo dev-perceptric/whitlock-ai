@@ -3,12 +3,14 @@ import { checkStorage } from "./billing";
 import { withOrg, withTx, setOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { requireDoc } from "./access";
+import { contentHash, simhash } from "./dedupe";
 import { enqueue } from "./jobs";
-import { canOcr, needsOcr } from "./ocr";
+import { afterReading, canOcr, scanNote, scannedPages } from "./ocr";
 import { chunkPages, detectType, extractPages, MAX_FILE_BYTES } from "./parse";
 import { getFile, putFile, storageKey } from "./storage";
 import { guessDocType } from "./doctype";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
+import { findDuplicate } from "./vaults";
 
 export type VersionInfo = {
   version: number;
@@ -91,6 +93,8 @@ export async function saveVersion(orgId: string, userId: string, documentId: str
   const pages = await readPages(data, mime);
   const chunks = chunkPages(pages);
   const charCount = pages.reduce((n, p) => n + p.length, 0);
+  const hash = contentHash(data);
+  const sim = simhash(pages.join("\n"));
   const oldKey = versionKey(orgId, documentId, current.version);
 
   // Keep the old file before anything is replaced.
@@ -133,29 +137,46 @@ export async function saveVersion(orgId: string, userId: string, documentId: str
       );
     }
     const version = current.version + 1;
-    const scanned = needsOcr(mime, pages);
-    const ocr = scanned && canOcr();
-    const note = ocr
-      ? "Scanned file: reading the page images (OCR). This can take a few minutes."
-      : scanned
-        ? "No text found. Scanned pages need OCR, which needs an Anthropic API key."
-        : null;
+    const scans = scannedPages(mime, pages);
+    const ocr = scans.length > 0 && canOcr();
+    const note = scanNote(scans, pages.length, ocr);
+    const copy = await findDuplicate(db, current.vault_id, hash, sim, pages.join("\n"), documentId);
     await db.query(
       `UPDATE documents SET filename = $2, mime_type = $3, size_bytes = $4, page_count = $5, char_count = $6, error = $7,
-              doc_type = $8, version = $9, version_by = $10, version_at = now(), status = $11
+              doc_type = $8, version = $9, version_by = $10, version_at = now(), status = $11,
+              content_hash = $12, simhash = $13, duplicate_of = $14, embedded_at = NULL
         WHERE id = $1`,
-      [documentId, filename, mime, data.length, pages.length, charCount, note, guessDocType(filename, pages[0] ?? ""), version, userId, ocr ? "processing" : "ready"],
+      [documentId, filename, mime, data.length, pages.length, charCount, note, guessDocType(filename, pages[0] ?? ""), version, userId, ocr ? "processing" : "ready", hash, sim?.toString() ?? null, copy?.id ?? null],
     );
     await db.query("UPDATE review_cells SET stale = true WHERE document_id = $1", [documentId]);
     await audit(db, orgId, userId, "document.version", filename, { documentId, version });
     return { version, ocr };
   });
 
-  // Replace the current file last, once the database has the new version.
-  await putFile(current.storage_key, data);
-  // The scan is read from storage, so its job starts after the new file is there. Each version needs its own key.
-  if (next.ocr) await enqueue("ocr", orgId, { documentId, userId }, { uniqueKey: `ocr:${documentId}:v${next.version}` });
+  await putInPlace(orgId, userId, { id: documentId, storage_key: current.storage_key, ...next }, data);
   return { version: next.version };
+}
+
+/** Replace the current file, once the database has the new version, and start the jobs that read it. */
+async function putInPlace(orgId: string, userId: string, doc: { id: string; storage_key: string; version: number; ocr: boolean }, data: Buffer): Promise<void> {
+  await putFile(doc.storage_key, data);
+  // The scan is read from storage, so its job starts after the new file is there. Each version needs its own key.
+  if (doc.ocr) await enqueue("ocr", orgId, { documentId: doc.id, userId }, { uniqueKey: `ocr:${doc.id}:v${doc.version}` });
+  else await afterReading(orgId, doc.id, doc.version);
+}
+
+/** True when this upload (sent at `since`) is already the current version, because a job stopped right after saving it. Does the last steps again. */
+export async function finishVersion(orgId: string, userId: string, documentId: string, data: Buffer, since: Date): Promise<boolean> {
+  const r = await withOrg(orgId, (db) =>
+    db.query<{ id: string; storage_key: string; version: number; ocr: boolean }>(
+      `SELECT id, storage_key, version, status = 'processing' AS ocr FROM documents
+        WHERE id = $1 AND version > 1 AND version_by = $2 AND version_at >= $3 AND content_hash = $4`,
+      [documentId, userId, since, contentHash(data)],
+    ),
+  );
+  if (!r.rows[0]) return false;
+  await putInPlace(orgId, userId, r.rows[0], data);
+  return true;
 }
 
 /** Every version of a file, newest first. */

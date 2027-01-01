@@ -73,7 +73,7 @@ export default async function DocumentPage({
       [docId, id],
     );
     if (!d.rows.length) return null;
-    const dmsLink = await db.query<{ provider: string }>("SELECT provider FROM dms_links WHERE vault_id = $1 ORDER BY created_at LIMIT 1", [id]);
+    const dmsLink = await db.query<{ provider: string }>("SELECT l.provider FROM dms_links l JOIN vaults v ON v.id = l.vault_id AND v.matter_id = l.matter_id WHERE l.vault_id = $1 ORDER BY l.created_at LIMIT 1", [id]);
     const fromDms = d.rows[0].source_provider === "imanage" || d.rows[0].source_provider === "netdocuments";
     return {
       dmsTarget: fromDms ? d.rows[0].source_provider : (dmsLink.rows[0]?.provider ?? null),
@@ -84,7 +84,7 @@ export default async function DocumentPage({
       versions: await listVersions(db, docId),
       playbooks: (await listPlaybooks(db)).map((p) => ({ id: p.id, name: p.name })),
       checks: await latestReviews(db, docId),
-      forms: await listForms(db),
+      forms: await listForms(db, ctx.user.id),
       checklists: await checklistsFor(db, docId),
       sets: await setsFor(db, docId),
       // An email's attachments, the email a file came attached to, and a near copy.
@@ -132,7 +132,7 @@ export default async function DocumentPage({
                   <FullReview documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
                   <PlaybookCheck documentId={data.doc.id} vaultId={data.vault.id} filename={data.doc.filename} canEdit={data.access.edit} playbooks={data.playbooks} />
                   {caseLaw && <CitationCheck documentId={data.doc.id} />}
-                  <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id !== data.doc.id)} />
+                  <CompareWithForm documentId={data.doc.id} forms={data.forms.filter((f) => f.document_id && f.document_id !== data.doc.id)} />
                   <MarketCompare documentId={data.doc.id} />
                 </ToolMenu>
                 <ToolMenu label="Draft" icon={<PenLine size={15} />} testId="doc-draft">

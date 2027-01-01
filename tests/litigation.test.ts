@@ -317,15 +317,15 @@ test("the Word chronology has one row per event, each with a citation", opts, as
 });
 
 test("asking when the CFO first learned of the defect cites the earliest file and says how sure it is", opts, async () => {
-  const a = await lib.db.withOrg(orgA, (db) => lib.facts.askFacts(db, orgA, lee, ids.vault, { question: "When did the CFO first learn of the defect?" }));
+  const a = await lib.facts.askFacts(orgA, lee, ids.vault, { question: "When did the CFO first learn of the defect?" });
   assert.equal(a.earliest?.filename, "Lopez email.txt");
   assert.equal(a.earliest?.happened_on, "2024-01-10");
   assert.equal(a.confidence, "high");
   assert.ok(a.answer.includes("John Smith"));
   assert.ok(a.cited.some((f) => f.filename === "Board minutes.txt"));
-  const none = await lib.db.withOrg(orgA, (db) => lib.facts.askFacts(db, orgA, lee, ids.vault, { question: "When did the CFO learn about the merger?" }));
+  const none = await lib.facts.askFacts(orgA, lee, ids.vault, { question: "When did the CFO learn about the merger?" });
   assert.equal(none.confidence, "low");
-  await rejectsWith(lib.db.withOrg(orgA, (db) => lib.facts.askFacts(db, orgA, walled, ids.vault, { question: "x" })), "not found");
+  await rejectsWith(lib.facts.askFacts(orgA, walled, ids.vault, { question: "x" }), "not found");
 });
 
 test("a linked docket adds a new filing and its free document to the Vault, and tells the team", opts, async () => {
@@ -333,7 +333,7 @@ test("a linked docket adds a new filing and its free document to the Vault, and 
   assert.throws(() => lib.dockets.docketIdFrom("https://www.courtlistener.com/opinion/1/"), (e: Error) => e.message.includes("docket link"));
   entries = Array.from({ length: FIRST_ENTRIES }, (_, i) => entry(i + 1, `Filing ${i + 1}`));
   calls = [];
-  const linkId = await lib.db.withOrg(orgA, (db) => lib.dockets.linkDocket(db, orgA, lee, ids.matter, { docket: `https://www.courtlistener.com/docket/${DOCKET}/x/`, vaultId: ids.vault }));
+  const linkId = await lib.dockets.linkDocket(orgA, lee, ids.matter, { docket: `https://www.courtlistener.com/docket/${DOCKET}/x/`, vaultId: ids.vault });
   await lib.db.query("DELETE FROM jobs WHERE org_id = $1", [orgA]);
   assert.equal(await lib.dockets.syncDocket(orgA, linkId), FIRST_ENTRIES);
   const first = await lib.db.withOrg(orgA, (db) => lib.dockets.docketsFor(db, ids.matter));
@@ -369,9 +369,9 @@ test("a linked docket adds a new filing and its free document to the Vault, and 
 
 test("only people who can edit a matter's Vault can link a docket, and other firms cannot see it", opts, async () => {
   const body = { docket: DOCKET, vaultId: ids.vault };
-  await rejectsWith(lib.db.withOrg(orgA, (db) => lib.dockets.linkDocket(db, orgA, walled, ids.matter, body)), "not found");
-  await rejectsWith(lib.db.withOrg(orgA, (db) => lib.dockets.linkDocket(db, orgA, sam, ids.matter, body)), "");
-  await rejectsWith(lib.db.withOrg(orgB, (db) => lib.dockets.linkDocket(db, orgB, outsider, ids.matter, body)), "not found");
+  await rejectsWith(lib.dockets.linkDocket(orgA, walled, ids.matter, body), "not found");
+  await rejectsWith(lib.dockets.linkDocket(orgA, sam, ids.matter, body), "");
+  await rejectsWith(lib.dockets.linkDocket(orgB, outsider, ids.matter, body), "not found");
   const other = await lib.db.withOrg(orgB, (db) => db.query("SELECT 1 FROM docket_links"));
   assert.equal(other.rows.length, 0);
   const link = (await lib.db.withOrg(orgA, (db) => lib.dockets.docketsFor(db, ids.matter)))[0];

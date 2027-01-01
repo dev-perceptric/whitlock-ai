@@ -98,6 +98,15 @@ export function notWalledSql(col: string, param: string): string {
   return `NOT EXISTS (SELECT 1 FROM walls wl WHERE wl.matter_id = ${col} AND wl.user_id = ${param})`;
 }
 
+/**
+ * SQL condition: the user is not walled off from a workflow run (alias `r`). It checks the matter the run
+ * is filed under, and those its files belonged to when it started and belong to now.
+ */
+export function runNotWalledSql(r: string, param: string): string {
+  return `NOT EXISTS (SELECT 1 FROM walls wl WHERE wl.user_id = ${param}
+    AND (wl.matter_id = ${r}.matter_id OR wl.matter_id = ANY(${r}.file_matters) OR wl.matter_id = ANY(workflow_run_matters(${r}.inputs))))`;
+}
+
 export async function canSeeVault(db: Db, userId: string, vaultId: string): Promise<boolean> {
   return (await vaultAccess(db, userId, vaultId)).see;
 }
@@ -116,6 +125,16 @@ export function visibleVaultSql(v: string, param: string): string {
     OR (${v}.visibility = 'matter' AND EXISTS (SELECT 1 FROM matter_members mm WHERE mm.matter_id = ${v}.matter_id AND mm.user_id = ${param}))
     OR EXISTS (SELECT 1 FROM memberships ms WHERE ms.org_id = ${v}.org_id AND ms.user_id = ${param} AND ms.role IN ('owner', 'admin'))))`;
 }
+
+/**
+ * SQL condition: the user can see this document. `d` is the documents alias. `viewer` is their id, or null for
+ * the firm's own export, which covers every file.
+ */
+export const visibleDocSql = (d: string, viewer: string): string =>
+  `(${viewer}::uuid IS NULL OR EXISTS (SELECT 1 FROM vaults dv WHERE dv.id = ${d}.vault_id AND ${visibleVaultSql("dv", `${viewer}::uuid`)}))`;
+
+/** No person: for work that runs without one. Sees only what the whole firm can. */
+export const NOBODY = "00000000-0000-0000-0000-000000000000";
 
 export type DocRow = { id: string; vault_id: string; folder_id: string | null; filename: string; mime_type: string; storage_key: string; status: string; version: number };
 

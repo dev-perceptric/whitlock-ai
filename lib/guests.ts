@@ -1,26 +1,25 @@
 import "server-only";
 import { assertWritable } from "./billing";
-import { assertSwitchOn } from "./orgs";
+import { assertSwitchOn, getFirmSettings } from "./orgs";
 import { assertCostlyLimit } from "./costly";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { checkOrigin, errorResponse } from "./http";
 import { HttpError } from "./errors";
 import { inOrg } from "./usage";
-import { guestFromToken, type GuestContext } from "./spaces";
+import { guestCookie, guestSignIn, type GuestContext } from "./spaces";
 
-export const GUEST_COOKIE = "wl_guest";
 const UNAUTHORIZED = 401;
 
-/** The signed-in guest, or null. Separate from firm sign-in: a guest never gets a firm session. */
-export const getGuestContext = cache(async (): Promise<GuestContext | null> => {
+/** The guest signed in to this Space, or null. Separate from firm sign-in: a guest never gets a firm session. */
+export const guestSession = cache(async (spaceId: string) => {
   const jar = await cookies();
-  return guestFromToken(jar.get(GUEST_COOKIE)?.value);
+  return guestSignIn((name) => jar.get(name)?.value, spaceId);
 });
 
-export async function setGuestCookie(token: string, expires: Date): Promise<void> {
+export async function setGuestCookie(spaceId: string, token: string, expires: Date): Promise<void> {
   const jar = await cookies();
-  jar.set(GUEST_COOKIE, token, {
+  jar.set(guestCookie(spaceId), token, {
     httpOnly: true,
     sameSite: "lax",
     secure: process.env.NODE_ENV === "production",
@@ -29,11 +28,14 @@ export async function setGuestCookie(token: string, expires: Date): Promise<void
   });
 }
 
-/** For guest pages: the guest, when the page's Space is theirs. Null means the page shows a 404. */
+/** For guest pages: the guest, when the page's Space is theirs and the firm has Spaces on. Null means the page shows a 404. */
 export async function guestForSpace(spaceId: string): Promise<GuestContext | null> {
-  const guest = await getGuestContext();
-  return guest && guest.spaceId === spaceId ? guest : null;
+  const guest = (await guestSession(spaceId))?.guest;
+  return guest && (await getFirmSettings(guest.orgId)).spaces ? guest : null;
 }
+
+/** Guest API calls name their Space as ?space=<id>. */
+export const spaceOf = (req: Request) => new URL(req.url).searchParams.get("space") ?? "";
 
 type GuestHandler<P> = (req: Request, guest: GuestContext, params: P) => Promise<Response>;
 
@@ -42,7 +44,7 @@ export function guestRoute<P = Record<string, string>>(handler: GuestHandler<P>)
   return async (req: Request, routeCtx: { params: Promise<P> }) => {
     try {
       checkOrigin(req);
-      const guest = await getGuestContext();
+      const guest = (await guestSession(spaceOf(req)))?.guest;
       if (!guest) throw new HttpError(UNAUTHORIZED, "Please open your invite link again.");
       if (req.method !== "GET") await assertWritable(guest.orgId);
       await assertSwitchOn(guest.orgId, req);

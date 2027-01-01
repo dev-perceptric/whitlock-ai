@@ -2,7 +2,7 @@ import "server-only";
 import { planTokenLimit } from "./billing";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { isUuid, query, withOrg } from "./db";
-import { firmAi, type FirmAi } from "./firm-ai";
+import { firmAiOrProblem, tellKeyBroken, type FirmAi } from "./firm-ai";
 
 // AI tokens used per firm per month, and the monthly limit.
 // The firm for each AI call comes from the request (route() sets it) or the job,
@@ -31,21 +31,12 @@ const store = new AsyncLocalStorage<Ctx>();
 export function inOrg<T>(orgId: string, fn: () => Promise<T>, userId: string | null = null): Promise<T> {
   return store.run({ orgId, userId }, async () => {
     const ctx = store.getStore();
-    if (ctx) ctx.ai = await loadFirmAi(orgId);
+    if (ctx) ctx.ai = await firmAiOrProblem(orgId);
     return fn();
   });
 }
 
-async function loadFirmAi(orgId: string): Promise<FirmAi | null> {
-  try {
-    return await firmAi(orgId);
-  } catch (err) {
-    console.error("could not load the firm's AI key", err);
-    return null;
-  }
-}
-
-/** The current firm's own Anthropic key, when it set one. */
+/** The current firm's own Anthropic key, when it set one. With `problem` set, it can't be used and no other key may stand in. */
 export function currentFirmAi(): FirmAi | null {
   return store.getStore()?.ai ?? null;
 }
@@ -144,25 +135,31 @@ export async function monthlyLimit(orgId: string): Promise<number> {
   return Number(process.env.AI_MONTHLY_TOKEN_LIMIT ?? 0) || 0;
 }
 
-export type UsageSummary = { month: string; tokens: number; calls: number; limit: number };
+/** `tokens` count against Whitlock's allowance. `ownKeyTokens` ran on the firm's own key and don't. */
+export type UsageSummary = { month: string; tokens: number; ownKeyTokens: number; calls: number; limit: number };
 
 export async function usageSummary(orgId: string): Promise<UsageSummary> {
   const month = monthKey(new Date());
   const row = await withOrg(orgId, async (db) => {
-    const r = await db.query<{ tokens: string; calls: number }>(
-      "SELECT input_tokens + output_tokens AS tokens, calls FROM ai_usage WHERE month = $1",
+    const r = await db.query<{ tokens: string; own: string; calls: number }>(
+      "SELECT input_tokens + output_tokens - own_key_tokens AS tokens, own_key_tokens AS own, calls FROM ai_usage WHERE month = $1",
       [month],
     );
     return r.rows[0];
   });
-  return { month, tokens: Number(row?.tokens ?? 0), calls: row?.calls ?? 0, limit: await monthlyLimit(orgId) };
+  return { month, tokens: Number(row?.tokens ?? 0), ownKeyTokens: Number(row?.own ?? 0), calls: row?.calls ?? 0, limit: await monthlyLimit(orgId) };
 }
 
-/** Throw LimitError when the current firm has used its tokens for this month. */
+/** Throw LimitError when the current firm has used its tokens for this month, or its own key can't be used. */
 export async function guardUsage(): Promise<void> {
   const orgId = currentOrg();
+  const own = currentFirmAi();
+  if (orgId && own?.problem) {
+    await tellKeyBroken(orgId, own);
+    throw new LimitError(own.problem);
+  }
   // A firm with its own key pays Anthropic directly, so Whitlock's allowance does not apply.
-  if (!orgId || currentFirmAi()) return;
+  if (!orgId || own) return;
   const s = await usageSummary(orgId);
   if (s.limit > 0 && s.tokens >= s.limit) {
     throw new LimitError("Your firm has used its AI allowance for this month. An admin can upgrade the plan in Settings → Billing.");
@@ -182,12 +179,13 @@ export async function trackUsage(usage: Usage | null | undefined): Promise<void>
     await withOrg(orgId, async (db) => {
       const month = monthKey(new Date());
       await db.query(
-        `INSERT INTO ai_usage (org_id, month, input_tokens, output_tokens, calls) VALUES ($1, $2, $3, $4, 1)
+        `INSERT INTO ai_usage (org_id, month, input_tokens, output_tokens, calls, own_key_tokens) VALUES ($1, $2, $3, $4, 1, $5)
          ON CONFLICT (org_id, month) DO UPDATE
            SET input_tokens = ai_usage.input_tokens + EXCLUDED.input_tokens,
                output_tokens = ai_usage.output_tokens + EXCLUDED.output_tokens,
-               calls = ai_usage.calls + 1`,
-        [orgId, month, input, output],
+               calls = ai_usage.calls + 1,
+               own_key_tokens = ai_usage.own_key_tokens + EXCLUDED.own_key_tokens`,
+        [orgId, month, input, output, currentFirmAi() ? input + output : 0],
       );
       const scope = currentScope();
       await db.query(

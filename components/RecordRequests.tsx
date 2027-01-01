@@ -8,12 +8,13 @@ import type { InjuryRecords as Records } from "@/lib/injury";
 import { isLate, isWaiting, REQUEST_LABEL, requestFor, waiting, type RequestStatus } from "@/lib/request-items";
 import { dueFor, letterParts, SECOND_DAYS } from "@/lib/request-letters";
 import type { RecordRequest } from "@/lib/request-store";
-import { moveDay, showDay, today } from "@/lib/typed-day";
+import { datedLink, moveDay, showDay, today } from "@/lib/typed-day";
 import { confirmBox } from "./Confirm";
 import { DateField } from "./DateField";
 import { EmptyState } from "./EmptyState";
 import { badDate } from "./InjuryFields";
 import { EditRequest, FillRequest } from "./RequestWizard";
+import { useToday } from "./useToday";
 import { Panel, Wizard } from "./Wizard";
 
 const TONE: Record<RequestStatus, string> = { draft: "", sent: "blue", part: "amber", received: "green", refused: "red" };
@@ -244,6 +245,7 @@ function Arrived({ r, records, canEdit, busy, act }: { r: RecordRequest; records
 
 function RequestPanel({ r, records, canEdit, onClose }: { r: RecordRequest; records: Records; canEdit: boolean; onClose: () => void }) {
   const router = useRouter();
+  const day = useToday();
   const [second, setSecond] = useState(isLate(r) && !r.second_sent_on);
   const [editing, setEditing] = useState(false);
   const [step, setStep] = useState<Step | "edit" | "fill" | null>(null);
@@ -325,7 +327,7 @@ function RequestPanel({ r, records, canEdit, onClose }: { r: RecordRequest; reco
             </section>
           )}
           <div className="request-more">
-            <a className="btn secondary" href={`/api/record-requests/${r.id}/letter${showSecond ? "?second=1" : ""}`} download data-testid="request-download">
+            <a className="btn secondary" href={datedLink(`/api/record-requests/${r.id}/letter${showSecond ? "?second=1" : ""}`, day)} download data-testid="request-download">
               <Download size={14} /> Download for Word
             </a>
             {canEdit && draft && (

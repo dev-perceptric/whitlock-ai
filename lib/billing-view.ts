@@ -1,5 +1,5 @@
 import "server-only";
-import { dollars, getBilling, storageUsed } from "./billing";
+import { daysText, dollars, getBilling, storageUsed } from "./billing";
 import { FEATURE_LABEL, freeUntil, PLAN_ORDER, PLANS, storageBytes } from "./plans";
 import { usageSummary } from "./usage";
 import type { BillingView, PlanCard } from "@/components/Billing";
@@ -16,7 +16,7 @@ const bytes = (n: number) => (n >= GB ? `${(n / GB).toFixed(1)} GB` : `${Math.ro
 const tokens = (n: number) => (n >= MILLION ? `${(n / MILLION).toFixed(1)}M` : `${Math.round(n / THOUSAND)}k`);
 
 const STATUS_TEXT: Record<string, (daysLeft: number, locked: boolean) => string> = {
-  trialing: (d, locked) => (locked ? "Trial ended" : `Free trial, ${d} days left`),
+  trialing: (d, locked) => (locked ? "Trial ended" : `Free trial, ${daysText(d)} left`),
   active: () => "Active",
   past_due: (_d, locked) => (locked ? "Payment failed, read-only" : "Payment failed"),
   canceled: () => "Canceled",

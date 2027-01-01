@@ -29,16 +29,18 @@ export function StartThread({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  async function start(message: string, opts: SendOptions) {
+  async function start(message: string, opts: SendOptions): Promise<boolean> {
     setBusy(true);
     setError("");
     try {
       const r = await api<{ id: string }>("/api/chats", { body: { message, vaultId: opts.vaultId ?? "", sources: opts.sources } });
       sessionStorage.setItem(`wl-first-${r.id}`, JSON.stringify({ message, mode: opts.mode, sources: opts.sources, speed: opts.speed, plan: opts.plan, files: opts.files }));
       router.push(`/chat/${r.id}`);
+      return true;
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);
+      return false;
     }
   }
 

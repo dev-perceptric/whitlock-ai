@@ -23,9 +23,10 @@ import {
   type ChatTurn,
   type Source,
   type Speed,
+  trackCutOff,
 } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
-import { inReachSql, searchChunks } from "./vaults";
+import { inReachSql, queryVector, searchChunks } from "./vaults";
 import { readFiling, searchFilings, urlForFilingId } from "./edgar";
 import { findCases, readCase } from "./case-law";
 import { readEuLaw, searchEuLaw } from "./eulaw";
@@ -38,7 +39,7 @@ import { checkPlaybook, suggestEdits } from "./chat-work";
 import { asksForWork } from "./chat-work-words";
 import { HttpError } from "./errors";
 import { planRedline } from "./redline";
-import { fold } from "./textmatch";
+import { fold, WHY_TEXT } from "./textmatch";
 import { searchApp, type SearchApp } from "./nango-search";
 
 // ---------------------------------------------------------------------------
@@ -82,6 +83,8 @@ export type AgentOptions = {
   question: string;
   /** The words the person typed, without the files and selected text added to `question`. */
   request?: string;
+  /** Wording the answer may quote without a source (see saidSoFar). */
+  said: string;
   mode: ChatMode;
   emit: (e: AgentEvent) => void;
   /** Ends the work early. The answer is then whatever was written so far. */
@@ -116,6 +119,8 @@ const FILING_CHARS = 80_000;
 const FILING_PAGE_CHARS = 4000;
 const WEB_MAX_USES = 5;
 const OPINION_CHARS = 80_000;
+/** EU law text the AI reads in one go, and the size of each numbered piece of it. */
+const LAW_CHARS = 80_000;
 const LAW_PART_CHARS = 6000;
 const STEP_QUERY_CHARS = 80;
 
@@ -220,6 +225,7 @@ const searchVault = defineTool({
     "Use several short searches with different words rather than one long one.",
   schema: SearchVaultInput,
   run: async (input, ctx) => {
+    const vector = await queryVector(input.query);
     const hits = await withOrg(ctx.orgId, (db) => searchChunks(db, ctx.vaultId, input.query, SEARCH_HITS, {
         documentId: input.file_id && isId(input.file_id) ? input.file_id : undefined,
         folder: input.folder,
@@ -227,6 +233,7 @@ const searchVault = defineTool({
         after: input.uploaded_after,
         before: input.uploaded_before,
         docs: ctx.docs,
+        vector,
       }),);
     const parts = hits.map((h) => {
       const s = { documentId: h.document_id, vaultId: h.vault_id, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const };
@@ -425,21 +432,29 @@ const searchEuLawTool = defineTool({
   },
 });
 
-const readEuLawTool = defineTool({
+export const readEuLawTool = defineTool({
   name: "read_eu_law",
   description: "Read articles of an EU law or ruling by CELEX number. Each article is its own source number.",
   schema: ReadEuInput,
   run: async (input, ctx) => {
     const law = await readEuLaw(input.celex.trim(), input.articles ?? []);
-    const parts = law.parts.map((p) => {
-      const text = p.text.slice(0, LAW_PART_CHARS);
-      const s = { documentId: "", vaultId: "", filename: `${law.celex} ${p.label}`, page: 0, text, kind: "eulaw" as const, url: p.url };
-      return sourceTag(ctx.addSource(s), s, text);
+    // A long article or ruling becomes several numbered pieces, so none of it is lost.
+    const pieces = law.parts.flatMap((p) => splitText(p.text, LAW_PART_CHARS).map((text) => ({ label: p.label, url: p.url, text })));
+    const kept = takeWithin(pieces, (p) => p.text.length, LAW_CHARS);
+    const parts = kept.map((p) => {
+      const s = { documentId: "", vaultId: "", filename: `${law.celex} ${p.label}`, page: 0, text: p.text, kind: "eulaw" as const, url: p.url };
+      return sourceTag(ctx.addSource(s), s, p.text);
     });
-    const more = law.articles > law.parts.length ? `\n\n(This law has ${law.articles} articles. Ask for others with the articles field.)` : "";
+    const cut = kept.length < pieces.length;
+    const notes = [
+      cut && `The text is longer than can be read at once. It stops in ${kept.at(-1)?.label}, and the rest was NOT read. Say so in the answer. Ask for fewer articles to read more.`,
+      law.missing.length > 0 && `This law has no article ${law.missing.join(", ")}. Say so in the answer.`,
+      law.articles > law.parts.length && `This law has ${law.articles} articles. Ask for others with the articles field.`,
+    ].filter(Boolean);
+    const labels = Array.from(new Set(kept.map((p) => p.label))).join(", ");
     return {
-      content: parts.join("\n\n") + more,
-      step: { kind: "eulaw", text: `Read ${law.celex}`, detail: law.parts.map((p) => p.label).join(", ") },
+      content: [...parts, ...notes.map((n) => `(${n})`)].join("\n\n"),
+      step: { kind: "eulaw", text: cut ? `Read the first part of ${law.celex}` : `Read ${law.celex}`, detail: cut ? `${labels}. The rest was too long to read` : labels },
     };
   },
 });
@@ -516,7 +531,7 @@ const searchClauseLibrary = defineTool({
   description: "Search the firm's own clause library: clauses the firm saved with a name, a type and notes on when to use them. Prefer these over writing a clause from scratch.",
   schema: SearchClausesInput,
   run: async (input, ctx) => {
-    const found = (await withOrg(ctx.orgId, (db) => listClauses(db, input.query))).slice(0, CLAUSE_HITS);
+    const found = (await withOrg(ctx.orgId, (db) => listClauses(db, ctx.userId, input.query))).slice(0, CLAUSE_HITS);
     const parts = found.map((c) => {
       const text = [c.kind && `Type: ${c.kind}`, c.notes && `When to use: ${c.notes}`, c.body].filter(Boolean).join("\n");
       const src = { documentId: "", vaultId: "", filename: `Clause library: ${c.name}`, page: 1, text, kind: "clause" as const, url: `/library?tab=clauses#clause-${c.id}` };
@@ -649,13 +664,13 @@ const checkPlaybookTool = defineTool({
   schema: CheckPlaybookInput,
   run: async (input, ctx) => {
     await requireReach(ctx, input.file_id);
-    const { card, results } = await checkPlaybook(ctx.orgId, ctx.userId, input.playbook_id, input.file_id, { notes: input.notes });
+    const { card, results, unread } = await checkPlaybook(ctx.orgId, ctx.userId, input.playbook_id, input.file_id, { notes: input.notes });
     ctx.cards.push(card);
     const marks = await citeQuotes(ctx, card, results.map((r) => r.quote));
     const lines = results.map((r, i) => `- ${r.clause}: ${r.status}. ${r.reason}${r.quote ? ` Quote${marks[i] ? ` [source ${marks[i]}]` : ""}: "${r.quote}"` : ""}${r.edit?.found ? " (a fix is suggested on the card)" : ""}`);
     const fine = results.filter((r) => r.status === "meets" || r.status === "fallback").length;
     return {
-      content: `Checked. The user sees every rule on a card, so sum up what matters most.\n${asData(lines.join("\n"))}`,
+      content: `Checked. The user sees every rule on a card, so sum up what matters most.${unread ? ` Also tell them this: ${unread}` : ""}\n${asData(lines.join("\n"))}`,
       step: { kind: "playbook", text: `Checked ${card.filename} against ${card.kind === "playbook" ? card.playbook : ""}`, detail: `${fine} of ${results.length} rules are fine` },
     };
   },
@@ -669,9 +684,9 @@ const suggestEditsTool = defineTool({
     await requireReach(ctx, input.file_id);
     const r = await suggestEdits(ctx.orgId, ctx.userId, input.file_id, input.edits);
     if (r.edits.length) addEditCard(ctx.cards, r.file, r.edits);
-    const missed = r.missed.map((e) => `- "${e.find}"`).join("\n");
+    const missed = r.missed.map((e) => `- "${e.find}" (${WHY_TEXT[e.why ?? "missing"]}.)`).join("\n");
     return {
-      content: `${r.edits.length} edits are on the card.${missed ? ` These were left out, because the text is not in one paragraph of the file. Copy the wording exactly and send only these again:\n${asData(missed)}` : ""}`,
+      content: `${r.edits.length} edits are on the card.${missed ? ` These were left out. Copy the wording exactly from one paragraph, with enough of the words around it that it is in the file only once, and send only these again:\n${asData(missed)}` : ""}`,
       step: { kind: "edits", text: `Suggested edits to ${r.file.filename}`, detail: `${r.edits.length} ${r.edits.length === 1 ? "edit" : "edits"}` },
     };
   },
@@ -877,6 +892,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
       await trackUsage(final.usage);
       return final;
     } catch (err) {
+      await trackCutOff(stream);
       // A typed API error is final. Anything else (like a cut-off stream) is retried.
       if (err instanceof APIError || attempt >= MAX_STREAM_RETRIES) throw err;
       if (shownText !== before) opts.emit({ type: "retract" });
@@ -895,7 +911,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
   }
   // The question is set inside turn(), which TypeScript cannot see.
   const clarify = asked as { question: string; choices: string[] } | null;
-  if (clarify) return { answer: clarify.question, choices: clarify.choices, sources: [], steps };
+  if (clarify) return { answer: clarify.question, choices: clarify.choices, sources: [], steps, cards };
   const answer = answerWithWebCites(answerBlocks, addSource).trim();
   if (!answer) throw new AiError("The AI returned an empty answer. Try again.");
   return { ...finished(opts, answer, sources, steps), cards };
@@ -903,7 +919,7 @@ export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
 
 /** Check the quotes while the sources still have their full text, then shorten them for saving. */
 function finished(opts: AgentOptions, answer: string, sources: Source[], steps: AgentStep[]): AgentResult {
-  const checked = checkQuotes(answer, sources, [opts.question, ...opts.history.map((t) => t.content)].join("\n"));
+  const checked = checkQuotes(answer, sources, opts.said);
   return { answer, sources: storedSources(checked.sources), steps, badQuotes: checked.bad };
 }
 
@@ -1101,7 +1117,8 @@ export function storedSources(sources: Source[]): Source[] {
  */
 export async function demoResearch(orgId: string, vault: { id: string; name: string } | null, query: string, startSources: Source[], attached: ChatFile[] = []): Promise<{ sources: Source[]; steps: AgentStep[] }> {
   if (!vault && !attached.length) return { sources: startSources, steps: [] };
-  const found = await withOrg(orgId, (db) => searchChunks(db, vault?.id ?? null, query, SEARCH_HITS, { docs: docIds(attached) }));
+  const vector = await queryVector(query);
+  const found = await withOrg(orgId, (db) => searchChunks(db, vault?.id ?? null, query, SEARCH_HITS, { docs: docIds(attached), vector }));
   const fresh = found.filter((h) => !startSources.some((s) => s.documentId === h.document_id && s.page === h.page_no));
   const added = fresh.map((h, i) => ({ documentId: h.document_id, vaultId: h.vault_id, filename: h.filename, page: h.page_no, text: h.text, kind: "vault" as const, n: startSources.length + i + 1 }));
   const files = new Set(found.map((h) => h.filename)).size;

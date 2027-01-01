@@ -66,13 +66,16 @@ type Hit = {
     vault_id: string;
     reason: string;
   }[];
+  affected_total: number;
 };
 export type Watch = {
   id: string;
   source: "federal_register" | "eurlex";
   topic: string;
   checked_at: string | null;
+  last_error: string | null;
   hits: Hit[];
+  hits_total: number;
 };
 
 const KIND_LABEL: Record<Kind, string> = {
@@ -380,13 +383,17 @@ export function RegWatchCard({ watches }: { watches: Watch[] }) {
   };
   const check = () =>
     run(async () => {
-      const r = await api<{ added: number }>("/api/reg-watches/check", {
-        body: {},
-      });
+      const r = await api<{ added: number; problems: string[] }>(
+        "/api/reg-watches/check",
+        { body: {} },
+      );
+      const found = r.added
+        ? `${r.added} new document${r.added === 1 ? "" : "s"} found.`
+        : "Nothing new.";
       setNote(
-        r.added
-          ? `${r.added} new document${r.added === 1 ? "" : "s"} found.`
-          : "Nothing new.",
+        [r.added || !r.problems.length ? found : "", ...r.problems]
+          .filter(Boolean)
+          .join(" "),
       );
     });
   const remove = (id: string) =>
@@ -467,6 +474,14 @@ export function RegWatchCard({ watches }: { watches: Watch[] }) {
               <X size={14} />
             </button>
           </div>
+          {w.last_error && (
+            <div className="alert warn small">{w.last_error}</div>
+          )}
+          {w.hits_total > w.hits.length && (
+            <div className="small dim">
+              Showing the newest {w.hits.length} of {w.hits_total} documents.
+            </div>
+          )}
           {w.hits.map((h) => (
             <div className="watch-hit" key={h.id} data-testid="watch-hit">
               <a href={h.url} target="_blank" rel="noreferrer">
@@ -488,6 +503,11 @@ export function RegWatchCard({ watches }: { watches: Watch[] }) {
                       <span className="muted"> · &ldquo;{a.reason}&rdquo;</span>
                     </li>
                   ))}
+                  {h.affected_total > h.affected.length && (
+                    <li className="muted">
+                      and {h.affected_total - h.affected.length} more
+                    </li>
+                  )}
                 </ul>
               )}
             </div>

@@ -19,15 +19,15 @@ function optionList(value: unknown): string[] {
   return list.filter((o, i) => list.findIndex((x) => x.toLowerCase() === o.toLowerCase()) === i);
 }
 
-/** Checks a column's name, question, answer format and choices. */
-export function columnInput(value: unknown): PresetColumn & { options: string[] } {
+/** Checks a column's name, question, answer format and choices. A playbook's own questions can be longer than one a person types. */
+export function columnInput(value: unknown, questionMax = QUESTION_MAX): PresetColumn & { options: string[] } {
   const c = (value ?? {}) as Record<string, unknown>;
   const kind = typeof c.kind === "string" && (KINDS as readonly string[]).includes(c.kind) ? (c.kind as ColumnKind) : "text";
   const options = kind === "tag" ? optionList(c.options) : [];
   if (kind === "tag" && options.length < MIN_OPTIONS) throw new HttpError(BAD_REQUEST, "Add at least two choices to pick from.");
   if (options.length > MAX_OPTIONS) throw new HttpError(BAD_REQUEST, `Keep it to ${MAX_OPTIONS} choices or fewer.`);
   if (options.some((o) => o.length > OPTION_MAX)) throw new HttpError(BAD_REQUEST, `Keep each choice under ${OPTION_MAX} characters.`);
-  return { label: str(c.label, "Column name", LABEL_MAX), question: str(c.question, "Question", QUESTION_MAX), kind, options };
+  return { label: str(c.label, "Column name", LABEL_MAX), question: str(c.question, "Question", questionMax), kind, options };
 }
 
 /** Add columns after position `from`, in order. Returns their ids. */
@@ -58,7 +58,7 @@ export async function requireColumn(db: Db, userId: string, columnId: string): P
  */
 export async function updateColumn(db: Db, orgId: string, userId: string, columnId: string, body: unknown): Promise<{ stale: boolean }> {
   const old = await requireColumn(db, userId, columnId);
-  const next = columnInput(body);
+  const next = columnInput(body, Math.max(QUESTION_MAX, old.question.length));
   const stale = next.question !== old.question || next.kind !== old.kind || next.options.join("\n") !== old.options.join("\n");
   await db.query("UPDATE review_columns SET label = $2, question = $3, kind = $4, options = $5 WHERE id = $1", [columnId, next.label, next.question, next.kind, next.options]);
   if (stale) await db.query("UPDATE review_cells SET stale = true WHERE column_id = $1", [columnId]);

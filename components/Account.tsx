@@ -57,6 +57,11 @@ export function TwoStepCard({ required = false }: { required?: boolean }) {
       setCode("");
       await load();
     });
+  const pass = () =>
+    act(async () => {
+      await api("/api/account/two-step/verify", { body: { code } });
+      window.location.href = "/chat";
+    });
   const disable = () =>
     act(async () => {
       await api("/api/account/two-step", { method: "DELETE", body: { code } });
@@ -81,6 +86,22 @@ export function TwoStepCard({ required = false }: { required?: boolean }) {
         </a>
       )}
       {!status.available && <div className="alert warn">Two-step sign-in needs CONNECTOR_KEY on the server.</div>}
+      {status.enabled && required && codes.length === 0 && (
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void pass();
+          }}
+        >
+          <p>Two-step sign-in is already on for your account. Enter a code from your authenticator app, or a backup code, to continue on this device.</p>
+          <div className="row">
+            <input type="text" inputMode="text" autoComplete="one-time-code" value={code} onChange={(e) => setCode(e.target.value)} placeholder="Current code" aria-label="Current code" className="code-input" maxLength={20} />
+            <button className="btn" type="submit" disabled={!code}>
+              Continue
+            </button>
+          </div>
+        </form>
+      )}
       {status.enabled && !required && (
         <>
           <p>

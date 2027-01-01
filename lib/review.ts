@@ -1,7 +1,7 @@
 import "server-only";
 import { isUuid, withOrg } from "./db";
 import { audit } from "./audit";
-import { reviewCell, AiError } from "./ai";
+import { reviewCell, AiError, NoAnswerError } from "./ai";
 import { getDocumentPages } from "./vaults";
 import { vaultAccess } from "./access";
 import { enqueue, JobError, latestJob } from "./jobs";
@@ -78,36 +78,46 @@ export async function runReviewBatch(orgId: string, userId: string, tableId: str
   const batch = todo.slice(0, BATCH);
   batch.forEach((t) => tried.add(cellKey(t.column.id, t.doc.id)));
 
-  const pageCache = new Map<string, Promise<string[]>>();
-  const pagesFor = (docId: string) => {
-    const cached = pageCache.get(docId) ?? withOrg(orgId, (db) => getDocumentPages(db, docId));
+  const pageCache = new Map<string, Promise<ReadyFile | null>>();
+  const fileFor = (docId: string) => {
+    const cached = pageCache.get(docId) ?? readyFile(orgId, docId);
     pageCache.set(docId, cached);
     return cached;
   };
 
   // A file's first question is answered before its others start, so they can reuse the cached file.
   const firstRead = new Map<string, Promise<unknown>>();
-  const ask = async ({ column, doc }: Todo) => {
+  const ask = async ({ column, doc }: Todo, file: ReadyFile) => {
     const first = firstRead.get(doc.id);
     await first;
     const reuse = batch.filter((t) => t.doc.id === doc.id).length > 1;
-    const answer = pagesFor(doc.id).then((pages) => reviewCell(column.question, doc.filename, pages, column.kind, column.options, reuse));
+    const answer = reviewCell(column.question, doc.filename, file.pages, column.kind, column.options, reuse);
     if (!first) firstRead.set(doc.id, answer.catch(() => null));
     return answer;
   };
 
   let index = 0;
   let aiError: string | null = null;
+  let changed = 0;
+  /** Save an answer. When its question or file changed while the AI was reading, the cell goes back in line. */
+  const save = async ({ column, doc }: Todo, file: ReadyFile, answer: CellAnswer) => {
+    if (await saveCell(orgId, column, { id: doc.id, version: file.version }, answer)) return;
+    tried.delete(cellKey(column.id, doc.id));
+    changed++;
+  };
   async function worker() {
     while (index < batch.length && !aiError) {
-      const { column, doc } = batch[index++];
+      const todo = batch[index++];
+      const file = await fileFor(todo.doc.id);
+      // Deleted, or replaced with a version that is not read yet.
+      if (!file) continue;
       try {
-        const r = await ask({ column, doc });
-        await saveCell(orgId, column.id, doc.id, { status: "done", ...r });
+        await save(todo, file, { status: "done", ...(await ask(todo, file)) });
       } catch (err) {
         // Stop the batch on AI service errors (bad key, rate limit) instead of filling every cell with errors.
-        if (err instanceof AiError) aiError = err.message;
-        else await saveCell(orgId, column.id, doc.id, FAILED_CELL);
+        // A question the AI could not answer only marks its own cell.
+        if (err instanceof AiError && !(err instanceof NoAnswerError)) aiError = err.message;
+        else await save(todo, file, err instanceof NoAnswerError ? { ...FAILED_CELL, note: `${err.message} Fill the table again to retry this cell.` } : FAILED_CELL);
       }
     }
   }
@@ -115,20 +125,41 @@ export async function runReviewBatch(orgId: string, userId: string, tableId: str
   await withOrg(orgId, (db) =>
     audit(db, orgId, userId, "review.ran", data.table.name, { tableId, cells: batch.length }),
   );
-  const remaining = aiError ? todo.length : Math.max(0, todo.length - batch.length);
+  const remaining = aiError ? todo.length : Math.max(0, todo.length - batch.length) + changed;
   return { processed: batch.length, remaining, error: aiError };
 }
 
 type CellAnswer = { status: "done" | "error"; answer: string; quote: string; page: number | null; found: boolean; note: string };
 const FAILED_CELL: CellAnswer = { status: "error", answer: "", quote: "", page: null, found: false, note: "Could not process this cell. Fill the table again to retry it." };
 
+/** The column as the AI was asked it. */
+type AskedColumn = { id: string; question: string; kind: string; options: string[] };
+type ReadyFile = { version: number; pages: string[] };
+
+/** A ready file's text and the version it is from, or null. The version is read first, so an upload in between makes it look older, never newer. */
+async function readyFile(orgId: string, documentId: string): Promise<ReadyFile | null> {
+  return withOrg(orgId, async (db) => {
+    const d = (await db.query<{ version: number }>("SELECT version FROM documents WHERE id = $1 AND status = 'ready'", [documentId])).rows[0];
+    return d ? { version: d.version, pages: await getDocumentPages(db, documentId) } : null;
+  });
+}
+
 /**
- * Save the AI's answer. An answer a lawyer typed is kept, even one typed while the AI was reading.
+ * Save the AI's answer. False, with nothing saved, when the column's question or the file's
+ * version is no longer the one the AI read, or either was deleted. An answer a lawyer typed is kept, even one typed while the AI was reading.
  * `replaces` is the edit a person chose to rerun over (its edited_mark); a newer edit is still kept.
  */
-export async function saveCell(orgId: string, columnId: string, documentId: string, a: CellAnswer, replaces = "") {
-  await withOrg(orgId, (db) =>
-    db.query(
+export async function saveCell(orgId: string, column: AskedColumn, doc: { id: string; version: number }, a: CellAnswer, replaces = ""): Promise<boolean> {
+  return withOrg(orgId, async (db) => {
+    // The locks make a change to the question or file wait until this answer is in, so it is then marked out of date.
+    const same = await db.query(
+      `SELECT 1 FROM review_columns c, documents d
+        WHERE c.id = $1 AND c.question = $2 AND c.kind = $3 AND c.options = $4 AND d.id = $5 AND d.version = $6 AND d.status = 'ready'
+        FOR SHARE`,
+      [column.id, column.question, column.kind, column.options, doc.id, doc.version],
+    );
+    if (!same.rows.length) return false;
+    await db.query(
       `INSERT INTO review_cells (org_id, column_id, document_id, status, answer, quote, page_no, found, note)
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
        ON CONFLICT (column_id, document_id) DO UPDATE
@@ -136,9 +167,10 @@ export async function saveCell(orgId: string, columnId: string, documentId: stri
              page_no = EXCLUDED.page_no, found = EXCLUDED.found, note = EXCLUDED.note, stale = false, updated_at = now(),
              manual = false, ai_answer = '', ai_found = false, edited_by = NULL, edited_at = NULL
        WHERE NOT review_cells.manual OR review_cells.edited_at::text = $10`,
-      [orgId, columnId, documentId, a.status, a.answer, a.quote, a.page, a.found, a.note, replaces],
-    ),
-  );
+      [orgId, column.id, doc.id, a.status, a.answer, a.quote, a.page, a.found, a.note, replaces],
+    );
+    return true;
+  });
 }
 
 /** Job: fill every empty, failed or out-of-date cell, one batch after another. */
@@ -164,14 +196,18 @@ export async function rerunCell(orgId: string, userId: string, tableId: string, 
   const target = await rerunTarget(orgId, userId, tableId, ref);
   if (!target) return;
   const { column, doc, table } = target;
-  const pages = await withOrg(orgId, (db) => getDocumentPages(db, doc.id));
+  const file = await readyFile(orgId, doc.id);
+  if (!file) return;
+  let saved = false;
   try {
-    const r = await reviewCell(column.question, doc.filename, pages, column.kind, column.options);
-    await saveCell(orgId, column.id, doc.id, { status: "done", ...r }, ref.edited);
+    const r = await reviewCell(column.question, doc.filename, file.pages, column.kind, column.options);
+    saved = await saveCell(orgId, column, { id: doc.id, version: file.version }, { status: "done", ...r }, ref.edited);
   } catch (err) {
     if (err instanceof AiError) throw new JobError(err.message);
     throw err;
   }
+  // The question or the file changed while the AI was reading, so read it again.
+  if (!saved) return rerunCell(orgId, userId, tableId, ref);
   await withOrg(orgId, (db) => audit(db, orgId, userId, "review.cell_rerun", table.name, { tableId, columnId: column.id, documentId: doc.id }));
 }
 

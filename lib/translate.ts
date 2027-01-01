@@ -37,7 +37,7 @@ const Out = z.object({ translations: z.array(z.string()).describe("One translati
 async function claudeBatch(texts: string[], to: Language): Promise<string[]> {
   try {
     await guardUsage();
-    const res = await claude().beta.messages.parse({
+    const stream = claude().beta.messages.stream({
       model: MODEL,
       max_tokens: MAX_TOKENS,
       betas: [FALLBACK_BETA],
@@ -46,6 +46,7 @@ async function claudeBatch(texts: string[], to: Language): Promise<string[]> {
       system: `${groundRules()} You translate legal documents into ${LANGUAGES[to]}. Translate each text on its own, keeping its meaning exact, its defined terms consistent and its numbering (such as "1.2" or "(a)") as it is. Return the text unchanged when it is already in ${LANGUAGES[to]} or has no words to translate. Return exactly one translation per input text.`,
       messages: [{ role: "user", content: JSON.stringify({ texts }) }],
     });
+    const res = await stream.finalMessage();
     await trackUsage(res.usage);
     checkStop(res.stop_reason);
     const out = res.parsed_output?.translations ?? [];

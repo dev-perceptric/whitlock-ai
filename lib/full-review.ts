@@ -8,7 +8,8 @@ import { fitParagraphs, reviewDocument } from "./playbook-ai";
 import { usuallySkipped } from "./playbook-choices";
 import { getPlaybook, listPlaybooks, type Playbook, type RuleResult } from "./playbooks";
 import { proofread, type ProofIssue } from "./proofread";
-import { locate, snapFind } from "./textmatch";
+import { plannedEdit, type PlannedEdit } from "./redline";
+import { locate } from "./textmatch";
 import { guardUsage, trackUsage } from "./usage";
 
 // One click: the firm's playbook for this contract type, a risk review from the client's side,
@@ -27,7 +28,7 @@ export type Issue = {
   reason: string;
   /** Our position, for the issues list: the playbook's preferred position, or the fix. */
   position: string;
-  edit: { find: string; replace: string; reason: string; found: boolean } | null;
+  edit: PlannedEdit | null;
   /** Index of the paragraph the issue is in, or -1. */
   paragraph: number;
   ruleId: string | null;
@@ -62,15 +63,31 @@ const PROOF_TITLE: Record<ProofIssue["kind"], string> = {
   numbering: "Section numbering",
 };
 
+// Anything between words. Splits "Acme_NDA-final.docx" into "Acme", "NDA", "final" and "docx"; never splits "Agenda".
+// https://regex101.com/?regex=%5B%5E%5Cp%7BL%7D%5Cp%7BN%7D%5D%2B&flags=gu&testString=Acme_NDA-final.docx
+const NOT_WORD_RE = /[^\p{L}\p{N}]+/u;
+/** Words that say nothing about the type: "Release Agreement" is a release. */
+const ANY_CONTRACT = new Set(["agreement", "agreements", "contract", "contracts", "the", "a", "of"]);
+const typeWords = (s: string) => s.toLowerCase().split(NOT_WORD_RE).filter((w) => w && !ANY_CONTRACT.has(w));
+/** Whether these words are in the text, whole and in this order. */
+const hasWords = (text: string[], words: string[]) => words.length > 0 && ` ${text.join(" ")} `.includes(` ${words.join(" ")} `);
+
+/** The playbook whose contract type fits best. The file's type counts before its name, and the closest match wins. */
+export function matchPlaybook<P extends { contract_type: string }>(playbooks: P[], docType: string, filename: string): P | null {
+  const type = typeWords(docType);
+  const name = typeWords(filename);
+  const ranked = playbooks.flatMap((p) => {
+    const words = typeWords(p.contract_type);
+    if (hasWords(type, words) || hasWords(words, type)) return [{ p, by: 0, gap: Math.abs(type.length - words.length) }];
+    return hasWords(name, words) ? [{ p, by: 1, gap: name.length - words.length }] : [];
+  });
+  return ranked.sort((a, b) => a.by - b.by || a.gap - b.gap)[0]?.p ?? null;
+}
+
 /** The playbook for this file: the one picked, or the one whose contract type matches the file's type or name. */
 export async function pickPlaybook(db: Db, playbookId: string | null, docType: string, filename: string): Promise<Playbook | null> {
   if (playbookId) return getPlaybook(db, playbookId);
-  const name = filename.toLowerCase();
-  const type = docType.toLowerCase();
-  const match = (await listPlaybooks(db)).find((p) => {
-    const t = p.contract_type.trim().toLowerCase();
-    return t && (t === type || name.includes(t) || (type && (type.includes(t) || t.includes(type))));
-  });
+  const match = matchPlaybook(await listPlaybooks(db), docType, filename);
   return match ? getPlaybook(db, match.id) : null;
 }
 
@@ -91,7 +108,7 @@ function fromPlaybook(results: (RuleResult & { usuallySkipped?: boolean })[], pb
         reason: r.reason,
         position: rule?.preferred || rule?.sample || "",
         edit: r.edit,
-        paragraph: where(paragraphs, r.edit?.find || r.quote),
+        paragraph: r.edit?.paragraph ?? where(paragraphs, r.edit?.find || r.quote),
         ruleId: r.ruleId,
         usuallySkipped: r.usuallySkipped,
       };
@@ -107,7 +124,7 @@ function fromProofread(found: ProofIssue[], paragraphs: string[]): Issue[] {
     quote: p.quote,
     reason: p.message,
     position: p.edit?.replace ?? "",
-    edit: p.edit ? { find: p.edit.find, replace: p.edit.replace, reason: p.message, found: !!locate(paragraphs[p.paragraph] ?? "", p.edit.find) } : null,
+    edit: p.edit ? plannedEdit(paragraphs, { find: p.edit.find, replace: p.edit.replace, reason: p.message, paragraph: p.paragraph }) : null,
     paragraph: p.paragraph,
     ruleId: null,
   }));
@@ -124,6 +141,7 @@ const RiskSchema = z.object({
       severity: z.enum(SEVERITIES),
       quote: z.string().describe("The exact text of the risky clause, copied from ONE paragraph."),
       reason: z.string().describe("Why it is a risk for the firm's client, in one or two sentences."),
+      n: z.number().int().describe("The n of the paragraph that `find` is in, or the quote when there is no edit."),
       find: z.string().describe("Exact text copied from ONE paragraph to change. Empty if no edit."),
       replace: z.string().describe("The new text for that span, protecting the client. Empty if no edit."),
     }),
@@ -155,7 +173,7 @@ async function claudeRisks(filename: string, paragraphs: string[]): Promise<Risk
     checkStop(res.stop_reason);
     if (!res.parsed_output) throw new AiError("The AI did not return a valid risk review.");
     const unread = leftOut
-      ? [{ title: "Part of this contract was not read", severity: "high" as const, quote: "", reason: `This contract is very long, and its last ${leftOut} paragraphs did not fit in this check. Please read those yourself.`, find: "", replace: "" }]
+      ? [{ title: "Part of this contract was not read", severity: "high" as const, n: 0, quote: "", reason: `This contract is very long, and its last ${leftOut} paragraphs did not fit in this check. Please read those yourself.`, find: "", replace: "" }]
       : [];
     return [...unread, ...res.parsed_output.issues.slice(0, MAX_RISKS)];
   } catch (err) {
@@ -177,11 +195,12 @@ const DEMO_NOTE = " (Demo mode: found by keywords.)";
 
 function demoRisks(paragraphs: string[]): Risk[] {
   return DEMO_RISKS.flatMap((d) => {
-    const para = paragraphs.find((p) => p.toLowerCase().includes(d.words));
-    if (!para) return [];
+    const i = paragraphs.findIndex((p) => p.toLowerCase().includes(d.words));
+    if (i < 0) return [];
+    const para = paragraphs[i];
     const at = para.toLowerCase().indexOf(d.words);
     const find = para.slice(at, at + d.words.length);
-    return [{ title: d.title, severity: d.severity, quote: para.trim().slice(0, QUOTE_MAX), reason: d.reason + DEMO_NOTE, find, replace: d.replace }];
+    return [{ title: d.title, severity: d.severity, n: i + 1, quote: para.trim().slice(0, QUOTE_MAX), reason: d.reason + DEMO_NOTE, find, replace: d.replace }];
   });
 }
 
@@ -189,7 +208,7 @@ async function riskIssues(filename: string, paragraphs: string[]): Promise<Issue
   const risks = aiMode() === "demo" ? demoRisks(paragraphs) : await claudeRisks(filename, paragraphs);
   return risks.map((r, k) => {
     const wantsEdit = !!r.find.trim() && r.find !== r.replace;
-    const find = wantsEdit ? snapFind(paragraphs, r.find) : null;
+    const edit = wantsEdit ? plannedEdit(paragraphs, { find: r.find, replace: r.replace, reason: `${r.title}: ${r.reason}`, paragraph: r.n - 1 }) : null;
     return {
       id: `rk-${k}`,
       source: "risk" as const,
@@ -198,12 +217,14 @@ async function riskIssues(filename: string, paragraphs: string[]): Promise<Issue
       quote: r.quote,
       reason: r.reason,
       position: r.replace,
-      edit: wantsEdit ? { find: find ?? r.find, replace: r.replace, reason: `${r.title}: ${r.reason}`, found: !!find } : null,
-      paragraph: where(paragraphs, find ?? r.quote),
+      edit,
+      paragraph: edit?.paragraph ?? where(paragraphs, r.quote),
       ruleId: null,
     };
   });
 }
+
+const unreadIssue = (reason: string): Issue => ({ id: "unread", source: "risk", severity: "medium", title: "Part of this file was not read", quote: "", reason, position: "", edit: null, paragraph: 0, ruleId: null });
 
 /** Run all three checks at once and merge them, most important first, then in document order. */
 export async function fullReview(
@@ -211,6 +232,8 @@ export async function fullReview(
   filename: string,
   pb: Playbook | null,
   loadStats: () => Promise<Record<string, { accepted: number; skipped: number }>>,
+  /** What in the file could not be read, from `readDocx`. */
+  unread = "",
 ): Promise<FullReview> {
   const [playbook, risks] = await Promise.all([
     pb ? reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), filename, paragraphs) : Promise.resolve([]),
@@ -218,7 +241,7 @@ export async function fullReview(
   ]);
   const stats = pb ? await loadStats() : {};
   const marked = playbook.map((r) => ({ ...r, usuallySkipped: usuallySkipped(stats[r.ruleId]) }));
-  const issues = [...(pb ? fromPlaybook(marked, pb, paragraphs) : []), ...risks, ...fromProofread(proofread(paragraphs), paragraphs)];
+  const issues = [...(unread ? [unreadIssue(unread)] : []), ...(pb ? fromPlaybook(marked, pb, paragraphs) : []), ...risks, ...fromProofread(proofread(paragraphs), paragraphs)];
   const order = (i: Issue) => (i.paragraph < 0 ? Number.MAX_SAFE_INTEGER : i.paragraph);
   return {
     issues: issues.sort((a, b) => rank(a.severity) - rank(b.severity) || Number(!!a.usuallySkipped) - Number(!!b.usuallySkipped) || order(a) - order(b)),

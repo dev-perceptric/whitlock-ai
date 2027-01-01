@@ -8,5 +8,6 @@ export const GET = route<{ id: string }>(async (req, ctx, { id }) => {
   const url = new URL(req.url);
   const folder = url.searchParams.get("folder") ?? "";
   const q = (url.searchParams.get("q") ?? "").trim().slice(0, MAX_QUERY);
-  return json({ items: await browse(ctx.org.id, ctx.user.id, id, folder, q) });
+  const items = await browse(ctx.org.id, ctx.user.id, id, folder, q);
+  return json({ items, more: Boolean(items.more) });
 });

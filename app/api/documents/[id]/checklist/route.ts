@@ -1,4 +1,3 @@
-import { audit } from "@/lib/audit";
 import { buildChecklist, checklistsFor } from "@/lib/checklist";
 import { requireDoc } from "@/lib/access";
 import { withOrg } from "@/lib/db";
@@ -17,10 +16,6 @@ export const GET = route<{ id: string }>(async (_req, ctx, { id }) => {
 
 /** Build a closing checklist from this purchase agreement. */
 export const POST = route<{ id: string }>(async (_req, ctx, { id }) => {
-  const checklistId = await withOrg(ctx.org.id, async (db) => {
-    const cid = await buildChecklist(db, ctx.org.id, ctx.user.id, id);
-    await audit(db, ctx.org.id, ctx.user.id, "checklist.built", id, { checklistId: cid, documentId: id });
-    return cid;
-  });
+  const checklistId = await buildChecklist(ctx.org.id, ctx.user.id, id);
   return json({ checklistId });
 });

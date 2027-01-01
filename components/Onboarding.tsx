@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Archive, ArrowRight, Eye, MessageSquareText, MessagesSquare, Plug, Table2, Trash2, Upload, UserPlus, Workflow, X, type LucideIcon } from "lucide-react";
 import { api } from "@/lib/client";
-import { confirmBox } from "./Confirm";
+import { confirmBox, noticeBox } from "./Confirm";
 
 export type ChecklistItem = { key: string; title: string; href: string; done: boolean };
 
@@ -72,11 +72,12 @@ export function SampleBanner({ tableHref, threadHref }: { tableHref: string | nu
   const [error, setError] = useState("");
 
   async function remove() {
-    if (!(await confirmBox("Delete the sample Vault and sample thread?", "Delete"))) return;
+    if (!(await confirmBox("Delete the sample files, table and thread? Anything you added to this Vault stays.", "Delete"))) return;
     setBusy(true);
     try {
-      await api("/api/onboarding/sample", { method: "DELETE" });
-      router.push("/vault");
+      const { kept } = await api<{ kept: number }>("/api/onboarding/sample", { method: "DELETE" });
+      if (kept) await noticeBox("The sample is gone. We kept this Vault because it has your own work in it.");
+      else router.push("/vault");
       router.refresh();
     } catch (err) {
       setError((err as Error).message);

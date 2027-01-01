@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import { LogOut, Send, Upload } from "lucide-react";
+import { GUEST_UPLOAD_MAX, tooManyFiles } from "@/lib/guest-limits";
 import { Markdown } from "./Markdown";
 
 type Asked = { id: string; question: string; answer: string; sources: { n: number; filename: string; page: number }[] };
@@ -15,7 +16,7 @@ async function guestApi<T>(url: string, init: RequestInit): Promise<T> {
   return data as T;
 }
 
-export function GuestAsk({ canAsk, asked }: { canAsk: boolean; asked: Asked[] }) {
+export function GuestAsk({ spaceId, canAsk, asked }: { spaceId: string; canAsk: boolean; asked: Asked[] }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -26,7 +27,7 @@ export function GuestAsk({ canAsk, asked }: { canAsk: boolean; asked: Asked[] })
     setBusy(true);
     setError("");
     try {
-      await guestApi("/api/guest/ask", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
+      await guestApi(`/api/guest/ask?space=${spaceId}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question }) });
       form.reset();
       router.refresh();
     } catch (err) {
@@ -63,7 +64,7 @@ export function GuestAsk({ canAsk, asked }: { canAsk: boolean; asked: Asked[] })
   );
 }
 
-export function GuestUpload() {
+export function GuestUpload({ spaceId }: { spaceId: string }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
@@ -71,13 +72,19 @@ export function GuestUpload() {
   const [error, setError] = useState("");
   const upload = async (files: FileList | null) => {
     if (!files?.length) return;
+    if (files.length > GUEST_UPLOAD_MAX) {
+      setNote("");
+      setError(tooManyFiles(files.length));
+      if (input.current) input.current.value = "";
+      return;
+    }
     const form = new FormData();
     Array.from(files).forEach((f) => form.append("files", f));
     setBusy(true);
     setError("");
     setNote("");
     try {
-      const r = await guestApi<{ uploads: { filename: string }[] }>("/api/guest/uploads", { method: "POST", body: form });
+      const r = await guestApi<{ uploads: { filename: string }[] }>(`/api/guest/uploads?space=${spaceId}`, { method: "POST", body: form });
       setNote(`Sent: ${r.uploads.map((u) => u.filename).join(", ")}`);
       router.refresh();
     } catch (err) {
@@ -93,17 +100,17 @@ export function GuestUpload() {
       <button className="btn secondary sm" onClick={() => input.current?.click()} disabled={busy}>
         <Upload size={14} /> {busy ? "Uploading..." : "Upload files"}
       </button>
-      <p className="muted small">PDF, Word, text or Markdown, up to 25 MB each. The firm reviews them before they are filed.</p>
+      <p className="muted small">PDF, Word, text or Markdown, up to 25 MB each and {GUEST_UPLOAD_MAX} files at a time. The firm reviews them before they are filed.</p>
       {note && <div className="alert small">{note}</div>}
       {error && <div className="alert error">{error}</div>}
     </div>
   );
 }
 
-export function GuestSignOut() {
+export function GuestSignOut({ spaceId }: { spaceId: string }) {
   const router = useRouter();
   const out = async () => {
-    await fetch("/api/guest/logout", { method: "POST" });
+    await fetch(`/api/guest/logout?space=${spaceId}`, { method: "POST" });
     router.push("/invite/signed-out");
   };
   return (

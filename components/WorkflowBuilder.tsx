@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Wand2 } from "lucide-react";
 import { api } from "@/lib/client";
 import type { InputType, PracticeArea } from "@/lib/templates";
+import { confirmBox } from "./Confirm";
 import { WorkflowEditor } from "./WorkflowEditor";
 import type { Sample } from "./TestRun";
 
@@ -18,11 +19,13 @@ export function WorkflowBuilder({ samples, demo }: { samples: Sample[]; demo: bo
   const [description, setDescription] = useState("");
   const [built, setBuilt] = useState<Built | null>(null);
   const [version, setVersion] = useState(0);
+  const [edited, setEdited] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
   const build = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (edited && !(await confirmBox("Build it again? The changes you made to the steps below will be replaced.", "Build again"))) return;
     setBusy(true);
     setError("");
     try {
@@ -65,7 +68,7 @@ export function WorkflowBuilder({ samples, demo }: { samples: Sample[]; demo: bo
           </div>
         )}
       </form>
-      <WorkflowEditor key={version} initial={built?.workflow} samples={samples} />
+      <WorkflowEditor key={version} initial={built?.workflow} samples={samples} onEdited={setEdited} />
     </div>
   );
 }

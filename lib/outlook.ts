@@ -1,7 +1,7 @@
 import "server-only";
 import crypto from "node:crypto";
 import { requireVault } from "./access";
-import type { AddinContext } from "./addin";
+import { withNotice, type AddinContext } from "./addin";
 import { AiError, streamChat, type ChatMode, type Source } from "./ai";
 import { audit } from "./audit";
 import { isUuid, query, withOrg } from "./db";
@@ -11,7 +11,7 @@ import { mailText } from "./mail";
 import { detectType, extractPages, MAIL_TYPES, MAX_UPLOAD_BYTES, readMail } from "./parse";
 import { hashToken } from "./passwords";
 import { ruleStats } from "./playbook-choices";
-import { findSources, ingestBuffer, type UploadResult } from "./vaults";
+import { findSources, ingestBuffer, queryVector, type UploadResult } from "./vaults";
 
 // The Outlook add-in: save an email and its attachments to a Vault, ask about it,
 // draft a reply, and run a full review on an attached contract.
@@ -22,7 +22,6 @@ const SUBJECT_MAX = 500;
 const BODY_MAX = 200_000;
 const QUESTION_MAX = 4_000;
 const PIECE_CHARS = 4_000;
-const MAX_PARAGRAPHS = 3_000;
 /** Base64 writes every 3 bytes as 4 characters. */
 const BASE64_CHARS = 4;
 const BASE64_BYTES = 3;
@@ -55,6 +54,9 @@ export function emailInput(body: Record<string, unknown>): OutlookEmail {
   const e = (body.email && typeof body.email === "object" ? body.email : {}) as Record<string, unknown>;
   const list = Array.isArray(e.attachments) ? e.attachments : [];
   if (list.length > MAX_ATTACHMENTS) throw new HttpError(BAD_REQUEST, `At most ${MAX_ATTACHMENTS} attachments.`);
+  if (typeof e.body === "string" && e.body.length > BODY_MAX) {
+    throw new HttpError(BAD_REQUEST, "This email thread is too long to read here. Please download it, upload it to a Vault and ask there.");
+  }
   const email = {
     subject: oneLine(field(e.subject, SUBJECT_MAX)),
     from: oneLine(field(e.from, HEADER_MAX)),
@@ -138,18 +140,21 @@ function pieces(text: string, label: string): Omit<Source, "n">[] {
   }));
 }
 
-/** The email, its attachments and, if picked, the matter's Vault, as numbered sources. */
-async function emailSources(ctx: AddinContext, email: OutlookEmail, vaultId: string | null, question: string): Promise<Source[]> {
+/** The email, its attachments and, if picked, the matter's Vault, as numbered sources, and a note naming attachments with no text. */
+async function emailSources(ctx: AddinContext, email: OutlookEmail, vaultId: string | null, question: string): Promise<{ sources: Source[]; notice: string }> {
   const head = mailText({ ...email, attachments: email.attachments.map((a) => ({ filename: a.name, data: a.data })) });
   const files = await Promise.all(email.attachments.map(async (a) => pieces(await attachmentText(a), a.name)));
+  const vector = vaultId ? await queryVector(question) : null;
+  const unread = email.attachments.filter((_, i) => !files[i].length).map((a) => a.name);
+  const notice = unread.length ? `Whitlock couldn't read ${unread.join(", ")}. A scan, a picture or a file with a password has no text it can read here. Please check ${unread.length === 1 ? "it" : "them"} yourself.` : "";
   const fromVault = vaultId
     ? await withOrg(ctx.org.id, async (db) => {
         await requireVault(db, ctx.user.id, vaultId, "see");
-        return findSources(db, vaultId, question);
+        return findSources(db, vaultId, question, [], vector);
       })
     : [];
   const all = [...pieces(head, "This email"), ...files.flat(), ...fromVault];
-  return all.map((s, i) => ({ ...s, n: i + 1 }));
+  return { sources: all.map((s, i) => ({ ...s, n: i + 1 })), notice };
 }
 
 async function answer(question: string, sources: Source[], mode: ChatMode): Promise<string> {
@@ -163,17 +168,17 @@ async function answer(question: string, sources: Source[], mode: ChatMode): Prom
 
 const vaultOf = (body: Record<string, unknown>) => (isUuid(body.vaultId) ? body.vaultId : null);
 
-export type EmailAnswer = { answer: string; sources: { n: number; filename: string; page: number; text: string; documentId: string; vaultId: string }[] };
+export type EmailAnswer = { answer: string; sources: { n: number; filename: string; page: number; text: string; documentId: string; vaultId: string }[]; notice: string };
 
 /** Ask about the email thread and its attachments, with the matter's Vault too if picked. */
 export async function askEmail(ctx: AddinContext, body: Record<string, unknown>): Promise<EmailAnswer> {
   const question = str(body.question, "Question", QUESTION_MAX);
   const email = emailInput(body);
   const vaultId = vaultOf(body);
-  const sources = await emailSources(ctx, email, vaultId, question);
-  const reply = await answer(question, sources, "ask");
+  const { sources, notice } = await emailSources(ctx, email, vaultId, question);
+  const reply = await answer(withNotice(question, notice), sources, "ask");
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "outlook.asked", question, { vaultId, subject: email.subject }));
-  return { answer: reply, sources: sources.map(({ n, filename, page, text, documentId, vaultId: v }) => ({ n, filename, page, text, documentId, vaultId: v })) };
+  return { answer: reply, sources: sources.map(({ n, filename, page, text, documentId, vaultId: v }) => ({ n, filename, page, text, documentId, vaultId: v })), notice };
 }
 
 const REPLY_ASK =
@@ -181,15 +186,15 @@ const REPLY_ASK =
   "Write only the body of the reply: no subject line, and no notes before or after it.";
 
 /** Draft a reply. Outlook opens it in its own reply window. */
-export async function draftReply(ctx: AddinContext, body: Record<string, unknown>): Promise<string> {
+export async function draftReply(ctx: AddinContext, body: Record<string, unknown>): Promise<{ draft: string; notice: string }> {
   const extra = str(body.instructions, "Instructions", QUESTION_MAX, false);
   const email = emailInput(body);
   const vaultId = vaultOf(body);
   const request = extra ? `${REPLY_ASK}\n\nAlso: ${extra}` : REPLY_ASK;
-  const sources = await emailSources(ctx, email, vaultId, `${email.subject}\n${extra}`);
-  const draft = await answer(request, sources, "draft");
+  const { sources, notice } = await emailSources(ctx, email, vaultId, `${email.subject}\n${extra}`);
+  const draft = await answer(withNotice(request, notice), sources, "draft");
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "outlook.drafted", email.subject || "(no subject)", { vaultId }));
-  return draft;
+  return { draft, notice };
 }
 
 /** Split a file's text into paragraphs for the review. */
@@ -197,8 +202,7 @@ export function toParagraphs(text: string): string[] {
   return text
     .split("\n")
     .map((p) => p.trim())
-    .filter(Boolean)
-    .slice(0, MAX_PARAGRAPHS);
+    .filter(Boolean);
 }
 
 export type AttachmentReview = FullReview & { reviewId: string; issuesUrl: string };

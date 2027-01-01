@@ -5,7 +5,7 @@ import { BookCheck, PenLine } from "lucide-react";
 import { api } from "@/lib/client";
 import type { Card } from "@/lib/chat-answer";
 import { StatusPill } from "./Playbooks";
-import { EditDiff, RedlineOut, TakeOrLeave } from "./RedlineOut";
+import { EditDiff, NotPlaced, outEdit, RedlineOut, TakeOrLeave } from "./RedlineOut";
 
 type OpenFile = (f: { id: string; name: string; vaultId: string }, quote?: string) => void;
 type Of<K extends Card["kind"]> = Extract<Card, { kind: K }>;
@@ -29,7 +29,7 @@ function Head({ icon: Icon, title, card, onOpen }: { icon: typeof PenLine; title
 
 function EditsCard({ card, readOnly, onOpen }: { card: Of<"edits">; readOnly: boolean; onOpen: OpenFile }) {
   const [on, setOn] = useState<boolean[]>(() => card.edits.map(() => true));
-  const chosen = card.edits.filter((_, i) => on[i]).map(({ find, replace, reason }) => ({ find, replace, reason }));
+  const chosen = card.edits.filter((_, i) => on[i]).map(outEdit);
   return (
     <section className="work-card" data-testid="edits-card">
       <Head icon={PenLine} title="Suggested edits" card={card} onOpen={onOpen} />
@@ -59,11 +59,11 @@ function PlaybookCard({ card, readOnly, onOpen }: { card: Of<"playbook">; readOn
   const [on, setOn] = useState<boolean[]>(() => card.results.map((r) => !!r.edit?.found && !r.usuallySkipped));
   const [all, setAll] = useState(false);
   const rows = card.results.map((r, i) => ({ r, i }));
-  const first = rows.filter(({ r }) => NEEDS_LOOK.includes(r.status) || r.edit?.found);
+  const first = rows.filter(({ r }) => NEEDS_LOOK.includes(r.status) || r.edit);
   const fine = rows.length - first.length;
   const shown = all ? rows : first;
   const fixes = rows.filter(({ r }) => r.edit?.found);
-  const chosen = fixes.filter(({ i }) => on[i]).map(({ r }) => ({ find: r.edit!.find, replace: r.edit!.replace, reason: r.edit!.reason }));
+  const chosen = fixes.filter(({ i }) => on[i]).map(({ r }) => outEdit(r.edit!));
 
   /** Counting which fixes the firm uses is best effort. The Word file matters more. */
   const count = async () => {
@@ -74,6 +74,7 @@ function PlaybookCard({ card, readOnly, onOpen }: { card: Of<"playbook">; readOn
   return (
     <section className="work-card" data-testid="playbook-card">
       <Head icon={BookCheck} title={card.playbook} card={card} onOpen={onOpen} />
+      {card.unread && <p className="small">{card.unread}</p>}
       {!first.length && <p className="small">Every rule is fine.</p>}
       <div className="edit-list">
         {shown.map(({ r, i }) => (
@@ -84,10 +85,11 @@ function PlaybookCard({ card, readOnly, onOpen }: { card: Of<"playbook">; readOn
               {r.usuallySkipped && <span className="pill">Usually skipped</span>}
               <span className="spacer" />
               {r.edit?.found && !readOnly && <TakeOrLeave on={on[i]} set={(v) => setOn((a) => a.map((x, j) => (j === i ? v : x)))} words={["Fix", "Leave"]} />}
+              {r.edit && !r.edit.found && <NotPlaced why={r.edit.why} />}
             </div>
             {r.quote && <div className="pb-quote">“{r.quote}”</div>}
             <div className="small">{r.reason}</div>
-            {r.edit?.found && <EditDiff find={r.edit.find} replace={r.edit.replace} />}
+            {r.edit && <EditDiff find={r.edit.find} replace={r.edit.replace} />}
           </div>
         ))}
       </div>

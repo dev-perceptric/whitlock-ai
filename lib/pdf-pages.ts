@@ -1,6 +1,6 @@
 import type { PDFDocumentLoadingTask, PDFDocumentProxy, PDFPageProxy, RenderTask, TextLayer } from "pdfjs-dist";
-import { MAX_ZOOM, MIN_ZOOM, type PageFile } from "./page-file";
-import { findAll, findQuoteIn, type Range } from "./pdf-find";
+import { MAX_ZOOM, MIN_ZOOM, type PageFile, type QuoteMark } from "./page-file";
+import { findAll, findQuoteIn, findWhole, type Range } from "./pdf-find";
 
 // Draws a PDF's real pages in a scrolling box. Only pages near the screen are drawn, one at a
 // time, and pages far away give their memory back. Text lies over each page, so it can be
@@ -180,18 +180,20 @@ export class PdfPages implements PageFile {
   }
 
   /**
-   * Mark a quote and scroll to it. The cited page is checked first, then the others.
-   * Returns "scan" when the cited page is a picture with no text to mark.
+   * Mark a quote and scroll to it. The cited page is checked first, then the others. Only when no
+   * page has the whole quote is its start enough, because other clauses can start the same way.
    */
-  async showQuote(quote: string, page: number | null): Promise<"marked" | "scan" | "missing"> {
+  async showQuote(quote: string, page: number | null): Promise<QuoteMark> {
     const cited = page && page <= this.count ? page : 1;
     const order = [cited, ...this.pages.map((p) => p.n).filter((n) => n !== cited)];
-    for (const n of order) {
-      const ranges = findQuoteIn(await this.words(n), quote);
-      if (this.closed) return "missing";
-      if (ranges) {
-        this.setMarks([{ page: n, ranges }], 0);
-        return "marked";
+    for (const [look, mark] of [[findWhole, "marked"], [findQuoteIn, "part"]] as const) {
+      for (const n of order) {
+        const ranges = look(await this.words(n), quote);
+        if (this.closed) return "missing";
+        if (ranges) {
+          this.setMarks([{ page: n, ranges }], 0);
+          return mark;
+        }
       }
     }
     this.goTo(cited);

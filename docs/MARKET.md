@@ -36,7 +36,8 @@ and any value whose quote is not in the contract is dropped. Without a key, keyw
 - Only contracts in Vaults the person can see count. Ethical walls apply, so a walled person
   never sees numbers from the walled matter.
 - The contract being compared is never compared with itself.
-- `clause-index` reads new and changed contracts (by version) in the background.
+- `clause-index` reads new and changed contracts (by version) in the background. A contract that can't
+  be read is skipped, and tried again a day later.
 
 ### What the panel shows
 

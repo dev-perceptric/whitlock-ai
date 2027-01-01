@@ -1,4 +1,4 @@
-import { getOrgContext } from "@/lib/auth";
+import { getSignedIn } from "@/lib/auth";
 import { peekMemberInvite } from "@/lib/accounts";
 import { AuthShell, JoinForm } from "@/components/AuthForm";
 
@@ -14,6 +14,6 @@ export default async function JoinPage({ params }: { params: Promise<{ token: st
       </AuthShell>
     );
   }
-  const ctx = await getOrgContext();
-  return <JoinForm token={token} firm={invite.firmName} email={invite.email} name={invite.name} hasAccount={invite.hasAccount} signedInAs={ctx?.user.email ?? null} />;
+  const signedIn = await getSignedIn();
+  return <JoinForm token={token} firm={invite.firmName} email={invite.email} name={invite.name} hasAccount={invite.hasAccount} signedInAs={signedIn?.user.email ?? null} />;
 }

@@ -114,10 +114,15 @@ test("a saved clause is found by search, fits into Word with the firm's terms, a
       sourceDocumentId: ids.msa,
     }),
   );
-  const found = await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, "indemnify claims"));
+  const found = await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, sam, "indemnify claims"));
   assert.ok(found.some((c) => c.id === clause.id));
-  const byKind = await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, "", "Indemnity"));
+  const byKind = await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, sam, "", "Indemnity"));
   assert.equal(byKind.length, 1);
+  assert.equal(found[0].source_document_id, ids.msa);
+  const hidden = (await lib.db.withOrg(orgA, (db) => lib.clauses.listClauses(db, walled, "indemnify claims")))[0];
+  assert.equal(hidden.body, clause.body, "everyone in the firm can use the clause");
+  assert.deepEqual([hidden.source, hidden.source_document_id, hidden.source_vault_id], [null, null, null], "the file it came from shows only to people who can open it");
+  assert.equal((await lib.db.withOrg(orgA, (db) => lib.clauses.getClause(db, walled, clause.id))).source, null);
   const fitted = await lib.clauses.adaptClause(clause.body, SPA);
   assert.ok(fitted.text.includes("The Seller shall indemnify the Buyer"), fitted.text);
   await lib.db.withOrg(orgA, async (db) => {
@@ -129,7 +134,7 @@ test("a saved clause is found by search, fits into Word with the firm's terms, a
     lib.db.withOrg(orgA, (db) => lib.clauses.saveClause(db, orgA, walled, { name: "Walled", body: "x", sourceDocumentId: ids.spa })),
     "not found",
   );
-  const other = await lib.db.withOrg(orgB, (db) => lib.clauses.listClauses(db, "indemnify"));
+  const other = await lib.db.withOrg(orgB, (db) => lib.clauses.listClauses(db, outsider, "indemnify"));
   assert.equal(other.length, 0);
 });
 
@@ -151,7 +156,7 @@ test("the test purchase agreement gives a checklist with every condition linked 
   assert.equal(items.find((i) => i.section === "7.2(b)")?.party, "Seller");
   assert.ok(items.every((i) => SPA.includes(i.quote)));
 
-  const id = await lib.db.withOrg(orgA, (db) => lib.checklist.buildChecklist(db, orgA, lee, ids.spa));
+  const id = await lib.checklist.buildChecklist(orgA, lee, ids.spa);
   const list = await lib.db.withOrg(orgA, (db) => lib.checklist.getChecklist(db, lee, id));
   assert.equal(list.items.length, ALL_ITEMS);
   assert.ok(list.items.every((i) => i.page === 1 && i.status === "open"));
@@ -164,7 +169,7 @@ test("the test purchase agreement gives a checklist with every condition linked 
   await rejectsWith(lib.db.withOrg(orgA, (db) => lib.checklist.getChecklist(db, walled, id)), "not found");
   const rows = lib.checklist.checklistRows(list);
   assert.equal(rows.length, ALL_ITEMS + 1);
-  await rejectsWith(lib.db.withOrg(orgA, (db) => lib.checklist.buildChecklist(db, orgA, lee, ids.msa)), "no closing items");
+  await rejectsWith(lib.checklist.buildChecklist(orgA, lee, ids.msa), "no closing items");
 });
 
 test("the term sheet is read into a deal with the parties' names and defined terms", opts, () => {
@@ -234,7 +239,39 @@ test("only people who can edit the Vault can draft a set, and other firms cannot
   const noDeal = await lib.db.withOrg(orgA, (db) => lib.sets.startDocumentSet(db, orgA, lee, ids.vault, ids.msa));
   await lib.db.query("DELETE FROM jobs WHERE org_id = $1", [orgA]);
   await rejectsWith(lib.sets.runDocumentSet(orgA, noDeal), "buyer and the seller");
+  await lib.sets.documentSetFailed(orgA, noDeal, "The term sheet must name the buyer and the seller."); // What the job does next.
   await lib.sets.runDocumentSet(orgA, noDeal);
   const sets = await lib.db.withOrg(orgB, (db) => db.query("SELECT 1 FROM document_sets"));
   assert.equal(sets.rows.length, 0);
+});
+
+test("a set that stopped part way, or lost its term sheet, shows as failed with the reason", opts, async () => {
+  const start = async (sheet: string) => {
+    const id = await lib.db.withOrg(orgA, (db) => lib.sets.startDocumentSet(db, orgA, lee, ids.vault, sheet));
+    await lib.db.query("DELETE FROM jobs WHERE org_id = $1", [orgA]);
+    return id;
+  };
+  const view = (id: string) => lib.db.withOrg(orgA, (db) => lib.sets.getDocumentSet(db, lee, id));
+  const stopped = await start(ids.termSheet);
+  await lib.db.withOrg(orgA, (db) => db.query("UPDATE document_sets SET started_at = now(), drafts = '[{\"title\":\"APA\"}]' WHERE id = $1", [stopped]));
+  await lib.sets.runDocumentSet(orgA, stopped);
+  const s = await view(stopped);
+  assert.equal(s.status, "failed");
+  assert.match(s.error ?? "", /start the set again/);
+  const lost = await start(ids.termSheet);
+  await lib.db.withOrg(orgA, (db) => db.query("UPDATE document_sets SET term_sheet_id = NULL WHERE id = $1", [lost]));
+  await lib.sets.runDocumentSet(orgA, lost);
+  assert.match((await view(lost)).error ?? "", /term sheet was deleted/);
+});
+
+test("the notice counts only the drafts that were saved", opts, async () => {
+  const setId = await lib.db.withOrg(orgA, (db) => lib.sets.startDocumentSet(db, orgA, lee, ids.vault, ids.termSheet));
+  await lib.db.query("DELETE FROM jobs WHERE org_id = $1", [orgA]);
+  const storage = process.env.STORAGE_DIR;
+  process.env.STORAGE_DIR = "/dev/null/none"; // Nothing can be written here, so every save fails.
+  await lib.sets.runDocumentSet(orgA, setId).finally(() => (storage === undefined ? delete process.env.STORAGE_DIR : (process.env.STORAGE_DIR = storage)));
+  const set = await lib.db.withOrg(orgA, (db) => lib.sets.getDocumentSet(db, lee, setId));
+  const note = await lib.db.withOrg(orgA, (db) => db.query<{ body: string }>("SELECT body FROM notifications WHERE link LIKE '%' || $1", [setId]));
+  assert.equal(set.drafts.filter((d) => d.error).length, DRAFTS);
+  assert.match(note.rows[0].body, /^0 of 4 drafts saved/);
 });

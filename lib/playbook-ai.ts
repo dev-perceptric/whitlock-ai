@@ -3,6 +3,7 @@ import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { AiError, aiMode, checkStop, claude, escapeAttr, asData, FALLBACK_BETA, friendly, MODEL } from "./ai";
 import { guardUsage, trackUsage } from "./usage";
+import { plannedEdit } from "./redline";
 import { snapFind } from "./textmatch";
 import { bestParagraph, demoRule } from "./demo-match";
 import { STATUSES, type Rule, type RuleResult } from "./playbooks";
@@ -104,6 +105,7 @@ const ReviewSchema = z.object({
       status: z.enum(STATUSES).describe("meets the preferred position, matches the fallback, fails (worse than the fallback or never OK), or missing."),
       quote: z.string().describe("The exact text of the clause from the document, copied from ONE paragraph. Empty if missing."),
       reason: z.string().describe("One or two sentences a partner can read quickly."),
+      n: z.number().int().describe("The n of the paragraph that `find` is in. 0 if no edit."),
       find: z.string().describe("For fails or missing: exact text copied from ONE paragraph to change. Empty if no edit."),
       replace: z.string().describe("The new text for that span, in the firm's preferred position. Empty if no edit."),
     }),
@@ -148,7 +150,6 @@ export function resultsFrom(rules: (Rule & { id: string })[], raw: RawResult[], 
       return unchecked(`Not found in the part Whitlock read. This contract is very long, and its last ${leftOut} paragraphs were not read. Please check those yourself.`);
     }
     const needsEdit = r.status !== "meets" && r.find.trim() && r.replace !== r.find;
-    const find = needsEdit ? snapFind(paragraphs, r.find) : null;
     const quoted = !r.quote || !!snapFind(paragraphs, r.quote);
     return {
       ruleId: rule.id,
@@ -156,12 +157,12 @@ export function resultsFrom(rules: (Rule & { id: string })[], raw: RawResult[], 
       status: r.status,
       quote: r.quote,
       reason: quoted ? r.reason : `${r.reason} (This quote was not found word for word in the contract, so please check it.)`,
-      edit: needsEdit ? { find: find ?? r.find, replace: r.replace, reason: `${rule.clause}: ${r.reason}`, found: !!find } : null,
+      edit: needsEdit ? plannedEdit(paragraphs, { find: r.find, replace: r.replace, reason: `${rule.clause}: ${r.reason}`, paragraph: r.n === undefined ? undefined : r.n - 1 }) : null,
     };
   });
 }
 
-type RawResult = z.infer<typeof ReviewSchema>["results"][number];
+type RawResult = Omit<z.infer<typeof ReviewSchema>["results"][number], "n"> & { n?: number };
 
 async function claudeReview(rules: Rule[], filename: string, contract: string, options: ReviewOptions): Promise<RawResult[]> {
   const notes = options.notes?.trim();
@@ -203,6 +204,7 @@ function demoReview(rules: Rule[], paragraphs: string[]): RawResult[] {
       status: fails ? "fails" : "meets",
       quote: para.slice(0, QUOTE_MAX),
       reason: DEMO_NOTE,
+      n: paragraphs.indexOf(para) + 1,
       find: fails && rule.sample ? para : "",
       replace: fails && rule.sample ? rule.sample : "",
     };

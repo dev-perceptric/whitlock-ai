@@ -15,6 +15,7 @@ const KEY_BYTES = 32;
 const TOKEN_SECONDS = 3600;
 const OK = 200;
 const NOT_FOUND = 404;
+const UNAVAILABLE = 503;
 const FIRST = 1;
 const SECOND = 2;
 const THIRD = 3;
@@ -23,6 +24,10 @@ const LEASE_NO = 1001;
 const NOTE_NO = 1002;
 const NEW_NO = 1003;
 const CUSTOMER = 77;
+const LATE_NO = 1050;
+const PAGED_FROM = 2000;
+const PAGE = 200;
+const BIG = 700;
 
 process.env.CONNECTOR_KEY = randomBytes(KEY_BYTES).toString("hex");
 process.env.STORAGE_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "wl-dms-"));
@@ -54,6 +59,8 @@ const im = {
   ]),
   folderDocs: new Set([LEASE_NO, NOTE_NO]),
   next: NEW_NO,
+  /** Set to make iManage refuse saves. */
+  down: false,
   saves: [] as { path: string; profile: string; filename: string; size: number }[],
 };
 const latestIm = (n: number) => (im.docs.get(n) ?? []).slice(-1)[0];
@@ -78,7 +85,10 @@ async function fakeFetch(input: string | URL | Request, init?: RequestInit): Pro
     if (p === `${LIB}/workspaces/ACTIVE!55/children`) return json({ data: [{ id: "ACTIVE!56", name: "Documents" }, { id: "ACTIVE!57", name: "Correspondence" }] });
     if (p === `${LIB}/folders/ACTIVE!56/children` || p === `${LIB}/folders/ACTIVE!57/children`) return json({ data: [] });
     if (p === `${LIB}/folders/ACTIVE!57/documents` && method === "GET") return json({ data: [] });
-    if (p === `${LIB}/folders/ACTIVE!56/documents` && method === "GET") return json({ data: [...im.folderDocs].map((n) => latestIm(n)) });
+    if (p === `${LIB}/folders/ACTIVE!56/documents` && method === "GET") {
+      const from = Number(u.searchParams.get("offset"));
+      return json({ data: [...im.folderDocs].slice(from, from + Number(u.searchParams.get("limit"))).map((n) => latestIm(n)) });
+    }
     if (p === `${LIB}/folders/ACTIVE!56/documents` && method === "POST") {
       const form = init?.body as FormData;
       const file = form.get("file") as File;
@@ -94,6 +104,7 @@ async function fakeFetch(input: string | URL | Request, init?: RequestInit): Pro
     // https://regex101.com/?regex=%5E.*%5C%2Fdocuments%5C%2F(ACTIVE!%5Cd%2B%5C.%5Cd%2B)%5C%2Fversions%24&testString=%2Fdocuments%2FACTIVE!1001.2%2Fversions
     const versions = p.match(/^.*\/documents\/(ACTIVE!\d+\.\d+)\/versions$/);
     if (versions && method === "GET") return json({ data: im.docs.get(numOf(versions[1])) ?? [] });
+    if (versions && method === "POST" && im.down) return json({ error: "down" }, UNAVAILABLE);
     if (versions && method === "POST") {
       const form = init?.body as FormData;
       const file = form.get("file") as File;
@@ -228,14 +239,14 @@ test("browse lists workspaces by matter number, then folders, then files", opts,
 test("linking needs the matter, an open matter and a Vault filed under it", opts, async () => {
   const body = { connectionId: ids.imConn, workspaceId: "ws:ACTIVE!55", workspaceName: "Acme v. Harbor", vaultId: ids.otherVault };
   await assert.rejects(
-    lib.db.withOrg(orgA, (db) => lib.dms.linkWorkspace(db, orgA, lee, ids.matter, body)),
+    lib.dms.linkWorkspace(orgA, lee, ids.matter, body),
     (e: Error) => e.message.includes("filed under this matter"),
   );
   await assert.rejects(
-    lib.db.withOrg(orgA, (db) => lib.dms.linkWorkspace(db, orgA, walled, ids.matter, { ...body, vaultId: ids.vault })),
+    lib.dms.linkWorkspace(orgA, walled, ids.matter, { ...body, vaultId: ids.vault }),
     (e: { status?: number }) => e.status === NOT_FOUND,
   );
-  ids.link = await lib.db.withOrg(orgA, (db) => lib.dms.linkWorkspace(db, orgA, lee, ids.matter, { ...body, vaultId: ids.vault }));
+  ids.link = await lib.dms.linkWorkspace(orgA, lee, ids.matter, { ...body, vaultId: ids.vault });
   const [l] = await lib.db.withOrg(orgA, (db) => lib.dms.dmsLinksFor(db, ids.matter));
   assert.equal(l.workspace_name, "Acme v. Harbor");
   const saveFolder = await lib.db.withOrg(orgA, (db) => db.query<{ save_folder_id: string }>("SELECT save_folder_id FROM dms_links WHERE id = $1", [ids.link]));
@@ -322,6 +333,64 @@ test("a redline from the Word add-in becomes Whitlock and iManage version 2", op
   assert.equal(latestIm(NEW_NO).version, SECOND);
 });
 
+test("when the iManage save fails, the message says what was kept, and trying again adds no second version", opts, async () => {
+  const { textToDocx } = await import("../lib/docx");
+  const data = (await textToDocx(["Draft motion to dismiss. Final."], "Motion")).toString("base64");
+  im.down = true;
+  await assert.rejects(lib.dms.saveFromWord(orgA, lee, { documentId: ids.draft, data }), (e: Error) => e.message.includes("Whitlock has it as version 3"));
+  await assert.rejects(lib.dms.saveFromWord(orgA, lee, { documentId: ids.draft, data }));
+  im.down = false;
+  const r = await lib.dms.saveFromWord(orgA, lee, { documentId: ids.draft, data });
+  assert.equal(r.whitlockVersion, THIRD);
+  assert.equal((await docRow(ids.draft)).version, THIRD);
+});
+
+test("a file deleted from the Vault stays deleted", opts, async () => {
+  assert.equal(await lib.dms.syncLink(orgA, ids.link), 0);
+  await lib.db.withOrg(orgA, (db) => db.query("DELETE FROM documents WHERE id = $1", [ids.note]));
+  assert.equal(await lib.dms.syncLink(orgA, ids.link), 0);
+  assert.equal(await docByName("Note.txt"), "");
+});
+
+test("a link stops, and says so, when its Vault moves to another matter", opts, async () => {
+  const add = (n: number) => {
+    im.docs.set(n, [{ id: `ACTIVE!${n}.1`, document_number: n, version: 1, name: `Late ${n}`, extension: "txt", text: `Late file ${n}.` }]);
+    im.folderDocs.add(n);
+  };
+  add(LATE_NO);
+  const move = (matter: string | null) => lib.db.withOrg(orgA, (db) => db.query("UPDATE vaults SET matter_id = $2 WHERE id = $1", [ids.vault, matter]));
+  await move(null);
+  assert.equal(await lib.dms.syncLink(orgA, ids.link), 0);
+  const [l] = await lib.db.withOrg(orgA, (db) => lib.dms.dmsLinksFor(db, ids.matter));
+  assert.ok(l.last_error?.includes("moved to another matter"), l.last_error ?? "");
+  await move(ids.matter);
+  assert.equal(await lib.dms.syncLink(orgA, ids.link), FIRST, "moving it back starts it again");
+});
+
+test("a folder longer than one page, and a workspace longer than one check, all come in", opts, async () => {
+  const { newFiles } = lib.dms;
+  const list = async (folder: string) =>
+    Object.assign(
+      Array.from({ length: BIG }, (_, i) => ({ id: `${folder}-${i}`, name: `${i}.txt`, folder: false, size: 1, modified: "", importable: true })),
+      {},
+    );
+  const have = new Set<string>();
+  const first = await newFiles(list, "f", (id) => !have.has(id));
+  assert.ok(first.note?.includes("The rest will follow"));
+  first.fresh.forEach((id) => have.add(id));
+  const second = await newFiles(list, "f", (id) => !have.has(id));
+  assert.equal(first.fresh.length + second.fresh.length, BIG);
+  assert.equal(second.note, null);
+
+  Array.from({ length: PAGE }, (_, i) => PAGED_FROM + i).forEach((n) => {
+    im.docs.set(n, [{ id: `ACTIVE!${n}.1`, document_number: n, version: 1, name: `Paged ${n}`, extension: "txt", text: "x" }]);
+    im.folderDocs.add(n);
+  });
+  const files = await lib.conn.browse(orgA, lee, ids.imConn, "f:ACTIVE!56", "");
+  assert.equal(files.length, im.folderDocs.size);
+  Array.from({ length: PAGE }, (_, i) => im.folderDocs.delete(PAGED_FROM + i));
+});
+
 test("NetDocuments: Basic auth sign-in, cabinet and workspace browse, import, sync and save back", opts, async () => {
   const start = lib.conn.startAuth("netdocuments");
   assert.ok(start.url.startsWith("https://nd-auth.test/neWeb2/OAuth.aspx?"));
@@ -331,9 +400,7 @@ test("NetDocuments: Basic auth sign-in, cabinet and workspace browse, import, sy
   assert.equal(cabs[0].id, "cab:NG-CAB1");
   const ws = await lib.conn.browse(orgA, lee, ids.ndConn, "cab:NG-CAB1", "");
   assert.deepEqual(ws[0], { id: "f:4800-0000-0001", name: "Acme v. Harbor", folder: true, size: 0, modified: "", importable: false });
-  const link = await lib.db.withOrg(orgA, (db) =>
-    lib.dms.linkWorkspace(db, orgA, lee, ids.matter, { connectionId: ids.ndConn, workspaceId: ws[0].id, workspaceName: ws[0].name, vaultId: ids.vault }),
-  );
+  const link = await lib.dms.linkWorkspace(orgA, lee, ids.matter, { connectionId: ids.ndConn, workspaceId: ws[0].id, workspaceName: ws[0].name, vaultId: ids.vault });
   assert.equal(await lib.dms.syncLink(orgA, link), FIRST);
   ids.ndDoc = await docByName("NDA.txt");
   assert.equal((await docRow(ids.ndDoc)).source_label, "NetDocuments 4824-1234-5678 v1");

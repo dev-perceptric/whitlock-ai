@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { ExternalLink, Gavel, X } from "lucide-react";
+import { needsLook, type Support } from "@/lib/citation-look";
 import { api } from "@/lib/client";
 import { Panel } from "./Wizard";
 
-type Support = "supports" | "partly" | "does_not" | "unclear";
 type Checked = {
   citation: string;
   claim: string;
@@ -34,7 +34,8 @@ const SUPPORT: Record<Support, { label: string; tone: string }> = {
   supports: { label: "Supports the sentence", tone: "green" },
   partly: { label: "Partly supports", tone: "amber" },
   does_not: { label: "Does not support", tone: "red" },
-  unclear: { label: "Unclear", tone: "" },
+  unclear: { label: "Unclear", tone: "amber" },
+  failed: { label: "Support not checked", tone: "amber" },
 };
 
 /** "Check citations": looks up every case cited in a document or a draft. */
@@ -58,7 +59,7 @@ export function CitationCheck({ documentId, text, small = false }: { documentId?
     }
   }
 
-  const problems = report?.citations.filter((c) => c.status !== "found" || c.support === "does_not").length ?? 0;
+  const problems = report?.citations.filter(needsLook).length ?? 0;
 
   return (
     <>

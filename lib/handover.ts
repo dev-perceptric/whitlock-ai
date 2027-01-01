@@ -37,7 +37,7 @@ const KINDS: { key: keyof Work; from: string; move: string }[] = [
     move: `UPDATE review_assignments x SET user_id = $2 WHERE x.user_id = $1 AND ${openVault("(SELECT t.vault_id FROM review_tables t WHERE t.id = x.table_id)")}`,
   },
   { key: "watches", from: "reg_watches x WHERE x.created_by = $1", move: "UPDATE reg_watches x SET created_by = $2 WHERE x.created_by = $1" },
-  { key: "workflows", from: "workflows x WHERE x.created_by = $1 AND NOT x.draft", move: "UPDATE workflows x SET created_by = $2 WHERE x.created_by = $1 AND NOT x.draft" },
+  { key: "workflows", from: "workflows x WHERE x.created_by = $1 AND NOT x.draft AND x.archived_at IS NULL", move: "UPDATE workflows x SET created_by = $2 WHERE x.created_by = $1 AND NOT x.draft" },
 ];
 
 /** Vault sharing moves along with the Vaults. It is not counted, because the Vault belongs to someone else. */
@@ -60,13 +60,14 @@ export async function memberWork(orgId: string, userId: string): Promise<Work> {
 
 export type Left = { id: string; name: string; email: string; work: Work };
 
-/** People who no longer work here and still have matters, Vaults, threads or rows in their name. */
+/** People who no longer work here and still have any kind of work in KINDS in their name. */
 export async function leftBehind(orgId: string): Promise<Left[]> {
   return withOrg(orgId, async (db) => {
     const r = await db.query<{ id: string; name: string; email: string }>(
       `SELECT u.id, u.name, u.email FROM users u
         WHERE u.id IN (SELECT user_id FROM matter_members UNION SELECT created_by FROM vaults UNION SELECT user_id FROM review_assignments
-                       UNION SELECT user_id FROM chats WHERE matter_id IS NOT NULL OR vault_id IS NOT NULL)
+                       UNION SELECT user_id FROM chats WHERE matter_id IS NOT NULL OR vault_id IS NOT NULL
+                       UNION SELECT created_by FROM reg_watches UNION SELECT created_by FROM workflows WHERE NOT draft)
           AND NOT EXISTS (SELECT 1 FROM memberships m WHERE m.org_id = $1 AND m.user_id = u.id)
         ORDER BY u.name`,
       [orgId],

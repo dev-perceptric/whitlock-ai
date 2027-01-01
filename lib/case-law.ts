@@ -1,6 +1,6 @@
 import "server-only";
 import { caseLawConfigured, lookupCitations, readOpinion, searchCases, type CaseHit, type CitationHit, type Opinion } from "./courtlistener";
-import { citationsIn, coverage, keepOpinion, knownReporters, lookupLibrary, readLibrary, searchLibrary, type CourtCoverage } from "./case-library";
+import { citationsIn, coverage, keepOpinion, knownReporters, looksLikeReporter, lookupLibrary, readLibrary, searchLibrary, type CourtCoverage } from "./case-library";
 
 // US case law for chat and citation checks. Whitlock's own library answers first. CourtListener's
 // website, which allows only so many requests a day, is asked about what the library does not hold.
@@ -92,7 +92,7 @@ export async function lookupAll(text: string): Promise<CitationHit[]> {
   // Without CourtListener, a citation the library does not hold cannot be called false: it may be from another court.
   const reporters = await knownReporters(left);
   const unknown = left
-    .filter((c) => reporters.has(c.key.split("|")[1]))
+    .filter((c) => reporters.has(c.key.split("|")[1]) || looksLikeReporter(c))
     .map(({ citation, start, end }) => ({ citation, start, end, status: "unknown" as const, cases: [] }));
   return [...own, ...unknown].sort((a, b) => a.start - b.start);
 }

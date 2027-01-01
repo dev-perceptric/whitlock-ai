@@ -5,6 +5,7 @@ The add-in opens Whitlock in a panel next to an email in Outlook. People can:
 - **Save** the email to a matter's Vault. Each attachment becomes its own file, linked to the email.
   An email with 3 attachments makes 4 linked files.
 - **Ask** about the thread and its attachments, with the matter's Vault searched too. Answers cite their sources.
+  An attachment Whitlock can't read, such as a scan, is named above the answer and the draft reply.
 - **Reply**: Whitlock drafts a reply. "Open in reply window" opens Outlook's own reply with the draft in it.
 - **Review** an attached contract: the same full review as in Word (playbook, risks, proofread).
   "Reply with issues list attached" opens a reply with the Word issues list attached.

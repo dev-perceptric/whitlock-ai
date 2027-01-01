@@ -1,11 +1,25 @@
 // Browser helper: call our JSON API and turn errors into readable messages.
+import { signInAgain, UNATTENDED_HEADER } from "./sign-in-path";
+
+/** Longer than the gap between two looks for news (components/Bell.tsx), so a person at work is never missed. */
+const AWAY_MS = 120_000;
+let lastUse = Date.now();
+if (typeof window !== "undefined") {
+  for (const event of ["pointerdown", "pointermove", "keydown", "wheel", "touchstart"]) {
+    window.addEventListener(event, () => (lastUse = Date.now()), { passive: true, capture: true });
+  }
+}
+
+/** Nobody has touched this page for a while, so its requests are its own and must not hold off the idle sign-out. */
+const unattended = () => Date.now() - lastUse > AWAY_MS;
+
 export async function api<T = Record<string, unknown>>(
   url: string,
   options: { method?: string; body?: unknown; form?: FormData } = {},
 ): Promise<T> {
   const res = await fetch(url, {
     method: options.method ?? (options.body !== undefined || options.form ? "POST" : "GET"),
-    headers: options.form ? undefined : { "Content-Type": "application/json" },
+    headers: { ...(options.form ? {} : { "Content-Type": "application/json" }), ...(unattended() ? { [UNATTENDED_HEADER]: "1" } : {}) },
     body: options.form ?? (options.body !== undefined ? JSON.stringify(options.body) : undefined),
   }).catch(() => {
     throw new Error(noConnection());
@@ -18,10 +32,8 @@ export async function api<T = Record<string, unknown>>(
   }
   if (!res.ok) {
     const message = (data as { error?: string } | null)?.error;
-    if (res.status === 401) {
-      // Come back to this page after signing in.
-      window.location.href = `/login?next=${encodeURIComponent(window.location.pathname + window.location.search)}`;
-    }
+    const signIn = res.status === 401 ? signInAgain(window.location.pathname, window.location.search) : null;
+    if (signIn) window.location.href = signIn;
     throw new Error(message || plainError(res.status));
   }
   return data as T;
@@ -50,8 +62,8 @@ export function formatDate(value: string | Date): string {
   return new Date(value).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-/** POST JSON and save the file the server sends back (a Word file, a CSV). */
-export async function downloadPost(url: string, body: unknown, fallbackName: string): Promise<void> {
+/** POST JSON and save the file the server sends back (a Word file, a CSV). Returns the headers, for notes that come with the file. */
+export async function downloadPost(url: string, body: unknown, fallbackName: string): Promise<Headers> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   if (!res.ok) {
     const data = (await res.json().catch(() => null)) as { error?: string } | null;
@@ -67,6 +79,7 @@ export async function downloadPost(url: string, body: unknown, fallbackName: str
   a.click();
   a.remove();
   URL.revokeObjectURL(href);
+  return res.headers;
 }
 
 // The file name in a Content-Disposition header. In `attachment; filename*=UTF-8''NDA%20draft.docx` it captures "NDA%20draft.docx"; rejects `inline`.

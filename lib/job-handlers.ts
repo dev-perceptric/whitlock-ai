@@ -1,16 +1,16 @@
 import "server-only";
-import { openBilling, syncSeats } from "./billing";
-import { enqueue, registerJob, startWorker } from "./jobs";
-import { runWorkflowJob } from "./workflows";
+import { openBilling, syncRenewal, syncSeats } from "./billing";
+import { enqueue, registerJob, startWorker, stopCleanly } from "./jobs";
+import { runWorkflowJob, workflowFailed } from "./workflows";
 import { rerunCell, runReviewJob, type CellRef } from "./review";
-import { runPlanJob } from "./task-plans";
+import { planFailed, runPlanJob } from "./task-plans";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
 import { syncDmsLinks } from "./dms";
 import { indexFirm, indexMarket, MARKET_EVERY_MS, marketPerType } from "./market";
 import { syncApps } from "./nango-files";
-import { runUploadItem } from "./uploads";
+import { runUploadItem, uploadItemFailed } from "./uploads";
 import { embedDocument } from "./embed";
 import { readContract } from "./contract-terms";
 import { documentSetFailed, runDocumentSet } from "./document-set";
@@ -32,14 +32,23 @@ const id = (v: unknown): string => (typeof v === "string" ? v : "");
 
 registerJob("billing-seats", {
   run: (job) => syncSeats(job.org_id ?? ""),
+  askAgain: true,
+});
+
+// A firm is closing or staying: Stripe stops or keeps renewing its plan.
+registerJob("billing-renewal", {
+  run: (job) => syncRenewal(job.org_id ?? ""),
+  askAgain: true,
 });
 
 registerJob("workflow", {
   run: (job) => inScope({ runId: id(job.payload.runId) }, () => runWorkflowJob(job.org_id ?? "", id(job.payload.runId))),
+  failed: (job, message) => workflowFailed(job.org_id ?? "", id(job.payload.runId), message),
 });
 
 registerJob("upload-item", {
   run: (job) => runUploadItem(job.org_id ?? "", id(job.payload.itemId), id(job.payload.userId)),
+  failed: (job) => uploadItemFailed(job.org_id ?? "", id(job.payload.itemId)),
 });
 
 registerJob("embed", {
@@ -50,6 +59,7 @@ registerJob("embed", {
 
 registerJob("task-plan", {
   run: (job) => inScope({ planId: id(job.payload.planId) }, () => runPlanJob(job.org_id ?? "", id(job.payload.planId))),
+  failed: (job, message) => planFailed(job.org_id ?? "", id(job.payload.planId), message),
 });
 
 registerJob("review", {
@@ -164,6 +174,7 @@ registerJob("market-index", {
 
 /** Start the worker and the jobs that repeat on their own. */
 export async function startJobs(): Promise<void> {
+  stopCleanly();
   await openBilling();
   startWorker();
   await enqueue("backup-upload", null, {}, { uniqueKey: "backup-upload" });

@@ -41,7 +41,7 @@ after(() => {
 
 test("an answer that runs out of room is split until every page is read", async () => {
   const { readMedicalRecord } = await import("../lib/medical-facts");
-  const pages = Array.from({ length: 7 }, (_, i) => `Charge number ${i + 1}`.padEnd(LONG, "."));
+  const pages = Array.from({ length: 7 }, (_, i) => `Charge number ${i + 1}. $${2 ** (i + 1)}.00 on 03/14/2026`.padEnd(LONG, "."));
   const { facts } = await readMedicalRecord("ledger.pdf", pages);
   assert.deepEqual(facts.map((f) => [f.page, f.amount]), pages.map((_, i) => [i + 1, 2 ** (i + 1)]));
   assert.ok(facts.every((f) => !f.needsReview));

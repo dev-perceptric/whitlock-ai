@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { AtSign, KeyRound, Lock, RefreshCw } from "lucide-react";
+import { AtSign, Building2, KeyRound, Lock, RefreshCw } from "lucide-react";
 import { api } from "@/lib/client";
 import { Select } from "./Select";
 
@@ -9,7 +9,7 @@ type Domain = { id: string; domain: string; token: string; verified_at: string |
 type SsoState = {
   domains: Domain[];
   saml: { entityId: string; ssoUrl: string; enabled: boolean } | null;
-  settings: { require_sso: boolean; break_glass_user: string | null; scim_on: boolean };
+  settings: { require_sso: boolean; break_glass_user: string | null; scim_on: boolean; ms_tenant_id: string | null };
   sp: { entityId: string; acsUrl: string; metadataUrl: string; scimUrl: string };
   sessionSso: boolean;
 };
@@ -26,7 +26,7 @@ function Copy({ label, value, testId }: { label: string; value: string; testId?:
   );
 }
 
-/** Email domains, SAML, require SSO and SCIM. Admins see it; owners can change the last two. */
+/** Email domains, SAML, require SSO and SCIM. Admins see it; owners can change the Microsoft tenant and the last two. */
 export function SsoAdmin({ isOwner, owners }: { isOwner: boolean; owners: Owner[] }) {
   const [state, setState] = useState<SsoState | null>(null);
   const [error, setError] = useState("");
@@ -74,6 +74,12 @@ export function SsoAdmin({ isOwner, owners }: { isOwner: boolean; owners: Owner[
     act(() => api("/api/org/sso/saml", { method: "PUT", body }), "SAML saved.");
   };
 
+  const saveTenant = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const tenantId = new FormData(e.currentTarget).get("tenantId");
+    act(() => api("/api/org/sso/microsoft", { method: "PUT", body: { tenantId } }), tenantId ? "Microsoft tenant saved." : "Microsoft tenant removed.");
+  };
+
   const saveRequire = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
@@ -98,7 +104,7 @@ export function SsoAdmin({ isOwner, owners }: { isOwner: boolean; owners: Owner[
       <h3 className="sub-head">
         <AtSign size={15} aria-hidden /> Email domains
       </h3>
-      <p className="hint">Prove your firm owns its email domain. Then people with that email can sign in with Microsoft, Google or your SAML provider.</p>
+      <p className="hint">Prove your firm owns its email domain. Then people with that email can sign in with Google or your SAML provider, and with Microsoft once the tenant ID below is set.</p>
       {state.domains.length > 0 && (
         <table className="dtable space-bottom" data-testid="domains">
           <tbody>
@@ -142,6 +148,21 @@ export function SsoAdmin({ isOwner, owners }: { isOwner: boolean; owners: Owner[
           Add domain
         </button>
       </form>
+
+      <h3 className="sub-head">
+        <Building2 size={15} aria-hidden /> Microsoft sign-in
+      </h3>
+      <p className="hint">Whitlock matches a Microsoft account to your firm only when it comes from your own Microsoft organization. Find the tenant ID on the Overview page of the Microsoft Entra admin center.</p>
+      {isOwner ? (
+        <form onSubmit={saveTenant} className="row space-bottom" data-testid="ms-tenant">
+          <input name="tenantId" type="text" placeholder="72f988bf-86f1-41af-91ab-2d7cd011db47" aria-label="Microsoft tenant ID" defaultValue={state.settings.ms_tenant_id ?? ""} className="grow" />
+          <button className="btn secondary" type="submit">
+            Save
+          </button>
+        </form>
+      ) : (
+        <p>{state.settings.ms_tenant_id ? <code className="secret">{state.settings.ms_tenant_id}</code> : "No tenant ID yet. The firm's owner can add one."}</p>
+      )}
 
       <h3 className="sub-head">
         <KeyRound size={15} aria-hidden /> SAML provider

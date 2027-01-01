@@ -7,6 +7,9 @@ Tools for case work: a facts table, a chronology, questions against the facts, a
 - On a Vault, "Facts" opens the facts page. "Read new files" pulls people, organizations, dates
   and events out of each file, each with the quote and page it came from.
 - Only new or changed files are read again. One read runs per Vault at a time.
+- Long files are read in parts, to the end. A file over 150,000 characters that was read before this
+  was added shows up as a file to read again.
+- A file with no text is named and stays on the list of files to read.
 - The same person under different names ("J. Smith", "John Smith", "Mr. Smith") is merged into one
   entry, with the other names kept as aliases. Two people are merged only when the match is clear.
 - Every row links to its file, opened at the page with the quote marked.

@@ -1,9 +1,11 @@
 import "server-only";
 import { AlignmentType, Document, Footer, HeadingLevel, Packer, PageNumber, PageOrientation, Paragraph, Table, TableCell, TableRow, TextRun, WidthType, convertInchesToTwip } from "docx";
+import { isCiteMark } from "./cite-marks";
 
 // Turn a Markdown draft into a Word file. Covers what drafts use: headings,
 // paragraphs, bullet and numbered lists, quotes, simple tables (as tabbed
-// lines), **bold** and *italic*. Citation marks like [3] are dropped.
+// lines), **bold** and *italic*. Citation marks like [3] are dropped
+// when 3 is a source of the text. Other numbers in brackets stay.
 
 const DOCX_MIME = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 export { DOCX_MIME };
@@ -57,15 +59,14 @@ const DIVIDER_RE = /^\s*\|?[\s:-]+\|[\s|:-]*$/;
 // A horizontal rule. Matches "---" and "***"; rejects "--".
 // Test: https://regex101.com/?flavor=javascript&regex=%5E%5Cs%2A%28-%7B3%2C%7D%7C%5C%2A%7B3%2C%7D%7C_%7B3%2C%7D%29%5Cs%2A%24&testString=---%0A%2A%2A%2A%0A--
 const RULE_RE = /^\s*(-{3,}|\*{3,}|_{3,})\s*$/;
-// A citation mark and the space before it. In "the term [2][3]." it matches " [2]" and "[3]"; rejects "[a]".
-// Test: https://regex101.com/?flavor=javascript&flags=g&regex=%5Cs%3F%5C%5B%5Cd%7B1%2C3%7D%5C%5D&testString=the%20term%20%5B2%5D%5B3%5D.%20%5Ba%5D
-const CITE_RE = /\s?\[\d{1,3}\]/g;
-// The same mark on its own, kept when splitting. "term [2]." splits into "term ", "[2]", "."; "[a]" stays whole.
-// Test: https://regex101.com/?flavor=javascript&flags=g&regex=%28%5C%5B%5Cd%7B1%2C3%7D%5C%5D%29&testString=term%20%5B2%5D.%20%5Ba%5D
-const CITE_SPLIT_RE = /(\[\d{1,3}\])/;
-// Text that is only a citation mark. Matches "[2]"; rejects "term [2]".
-// Test: https://regex101.com/?flavor=javascript&regex=%5E%5C%5B%5Cd%7B1%2C3%7D%5C%5D%24&testString=%5B2%5D
-const CITE_ONLY_RE = /^\[\d{1,3}\]$/;
+// A number in brackets and the space before it. In "the term [2][3]." it matches " [2]" and "[3]"; rejects "[a]".
+// Test: https://regex101.com/?flavor=javascript&flags=g&regex=%28%20%3F%29%5C%5B%28%5Cd%7B1%2C3%7D%29%5C%5D&testString=the%20term%20%5B2%5D%5B3%5D.%20%5Ba%5D
+const BRACKETED_RE = /( ?)\[(\d{1,3})\]/g;
+/** Put around a citation mark that stays, so it can be raised. Private characters no writer types. */
+const [MARK_START, MARK_END] = ["\uE000", "\uE001"];
+// A citation mark that stays, kept when splitting. Splits "term \uE000[2]\uE001." into "term ", the mark and "."; "[2]" alone stays whole.
+// Test: https://regex101.com/?flavor=javascript&flags=g&regex=%28%5CuE000%5C%5B%5Cd%2B%5C%5D%5CuE001%29&testString=term%20%5B2%5D
+const MARK_SPLIT_RE = /(\uE000\[\d+\]\uE001)/;
 // Bold or italic spans. "**Term** and *note*" splits into "**Term**", " and ", "*note*"; plain "a * b" stays whole.
 // Test: https://regex101.com/?flavor=javascript&flags=g&regex=%28%5C%2A%5C%2A%5B%5E%2A%5D%2B%5C%2A%5C%2A%7C%5C%2A%5B%5E%2A%5Cs%5D%5B%5E%2A%5D%2A%5C%2A%7C_%5B%5E_%5Cs%5D%5B%5E_%5D%2A_%29&testString=%2A%2ATerm%2A%2A%20and%20%2Anote%2A%20but%20a%20%2A%20b
 const EMPHASIS_RE = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
@@ -91,26 +92,43 @@ function classify(line: string): Line {
 
 type RunStyle = { bold?: boolean; italics?: boolean };
 
-/** Text runs with citation marks like [3] raised. */
-function citedRuns(text: string, style: RunStyle): TextRun[] {
-  return text
-    .split(CITE_SPLIT_RE)
+const NO_SOURCES: ReadonlySet<number> = new Set();
+
+/** The source numbers sent with a draft. Anything that is not a whole number is left out. */
+export const sourceNumbers = (value: unknown): Set<number> => new Set(Array.isArray(value) ? value.filter((n): n is number => Number.isInteger(n)) : []);
+
+/**
+ * Drop the citation marks, or wrap them when "cited" asks to keep them. Only a number in `known`, the sources
+ * of this text, can be a mark. Other numbers in brackets, such as a blank "[30] days", are the writer's own text.
+ */
+const settleMarks = (text: string, known: ReadonlySet<number>, cited: boolean) =>
+  text.replace(BRACKETED_RE, (whole, space: string, n: string, at: number) => {
+    if (!isCiteMark(text, at + space.length, Number(n), known)) return whole;
+    return cited ? `${space}${MARK_START}[${n}]${MARK_END}` : "";
+  });
+
+/** Text runs with the wrapped citation marks raised. */
+const markedRuns = (text: string, style: RunStyle): TextRun[] =>
+  text
+    .split(MARK_SPLIT_RE)
     .filter(Boolean)
-    .map((part) => new TextRun({ text: part, ...style, superScript: CITE_ONLY_RE.test(part) || undefined }));
+    .map((part) => (part.startsWith(MARK_START) ? new TextRun({ text: part.slice(1, -1), ...style, superScript: true }) : new TextRun({ text: part, ...style })));
+
+/** Text with its bold and italic marks applied. Citation marks for `known` sources are dropped, unless "cited" asks to keep them, raised. */
+export function runs(text: string, base: RunStyle = {}, known: ReadonlySet<number> = NO_SOURCES, cited = false): TextRun[] {
+  return styledRuns(settleMarks(text, known, cited), base);
 }
 
-/** Text with its bold and italic marks applied. Citation marks are dropped, unless "cited" asks to keep them, raised. */
-export function runs(text: string, base: RunStyle = {}, cited = false): TextRun[] {
-  const make = (t: string, style: RunStyle) => (cited ? citedRuns(t, style) : [new TextRun({ text: t, ...style })]);
-  return (cited ? text : text.replace(CITE_RE, ""))
+function styledRuns(text: string, base: RunStyle): TextRun[] {
+  return text
     .split(EMPHASIS_RE)
     .filter(Boolean)
     .flatMap((part) => {
       const bold = part.length > BOLD_MARK.length * 2 && part.startsWith(BOLD_MARK) && part.endsWith(BOLD_MARK);
-      if (bold) return runs(part.slice(BOLD_MARK.length, -BOLD_MARK.length), { bold: true, italics: base.italics }, cited);
+      if (bold) return styledRuns(part.slice(BOLD_MARK.length, -BOLD_MARK.length), { bold: true, italics: base.italics });
       const italic = ITALIC_MARKS.some((m) => part.length > m.length * 2 && part.startsWith(m) && part.endsWith(m));
-      if (italic) return runs(part.slice(1, -1), { italics: true, bold: base.bold }, cited);
-      return make(part, base);
+      if (italic) return styledRuns(part.slice(1, -1), { italics: true, bold: base.bold });
+      return markedRuns(part, base);
     });
 }
 
@@ -118,51 +136,53 @@ const HEADINGS = [HeadingLevel.HEADING_1, HeadingLevel.HEADING_2, HeadingLevel.H
 
 const SPACING = { after: AFTER_TWIPS, line: LINE_240THS };
 
+/** The source numbers a text can cite, and whether their marks stay. */
+type Marks = { known: ReadonlySet<number>; cited: boolean };
 type LineOf<TKind extends Line["kind"]> = Extract<Line, { kind: TKind }>;
-const PARAGRAPH_BUILDERS: { [TKind in Line["kind"]]: (line: LineOf<TKind>, cited: boolean) => Paragraph | null } = {
+const PARAGRAPH_BUILDERS: { [TKind in Line["kind"]]: (line: LineOf<TKind>, marks: Marks) => Paragraph | null } = {
   blank: () => null,
   rule: () => new Paragraph({ children: [], border: { bottom: { style: "single", size: RULE_EIGHTHS_PT, color: "999999", space: 1 } }, spacing: SPACING }),
-  heading: (line, cited) => {
+  heading: (line, marks) => {
     const level = Math.min(line.level, HEADINGS.length);
     return new Paragraph({
       heading: HEADINGS[level - 1],
       alignment: level === 1 ? AlignmentType.CENTER : AlignmentType.LEFT,
       spacing: { before: AFTER_TWIPS, after: AFTER_TWIPS },
-      children: runs(line.text, { bold: true }, cited),
+      children: runs(line.text, { bold: true }, marks.known, marks.cited),
     });
   },
-  bullet: (line, cited) => new Paragraph({ bullet: { level: 0 }, spacing: SPACING, children: runs(line.text, {}, cited) }),
-  number: (line, cited) =>
+  bullet: (line, marks) => new Paragraph({ bullet: { level: 0 }, spacing: SPACING, children: runs(line.text, {}, marks.known, marks.cited) }),
+  number: (line, marks) =>
     new Paragraph({
       indent: { left: convertInchesToTwip(LIST_INDENT_IN), hanging: convertInchesToTwip(HANGING_IN) },
       spacing: SPACING,
-      children: [new TextRun({ text: `${line.label}\t` }), ...runs(line.text, {}, cited)],
+      children: [new TextRun({ text: `${line.label}\t` }), ...runs(line.text, {}, marks.known, marks.cited)],
     }),
-  quote: (line, cited) => new Paragraph({ indent: { left: convertInchesToTwip(QUOTE_INDENT_IN) }, spacing: SPACING, children: runs(line.text, { italics: true }, cited) }),
-  row: (line, cited) => new Paragraph({ spacing: SPACING, children: runs(line.cells.join("\t"), {}, cited) }),
-  text: (line, cited) => new Paragraph({ spacing: SPACING, alignment: AlignmentType.JUSTIFIED, children: runs(line.text, {}, cited) }),
+  quote: (line, marks) => new Paragraph({ indent: { left: convertInchesToTwip(QUOTE_INDENT_IN) }, spacing: SPACING, children: runs(line.text, { italics: true }, marks.known, marks.cited) }),
+  row: (line, marks) => new Paragraph({ spacing: SPACING, children: runs(line.cells.join("\t"), {}, marks.known, marks.cited) }),
+  text: (line, marks) => new Paragraph({ spacing: SPACING, alignment: AlignmentType.JUSTIFIED, children: runs(line.text, {}, marks.known, marks.cited) }),
 };
 
-function toParagraph(line: Line, cited = false): Paragraph | null {
+function toParagraph(line: Line, marks: Marks): Paragraph | null {
   // The table is keyed by kind, so the builder always matches the line's type.
-  const build = PARAGRAPH_BUILDERS[line.kind] as (l: Line, cited: boolean) => Paragraph | null;
-  return build(line, cited);
+  const build = PARAGRAPH_BUILDERS[line.kind] as (l: Line, marks: Marks) => Paragraph | null;
+  return build(line, marks);
 }
 
 export const linesOf = (markdown: string) => markdown.replace(CRLF_RE, "\n").split("\n").map(classify);
 
-/** Build a .docx from Markdown. */
-export async function markdownToDocx(markdown: string, title: string): Promise<Buffer> {
+/** Build a .docx from Markdown, without the citation marks for `known` sources. */
+export async function markdownToDocx(markdown: string, title: string, known: ReadonlySet<number> = NO_SOURCES): Promise<Buffer> {
   return pagesToDocx(
     linesOf(markdown)
-      .map((line) => toParagraph(line))
+      .map((line) => toParagraph(line, { known, cited: false }))
       .filter((p) => p !== null),
     title,
   );
 }
 
 /** A real Word table from Markdown table rows. The first row is the header. */
-function gridTable(rows: string[][], cited: boolean): Table {
+function gridTable(rows: string[][], marks: Marks): Table {
   const columns = Math.max(...rows.map((r) => r.length));
   const width = { size: PERCENT / columns, type: WidthType.PERCENTAGE };
   return new Table({
@@ -172,21 +192,21 @@ function gridTable(rows: string[][], cited: boolean): Table {
         new TableRow({
           tableHeader: i === 0,
           cantSplit: true,
-          children: Array.from({ length: columns }, (_, c) => new TableCell({ width, margins: CELL_MARGINS, children: [new Paragraph({ children: runs(r[c] ?? "", { bold: i === 0 }, cited) })] })),
+          children: Array.from({ length: columns }, (_, c) => new TableCell({ width, margins: CELL_MARGINS, children: [new Paragraph({ children: runs(r[c] ?? "", { bold: i === 0 }, marks.known, marks.cited) })] })),
         }),
     ),
   });
 }
 
-/** Markdown as Word blocks with real tables. "cited" keeps citation marks, raised above the line. */
-export function markdownBlocks(markdown: string, cited: boolean): (Paragraph | Table)[] {
+/** Markdown as Word blocks with real tables. "cited" keeps the citation marks for `known` sources, raised above the line. */
+export function markdownBlocks(markdown: string, cited: boolean, known: ReadonlySet<number> = NO_SOURCES): (Paragraph | Table)[] {
   const groups = linesOf(markdown).reduce<(Line | string[][])[]>((all, line) => {
     const last = all[all.length - 1];
     if (line.kind !== "row") return line.kind === "blank" && Array.isArray(last) ? all : [...all, line];
     return Array.isArray(last) ? [...all.slice(0, -1), [...last, line.cells]] : [...all, [line.cells]];
   }, []);
   // A blank paragraph after a table keeps the next line off its border.
-  return groups.flatMap((g) => (Array.isArray(g) ? [gridTable(g, cited), new Paragraph({ children: [] })] : (toParagraph(g, cited) ?? [])));
+  return groups.flatMap((g) => (Array.isArray(g) ? [gridTable(g, { known, cited }), new Paragraph({ children: [] })] : (toParagraph(g, { known, cited }) ?? [])));
 }
 
 /** A portrait Word file with page numbers. */

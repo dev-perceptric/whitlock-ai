@@ -20,9 +20,9 @@ const MIN_NAME_CHARS = 5;
 const MAX_TYPO_DISTANCE = 2;
 const HUNDRED = 100;
 
-// A defined term in brackets or before "means". Matches ("Purchase Price") and "Seller" means; rejects (Seller) and "seller".
-// https://regex101.com/?regex=%5C(%5Cs*(%3F%3Athe%5Cs%2B)%3F%5B%22%E2%80%9C%5D(%5BA-Z%5D%5B%5Cw%26%27%5C-%20%5D%7B0%2C60%7D%3F)%5B%22%E2%80%9D%5D%5Cs*%5C)%7C%5B%22%E2%80%9C%5D(%5BA-Z%5D%5B%5Cw%26%27%5C-%20%5D%7B0%2C60%7D%3F)%5B%22%E2%80%9D%5D%5Cs%2B(%3F%3Ameans%7Cshall%20mean%7Chas%20the%20meaning)&flags=g&testString=(%22Purchase%20Price%22)%20%22Seller%22%20means%20(Seller)
-const DEFINITION_RE = /\(\s*(?:the\s+)?["“]([A-Z][\w&'\- ]{0,60}?)["”]\s*\)|["“]([A-Z][\w&'\- ]{0,60}?)["”]\s+(?:means|shall mean|has the meaning)/g;
+// A defined term at the end of brackets, or before "means". Matches ("Purchase Price"), (each, a "Party") and "Seller" means; rejects (Seller) and "seller".
+// https://regex101.com/?regex=%5C(%5B%5E()%22%E2%80%9C%E2%80%9D%5D*%5B%22%E2%80%9C%5D(%5BA-Z%5D%5B%5Cw%26%27%5C-%20%5D%7B0%2C60%7D%3F)%5B%22%E2%80%9D%5D%5Cs*%5C)%7C%5B%22%E2%80%9C%5D(%5BA-Z%5D%5B%5Cw%26%27%5C-%20%5D%7B0%2C60%7D%3F)%5B%22%E2%80%9D%5D%5Cs%2B(%3F%3Ameans%7Cshall%20mean%7Chas%20the%20meaning)&flags=g&testString=(%22Purchase%20Price%22)%20(each%2C%20a%20%22Party%22)%20%22Seller%22%20means%20(Seller)
+const DEFINITION_RE = /\([^()"“”]*["“]([A-Z][\w&'\- ]{0,60}?)["”]\s*\)|["“]([A-Z][\w&'\- ]{0,60}?)["”]\s+(?:means|shall mean|has the meaning)/g;
 
 // A party named in full with its short name. Matches Acme Corp ("Acme"); rejects acme ("Acme") and Acme Corp (Acme).
 // https://regex101.com/?regex=((%3F%3A%5BA-Z%5D%5B%5Cw.%26%27-%5D*%5Cs%2B)%7B1%2C5%7D%5BA-Z%5D%5B%5Cw.%26%27-%5D*)%5Cs*%5C(%5Cs*%5B%22%E2%80%9C%5D(%5BA-Z%5D%5B%5Cw%26%27-%5D*)%5B%22%E2%80%9D%5D%5Cs*%5C)&flags=g&testString=Acme%20Corp%20(%22Acme%22)%20and%20Brightline%20LLC%20(%22Brightline%22)
@@ -40,9 +40,26 @@ const REFERENCE_RE = /\b(?:Section|Clause|Article)s?\s+(\d+(?:\.\d+)*)/g;
 // https://regex101.com/?regex=%5E%5Cs*(%3F%3A(%3F%3ASection%7CArticle%7CClause)%5Cs%2B)%3F(%5Cd%2B(%3F%3A%5C.%5Cd%2B)*)%5B.)%5D%3F%5Cs&testString=9.3.%20Notices
 const NUMBERED_RE = /^\s*(?:(?:Section|Article|Clause)\s+)?(\d+(?:\.\d+)*)[.)]?\s/;
 
-// A number in words then in digits. Matches "ten (12)" and "thirty-one (31)"; rejects "ten days" and "(12)".
-// https://regex101.com/?regex=%5Cb((%3F%3A%5Ba-z%5D%2B%5B-%20%5D)%3F%5Ba-z%5D%2B)%5Cs*%5C((%5Cd%2B)%5C)&flags=gi&testString=ten%20(12)%20thirty-one%20(31)%20ten%20days
-const WORDS_THEN_DIGITS_RE = /\b((?:[a-z]+[- ])?[a-z]+)\s*\((\d+)\)/gi;
+// A whole number in words, then in digits. Matches "ten (12)" and "three hundred and sixty-five (365)"; rejects "ten days" and "(12)".
+// https://regex101.com/?regex=%5Cb((%3F%3Azero%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%7Csixteen%7Cseventeen%7Ceighteen%7Cnineteen%7Ctwenty%7Cthirty%7Cforty%7Cfifty%7Csixty%7Cseventy%7Ceighty%7Cninety%7Chundred%7Cthousand%7Cmillion)(%3F%3A%5B-%5Cu2010%5Cu2011%5Cs%5D%2B(%3F%3Aand%5Cs%2B)%3F(%3F%3Azero%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%7Csixteen%7Cseventeen%7Ceighteen%7Cnineteen%7Ctwenty%7Cthirty%7Cforty%7Cfifty%7Csixty%7Cseventy%7Ceighty%7Cninety%7Chundred%7Cthousand%7Cmillion))*)%5Cs*%5C((%5Cd%2B)%5C)&flags=gi&testString=ten%20(12)%20three%20hundred%20and%20sixty-five%20(365)%20ten%20days
+const WORDS_THEN_DIGITS_RE =
+  /\b((?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)(?:[-\u2010\u2011\s]+(?:and\s+)?(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million))*)\s*\((\d+)\)/gi;
+
+// Number words at the very end. Matches "one hundred and twenty" in "for one hundred and twenty"; rejects "twenty days".
+// https://regex101.com/?regex=%5Cb(%3F%3Azero%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%7Csixteen%7Cseventeen%7Ceighteen%7Cnineteen%7Ctwenty%7Cthirty%7Cforty%7Cfifty%7Csixty%7Cseventy%7Ceighty%7Cninety%7Chundred%7Cthousand%7Cmillion)(%3F%3A%5B-%5Cu2010%5Cu2011%5Cs%5D%2B(%3F%3Aand%5Cs%2B)%3F(%3F%3Azero%7Cone%7Ctwo%7Cthree%7Cfour%7Cfive%7Csix%7Cseven%7Ceight%7Cnine%7Cten%7Celeven%7Ctwelve%7Cthirteen%7Cfourteen%7Cfifteen%7Csixteen%7Cseventeen%7Ceighteen%7Cnineteen%7Ctwenty%7Cthirty%7Cforty%7Cfifty%7Csixty%7Cseventy%7Ceighty%7Cninety%7Chundred%7Cthousand%7Cmillion))*%24&flags=i&testString=for%20one%20hundred%20and%20twenty
+const NUMBER_AT_END_RE =
+  /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million)(?:[-\u2010\u2011\s]+(?:and\s+)?(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million))*$/i;
+
+// What follows a section of a law. Matches " of the Civil Code" and "(a) of the Securities Act"; rejects " of this Agreement".
+// https://regex101.com/?regex=%5E(%3F%3A%5B%5Cs%5Cd()%2C.-%5D%7C%5C(%5Ba-zA-Z%5D%2B%5C)%7C%5Cb%5BA-Z%5D%5Cb%7C%5Cb(%3F%3Aand%7Cor%7Cthrough%7Cto)%5Cb)*%5Cb(%3F%3Aof%7Cunder)%5Cs%2B(%3F%3Athe%5Cs%2B)%3F(%3F%3A%5BA-Z%5D%5B%5Cw.%2C%26%27%E2%80%99-%5D*%5Cs%2B(%3F%3A(%3F%3Aof%7Cand%7Cfor%7Con)%5Cs%2B(%3F%3Athe%5Cs%2B)%3F)%3F)%7B0%2C8%7D(%3F%3AAct%7CCode%7CLaws%3F%7CStatutes%3F%7CRegulations%3F%7CRules%3F%7CTreaty%7CConstitution%7COrdinance%7CDirective%7CU%5C.S%5C.C%7CC%5C.F%5C.R)%5Cb&flags=&testString=(a)%20of%20the%20Securities%20Act%20of%201933
+const LAW_AFTER_RE =
+  /^(?:[\s\d(),.-]|\([a-zA-Z]+\)|\b[A-Z]\b|\b(?:and|or|through|to)\b)*\b(?:of|under)\s+(?:the\s+)?(?:[A-Z][\w.,&'’-]*\s+(?:(?:of|and|for|on)\s+(?:the\s+)?)?){0,8}(?:Act|Code|Laws?|Statutes?|Regulations?|Rules?|Treaty|Constitution|Ordinance|Directive|U\.S\.C|C\.F\.R)\b/;
+// What comes before a section of a law. Matches "Internal Revenue Code " and "26 U.S.C. "; rejects "under ".
+// https://regex101.com/?regex=%5Cb(%3F%3ACode%7CAct%7CLaw%7CStatutes%3F%7CRegulations%3F%7CIRC%7CU%5C.%3FS%5C.%3FC%5C.%3F%7CC%5C.%3FF%5C.%3FR%5C.%3F%7CReg%5C.)%5B%5Cs%2C%5D%2B(%3F%3A%C2%A7%2B%5Cs*)%3F%24&flags=&testString=under%20Internal%20Revenue%20Code%20
+const LAW_BEFORE_RE = /\b(?:Code|Act|Law|Statutes?|Regulations?|IRC|U\.?S\.?C\.?|C\.?F\.?R\.?|Reg\.)[\s,]+(?:§+\s*)?$/;
+// A letter right after a section number, as in many laws. Matches the "A" in "409A"; rejects "(a)" and " and".
+// https://regex101.com/?regex=%5E%5BA-Za-z%5D&flags=&testString=A%20of%20the%20Code
+const LETTER_AFTER_RE = /^[A-Za-z]/;
 
 // A reference to an exhibit or schedule. Matches "Exhibit A" and "Schedule 2"; rejects "exhibit a".
 // https://regex101.com/?regex=%5Cb(Exhibit%7CSchedule%7CAnnex%7CAppendix)%5Cs%2B(%5BA-Z0-9%5D%7B1%2C3%7D)%5Cb&flags=g&testString=Exhibit%20A%20Schedule%202%20exhibit%20a
@@ -58,11 +75,34 @@ const UNITS: Record<string, number> = Object.fromEntries([...ONES.map((w, i) => 
 /** Common capitalized names that are not defined terms. */
 const NOT_TERMS = new Set(["United States", "United Kingdom", "New York", "State Of", "Supreme Court", "District Court", "Internal Revenue", "Internal Revenue Code"]);
 
-/** "thirty-one" is 31. Returns null for words that are not a number. */
+const SCALES: Record<string, number> = { thousand: 1_000, million: 1_000_000 };
+// Between the words of a number. Splits "thirty-one" and "one hundred"; never splits "ten".
+// https://regex101.com/?regex=%5B-%5Cu2010%5Cu2011%5Cs%5D%2B&flags=g&testString=thirty-one%20hundred
+const BETWEEN_WORDS_RE = /[-\u2010\u2011\s]+/;
+// The "and" between two number words. Matches " and " in "five and ten"; rejects "thousand".
+// https://regex101.com/?regex=%5Cs%2Band%5Cs%2B&flags=gi&testString=five%20and%20ten
+const NUMBER_AND_RE = /\s+and\s+/gi;
+const numberParts = (words: string) => words.toLowerCase().split(BETWEEN_WORDS_RE).filter(Boolean);
+const isScale = (word: string | undefined) => word === "hundred" || (word ?? "") in SCALES;
+
+/** "three hundred and sixty-five" is 365. Returns null for words that are not one number. */
 export function wordsToNumber(words: string): number | null {
-  const parts = words.toLowerCase().split("-").join(" ").split(" ").filter(Boolean);
-  if (!parts.length || !parts.every((p) => p in UNITS || p === "hundred")) return null;
-  return parts.reduce((sum, p) => (p === "hundred" ? Math.max(sum, 1) * HUNDRED : sum + UNITS[p]), 0);
+  const parts = numberParts(words);
+  if (!parts.length || isScale(parts[0])) return null;
+  let total = 0;
+  let group = 0;
+  for (const [i, p] of parts.entries()) {
+    const last = group % HUNDRED;
+    if (p === "and") {
+      if (!isScale(parts[i - 1]) || i === parts.length - 1) return null;
+    } else if (p === "hundred") group *= HUNDRED;
+    else if (p in SCALES) {
+      total += group * SCALES[p];
+      group = 0;
+    } else if (!(p in UNITS) || (last && (last % TEN || last < FIRST_TENS * TEN || UNITS[p] >= TEN))) return null;
+    else group += UNITS[p];
+  }
+  return total + group;
 }
 
 /** Edit distance between two words. */
@@ -134,36 +174,53 @@ function undefinedTerms(defs: { term: string }[], headings: string[], parties: s
   );
 }
 
+/** Whether a reference is to a section of a law, such as "Section 409A of the Code". */
+function isLaw(text: string, m: RegExpMatchArray): boolean {
+  const at = m.index ?? 0;
+  const after = text.slice(at + m[0].length);
+  return LETTER_AFTER_RE.test(after) || LAW_AFTER_RE.test(after) || LAW_BEFORE_RE.test(text.slice(0, at));
+}
+
 function badReferences(numbers: Set<string>, paras: Para[]): ProofIssue[] {
   if (!numbers.size) return [];
   return paras.flatMap((p) =>
     all(REFERENCE_RE, p.text)
-      .filter((m) => !numbers.has(m[1]))
+      .filter((m) => !numbers.has(m[1]) && !isLaw(p.text, m))
       .map((m) => ({ kind: "cross_reference" as const, message: `${m[0]} does not exist in this document.`, quote: m[0], paragraph: p.i, edit: null })),
   );
 }
 
-/** The number words just before "(12)": "thirty-one" in "within thirty-one (12)", or "ten" in "within ten (12)". */
-function numberWords(before: string): { words: string; value: number } | null {
-  const last = before.split(" ").pop() ?? "";
-  return [before, last].map((words) => ({ words, value: wordsToNumber(words) })).find((x): x is { words: string; value: number } => x.value !== null) ?? null;
+/** The last number in a run of number words: "ten" in "five and ten", and all of "one hundred and ten". */
+function lastNumber(words: string): string {
+  const parts = Array.from(words.matchAll(NUMBER_AND_RE)).filter((m) => !isScale(numberParts(words.slice(0, m.index)).pop()));
+  const cut = parts.pop();
+  return cut ? words.slice((cut.index ?? 0) + cut[0].length) : words;
+}
+
+/** The number written in words at the end of the text: 120 in "a term of one hundred and twenty". */
+export function numberAtEnd(text: string): { words: string; value: number } | null {
+  const words = lastNumber(NUMBER_AT_END_RE.exec(text)?.[0] ?? "");
+  const value = wordsToNumber(words);
+  return value === null ? null : { words, value };
 }
 
 function numberMismatches(paras: Para[]): ProofIssue[] {
   return paras.flatMap((p) =>
-    all(WORDS_THEN_DIGITS_RE, p.text)
-      .map((m) => ({ m, n: numberWords(m[1]) }))
-      .filter((x): x is { m: RegExpExecArray; n: { words: string; value: number } } => x.n !== null && x.n.value !== Number(x.m[2]))
-      .map(({ m, n }) => {
-        const quote = `${n.words} (${m[2]})`;
-        return {
+    all(WORDS_THEN_DIGITS_RE, p.text).flatMap((m) => {
+      const words = lastNumber(m[1]);
+      const value = wordsToNumber(words);
+      if (value === null || value === Number(m[2])) return [];
+      const quote = m[0].slice(m[1].length - words.length);
+      return [
+        {
           kind: "number_mismatch" as const,
           message: `"${quote}" says two different numbers. Check which one is meant.`,
           quote,
           paragraph: p.i,
-          edit: { find: quote, replace: `${n.words} (${n.value})` },
-        };
-      }),
+          edit: { find: quote, replace: `${quote.slice(0, quote.lastIndexOf("("))}(${value})` },
+        },
+      ];
+    }),
   );
 }
 

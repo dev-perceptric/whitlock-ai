@@ -84,6 +84,13 @@ after(async () => {
   await lib.db.getPool().end();
 });
 
+/** The column as the AI would be asked it. */
+async function askedColumn() {
+  const c = (await lib.review.getReviewTable(org, owner, ids.table))?.columns.find((x) => x.id === ids.col);
+  assert.ok(c);
+  return c;
+}
+
 test("a refill after a new file version keeps the answer a lawyer typed", opts, async () => {
   await editByHand(ids.doc, "New York, see side letter");
   await setCell(ids.doc, "stale = true");
@@ -99,7 +106,7 @@ test("a refill after a new file version keeps the answer a lawyer typed", opts, 
 
 test("an edit made while the AI is still reading wins over the AI answer", opts, async () => {
   await editByHand(ids.doc, "Typed while the fill ran");
-  await lib.review.saveCell(org, ids.col, ids.doc, { status: "done", answer: "AI answer", quote: "", page: null, found: true, note: "" });
+  await lib.review.saveCell(org, await askedColumn(), { id: ids.doc, version: 1 }, { status: "done", answer: "AI answer", quote: "", page: null, found: true, note: "" });
   assert.equal((await cellOf(ids.doc)).answer, "Typed while the fill ran");
 });
 

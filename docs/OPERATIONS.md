@@ -112,7 +112,9 @@ restore, start "Load case library" once more (`docs/CASE-LIBRARY.md`).
 ## Background jobs
 
 Workflow runs, review table fills, OCR, connector sync and backup copies run as jobs in the `jobs` table.
-If the server restarts, jobs it was running are picked up again within 5 minutes and carry on where they stopped.
+When a deploy stops the server, it hands its running jobs back, and the new server picks them up within about 20 seconds.
+This doesn't use up one of a job's tries. If the server crashes instead, its jobs are picked up again within 5 minutes.
+A job that was already on its last try is marked failed, and the person sees that the work stopped and can start it again.
 
 See what is queued or failed:
 
@@ -122,19 +124,35 @@ docker compose -p whitlock exec -T db psql -U postgres -d whitlock -c "SELECT ki
 
 ## Scanned PDFs (OCR)
 
-When a PDF has almost no text, Claude reads the page images, 10 pages per request. The file shows
-"processing" until it is done, then a note that its text came from OCR. OCR needs `ANTHROPIC_API_KEY`.
-OCR tokens count toward the firm's monthly limit.
+Each page of a PDF is checked on its own. When a page has almost no text, Claude reads its image. Only
+those pages are cut out of the file and sent, 10 per request, so long scans and PDFs that mix typed and
+scanned pages both work. The file shows "processing" until it is done, then a note that says which pages
+came from OCR, which had no text, and which were too big to send (over about 22 MB for one page).
+OCR needs `ANTHROPIC_API_KEY`. OCR tokens count toward the firm's monthly limit.
+
+## Uploads that stop halfway
+
+If the server restarts while it reads an upload, the next run carries on with the same document and the
+same stored file. When reading fails for good, the file shows an error and a Retry button. Zips inside
+zips are opened five levels deep. Anything deeper is refused with a message.
+
+## What is read from a Word file
+
+The main text, then footnotes, endnotes, page headers, page footers and comments. Each of these has its
+own labelled section after the main text. Files that came in before this was added keep their old text
+until they're uploaded again.
 
 ## Spaces and guests
 
 A Space shares chosen files, threads and drafts from one matter with people outside the firm.
 
+- When a Vault moves to another matter, everything shared from it leaves the old matter's Spaces.
 - Guests sign in only through a one-time invite link. It expires after 7 days. Opening the link shows a page with a button; the button uses the link up, so email scanners that open links do not.
 - Turn email on (see [Email](#email)) to email invites. Without them the invite link is shown on the Space page to copy and send by hand.
-- Guest sign-ins use their own cookie (`wl_guest`) and the `guest_sessions` table. A guest never gets a firm session, so every firm page and API is closed to them.
+- Guest sign-ins use their own cookies (`wl_guest_<space id>`, one for each Space) and the `guest_sessions` table. A guest never gets a firm session, so every firm page and API is closed to them.
 - Revoking a guest deletes their sessions and any unused link at once.
 - Guest uploads are stored under `<firm>/space-uploads/` in file storage until a firm member files them into a Vault.
+- A shared thread or draft is a copy from the moment it was shared. Later messages and edits stay private until someone shares it again.
 - Guest questions use only the files shared in the Space, and count toward the firm's monthly AI limit.
 
 ## Connectors
@@ -156,7 +174,15 @@ the daily `inbox-triage` job are in [OUTLOOK-ADDIN.md](OUTLOOK-ADDIN.md).
 ## Drafting sets
 
 Clauses, closing checklists and document sets are described in [DRAFTING.md](DRAFTING.md).
-Document sets are drafted by the `document-set` job, which runs once per set (no retries).
+Document sets are drafted by the `document-set` job, which runs once per set (no retries). If a
+restart stops it part way, the next worker marks the set as failed and asks the person to start it again.
+
+## Contract date alerts
+
+Alerts go out 90, 30 and 7 days before a date in a Vault of signed contracts. They go to the matter's
+team, or to the person who made the Vault if there's no team. If none of them can get it, the firm's
+admins do. Only current members who can open the Vault are told. A date marked done stays done when
+the contract is read again, and it leaves the calendar link.
 
 ## iManage and NetDocuments
 
@@ -188,6 +214,9 @@ Facts, chronology and docket sync are described in [LITIGATION.md](LITIGATION.md
 - The owner can tick "zero data retention" when the firm's Anthropic organization has that
   agreement. Settings then says which retention terms apply.
 - A key change reaches every request at once (the key is read per request, one row).
+- If a saved key can't be opened (for example, `CONNECTOR_KEY` changed), AI is off for that firm until the owner adds the
+  key again or stops using it. It never falls back to Whitlock's key. Owners get a notice, at most once a day.
+- Tokens used on the firm's key never count toward the plan's allowance, also after the key is removed.
 - Removing the key sends AI back to Whitlock's key and the plan allowance.
 
 ## Compare to market and translation

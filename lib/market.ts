@@ -137,6 +137,10 @@ async function saveFirmValues(db: Db, orgId: string, documentId: string, version
       db.query("INSERT INTO clause_values (org_id, document_id, contract_type, clause, num, text, quote) VALUES ($1, $2, $3, $4, $5, $6, $7)", [orgId, documentId, type, v.clause, v.num, v.text, v.quote]),
     ),
   );
+  await markRead(db, orgId, documentId, version);
+}
+
+async function markRead(db: Db, orgId: string, documentId: string, version: number): Promise<void> {
   await db.query(
     `INSERT INTO clause_docs (org_id, document_id, version) VALUES ($1, $2, $3)
      ON CONFLICT (document_id) DO UPDATE SET version = $3, read_at = now()`,
@@ -144,22 +148,34 @@ async function saveFirmValues(db: Db, orgId: string, documentId: string, version
   );
 }
 
-/** Job: read the firm's contracts that are new or changed since they were last read. Returns how many. */
-export async function indexFirm(orgId: string): Promise<number> {
+// A contract that couldn't be read is kept as version 0 (real versions start at 1) and tried again a day later.
+const UNREAD_VERSION = 0;
+/** The firm's contracts that are new or changed since they were last read. $1 is the types. */
+const PENDING_SQL = `FROM documents d LEFT JOIN clause_docs c ON c.document_id = d.id
+        WHERE d.status = 'ready' AND d.doc_type = ANY($1) AND (c.document_id IS NULL OR c.version <> d.version)
+          AND NOT (c.version IS NOT DISTINCT FROM ${UNREAD_VERSION} AND c.read_at > now() - interval '1 day')`;
+
+/** Job: read the firm's contracts that are new or changed since they were last read. One that fails is skipped. Returns how many were read. */
+export async function indexFirm(orgId: string, read = readValues): Promise<number> {
   const docs = await withOrg(orgId, (db) =>
     db.query<{ id: string; version: number; doc_type: string }>(
-      `SELECT d.id, d.version, d.doc_type FROM documents d LEFT JOIN clause_docs c ON c.document_id = d.id
-        WHERE d.status = 'ready' AND d.doc_type = ANY($1) AND (c.document_id IS NULL OR c.version <> d.version)
+      `SELECT d.id, d.version, d.doc_type ${PENDING_SQL}
         ORDER BY d.created_at LIMIT $2`,
       [FIRM_TYPES, FIRM_PER_RUN],
     ),
   );
   return docs.rows.reduce<Promise<number>>(async (prev, d) => {
     const n = await prev;
-    const text = (await withOrg(orgId, (db) => getDocumentPages(db, d.id))).join("\n");
-    const values = await readValues(text);
-    await withOrg(orgId, (db) => saveFirmValues(db, orgId, d.id, d.version, d.doc_type, values));
-    return n + 1;
+    try {
+      const text = (await withOrg(orgId, (db) => getDocumentPages(db, d.id))).join("\n");
+      const values = await read(text);
+      await withOrg(orgId, (db) => saveFirmValues(db, orgId, d.id, d.version, d.doc_type, values));
+      return n + 1;
+    } catch (err) {
+      console.error(`clause values for document ${d.id}`, err);
+      await withOrg(orgId, (db) => markRead(db, orgId, d.id, UNREAD_VERSION)).catch(() => undefined); // The file may be gone by now.
+      return n;
+    }
   }, Promise.resolve(0));
 }
 
@@ -282,8 +298,7 @@ export async function compareDocument(orgId: string, userId: string, documentId:
   );
   const pending = await withOrg(orgId, async (db) => {
     const r = await db.query<{ n: number }>(
-      `SELECT count(*)::int AS n FROM documents d LEFT JOIN clause_docs c ON c.document_id = d.id
-        WHERE d.status = 'ready' AND d.doc_type = ANY($1) AND (c.document_id IS NULL OR c.version <> d.version)`,
+      `SELECT count(*)::int AS n ${PENDING_SQL}`,
       [FIRM_TYPES],
     );
     await audit(db, orgId, userId, "market.compared", doc.filename, { documentId, clauses: values.length });

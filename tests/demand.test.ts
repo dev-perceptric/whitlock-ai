@@ -241,7 +241,8 @@ const READY = [section("treatment"), section("specials", { body: "Total $1,790.0
 const FINE = { amount: 85_000, policyLimit: 100_000, specialsTotal: 1_790, unchecked: 0, changedFiles: 0 };
 
 test("the check lists what is missing", opts, () => {
-  const problems = (sections: DemandSection[], more: Partial<typeof FINE> | { amount: null } = {}) => lib.check.demandChecks(sections, { ...FINE, ...more }).filter((c) => !c.ok).map((c) => c.text);
+  const problems = (sections: DemandSection[], more: Partial<typeof FINE> | { amount: null } | { undated: number } = {}) => lib.check.demandChecks(sections, { ...FINE, ...more }).filter((c) => !c.ok).map((c) => c.text);
+  assert.ok(problems([], { undated: 2 }).includes("2 bills in the total have no date, so please check they aren't from before the date of loss."));
   const swap = (key: string, more: Partial<DemandSection>) => READY.map((s) => (s.key === key ? { ...s, ...more } : s));
   assert.deepEqual(problems(READY), []);
   assert.equal(problems(READY, { amount: null }).length, 1);
@@ -293,7 +294,7 @@ test("with Claude, the bills table is ours, made-up citations go, and the curren
 // ---------------------------------------------------------------------------
 
 const CASE: import("../lib/injury").InjuryCase = {
-  matter_id: "m", vault_id: null, stage: "drafting", incident: "", incident_date: "2026-03-14", state: "", insurer: "Harbor & Sons Mutual", claim_number: "HM-1", policy_limit: null, sol_date: null, sol_done: false,
+  matter_id: "m", vault_id: null, stage: "drafting", incident: "", incident_date: "2026-03-14", state: "", insurer: "Harbor & Sons Mutual", claim_number: "HM-1", policy_limit: null, sol_date: null, sol_done: false, revision: 0,
 };
 const LETTER = { firm: "Demand firm A", matter: "Reyes v. Coastal Freight", client: "Dana Reyes", injury: CASE, citations: true, date: new Date("2026-12-22T12:00:00Z") };
 
@@ -343,7 +344,7 @@ test("odd characters from a scanned page do not break the file", opts, async () 
 
 test("walled people cannot download the letter, and an empty one has nothing to download", opts, async () => {
   const { exportDemand } = await import("../lib/demand-docx");
-  const get = (org: string, user: string, matter = ids.matter) => lib.db.withOrg(org, (db) => exportDemand(db, { orgId: org, userId: user, firm: "F", matterId: matter, citations: true }));
+  const get = (org: string, user: string, matter = ids.matter) => lib.db.withOrg(org, (db) => exportDemand(db, { orgId: org, userId: user, firm: "F", matterId: matter, citations: true, today: "2026-12-22" }));
   await fails(get(orgA, walled), NOT_FOUND);
   await fails(get(orgB, outsider), NOT_FOUND);
   assert.ok((await get(orgA, viewer)).file.length);

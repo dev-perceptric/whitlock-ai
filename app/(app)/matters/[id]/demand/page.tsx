@@ -31,6 +31,7 @@ export default async function DemandPage({ params }: { params: Promise<{ id: str
       specialsTotal={view.records?.total ?? 0}
       factCount={view.records?.count ?? 0}
       unchecked={view.records?.toCheck ?? 0}
+      undated={view.records?.undated ?? 0}
       versions={demand.versions}
       canEdit={demand.canEdit}
     />

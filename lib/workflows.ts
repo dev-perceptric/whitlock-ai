@@ -4,6 +4,7 @@ import { audit } from "./audit";
 import { AiError, runStep } from "./ai";
 import {
   inputKey,
+  isInputKey,
   DEFAULT_INPUTS,
   fillPrompt,
   INPUT_TYPES,
@@ -15,7 +16,7 @@ import {
   type WorkflowStep,
 } from "./templates";
 import { getDocumentPages } from "./vaults";
-import { canSeeVault, isWalled, logWallBlock, requireMatter, visibleVaultSql } from "./access";
+import { canSeeVault, logWallBlock, requireMatter, runNotWalledSql, visibleVaultSql } from "./access";
 import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
 import { enqueue } from "./jobs";
 import { isAdmin, type Role } from "./roles";
@@ -74,7 +75,7 @@ export function parseInputs(value: unknown): WorkflowInput[] {
     const item = (x ?? {}) as Record<string, unknown>;
     const label = str(item.label, `Input ${i + 1} name`, INPUT_LABEL_MAX);
     const type = (INPUT_TYPES as readonly unknown[]).includes(item.type) ? (item.type as InputType) : "file";
-    const key = typeof item.key === "string" && item.key ? inputKey(item.key) : inputKey(label);
+    const key = isInputKey(item.key) ? item.key : inputKey(typeof item.key === "string" && item.key ? item.key : label);
     return { key, label, type };
   });
   const keys = new Set(inputs.map((x) => x.key));
@@ -92,7 +93,7 @@ export async function getWorkflow(orgId: string, id: string): Promise<WorkflowRo
   if (!isUuid(id)) return null;
   return withOrg(orgId, async (db) => {
     const r = await db.query<WorkflowRow>(
-      "SELECT id, name, description, steps, practice_area, inputs, updated_at, created_by FROM workflows WHERE id = $1",
+      "SELECT id, name, description, steps, practice_area, inputs, updated_at, created_by FROM workflows WHERE id = $1 AND archived_at IS NULL",
       [id],
     );
     return r.rows[0] ?? null;
@@ -114,9 +115,28 @@ const FORBIDDEN = 403;
 export const mayEditWorkflow = (wf: { created_by: string | null }, userId: string, role: Role): boolean => isAdmin(role) || wf.created_by === userId;
 
 export async function requireWorkflowEditor(db: Db, userId: string, role: Role, id: string): Promise<void> {
-  const r = isUuid(id) ? await db.query<{ created_by: string | null }>("SELECT created_by FROM workflows WHERE id = $1", [id]) : null;
+  const r = isUuid(id) ? await db.query<{ created_by: string | null }>("SELECT created_by FROM workflows WHERE id = $1 AND archived_at IS NULL", [id]) : null;
   if (!r?.rows[0]) throw notFound("Workflow");
   if (!mayEditWorkflow(r.rows[0], userId, role)) throw new HttpError(FORBIDDEN, "Only the person who made this workflow or a firm admin can change it.");
+}
+
+/**
+ * Delete a workflow. When other people have run it, it is hidden instead, so their runs stay.
+ * Returns its name.
+ */
+export async function removeWorkflow(db: Db, userId: string, role: Role, id: string): Promise<string> {
+  await requireWorkflowEditor(db, userId, role, id);
+  // The lock makes a run that is starting right now wait for this.
+  await db.query("SELECT 1 FROM workflows WHERE id = $1 FOR UPDATE", [id]);
+  const hidden = await db.query<{ name: string }>(
+    `UPDATE workflows SET archived_at = now()
+      WHERE id = $1 AND EXISTS (SELECT 1 FROM workflow_runs r WHERE r.workflow_id = $1 AND r.created_by IS DISTINCT FROM $2) RETURNING name`,
+    [id, userId],
+  );
+  if (hidden.rows[0]) return hidden.rows[0].name;
+  const gone = await db.query<{ name: string }>("DELETE FROM workflows WHERE id = $1 RETURNING name", [id]);
+  if (!gone.rows[0]) throw notFound("Workflow");
+  return gone.rows[0].name;
 }
 
 async function insertTemplates(db: Db, orgId: string, userId: string | null, names: Set<string> | null): Promise<void> {
@@ -279,6 +299,11 @@ async function failRun(orgId: string, runId: string, err: unknown): Promise<void
   await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now(), updated_at = now() WHERE id = $1", [message]);
 }
 
+/** The job could not finish (the server stopped). A run that already ended is left alone. */
+export async function workflowFailed(orgId: string, runId: string, message: string): Promise<void> {
+  await saveRun(orgId, runId, "UPDATE workflow_runs SET status = 'failed', error = $2, finished_at = now(), updated_at = now() WHERE id = $1 AND status = 'running'", [message]);
+}
+
 /**
  * Job: run (or finish) a workflow run. Inputs are loaded again as the person who
  * started it, so access is checked again. Steps already saved are not run twice,
@@ -287,7 +312,7 @@ async function failRun(orgId: string, runId: string, err: unknown): Promise<void
 export async function runWorkflowJob(orgId: string, runId: string): Promise<void> {
   const run = await withOrg(orgId, async (db) => {
     const r = await db.query<{ status: string; created_by: string; inputs: RunValues; outputs: StepOutput[]; steps: WorkflowStep[]; wf_inputs: WorkflowInput[] }>(
-      `SELECT r.status, r.created_by, r.inputs, r.outputs, w.steps, w.inputs AS wf_inputs
+      `SELECT r.status, r.created_by, r.inputs, r.outputs, COALESCE(r.steps, w.steps) AS steps, COALESCE(r.input_specs, w.inputs) AS wf_inputs
          FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id WHERE r.id = $1`,
       [runId],
     );
@@ -311,19 +336,23 @@ export async function startRun(orgId: string, userId: string, workflowId: string
   if (!wf) throw notFound("Workflow");
   const specs = inputsOf(wf);
   const { label } = await resolveInputs(orgId, userId, specs, values);
+  const kept = JSON.stringify(cleanValues(specs, values));
   const runId = await withOrg(orgId, async (db) => {
-    if (matterId) {
+    // A run belongs to the matter its files are filed under, even when nobody picks one.
+    const fileMatters = (await db.query<{ ids: string[] }>("SELECT workflow_run_matters($1::jsonb) AS ids", [kept])).rows[0].ids;
+    if (matterId && !fileMatters.includes(matterId)) {
       const m = await requireMatter(db, userId, matterId);
       if (m.status === "closed") throw new HttpError(BAD_REQUEST, "This matter is closed.");
     }
     const r = await db.query<{ id: string }>(
-      "INSERT INTO workflow_runs (org_id, workflow_id, status, input_label, inputs, created_by, matter_id) VALUES ($1, $2, 'running', $3, $4, $5, $6) RETURNING id",
-      [orgId, workflowId, label, JSON.stringify(cleanValues(specs, values)), userId, matterId],
+      `INSERT INTO workflow_runs (org_id, workflow_id, status, input_label, inputs, created_by, matter_id, file_matters, steps, input_specs)
+       VALUES ($1, $2, 'running', $3, $4, $5, $6, $7, $8, $9) RETURNING id`,
+      [orgId, workflowId, label, kept, userId, matterId ?? fileMatters[0] ?? null, fileMatters, JSON.stringify(wf.steps), JSON.stringify(specs)],
     );
     await audit(db, orgId, userId, "workflow.ran", wf.name, { runId: r.rows[0].id, input: label });
     return r.rows[0].id;
   });
-  await enqueue("workflow", orgId, { runId }, { uniqueKey: `workflow:${runId}` });
+  await enqueue("workflow", orgId, { runId, userId }, { uniqueKey: `workflow:${runId}` });
   return runId;
 }
 
@@ -347,23 +376,26 @@ export type RunRow = {
   error: string | null;
   created_at: Date;
   updated_at: Date;
+  /** The steps this run has, as they were when it started. */
   steps: WorkflowStep[];
+  /** True when the workflow was deleted since, so it can't run again. */
+  deleted: boolean;
 };
 
 /** A run, for the person who started it. Runs can hold private files, so others get nothing. */
 export async function getRun(orgId: string, userId: string, runId: string): Promise<RunRow | null> {
   if (!isUuid(runId)) return null;
   return withOrg(orgId, async (db) => {
-    const r = await db.query<RunRow>(
+    const r = await db.query<RunRow & { allowed: boolean }>(
       `SELECT r.id, r.matter_id, r.workflow_id, w.name AS workflow_name, r.status, r.input_label, r.inputs, r.outputs, r.error,
-              r.created_at, r.updated_at, w.steps
+              r.created_at, r.updated_at, COALESCE(r.steps, w.steps) AS steps, w.archived_at IS NOT NULL AS deleted, ${runNotWalledSql("r", "$2")} AS allowed
          FROM workflow_runs r JOIN workflows w ON w.id = r.workflow_id
         WHERE r.id = $1 AND r.created_by = $2`,
       [runId, userId],
     );
-    const run = r.rows[0];
-    if (!run) return null;
-    if (await isWalled(db, userId, run.matter_id)) {
+    if (!r.rows[0]) return null;
+    const { allowed, ...run } = r.rows[0];
+    if (!allowed) {
       await logWallBlock(db, userId, run.workflow_name, { runId, matterId: run.matter_id });
       return null;
     }

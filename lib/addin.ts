@@ -8,7 +8,7 @@ import { requireVault, visibleVaultSql } from "./access";
 import { hashToken } from "./passwords";
 import { BAD_REQUEST, HttpError, NOT_FOUND, str } from "./errors";
 import { AiError, streamChat, type Source } from "./ai";
-import { findSources } from "./vaults";
+import { findSources, queryVector } from "./vaults";
 import { planRedline, type PlannedEdit } from "./redline";
 import type { Role } from "./roles";
 import { ensureLibrary } from "./library";
@@ -29,7 +29,6 @@ const USER_AGENT_MAX = 300;
 /** Most text read from the Word document in one request. */
 export const MAX_DOC_CHARS = 150_000;
 const PIECE_CHARS = 4_000;
-const MAX_PARAGRAPHS = 3_000;
 const FILENAME_MAX = 200;
 const QUESTION_MAX = 4_000;
 const NO_OP = () => {};
@@ -97,9 +96,17 @@ export async function addinHome(ctx: AddinContext) {
   });
 }
 
-function docText(value: unknown): string {
-  return typeof value === "string" ? value.slice(0, MAX_DOC_CHARS) : "";
+/** The Word text, and a note for the person when it was too long to read whole. */
+function docText(value: unknown): { text: string; notice: string } {
+  const all = typeof value === "string" ? value : "";
+  const read = MAX_DOC_CHARS.toLocaleString("en-US");
+  const notice = all.length > MAX_DOC_CHARS ? `This text is very long. Whitlock read the first ${read} characters of ${all.length.toLocaleString("en-US")}. Select a later part to ask about the rest.` : "";
+  return { text: all.slice(0, MAX_DOC_CHARS), notice };
 }
+
+/** The request with a note for the AI about text it does not have, so it does not say something is missing when it was not read. */
+export const withNotice = (request: string, notice: string) =>
+  notice ? `${request}\n\nNote from Whitlock: ${notice} Don't say something is missing without adding that this part was not read.` : request;
 
 /** Split the Word text into numbered sources so the answer can cite them. */
 function wordSources(text: string, label: string): Source[] {
@@ -117,58 +124,58 @@ async function answer(...args: Parameters<typeof streamChat>): Promise<string> {
   }
 }
 
-export type WordAnswer = { answer: string; sources: { n: number; filename: string; page: number; text: string; documentId: string; vaultId: string }[] };
+export type WordAnswer = { answer: string; sources: { n: number; filename: string; page: number; text: string; documentId: string; vaultId: string }[]; notice: string };
 
 /** Ask about the selection or the whole document, and optionally a Vault too. */
 export async function askInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<WordAnswer> {
   const question = str(body.question, "Question", QUESTION_MAX);
-  const text = docText(body.text);
+  const { text, notice } = docText(body.text);
   const scope = body.scope === "selection" ? "Selected text" : "This Word document";
   const vaultId = typeof body.vaultId === "string" && body.vaultId ? body.vaultId : null;
   const local = wordSources(text, scope);
+  const vector = vaultId ? await queryVector(question) : null;
   const fromVault = vaultId
     ? await withOrg(ctx.org.id, async (db) => {
         await requireVault(db, ctx.user.id, vaultId, "see");
-        return findSources(db, vaultId, question);
+        return findSources(db, vaultId, question, [], vector);
       })
     : [];
   const sources = [...local, ...fromVault.map((s, i) => ({ ...s, n: local.length + i + 1 }))];
   if (!sources.length) throw new HttpError(BAD_REQUEST, "The document is empty. Select some text or pick a Vault.");
-  const reply = await answer([], question, sources, "ask", NO_OP);
+  const reply = await answer([], withNotice(question, notice), sources, "ask", NO_OP);
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.asked", question.slice(0, QUESTION_MAX), { vaultId, scope }));
-  return { answer: reply, sources: sources.map(({ n, filename, page, text: t, documentId, vaultId: v }) => ({ n, filename, page, text: t, documentId, vaultId: v })) };
+  return { answer: reply, sources: sources.map(({ n, filename, page, text: t, documentId, vaultId: v }) => ({ n, filename, page, text: t, documentId, vaultId: v })), notice };
 }
 
 /** Plan tracked-change edits for the document's paragraphs. Word applies them in the task pane. */
 export async function redlineInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<PlannedEdit[]> {
   const instructions = str(body.instructions, "Instructions", QUESTION_MAX);
-  const all = Array.isArray(body.paragraphs) ? body.paragraphs.filter((p): p is string => typeof p === "string") : [];
-  if (!all.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "The document is empty.");
-  const paragraphs = all.slice(0, MAX_PARAGRAPHS);
+  const paragraphs = Array.isArray(body.paragraphs) ? body.paragraphs.filter((p): p is string => typeof p === "string") : [];
+  if (!paragraphs.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "The document is empty.");
   const edits = await planRedline(instructions, "Word document", paragraphs);
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.redlined", instructions.slice(0, QUESTION_MAX), { edits: edits.length }));
   return edits;
 }
 
 /** Write a draft to insert at the cursor. The selection, if any, is given as context. */
-export async function draftInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<string> {
+export async function draftInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<{ draft: string; notice: string }> {
   const request = str(body.request, "Request", QUESTION_MAX);
-  const text = docText(body.text);
+  const { text, notice } = docText(body.text);
   const sources = text.trim() ? wordSources(text, "Selected text") : null;
-  const draft = await answer([], request, sources, "draft", NO_OP);
+  const draft = await answer([], withNotice(request, notice), sources, "draft", NO_OP);
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.drafted", request.slice(0, QUESTION_MAX), {}));
-  return draft;
+  return { draft, notice };
 }
 
 /** Check the open Word document against a playbook. The task pane applies the fixes as tracked changes. */
 export async function playbookInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<RuleResult[]> {
   if (!isUuid(body.playbookId)) throw new HttpError(BAD_REQUEST, "Pick a playbook.");
-  const all = Array.isArray(body.paragraphs) ? body.paragraphs.filter((p): p is string => typeof p === "string") : [];
-  if (!all.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "The document is empty.");
+  const paragraphs = Array.isArray(body.paragraphs) ? body.paragraphs.filter((p): p is string => typeof p === "string") : [];
+  if (!paragraphs.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "The document is empty.");
   const playbookId = body.playbookId;
   const pb = await withOrg(ctx.org.id, (db) => getPlaybook(db, playbookId));
   if (!pb) throw new HttpError(NOT_FOUND, "Playbook not found.");
-  const found = await reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), "Word document", all.slice(0, MAX_PARAGRAPHS), { leftOut: Math.max(0, all.length - MAX_PARAGRAPHS) });
+  const found = await reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), "Word document", paragraphs);
   const results = sortByChoices(found, await withOrg(ctx.org.id, (db) => ruleStats(db, pb.id)));
   const fails = results.filter((r) => r.status === "fails" || r.status === "missing").length;
   await withOrg(ctx.org.id, (db) => audit(db, ctx.org.id, ctx.user.id, "word.playbook", pb.name, { playbookId: pb.id, fails }));
@@ -177,9 +184,8 @@ export async function playbookInWord(ctx: AddinContext, body: Record<string, unk
 
 /** Full review of the open Word document. The playbook is the one picked, or the one for the file's type. */
 export async function reviewInWord(ctx: AddinContext, body: Record<string, unknown>): Promise<FullReview & { reviewId: string }> {
-  const all = Array.isArray(body.paragraphs) ? body.paragraphs.filter((p): p is string => typeof p === "string") : [];
-  if (!all.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "The document is empty.");
-  const paragraphs = all.slice(0, MAX_PARAGRAPHS);
+  const paragraphs = Array.isArray(body.paragraphs) ? body.paragraphs.filter((p): p is string => typeof p === "string") : [];
+  if (!paragraphs.some((p) => p.trim())) throw new HttpError(BAD_REQUEST, "The document is empty.");
   const filename = typeof body.filename === "string" && body.filename.trim() ? body.filename.trim().slice(0, FILENAME_MAX) : "Word document";
   const pb = await withOrg(ctx.org.id, (db) => pickPlaybook(db, isUuid(body.playbookId) ? body.playbookId : null, "", filename));
   const review = await fullReview(paragraphs, filename, pb, () => (pb ? withOrg(ctx.org.id, (db) => ruleStats(db, pb.id)) : Promise.resolve({})));

@@ -19,6 +19,7 @@ import {
   signInDialog,
 } from "@/lib/office";
 import { call, SignedOut } from "@/lib/addin-client";
+import { WHY_TEXT, type Why } from "@/lib/textmatch";
 import { Select } from "./Select";
 
 const TOKEN_KEY = "wl_word_token";
@@ -34,7 +35,7 @@ type Home = {
 };
 type RuleResult = { ruleId: string; clause: string; status: string; quote: string; reason: string; edit: Edit | null; usuallySkipped?: boolean };
 type Cited = { n: number; filename: string; page: number; text: string };
-type Edit = { find: string; replace: string; reason: string; found: boolean };
+type Edit = { find: string; replace: string; reason: string; found: boolean; why?: Why | null };
 type Tab = "review" | "ask" | "edit" | "playbook" | "draft" | "clauses" | "save";
 
 /** The task pane that opens next to a document in Word. */
@@ -180,7 +181,7 @@ function AskTab({ home, token, run }: { home: Home; token: string; run: Runner }
   const [scope, setScope] = useState<"selection" | "document">("selection");
   const [vaultId, setVaultId] = useState("");
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<{ answer: string; sources: Cited[] } | null>(null);
+  const [result, setResult] = useState<{ answer: string; sources: Cited[]; notice: string } | null>(null);
 
   async function ask(e: React.FormEvent) {
     e.preventDefault();
@@ -189,7 +190,7 @@ function AskTab({ home, token, run }: { home: Home; token: string; run: Runner }
     const r = await run(async () => {
       const text = scope === "selection" ? await selectionText() : (await documentParagraphs()).join("\n");
       if (scope === "selection" && !text.trim() && !vaultId) throw new Error("Select some text first, or ask about the whole document.");
-      return call<{ answer: string; sources: Cited[] }>(token, "/api/word/ask", { question, text, scope, vaultId });
+      return call<{ answer: string; sources: Cited[]; notice: string }>(token, "/api/word/ask", { question, text, scope, vaultId });
     });
     setResult(r);
     setBusy(false);
@@ -218,7 +219,8 @@ function AskTab({ home, token, run }: { home: Home; token: string; run: Runner }
       </button>
       {result && (
         <div className="wp-answer" data-testid="word-answer">
-          <Markdown text={result.answer} cite={(n, key) => <sup key={key} className="wp-cite" title={result.sources.find((s) => s.n === n)?.filename}>[{n}]</sup>} />
+          {result.notice && <div className="alert warn">{result.notice}</div>}
+          <Markdown text={result.answer} known={new Set(result.sources.map((s) => s.n))} cite={(n, key) => <sup key={key} className="wp-cite" title={result.sources.find((s) => s.n === n)?.filename}>[{n}]</sup>} />
           <details>
             <summary className="small muted">{result.sources.length} sources</summary>
             {result.sources.map((s) => (
@@ -277,7 +279,7 @@ function EditTab({ token, run }: { token: string; run: Runner }) {
               <div className="small">
                 <del>{x.find.slice(0, EDIT_PREVIEW)}</del> {x.replace && <ins>{x.replace.slice(0, EDIT_PREVIEW)}</ins>}
               </div>
-              <div className="muted small">{x.found ? x.reason : "Could not find this text in the document."}</div>
+              <div className="muted small">{x.found ? x.reason : `${WHY_TEXT[x.why ?? "missing"]}, so please make this change by hand.`}</div>
             </div>
           ))}
           {usable.length > 0 && !applied && (
@@ -525,6 +527,7 @@ function DraftTab({ home, token, run }: { home: Home; token: string; run: Runner
   const [useSelection, setUseSelection] = useState(false);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState("");
+  const [notice, setNotice] = useState("");
   const [inserted, setInserted] = useState(false);
 
   async function write(e: React.FormEvent) {
@@ -532,8 +535,9 @@ function DraftTab({ home, token, run }: { home: Home; token: string; run: Runner
     setBusy(true);
     setDraft("");
     setInserted(false);
-    const r = await run(async () => call<{ draft: string }>(token, "/api/word/draft", { request, text: useSelection ? await selectionText() : "" }));
+    const r = await run(async () => call<{ draft: string; notice: string }>(token, "/api/word/draft", { request, text: useSelection ? await selectionText() : "" }));
     setDraft(r?.draft ?? "");
+    setNotice(r?.notice ?? "");
     setBusy(false);
   }
 
@@ -559,6 +563,7 @@ function DraftTab({ home, token, run }: { home: Home; token: string; run: Runner
       </form>
       {draft && (
         <div className="wp-answer" data-testid="word-draft-text">
+          {notice && <div className="alert warn">{notice}</div>}
           <Markdown text={draft} />
           <button className="btn" onClick={insert} data-testid="word-insert">
             Insert at cursor

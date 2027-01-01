@@ -216,3 +216,17 @@ test("the firm reader reads new and changed contracts once", opts, async () => {
   assert.equal(await lib.market.indexFirm(orgA), 1, "a new version is read again");
   assert.equal(await lib.market.indexFirm(orgA), 0);
 });
+
+test("a contract that can't be read is skipped, and the ones after it are read", opts, async () => {
+  await lib.db.withOrg(orgA, (db) => db.query("UPDATE documents SET version = version + 1 WHERE id = ANY($1::uuid[])", [[ids.firm1, ids.firm2]]));
+  const failsOnce = { left: 1 };
+  const read = async (text: string) => {
+    if (failsOnce.left-- > 0) throw new Error("The AI declined this request.");
+    return lib.values.demoValues(text);
+  };
+  assert.equal(await lib.market.indexFirm(orgA, read), 1, "the other contract is still read");
+  const r = await lib.market.compareDocument(orgA, lee, ids.doc);
+  assert.equal(r.firmPending, 0, "the skipped contract is not shown as still being read");
+  await lib.db.withOrg(orgA, (db) => db.query("UPDATE clause_docs SET read_at = now() - interval '2 days' WHERE version = 0"));
+  assert.equal(await lib.market.indexFirm(orgA), 1, "it is tried again a day later");
+});

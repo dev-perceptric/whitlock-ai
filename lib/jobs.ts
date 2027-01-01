@@ -7,7 +7,9 @@ import { inOrg } from "./usage";
 // (workflow runs, review tables, OCR, connector sync, backups) goes here.
 // The worker claims one job at a time with FOR UPDATE SKIP LOCKED, so several
 // servers can share the table. A running job updates locked_at every half minute;
-// a job whose lock is older than LOCK_STALE_MS was left by a stopped server and is picked up again.
+// a job whose lock is older than LOCK_STALE_MS was left by a server that crashed. It is picked up again
+// while it has tries left, and marked failed when it has none.
+// A server that is told to stop (a deploy) hands its running jobs back first, and that costs no try.
 
 export type Job = {
   id: string;
@@ -24,6 +26,8 @@ export type JobHandler = {
   failed?: (job: Job, message: string) => Promise<void>;
   /** For jobs that repeat: when and under which key to run again after this one ends. */
   repeat?: (job: Job) => { delayMs: number; uniqueKey: string } | null;
+  /** For jobs that bring something up to date: asking again while one runs adds another run, so a late change is not missed. */
+  askAgain?: boolean;
 };
 
 const SECOND = 1000;
@@ -39,6 +43,11 @@ const ERROR_MAX = 1000;
 const DEFAULT_WORKERS = 6;
 const DEFAULT_ATTEMPTS = 3;
 const WORKERS = Number(process.env.JOB_WORKERS) || DEFAULT_WORKERS;
+// Long enough for the stopping server to be gone before another one runs the same job (Docker waits 10 seconds).
+const HAND_BACK_MS = 15_000;
+// Docker ends the server 10 seconds after asking it to stop.
+const STOP_MS = 8000;
+const CUT_OFF = "The server stopped while this was running. Please try again.";
 
 const handlers: Record<string, JobHandler> = {};
 
@@ -85,7 +94,7 @@ async function claim(): Promise<Job | null> {
       WHERE id = (
         SELECT j.id FROM jobs j
          WHERE (j.status = 'queued' AND j.run_after <= now())
-            OR (j.status = 'running' AND j.locked_at < now() - ($1 || ' milliseconds')::interval)
+            OR (j.status = 'running' AND j.attempts < j.max_attempts AND j.locked_at < now() - ($1 || ' milliseconds')::interval)
          -- Fair between firms: the firm with the fewest jobs running goes first, so one big
          -- upload does not hold up another firm's single file. Then oldest first.
          ORDER BY (SELECT count(*) FROM jobs r WHERE r.status = 'running' AND r.org_id IS NOT DISTINCT FROM j.org_id), j.run_after
@@ -97,6 +106,34 @@ async function claim(): Promise<Job | null> {
   return rows[0] ?? null;
 }
 
+/** Mark jobs a crashed server left on their last try as failed, and plan the next run of those that repeat. */
+async function failCutOff(): Promise<void> {
+  const rows = await query<Job>(
+    `UPDATE jobs SET status = 'failed', error = $2, unique_key = NULL, locked_at = NULL, updated_at = now()
+      WHERE id IN (SELECT id FROM jobs WHERE status = 'running' AND attempts >= max_attempts AND locked_at < now() - ($1 || ' milliseconds')::interval FOR UPDATE SKIP LOCKED)
+      RETURNING id, org_id, kind, payload, attempts, max_attempts`,
+    [String(LOCK_STALE_MS), CUT_OFF],
+  );
+  await rows.reduce(async (prev, job) => {
+    await prev;
+    await callFailed(job, CUT_OFF);
+    await runAgainLater(job);
+  }, Promise.resolve());
+}
+
+async function callFailed(job: Job, error: string): Promise<void> {
+  try {
+    await handlers[job.kind]?.failed?.(job, error);
+  } catch (err) {
+    console.error("job failed() hook", err);
+  }
+}
+
+async function runAgainLater(job: Job): Promise<void> {
+  const next = handlers[job.kind]?.repeat?.(job);
+  if (next) await enqueue(job.kind, job.org_id, job.payload, next);
+}
+
 async function finish(job: Job, error: string | null): Promise<void> {
   if (!error) {
     await query("UPDATE jobs SET status = 'done', error = NULL, unique_key = NULL, locked_at = NULL, updated_at = now() WHERE id = $1", [job.id]);
@@ -105,11 +142,7 @@ async function finish(job: Job, error: string | null): Promise<void> {
   const last = job.attempts >= job.max_attempts;
   if (last) {
     await query("UPDATE jobs SET status = 'failed', error = $2, unique_key = NULL, locked_at = NULL, updated_at = now() WHERE id = $1", [job.id, error]);
-    try {
-      await handlers[job.kind]?.failed?.(job, error);
-    } catch (err) {
-      console.error("job failed() hook", err);
-    }
+    await callFailed(job, error);
     return;
   }
   const wait = RETRY_BASE_MS * BACKOFF ** (job.attempts - 1);
@@ -128,6 +161,8 @@ async function runJob(job: Job): Promise<void> {
     await finish({ ...job, attempts: job.max_attempts }, `No handler for job kind "${job.kind}".`);
     return;
   }
+  if (handler.askAgain) await query("UPDATE jobs SET unique_key = NULL WHERE id = $1", [job.id]);
+  work.running.add(job.id);
   const beat = setInterval(async () => {
     try {
       await query("UPDATE jobs SET locked_at = now() WHERE id = $1 AND status = 'running'", [job.id]);
@@ -139,6 +174,8 @@ async function runJob(job: Job): Promise<void> {
     await (job.org_id ? inOrg(job.org_id, () => handler.run(job), typeof job.payload.userId === "string" ? job.payload.userId : null) : handler.run(job));
     await finish(job, null);
   } catch (err) {
+    // Handed back while it ran: the next server runs it again.
+    if (work.handedBack.has(job.id)) return;
     if (!(err instanceof JobError)) {
       console.error(`job ${job.kind} ${job.id}`, err);
       void reportError(err, { job: job.kind });
@@ -147,16 +184,55 @@ async function runJob(job: Job): Promise<void> {
     await finish({ ...job, attempts: handler.repeat ? job.max_attempts : job.attempts }, message.slice(0, ERROR_MAX));
   } finally {
     clearInterval(beat);
+    work.running.delete(job.id);
   }
-  const next = handler.repeat?.(job);
-  if (next) await enqueue(job.kind, job.org_id, job.payload, next);
+  await runAgainLater(job);
+}
+
+/** The server is stopping: take no new jobs, and put the running ones back in the queue as if this try never started. */
+export async function handBackJobs(): Promise<void> {
+  work.stopping = true;
+  const ids = Array.from(work.running);
+  if (!ids.length) return;
+  ids.forEach((id) => work.handedBack.add(id));
+  await query(
+    `UPDATE jobs SET status = 'queued', attempts = greatest(attempts - 1, 0), locked_at = NULL, run_after = now() + ($2 || ' milliseconds')::interval, updated_at = now()
+      WHERE id = ANY($1::uuid[]) AND status = 'running'`,
+    [ids, String(HAND_BACK_MS)],
+  );
+}
+
+/** What this server process is running now. */
+const work = { running: new Set<string>(), handedBack: new Set<string>(), stopping: false };
+
+/**
+ * When the server is told to stop: hand the running jobs back, give open answers a few seconds to finish, then exit.
+ * The Dockerfile sets NEXT_MANUAL_SIG_HANDLE, because Next.js would otherwise exit before the jobs are saved.
+ */
+export function stopCleanly(): void {
+  if (!process.env.NEXT_MANUAL_SIG_HANDLE) return;
+  process.once("SIGTERM", async () => {
+    setTimeout(() => process.exit(0), STOP_MS);
+    try {
+      await handBackJobs();
+    } catch (err) {
+      console.error("handing jobs back", err);
+    }
+  });
 }
 
 /** Run jobs until none are ready. Returns how many ran. Tests call this directly. */
 export async function drainJobs(limit = Number.MAX_SAFE_INTEGER): Promise<number> {
-  if (limit <= 0) return 0;
+  if (limit <= 0 || work.stopping) return 0;
+  await failCutOff();
   const job = await claim();
   if (!job) return 0;
+  if (work.stopping) {
+    // Taken just as the server was told to stop.
+    work.running.add(job.id);
+    await handBackJobs();
+    return 0;
+  }
   await runJob(job);
   return 1 + (await drainJobs(limit - 1));
 }
@@ -168,6 +244,7 @@ export function startWorker(): void {
   if (globalForJobs.__whitlockWorker || process.env.JOB_WORKER === "off") return;
   globalForJobs.__whitlockWorker = true;
   const loop = async (): Promise<void> => {
+    if (work.stopping) return;
     try {
       await drainJobs();
     } catch (err) {

@@ -11,6 +11,9 @@ their own account, so their permissions in iManage or NetDocuments still apply.
 - **Link a matter to its workspace** on the matter page (Document management). Search defaults to
   the matter number. New files in the workspace come into the chosen Vault every hour. The Vault
   sits under the matter, so the matter's ethical walls apply to every imported file.
+- Each check brings in up to 500 new files, and the next checks bring the rest. A file you delete from
+  the Vault stays deleted; import it by hand to get it back. If the Vault moves to another matter, new
+  files stop coming in until you link the workspace again.
 - **New versions** saved in iManage or NetDocuments show up in Whitlock as a new version of the same
   file within the hour. "Sync now" in Settings checks at once.
 - **Save back.** On a file page, "Save to iManage" (or NetDocuments) saves the current Whitlock
@@ -66,10 +69,11 @@ Every other path is a best guess and sits in one place: `IMANAGE_PATHS` and `NET
 
 - iManage: the discovery call (`GET /api`) and its `customer_id` and library fields; workspace
   children; folder children and documents; document versions (list and create); download; upload
-  into a folder; and the multipart part names (`profile`, `file`) and profile fields.
+  into a folder; the multipart part names (`profile`, `file`) and profile fields; and that lists take
+  `limit` and `offset`, which Whitlock uses to read folders with more than 200 items.
 - NetDocuments: user info; cabinets; the workspace search in a cabinet; folder content; document
   info and its `version` field; download; new version; upload into a folder; and whether the token
-  call takes the client id and secret as HTTP Basic auth.
+  call takes the client id and secret as HTTP Basic auth. Also check that lists take `$top` and `$skip`.
 
 The tests in `tests/dms.test.ts` and the e2e run use fake servers built to these paths, so a path
 change there needs the same change in the fakes.

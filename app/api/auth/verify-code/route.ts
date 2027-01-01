@@ -19,7 +19,7 @@ export async function POST(req: Request) {
     const { userId, orgId } = await finishChallenge(token, typeof body.code === "string" ? body.code : "");
     jar.delete({ name: MFA_COOKIE, path: "/api/auth" });
     await startSession(userId, orgId, { mfaOk: true });
-    await withOrg(orgId, (db) => audit(db, orgId, userId, "user.signed_in", "with two-step code"));
+    if (orgId) await withOrg(orgId, (db) => audit(db, orgId, userId, "user.signed_in", "with two-step code"));
     return json({ ok: true });
   } catch (err) {
     return errorResponse(err);

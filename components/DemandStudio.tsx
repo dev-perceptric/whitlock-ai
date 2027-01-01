@@ -6,6 +6,7 @@ import { Check, Circle, CircleCheck, ClipboardCheck, Download, FileText, HandCoi
 import { api } from "@/lib/client";
 import { changedFiles, demandChecks, type DemandSection, type DemandSource, type SectionStatus, type Tone } from "@/lib/demand-check";
 import { dollarsAndCents } from "@/lib/money";
+import { datedLink } from "@/lib/typed-day";
 import { Crumbs } from "./Crumbs";
 import { EmptyState } from "./EmptyState";
 import { ToolMenu } from "./ToolMenu";
@@ -13,6 +14,7 @@ import { DocPanel } from "./DocPanel";
 import { Markdown } from "./Markdown";
 import { useAction } from "./Matters";
 import { confirmBox } from "./Confirm";
+import { useToday } from "./useToday";
 
 const STATUS_LABEL: Record<SectionStatus, string> = { empty: "Not started", draft: "Draft", approved: "Approved" };
 const REWRITES: { tone: Tone; label: string }[] = [
@@ -232,6 +234,7 @@ function LetterSection({ s, number, canEdit, locked, drafting, cite, onCite, onD
       {!editing && s.body && (
         <Markdown
           text={s.body}
+          known={new Set(s.sources.map((_, i) => i + 1))}
           cite={(n, key) => {
             const source = s.sources[n - 1];
             if (!source) return <span key={key}>[{n}]</span>;
@@ -265,6 +268,8 @@ export type StudioProps = {
   specialsTotal: number;
   factCount: number;
   unchecked: number;
+  /** Bills in the total with no date. */
+  undated: number;
   versions: Record<string, number>;
   canEdit: boolean;
 };
@@ -279,6 +284,7 @@ export function DemandStudio(props: StudioProps) {
   const [showCheck, setShowCheck] = useState(false);
   const { busy, error, run } = useAction();
   const working = useRef(false);
+  const today = useToday();
 
   // Keep whichever copy of each section is newer: the page's or the one just saved here.
   useEffect(() => {
@@ -316,6 +322,7 @@ export function DemandStudio(props: StudioProps) {
     policyLimit: props.policyLimit === null ? null : Number(props.policyLimit),
     specialsTotal: props.specialsTotal,
     unchecked: props.unchecked,
+    undated: props.undated,
     changedFiles: changedFiles(sections, versions),
   });
   const issues = checks.filter((c) => !c.ok).length;
@@ -333,10 +340,10 @@ export function DemandStudio(props: StudioProps) {
             </button>
             {empty.length < sections.length && (
               <ToolMenu main label="Download" icon={<Download size={15} />} testId="studio-download">
-                <a className="btn secondary" href={`/api/matters/${matterId}/demand/export`} data-testid="studio-export">
+                <a className="btn secondary" href={datedLink(`/api/matters/${matterId}/demand/export`, today)} data-testid="studio-export">
                   <Quote size={15} /> With citations
                 </a>
-                <a className="btn secondary" href={`/api/matters/${matterId}/demand/export?citations=0`} data-testid="studio-plain">
+                <a className="btn secondary" href={datedLink(`/api/matters/${matterId}/demand/export?citations=0`, today)} data-testid="studio-plain">
                   <FileText size={15} /> Plain letter
                 </a>
               </ToolMenu>

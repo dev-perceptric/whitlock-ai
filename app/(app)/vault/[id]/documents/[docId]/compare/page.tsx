@@ -5,7 +5,7 @@ import { isUuid, withOrg } from "@/lib/db";
 import { vaultAccess } from "@/lib/access";
 import { getVault } from "@/lib/vaults";
 import { versionPages } from "@/lib/versions";
-import { compareText } from "@/lib/compare";
+import { compareNote, compareText } from "@/lib/compare";
 import { Crumbs } from "@/components/Crumbs";
 
 export const metadata = { title: "Compare versions · Whitlock" };
@@ -44,9 +44,11 @@ export default async function ComparePage({
   });
   if (!data) notFound();
   const cut = data.a.length > MAX_COMPARE_CHARS || data.b.length > MAX_COMPARE_CHARS;
+  const [blankA, blankB] = [!data.a.trim(), !data.b.trim()];
   const parts = compareText(data.a.slice(0, MAX_COMPARE_CHARS), data.b.slice(0, MAX_COMPARE_CHARS));
   const added = parts.filter((p) => p.kind === "added").reduce((n, p) => n + words(p.text), 0);
   const removed = parts.filter((p) => p.kind === "removed").reduce((n, p) => n + words(p.text), 0);
+  const note = compareNote({ from, to, blankA, blankB, same: added + removed === 0, cut });
   const docUrl = `/vault/${data.vault.id}/documents/${docId}`;
   const render: Record<string, (text: string, key: number) => React.ReactNode> = {
     added: (text, key) => <ins key={key}>{text}</ins>,
@@ -79,7 +81,7 @@ export default async function ComparePage({
         {cut && <span>Only the first {MAX_COMPARE_CHARS.toLocaleString("en-US")} characters are compared.</span>}
       </div>
       <div className="card">
-        {added + removed === 0 && <p className="muted">These versions have the same text.</p>}
+        {note && <p className="muted">{note}</p>}
         <div className="redline-text" data-testid="redline">
           {parts.map((p, i) => render[p.kind](p.text, i))}
         </div>

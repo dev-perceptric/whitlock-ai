@@ -2,8 +2,9 @@ import "server-only";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { asData, AiError, aiMode, checkStop, claude, FALLBACK_BETA, friendly, MODEL } from "./ai";
+import { visibleDocSql } from "./access";
 import type { Db } from "./db";
-import { BAD_REQUEST, HttpError, notFound, str } from "./errors";
+import { BAD_REQUEST, FORBIDDEN, HttpError, notFound, str } from "./errors";
 import { guardUsage, trackUsage } from "./usage";
 import { withFirm } from "./firm-profile";
 import { stems } from "./demo-match";
@@ -13,11 +14,12 @@ import { stems } from "./demo-match";
 
 export type StandardForm = {
   id: string;
-  document_id: string;
+  /** The file, its name and its Vault are null when the reader can't open it. */
+  document_id: string | null;
   contract_type: string;
   notes: string;
-  filename: string;
-  vault_id: string;
+  filename: string | null;
+  vault_id: string | null;
   author: string | null;
   created_at: Date;
 };
@@ -35,19 +37,23 @@ const CHANGED_SHARE = 0.25;
 const MIN_CLAUSE_CHARS = 60;
 const NAME_WORDS = 6;
 
-export async function listForms(db: Db): Promise<StandardForm[]> {
+/** The firm's forms, as this person sees them. `userId` is null for the firm's own export, which names every file. */
+export async function listForms(db: Db, userId: string | null): Promise<StandardForm[]> {
   const r = await db.query<StandardForm>(
-    `SELECT f.id, f.document_id, f.contract_type, f.notes, d.filename, d.vault_id, u.name AS author, f.created_at
-       FROM standard_forms f JOIN documents d ON d.id = f.document_id LEFT JOIN users u ON u.id = f.created_by
+    `SELECT f.id, d.id AS document_id, f.contract_type, f.notes, d.filename, d.vault_id, u.name AS author, f.created_at
+       FROM standard_forms f LEFT JOIN documents d ON d.id = f.document_id AND ${visibleDocSql("d", "$1")} LEFT JOIN users u ON u.id = f.created_by
       ORDER BY lower(f.contract_type)`,
+    [userId],
   );
   return r.rows;
 }
 
-export async function getForm(db: Db, id: string): Promise<StandardForm> {
-  const form = (await listForms(db)).find((f) => f.id === id);
+/** A form this person can open. */
+export async function getForm(db: Db, userId: string, id: string): Promise<StandardForm & { document_id: string }> {
+  const form = (await listForms(db, userId)).find((f) => f.id === id);
   if (!form) throw notFound("Standard form");
-  return form;
+  if (!form.document_id) throw new HttpError(FORBIDDEN, "This form is in a Vault you can't open. Please ask a firm admin for access.");
+  return { ...form, document_id: form.document_id };
 }
 
 /** Mark a file as the firm's form for a contract type. A newer form for the same type replaces the old one. */
@@ -94,8 +100,14 @@ export async function compareWithForm(form: { filename: string; paragraphs: stri
   return aiMode() === "demo" ? demoCompare(form.paragraphs, doc.paragraphs) : claudeCompare(form, doc);
 }
 
+const whole = (paragraphs: string[]) => paragraphs.filter((p) => p.trim()).join("\n");
+
+/** Says so when a file is too long to compare whole. */
+export const cutNote = (what: string, paragraphs: string[]): string =>
+  aiMode() !== "demo" && whole(paragraphs).length > MAX_DOC_CHARS ? `Whitlock compared only the first ${Math.round((MAX_DOC_CHARS / whole(paragraphs).length) * 100)}% of ${what}, because it's very long. Please check the rest yourself.` : "";
+
 async function claudeCompare(form: { filename: string; paragraphs: string[] }, doc: { filename: string; paragraphs: string[] }): Promise<ClauseCompare[]> {
-  const text = (ps: string[]) => ps.filter((p) => p.trim()).join("\n").slice(0, MAX_DOC_CHARS);
+  const text = (ps: string[]) => whole(ps).slice(0, MAX_DOC_CHARS);
   try {
     await guardUsage();
     const res = await claude().beta.messages.parse({

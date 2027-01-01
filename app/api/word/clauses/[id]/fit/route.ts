@@ -10,7 +10,7 @@ export const maxDuration = 120;
 export const POST = wordRoute(async (req, ctx) => {
   const id = new URL(req.url).pathname.split("/").slice(-2)[0];
   const body = await readJson(req);
-  const clause = await withOrg(ctx.org.id, (db) => getClause(db, id));
+  const clause = await withOrg(ctx.org.id, (db) => getClause(db, ctx.user.id, id));
   const text = typeof body.text === "string" ? body.text.slice(0, MAX_DOC_CHARS) : "";
   return json({ clause: { id: clause.id, name: clause.name }, ...(await adaptClause(clause.body, text)) });
 });
