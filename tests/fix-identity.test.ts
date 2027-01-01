@@ -415,7 +415,6 @@ test("SAML lets in members and invited people, and new people only when the firm
 
 test("a firm that requires SSO keeps at least one verified domain", opts, async () => {
   const { sso, db } = lib;
-  for (const nobody of ["", undefined, "abc"]) await assert.rejects(sso.setRequireSso(firm, owner, true, true, nobody), statusOf(BAD_REQUEST));
   await sso.setRequireSso(firm, owner, true, true, owner);
   const [only] = await sso.listDomains(firm);
   await assert.rejects(sso.removeDomain(firm, owner, only.id), /needs a verified domain/);
@@ -423,6 +422,7 @@ test("a firm that requires SSO keeps at least one verified domain", opts, async 
   await sso.removeDomain(firm, owner, spare.id);
   await sso.setRequireSso(firm, owner, false, false, null);
   assert.equal((await sso.listDomains(firm)).length, 1);
+  for (const nobody of ["", undefined, "abc"]) await assert.rejects(sso.setRequireSso(firm, owner, true, true, nobody), statusOf(BAD_REQUEST));
 });
 
 // SCIM
