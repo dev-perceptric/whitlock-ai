@@ -2,11 +2,12 @@ import "server-only";
 import { queueSeatSync, TRIAL_FULL, TRIAL_FULL_JOINING, trialFull } from "./billing";
 import crypto from "node:crypto";
 import QRCode from "qrcode";
-import { query, withOrg, withTx } from "./db";
+import { query, withOrg, withTx, type Db } from "./db";
 import { audit } from "./audit";
 import { BAD_REQUEST, HttpError, notFound } from "./errors";
 import { hashPassword, hashToken, normalizeEmail } from "./passwords";
 import { escapeHtml, sendEmail } from "./email";
+import { clearFailures, takeTry } from "./ratelimit";
 import { open, seal, secretsReady } from "./secretbox";
 import { hashBackupCode, newBackupCodes, newSecret, otpauthUrl, verifyCode } from "./totp";
 
@@ -22,7 +23,8 @@ const CHALLENGE_MINUTES = 10;
 const MINUTE_MS = 60_000;
 const MAX_CODE_TRIES = 5;
 export const MIN_PASSWORD = 8;
-const MAX_PASSWORD = 200;
+/** bcrypt reads only the first 72 bytes of a password, so a longer one would match on its start alone. */
+const MAX_PASSWORD_BYTES = 72;
 const UNAUTHORIZED = 401;
 const CONFLICT = 409;
 const TOO_MANY = 429;
@@ -34,15 +36,14 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const newToken = () => crypto.randomBytes(TOKEN_BYTES).toString("base64url");
 
-export function appUrl(req: Request): string {
-  const base = process.env.APP_URL || new URL(req.url).origin;
-  return base.endsWith("/") ? base.slice(0, -1) : base;
-}
+export { appUrl } from "./app-url";
 
 export function checkPassword(password: unknown): string {
   const p = typeof password === "string" ? password : "";
   if (p.length < MIN_PASSWORD) throw new HttpError(BAD_REQUEST, `Password must be at least ${MIN_PASSWORD} characters.`);
-  if (p.length > MAX_PASSWORD) throw new HttpError(BAD_REQUEST, "Password is too long.");
+  if (Buffer.byteLength(p) > MAX_PASSWORD_BYTES) {
+    throw new HttpError(BAD_REQUEST, `That password is too long. Use up to ${MAX_PASSWORD_BYTES} characters, or fewer if it has accents, emoji or a non-Latin alphabet.`);
+  }
   return p;
 }
 
@@ -61,6 +62,24 @@ export async function endAllSessions(userId: string, orgId?: string, keepSession
   }
   await query("DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2", [userId, keepSession ?? ""]);
   await query("DELETE FROM addin_tokens WHERE user_id = $1", [userId]);
+}
+
+/** A password nobody knows, for accounts that only sign in through SSO. */
+export const unusablePassword = () => hashPassword(newToken());
+
+/**
+ * A firm is adding an account whose email was never confirmed. Whoever made the account may not be the person the firm
+ * means, so its password, two-step, linked sign-ins and open sessions go. The person gets in through the firm's SSO or a
+ * reset link sent to their inbox. A confirmed account is left as it is. `using` is the SSO sign-in going on now.
+ */
+export async function clearUnconfirmed(db: Db, userId: string, using: { provider: string; subject: string } | null = null): Promise<void> {
+  const open = await db.query("SELECT 1 FROM users WHERE id = $1 AND email_confirmed_at IS NULL FOR UPDATE", [userId]);
+  if (!open.rows.length) return;
+  await db.query("UPDATE users SET password_hash = $2, totp_secret = NULL, totp_enabled_at = NULL, totp_last_step = NULL, backup_codes = '{}' WHERE id = $1", [userId, await unusablePassword()]);
+  await db.query("DELETE FROM user_identities WHERE user_id = $1 AND (provider, subject) IS DISTINCT FROM ($2::text, $3::text)", [userId, using?.provider ?? null, using?.subject ?? null]);
+  await db.query("DELETE FROM mfa_challenges WHERE user_id = $1", [userId]);
+  await db.query("DELETE FROM sessions WHERE user_id = $1", [userId]);
+  await db.query("DELETE FROM addin_tokens WHERE user_id = $1", [userId]);
 }
 
 // ---------------------------------------------------------------------------
@@ -90,7 +109,8 @@ export async function resetPassword(token: string, password: string): Promise<vo
   const rows = await query<{ user_id: string }>("DELETE FROM password_resets WHERE token_hash = $1 AND expires_at > now() RETURNING user_id", [hashToken(token)]);
   const userId = rows[0]?.user_id;
   if (!userId) throw new HttpError(BAD_REQUEST, "This reset link has expired or was already used. Ask for a new one.");
-  await query("UPDATE users SET password_hash = $2 WHERE id = $1", [userId, await hashPassword(p)]);
+  // The link came by email, so this person reads that inbox.
+  await query("UPDATE users SET password_hash = $2, email_confirmed_at = COALESCE(email_confirmed_at, now()) WHERE id = $1", [userId, await hashPassword(p)]);
   await endAllSessions(userId);
   const orgs = await query<{ org_id: string }>("SELECT org_id FROM memberships WHERE user_id = $1", [userId]);
   await Promise.all(orgs.map((o) => withOrg(o.org_id, (db) => audit(db, o.org_id, userId, "user.password_reset"))));
@@ -129,7 +149,7 @@ export async function createMemberInvite(
     return db.query<{ id: string }>(
       `INSERT INTO member_invites (token_hash, org_id, email, name, role, invited_by, expires_at) VALUES ($1, $2, $3, $4, $5, $6, $7)
        ON CONFLICT (org_id, email) DO UPDATE SET token_hash = EXCLUDED.token_hash, name = EXCLUDED.name, role = EXCLUDED.role,
-         invited_by = EXCLUDED.invited_by, expires_at = EXCLUDED.expires_at
+         invited_by = EXCLUDED.invited_by, expires_at = EXCLUDED.expires_at, emailed = false
        RETURNING id`,
       [hashToken(token), orgId, input.email, input.name, input.role, inviter.id, new Date(Date.now() + INVITE_DAYS * DAY_MS)],
     );
@@ -141,6 +161,7 @@ export async function createMemberInvite(
     text: `${inviter.name} invited you to ${firmName} on Whitlock.\n\nJoin here: ${link}\n\nThe link works once and expires in ${INVITE_DAYS} days.`,
     html: `<p>${escapeHtml(inviter.name)} invited you to <b>${escapeHtml(firmName)}</b> on Whitlock.</p><p><a href="${link}">Join ${escapeHtml(firmName)}</a></p><p>The link works once and expires in ${INVITE_DAYS} days.</p>`,
   });
+  if (emailed) await query("UPDATE member_invites SET emailed = true WHERE token_hash = $1", [hashToken(token)]);
   await withOrg(orgId, (db) => audit(db, orgId, inviter.id, "member.invited", input.email, { role: input.role }));
   return { id: rows[0].id, link, emailed };
 }
@@ -169,8 +190,8 @@ export async function acceptMemberInvite(
     // Checked before the invite is taken, in the same order as sending one, so the two never wait on each other.
     const firm = (await db.query<{ org_id: string; email: string }>("SELECT org_id, email FROM member_invites WHERE token_hash = $1", [hashToken(token)])).rows[0];
     const full = Boolean(firm) && (await trialFull(db, firm.org_id, firm.email, false));
-    const inv = await db.query<{ id: string; org_id: string; email: string; role: string; name: string }>(
-      "DELETE FROM member_invites WHERE token_hash = $1 AND expires_at > now() RETURNING id, org_id, email, role, name",
+    const inv = await db.query<{ id: string; org_id: string; email: string; role: string; name: string; emailed: boolean }>(
+      "DELETE FROM member_invites WHERE token_hash = $1 AND expires_at > now() RETURNING id, org_id, email, role, name, emailed",
       [hashToken(token)],
     );
     const invite = inv.rows[0];
@@ -188,6 +209,7 @@ export async function acceptMemberInvite(
             await hashPassword(checkPassword(input.password)),
           ])
         ).rows[0].id;
+    if (invite.emailed) await db.query("UPDATE users SET email_confirmed_at = COALESCE(email_confirmed_at, now()) WHERE id = $1", [userId]);
     const added = await db.query("INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING RETURNING 1", [invite.org_id, userId, invite.role]);
     // Nothing above is kept, so the invite still works once the firm has a plan.
     if (full && added.rows.length) throw new HttpError(PAYMENT_REQUIRED, TRIAL_FULL_JOINING);
@@ -264,9 +286,15 @@ export async function confirmTwoStep(userId: string, sessionHash: string, code: 
   return codes;
 }
 
+/** Codes typed in Account count apart from sign-in, so tries at the door can't lock a signed-in person out of their settings. */
+const accountCodeKey = (userId: string) => `account-code:${userId}`;
+
 export async function newBackupCodesFor(userId: string, code: string): Promise<string[]> {
+  const key = accountCodeKey(userId);
+  await takeTry(key);
   const r = await totpRow(userId);
   if (!r.totp_enabled_at || !(await useCode(userId, code, r))) throw new HttpError(BAD_REQUEST, "That code is not right.");
+  await clearFailures([key]);
   const codes = newBackupCodes();
   await query("UPDATE users SET backup_codes = $2 WHERE id = $1", [userId, codes.map(hashBackupCode)]);
   return codes;
@@ -276,8 +304,7 @@ export async function newBackupCodesFor(userId: string, code: string): Promise<s
 export async function disableTwoStep(userId: string, code: string): Promise<void> {
   const required = await query("SELECT 1 FROM memberships m JOIN organizations o ON o.id = m.org_id WHERE m.user_id = $1 AND o.require_mfa", [userId]);
   if (required.length) throw new HttpError(BAD_REQUEST, "Your firm requires two-step sign-in, so it cannot be turned off.");
-  const r = await totpRow(userId);
-  if (!(await useCode(userId, code, r)) && !(await useBackupCode(userId, code))) throw new HttpError(BAD_REQUEST, "That code is not right.");
+  await checkCode(userId, code, accountCodeKey(userId));
   await query("UPDATE users SET totp_secret = NULL, totp_enabled_at = NULL, totp_last_step = NULL, backup_codes = '{}' WHERE id = $1", [userId]);
   await auditAllFirms(userId, "user.two_step_off");
 }
@@ -292,7 +319,7 @@ export async function needsCode(userId: string): Promise<boolean> {
 }
 
 /** After a right password: a short-lived challenge that waits for the code. */
-export async function startChallenge(userId: string, orgId: string): Promise<string> {
+export async function startChallenge(userId: string, orgId: string | null): Promise<string> {
   const token = newToken();
   await query("DELETE FROM mfa_challenges WHERE expires_at < now()");
   await query("INSERT INTO mfa_challenges (token_hash, user_id, org_id, expires_at) VALUES ($1, $2, $3, $4)", [
@@ -304,9 +331,25 @@ export async function startChallenge(userId: string, orgId: string): Promise<str
   return token;
 }
 
+/** Check a code or a backup code. Wrong ones count for the person, however many times they start signing in again. */
+async function checkCode(userId: string, code: string, key = `code:${userId}`): Promise<void> {
+  await takeTry(key);
+  const r = await totpRow(userId);
+  const ok = (await useCode(userId, code, r)) || (await useBackupCode(userId, code));
+  if (!ok) throw new HttpError(BAD_REQUEST, "That code is not right.");
+  await clearFailures([key]);
+}
+
+/** A session from before two-step was turned on passes the code now, so it doesn't have to sign in again. */
+export async function passTwoStep(userId: string, sessionHash: string, code: string): Promise<void> {
+  if (!(await needsCode(userId))) throw new HttpError(BAD_REQUEST, "Set up two-step sign-in first.");
+  await checkCode(userId, code);
+  await query("UPDATE sessions SET mfa_ok = true WHERE token_hash = $1", [sessionHash]);
+}
+
 /** Check the code for a challenge. Returns who to sign in. */
-export async function finishChallenge(token: string, code: string): Promise<{ userId: string; orgId: string }> {
-  const rows = await query<{ user_id: string; org_id: string; attempts: number }>(
+export async function finishChallenge(token: string, code: string): Promise<{ userId: string; orgId: string | null }> {
+  const rows = await query<{ user_id: string; org_id: string | null; attempts: number }>(
     "UPDATE mfa_challenges SET attempts = attempts + 1 WHERE token_hash = $1 AND expires_at > now() RETURNING user_id, org_id, attempts",
     [hashToken(token)],
   );
@@ -316,9 +359,7 @@ export async function finishChallenge(token: string, code: string): Promise<{ us
     await query("DELETE FROM mfa_challenges WHERE token_hash = $1", [hashToken(token)]);
     throw new HttpError(TOO_MANY, "Too many wrong codes. Enter your password again.");
   }
-  const r = await totpRow(c.user_id);
-  const ok = (await useCode(c.user_id, code, r)) || (await useBackupCode(c.user_id, code));
-  if (!ok) throw new HttpError(BAD_REQUEST, "That code is not right.");
+  await checkCode(c.user_id, code);
   await query("DELETE FROM mfa_challenges WHERE token_hash = $1", [hashToken(token)]);
   return { userId: c.user_id, orgId: c.org_id };
 }
