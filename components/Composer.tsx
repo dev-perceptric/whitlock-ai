@@ -45,7 +45,8 @@ export function Composer({
   quote = "",
   onQuoteDone,
 }: {
-  onSend: (text: string, opts: SendOptions) => void;
+  /** False means that nothing was sent, so the text and files stay in the box. */
+  onSend: (text: string, opts: SendOptions) => void | Promise<boolean>;
   busy?: boolean;
   onStop?: () => void;
   /** Vaults the user can pick from. Leave out to hide the picker. */
@@ -153,11 +154,12 @@ export function Composer({
     return true;
   }
 
-  function submit() {
+  async function submit() {
     const t = text.trim();
     if (!t || busy || files.waiting) return;
     const on = Object.fromEntries(OUTSIDE.map((k) => [k, !!allowed?.[k] && sources[k]])) as OutsideSources;
-    onSend(t, { vaultId: fixedVault?.id ?? vault?.id ?? null, mode, sources: on, speed, plan: canPlan && plan, files: files.ready, ...(quote && { quote }) });
+    const sent = await onSend(t, { vaultId: fixedVault?.id ?? vault?.id ?? null, mode, sources: on, speed, plan: canPlan && plan, files: files.ready, ...(quote && { quote }) });
+    if (sent === false) return;
     setText("");
     files.clear();
     onQuoteDone?.();
