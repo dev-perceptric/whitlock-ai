@@ -30,17 +30,17 @@ export async function POST(req: Request) {
       throw new HttpError(UNAUTHORIZED, "Wrong email or password.");
     }
     await clearFailures([keys[0]]);
-    const orgs = await query<{ org_id: string }>("SELECT org_id FROM memberships WHERE user_id = $1 ORDER BY created_at LIMIT 1", [user.id]);
-    if (!orgs.length) throw new HttpError(FORBIDDEN, "This account is not part of any firm.");
-    if (await passwordBlocked(user.id, orgs[0].org_id)) throw new HttpError(FORBIDDEN, "Your firm signs in with single sign-on. Use the SSO button above.");
+    // Someone who was removed from their only firm has none. They can still sign in to accept a new invite.
+    const org = (await query<{ org_id: string }>("SELECT org_id FROM memberships WHERE user_id = $1 ORDER BY created_at LIMIT 1", [user.id]))[0]?.org_id ?? null;
+    if (org && (await passwordBlocked(user.id, org))) throw new HttpError(FORBIDDEN, "Your firm signs in with single sign-on. Use the SSO button above.");
     if (await needsCode(user.id)) {
-      const token = await startChallenge(user.id, orgs[0].org_id);
+      const token = await startChallenge(user.id, org);
       const jar = await cookies();
       jar.set(MFA_COOKIE, token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/api/auth", maxAge: CHALLENGE_SECONDS });
       return json({ needCode: true });
     }
-    await startSession(user.id, orgs[0].org_id);
-    await withOrg(orgs[0].org_id, (db) => audit(db, orgs[0].org_id, user.id, "user.signed_in"));
+    await startSession(user.id, org);
+    if (org) await withOrg(org, (db) => audit(db, org, user.id, "user.signed_in"));
     return json({ ok: true });
   } catch (err) {
     return errorResponse(err);
