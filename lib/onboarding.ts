@@ -1,6 +1,7 @@
 import "server-only";
 import { query, withOrg, type Db } from "./db";
 import { audit } from "./audit";
+import { contentHash } from "./dedupe";
 import { ingestFile } from "./vaults";
 import { deleteFile } from "./storage";
 import type { Source } from "./ai";
@@ -18,6 +19,8 @@ import {
 // The first ten minutes: a sample Vault to look at, and a checklist of things to try.
 
 const TERMINATION_COLUMN = 2;
+/** The sample thread's question and answer. */
+const SAMPLE_MESSAGES = 2;
 
 /**
  * Give a new firm the sample Vault: three made-up contracts, a filled review table and a
@@ -82,19 +85,55 @@ async function sampleThread(db: Db, orgId: string, userId: string, vaultId: stri
   await db.query("INSERT INTO messages (org_id, chat_id, role, content, sources) VALUES ($1, $2, 'assistant', $3, $4)", [orgId, chat.rows[0].id, SAMPLE_ANSWER, JSON.stringify(sources)]);
 }
 
-/** Delete the sample Vault, its files and the sample thread. Returns how many Vaults went. */
-export async function removeSample(orgId: string, userId: string): Promise<number> {
-  const { removed, keys } = await withOrg(orgId, async (db) => {
-    const files = await db.query<{ storage_key: string }>(
-      "SELECT d.storage_key FROM documents d JOIN vaults v ON v.id = d.vault_id WHERE v.sample AND d.storage_key <> ''",
-    );
-    const v = await db.query("DELETE FROM vaults WHERE sample");
-    await db.query("DELETE FROM chats WHERE sample");
-    if (v.rowCount) await audit(db, orgId, userId, "sample.removed", SAMPLE_VAULT);
-    return { removed: v.rowCount ?? 0, keys: files.rows.map((f) => f.storage_key) };
+/** The whole sample is added within this long of its Vault. */
+const SEED_MINUTES = 10;
+
+/** SQL for the files in Vault $1 that came with the sample and have no newer version. $2 holds their fingerprints, $3 their names. */
+const SAMPLE_DOCS = `SELECT d.id FROM documents d JOIN vaults v ON v.id = d.vault_id
+  WHERE v.id = $1 AND d.version = 1 AND (d.content_hash = ANY($2::text[]) OR (d.filename = ANY($3::text[]) AND d.created_at < v.created_at + make_interval(mins => ${SEED_MINUTES})))`;
+
+/** SQL that is true when Vault $1 holds something that did not come with the sample. */
+const HOLDS_MORE = `SELECT v.matter_id IS NOT NULL
+    OR EXISTS (SELECT 1 FROM documents x WHERE x.vault_id = v.id)
+    OR EXISTS (SELECT 1 FROM review_tables x WHERE x.vault_id = v.id)
+    OR EXISTS (SELECT 1 FROM folders x WHERE x.vault_id = v.id)
+    OR EXISTS (SELECT 1 FROM dms_links x WHERE x.vault_id = v.id)
+    OR EXISTS (SELECT 1 FROM docket_links x WHERE x.vault_id = v.id)
+    OR EXISTS (SELECT 1 FROM upload_items x WHERE x.vault_id = v.id AND x.status IN ('waiting', 'uploaded', 'processing')) AS more
+   FROM vaults v WHERE v.id = $1`;
+
+/**
+ * Delete what came with the sample: its files, review table and thread, and the Vault when nothing else is in it.
+ * A Vault, table or thread that people have added to stays, and becomes an ordinary one.
+ */
+export async function removeSample(orgId: string, userId: string): Promise<{ removed: number; kept: number }> {
+  const { removed, kept, keys } = await withOrg(orgId, async (db) => {
+    // FOR UPDATE: a file that is being added right now waits, so it is not missed.
+    const vaults = (await db.query<{ id: string }>("SELECT id FROM vaults WHERE sample FOR UPDATE")).rows;
+    const done = await vaults.reduce<Promise<{ gone: boolean; keys: string[] }[]>>(async (prev, v) => [...(await prev), await clearSampleVault(db, v.id)], Promise.resolve([]));
+    await db.query("DELETE FROM chats c WHERE c.sample AND (SELECT count(*) FROM messages m WHERE m.chat_id = c.id) <= $1", [SAMPLE_MESSAGES]);
+    await db.query("UPDATE chats SET sample = false WHERE sample");
+    const gone = done.filter((d) => d.gone).length;
+    if (done.length) await audit(db, orgId, userId, "sample.removed", SAMPLE_VAULT, { vaultsKept: done.length - gone });
+    return { removed: gone, kept: done.length - gone, keys: done.flatMap((d) => d.keys) };
   });
   await Promise.all(keys.map((k) => deleteFile(k)));
-  return removed;
+  return { removed, kept };
+}
+
+async function clearSampleVault(db: Db, vaultId: string): Promise<{ gone: boolean; keys: string[] }> {
+  // The table goes only while it has the sample's own columns and files.
+  const own = [vaultId, SAMPLE_FILES.map((f) => contentHash(Buffer.from(f.text))), SAMPLE_FILES.map((f) => f.filename)];
+  await db.query(
+    `DELETE FROM review_tables t WHERE t.vault_id = $1 AND t.name = $4
+        AND (SELECT array_agg(c.label ORDER BY c.position) FROM review_columns c WHERE c.table_id = t.id) = $5::text[]
+        AND NOT EXISTS (SELECT 1 FROM review_cells x JOIN review_columns c ON c.id = x.column_id WHERE c.table_id = t.id AND x.document_id NOT IN (${SAMPLE_DOCS}))`,
+    [...own, SAMPLE_TABLE, SAMPLE_COLUMNS.map((c) => c.label)],
+  );
+  const files = await db.query<{ storage_key: string }>(`DELETE FROM documents WHERE id IN (${SAMPLE_DOCS}) RETURNING storage_key`, own);
+  const more = (await db.query<{ more: boolean }>(HOLDS_MORE, [vaultId])).rows[0].more;
+  await db.query(more ? "UPDATE vaults SET sample = false WHERE id = $1" : "DELETE FROM vaults WHERE id = $1", [vaultId]);
+  return { gone: !more, keys: files.rows.map((f) => f.storage_key).filter(Boolean) };
 }
 
 export async function hasSample(db: Db): Promise<string | null> {
