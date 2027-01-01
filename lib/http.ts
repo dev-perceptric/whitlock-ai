@@ -8,6 +8,7 @@ import { assertSwitchOn } from "./orgs";
 import { assertCostlyLimit, RateLimitError } from "./costly";
 import { reportError } from "./error-report";
 import { AiError } from "./ai";
+import { parseJson } from "./parse-json";
 
 const BAD_GATEWAY = 502;
 const SERVER_ERROR = 500;
@@ -79,7 +80,7 @@ export function errorResponse(err: unknown, req?: Request) {
 
 export async function readJson<T = Record<string, unknown>>(req: Request): Promise<T> {
   try {
-    return (await req.json()) as T;
+    return parseJson(await req.text()) as T;
   } catch {
     throw new HttpError(400, "Request body must be JSON.");
   }

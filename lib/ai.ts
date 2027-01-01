@@ -155,6 +155,20 @@ export function earlierNote(earlier: Source[]): string {
   return earlier.length ? `Passages cited earlier in this conversation. You can cite them again by number:\n\n${formatSources(earlier)}\n\n` : "";
 }
 
+type LiveStream = { currentMessage: Anthropic.Beta.BetaMessage | undefined };
+const CHARS_PER_TOKEN = 4;
+
+/**
+ * Count the tokens of an answer that ended early, by Stop or a lost connection. Anthropic sends the
+ * final output count only at the end, so what was written so far is estimated from its length.
+ */
+export async function trackCutOff(stream: LiveStream | undefined): Promise<void> {
+  const so = stream?.currentMessage;
+  if (!so) return;
+  const chars = so.content.reduce((n, b) => n + (b.type === "text" ? b.text.length : b.type === "thinking" ? b.thinking.length : 0), 0);
+  await trackUsage({ ...so.usage, output_tokens: Math.max(so.usage.output_tokens, Math.ceil(chars / CHARS_PER_TOKEN)) });
+}
+
 /**
  * Stream an answer. onText gets each new piece of text as it arrives.
  * Returns the full answer. If the AI declines at the end, throws AiError and
@@ -183,6 +197,7 @@ export async function streamChat(
     }
     return text;
   }
+  const live: { stream?: LiveStream } = {};
   try {
     await guardUsage();
     const stream = claude().beta.messages.stream({
@@ -194,17 +209,20 @@ export async function streamChat(
       fallbacks: "default",
       messages: buildMessages(history, question, sources, mode, more.earlier),
     }, { signal: more.signal });
+    live.stream = stream;
     stream.on("text", (delta) => {
       written.text += delta;
       onText(delta);
     });
     const res = await stream.finalMessage();
+    live.stream = undefined;
     await trackUsage(res.usage);
     checkStop(res.stop_reason);
     const text = textOf(res.content);
     if (!text) throw new AiError("The AI returned an empty answer. Try again.");
     return text;
   } catch (err) {
+    await trackCutOff(live.stream);
     if (more.signal?.aborted) return written.text;
     friendly(err);
   }

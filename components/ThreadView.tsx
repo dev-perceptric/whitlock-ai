@@ -41,7 +41,7 @@ import { CitationCheck } from "./CitationCheck";
 import { PlanCard, planActive, TaskNotes, type PlanData, type UsageNow } from "./PlanCard";
 import type { Speed } from "./Composer";
 import { copyText, MAX_QUOTE_CHARS, type AnswerNotes, type ChatFile } from "@/lib/chat-answer";
-import { confirmBox } from "./Confirm";
+import { confirmBox, noticeBox } from "./Confirm";
 
 export type Source = {
   n: number;
@@ -63,7 +63,11 @@ type FirstMessage = { message: string; mode: Mode; sources?: OutsideSources; spe
 /** What a question brings along: files, and the part of an answer it is about. */
 type About = { files?: ChatFile[]; quote?: string };
 const POLL_MS = 2500;
-type Retry = { question: string; mode: Mode; sources?: OutsideSources; speed?: Speed; about?: About };
+type Retry = { question: string; mode: Mode; sources?: OutsideSources; speed?: Speed; about?: About; plan?: boolean };
+/** A question whose connection dropped, and the messages that were on the page before it. */
+type Lost = { retry: Retry; before: Set<string> };
+/** An error the server explained, as opposed to a lost connection. */
+class ServerError extends Error {}
 
 type Props = {
   chat: {
@@ -121,6 +125,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   const [copied, setCopied] = useState("");
   const [shared, setShared] = useState(chat.shared);
   const abort = useRef<AbortController | null>(null);
+  const lost = useRef<Lost | null>(null);
   const bottom = useRef<HTMLDivElement>(null);
   const started = useRef(false);
 
@@ -156,14 +161,23 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     return () => clearInterval(t);
   }, [activeIds, latestPlan, chat.id]);
 
-  // The page was refreshed while an answer was being written: wait for it, then show it.
+  // The page was refreshed, or the connection dropped, while an answer was being written: wait for it, then show it.
   useEffect(() => {
     if (!catchingUp) return;
     const t = setInterval(async () => {
       try {
         const r = await api<{ running: boolean; messages: Message[] }>(`/api/chats/${chat.id}`);
         if (r.running) return;
-        setMessages(r.messages);
+        const was = lost.current;
+        lost.current = null;
+        // When the question is not in the thread, it never reached the server. It stays on the page and can be sent again.
+        if (was && !r.messages.some((m) => m.role === "user" && m.content === was.retry.question && !was.before.has(m.id))) {
+          setError("The connection was lost before your question was sent.");
+          setRetry(was.retry);
+        } else {
+          setError("");
+          setMessages(r.messages);
+        }
         setCatchingUp(false);
       } catch {
         // Try again on the next tick.
@@ -198,13 +212,19 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
 
   async function startPlan(question: string, mode: Mode, sources: OutsideSources | undefined, speed: Speed, about: About) {
     setError("");
+    setRetry(null);
+    setStopping(false);
+    const last = messages.at(-1);
+    const again = last?.role === "user" && last.content === question;
     setPending({ question, about, steps: [{ text: "Writing a plan", done: false }], text: "" });
     try {
       const r = await api<{ plan: PlanData }>(`/api/chats/${chat.id}/plans`, { body: { message: question, mode, sources, speed, ...aboutBody(about) } });
-      setMessages((m) => [...m, { id: r.plan.message_id ?? `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], notes: about, mode }]);
+      setMessages((m) => [...(again ? m.slice(0, -1) : m), { id: r.plan.message_id ?? `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], notes: about, mode }]);
       setPlans((all) => [...all, r.plan]);
     } catch (err) {
+      if (!again) setMessages((m) => [...m, { id: `u-${Date.now()}`, role: "user", content: question, sources: [], steps: [], notes: about, mode }]);
       setError((err as Error).message);
+      setRetry({ question, mode, sources, speed, about, plan: true });
     } finally {
       setPending(null);
     }
@@ -256,6 +276,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       }
       if (ev.type === "done") {
         state.finished = true;
+        abort.current = null;
         setLastSteps(state.steps.map((s) => ({ ...s, done: true })));
         setMessages((m) => [
           ...m,
@@ -265,7 +286,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
         setPending(null);
       }
       if (ev.type === "title") setTitle(ev.title);
-      if (ev.type === "error") throw new Error(ev.error);
+      if (ev.type === "error") throw new ServerError(ev.error);
     };
     try {
       const res = await fetch(`/api/chats/${chat.id}/stream`, {
@@ -276,20 +297,31 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
       });
       if (!res.ok || !res.body) {
         const data = (await res.json().catch(() => null)) as { error?: string } | null;
-        throw new Error(data?.error ?? plainError(res.status));
+        throw new ServerError(data?.error ?? plainError(res.status));
       }
       await readLines(res.body, (line) => handle(JSON.parse(line) as StreamEvent));
       if (!state.finished) throw new Error("The answer stopped early. Please try again.");
     } catch (err) {
       const stopped = (err as Error).name === "AbortError";
+      const retryThis = { question, mode, sources, speed, about };
       if (!state.finished) {
         setMessages((m) => [...m, ...asked]);
-        setError(stopped ? "Stopped." : (err as Error).message);
-        setRetry({ question, mode, sources, speed, about });
+        if (stopped || err instanceof ServerError) {
+          setError(stopped ? "Stopped." : (err as Error).message);
+          setRetry(retryThis);
+        } else {
+          // The server goes on without us, so look for the answer there before offering to ask again.
+          lost.current = { retry: retryThis, before: new Set((again ? messages.slice(0, -1) : messages).map((m) => m.id)) };
+          setError("The connection was lost. Whitlock is checking for your answer.");
+          setCatchingUp(true);
+        }
       }
     } finally {
-      abort.current = null;
-      setPending(null);
+      // A follow-up may already be on the page while this request was waiting for the thread's title.
+      if (abort.current === ctrl) {
+        abort.current = null;
+        setPending(null);
+      }
       router.refresh();
     }
   }
@@ -315,13 +347,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
   function cite(m: Message) {
     return (n: number, key: string) => {
       const s = m.sources.find((x) => x.n === n);
-      if (!s) {
-        return (
-          <span key={key} className="cite">
-            {n}
-          </span>
-        );
-      }
+      if (!s) return null;
       const where = s.url ? s.url : `${s.filename}, page ${s.page}`;
       return (
         <button key={key} className={`cite ${s.url ? "web" : ""}`} onClick={() => openSource(s, m.sources)} title={where}>
@@ -347,16 +373,26 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
 
   async function remove() {
     if (!(await confirmBox("Delete this thread?", "Delete"))) return;
-    await api(`/api/chats/${chat.id}`, { method: "DELETE" });
+    try {
+      await api(`/api/chats/${chat.id}`, { method: "DELETE" });
+    } catch (err) {
+      await noticeBox((err as Error).message);
+      return;
+    }
     router.push("/chat");
     router.refresh();
   }
 
   async function toggleShare() {
     const next = !shared;
-    await api(`/api/chats/${chat.id}`, { method: "PATCH", body: { shared: next } });
-    setShared(next);
     setMenu(false);
+    try {
+      await api(`/api/chats/${chat.id}`, { method: "PATCH", body: { shared: next } });
+    } catch (err) {
+      await noticeBox((err as Error).message);
+      return;
+    }
+    setShared(next);
     if (next) await copy("link", window.location.href);
   }
 
@@ -479,10 +515,17 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                 <div className="msg-ai" key={m.id}>
                   {m.steps.length > 0 && <StepList steps={m.steps} />}
                   <div id={`answer-${m.id}`}>
-                    <Markdown text={m.content} cite={cite(m)} />
+                    <Markdown text={m.content} cite={cite(m)} known={new Set(m.sources.map((s) => s.n))} />
                   </div>
+                  {typeof m.edited === "string" && (
+                    // The person's version, kept out of sight so that Copy can take it with its headings and tables.
+                    <div id={`edited-${m.id}`} hidden>
+                      <Markdown text={m.edited} cite={cite(m)} known={new Set(m.sources.map((s) => s.n))} />
+                    </div>
+                  )}
                   {!!m.notes?.cards?.length && <WorkCards cards={m.notes.cards} readOnly={readOnly} onOpen={openFile} />}
                   {m.notes?.stopped && <div className="muted small">{m.content ? "You stopped this answer, so it may be incomplete." : "You stopped this answer before it began."}</div>}
+                  {m.notes?.memory && <div className="muted small">{m.notes.memory}</div>}
                   {!!m.notes?.badQuotes?.length && <BadQuotes quotes={m.notes.badQuotes} />}
                   {!!m.notes?.choices?.length && !readOnly && m.id === messages.at(-1)?.id && !pending && (
                     <div className="row wrap ask-choices" data-testid="ask-choices">
@@ -495,7 +538,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                     </div>
                   )}
                   <div className="tools">
-                    <button className="icon-btn" onClick={() => copy(m.id, copyText(m.content, m.sources), answerHtml(m))} aria-label="Copy answer with its sources" title="Copy with sources">
+                    <button className="icon-btn" onClick={() => copy(m.id, copyText(m.edited ?? m.content, m.sources), answerHtml(m))} aria-label="Copy answer with its sources" title="Copy with sources">
                       {copied === m.id ? <Check size={15} /> : <Copy size={15} />}
                     </button>
                     <button className="btn ghost sm" onClick={() => openDraft(m)} title="Open as a document">
@@ -503,7 +546,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
                     </button>
                     {chat.matter_id && m.mode === "draft" && !readOnly && <AddToSpace matterId={chat.matter_id} kind="draft" id={m.id} small />}
                     {allowed.caselaw && m.mode === "draft" && <CitationCheck text={m.edited ?? m.content} small />}
-                    <TranslateText text={m.content} small />
+                    <TranslateText text={m.edited ?? m.content} small />
                   </div>
                 </div>
               ),
@@ -549,7 +592,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
             {canRetry && (
               <div className="row">
                 {!error && <span className="muted small">This question was not answered.</span>}
-                <button className="btn secondary sm" onClick={() => send(canRetry.question, canRetry.mode, canRetry.sources, canRetry.speed, false, canRetry.about)} data-testid="retry-answer">
+                <button className="btn secondary sm" onClick={() => send(canRetry.question, canRetry.mode, canRetry.sources, canRetry.speed, canRetry.plan, canRetry.about)} data-testid="retry-answer">
                   <RotateCcw size={14} /> Try again
                 </button>
               </div>
@@ -562,7 +605,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
           <div className="thread-composer">
             <div className="assist-col">
               <Composer
-                onSend={(t, o) => send(t, o.mode, o.sources, o.speed, o.plan, { files: o.files, quote: o.quote })}
+                onSend={(t, o) => void send(t, o.mode, o.sources, o.speed, o.plan, { files: o.files, quote: o.quote })}
                 quote={quote}
                 onQuoteDone={() => setQuote("")}
                 canPlan
@@ -694,7 +737,7 @@ function BadQuotes({ quotes }: { quotes: string[] }) {
 
 /** The answer as it looks on the page, with its citation buttons as plain [1] marks and its sources listed below. */
 function answerHtml(m: Message): string {
-  const shown = document.getElementById(`answer-${m.id}`);
+  const shown = document.getElementById(typeof m.edited === "string" ? `edited-${m.id}` : `answer-${m.id}`);
   if (!shown) return "";
   const box = document.createElement("div");
   box.append(...Array.from(shown.cloneNode(true).childNodes));

@@ -27,7 +27,8 @@ const MAX_ROWS = 200;
 // https://regex101.com/?regex=%5E%5Cd%7B4%7D-%5Cd%7B2%7D-%5Cd%7B2%7D%24&testString=2026-12-19
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
-const day = (v: unknown) => (typeof v === "string" && DAY.test(v) && !Number.isNaN(Date.parse(v)) ? v : "");
+/** A real day, or "". Date.parse moves February 30 into March, so the day must read back the same. */
+const day = (v: unknown) => (typeof v === "string" && DAY.test(v) && !Number.isNaN(Date.parse(v)) && new Date(v).toISOString().startsWith(v) ? v : "");
 
 /** Read filters from the page's search params, dropping anything malformed. */
 export function readFilters(sp: Record<string, string | string[] | undefined>): HistoryFilters {

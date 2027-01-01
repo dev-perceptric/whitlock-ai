@@ -30,7 +30,7 @@ test("quote checking allows curly marks, dots, changed letters and the person's 
 
 test("source numbers are tidied to 1, 2, 3 in the order they are used", () => {
   const r = tidyCitations("First [7]. Then [3][7]. Unknown [9].", [lease, src(7, "NDA.pdf", "x")]);
-  assert.equal(r.content, "First [1]. Then [2][1]. Unknown.");
+  assert.equal(r.content, "First [1]. Then [2][1]. Unknown [9].", "a number with no source stays as text");
   assert.deepEqual(r.sources.map((s) => [s.n, s.filename]), [[1, "NDA.pdf"], [2, "Lease.pdf"]]);
 });
 

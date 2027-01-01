@@ -3,7 +3,7 @@ import { openBilling, syncSeats } from "./billing";
 import { enqueue, registerJob, startWorker } from "./jobs";
 import { runWorkflowJob } from "./workflows";
 import { rerunCell, runReviewJob, type CellRef } from "./review";
-import { runPlanJob } from "./task-plans";
+import { planJobFailed, runPlanJob } from "./task-plans";
 import { ocrDocument, ocrFailed } from "./ocr";
 import { uploadBackups } from "./backups";
 import { syncOrg } from "./connectors";
@@ -50,6 +50,7 @@ registerJob("embed", {
 
 registerJob("task-plan", {
   run: (job) => inScope({ planId: id(job.payload.planId) }, () => runPlanJob(job.org_id ?? "", id(job.payload.planId))),
+  failed: (job) => planJobFailed(job.org_id ?? "", id(job.payload.planId)),
 });
 
 registerJob("review", {

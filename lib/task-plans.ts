@@ -6,6 +6,8 @@ import { audit } from "./audit";
 import { aiMode, AiError, checkStop, claude, effortFor, escapeAttr, FALLBACK_BETA, friendly, MODEL, type ChatMode, type Source, type Speed } from "./ai";
 import { demoResearch, runAgent, storedSources, type AgentStep } from "./agent";
 import { canSeeVault } from "./access";
+import { goodQuotes } from "./chat-answer";
+import { endRun, startRun } from "./chat-runs";
 import { citedOnly, getChat, getSharedChat, questionNotes, type AskExtra } from "./chats";
 import { threadFiles } from "./chat-files";
 import { askText, type AnswerNotes, type ChatFile } from "./chat-answer";
@@ -42,7 +44,7 @@ const BULLET = 2;
 
 export type PlanAction = "agent" | "list" | "table" | "memo";
 export type StepStatus = "todo" | "running" | "done" | "failed";
-export type PlanStep = { title: string; detail: string; action: PlanAction; status: StepStatus; output: string; tokens: number };
+export type PlanStep = { title: string; detail: string; action: PlanAction; status: StepStatus; output: string; tokens: number; /** Quoted wording that is in none of the sources. */ badQuotes?: string[] };
 export type PlanStatus = "draft" | "queued" | "running" | "stopping" | "stopped" | "done" | "failed";
 export type PlanNotes = { files: string[]; facts: { step: number; text: string }[]; questions: string[] };
 
@@ -127,7 +129,7 @@ async function filesIn(db: Db, vaultId: string | null, attached: ChatFile[] = []
   return r.rows;
 }
 
-async function draftSteps(orgId: string, question: string, vault: { id: string; name: string } | null, attached: ChatFile[], outside: OutsideSources, speed: Speed): Promise<PlanStep[]> {
+async function draftSteps(orgId: string, question: string, vault: { id: string; name: string } | null, attached: ChatFile[], outside: OutsideSources, speed: Speed, signal: AbortSignal): Promise<PlanStep[]> {
   if (aiMode() === "demo") return demoPlan(question, vault);
   const files = vault ? await withOrg(orgId, (db) => filesIn(db, vault.id)) : [];
   const have = [
@@ -152,7 +154,7 @@ async function draftSteps(orgId: string, question: string, vault: { id: string; 
         `Write ${FEWEST_DRAFTED} to ${MAX_STEPS - ROOM_FOR_EDITS} short steps. Each step has a plain title and one or two sentences of detail: which files or sources to read and what to look for. ` +
         "The last step always writes the final answer or document. Use plain words."),
       messages: [{ role: "user", content: `<task>${escapeAttr(question)}</task>\n\nAvailable: ${have.join("; ") || "general knowledge only"}.` }],
-    });
+    }, { signal });
     await trackUsage(res.usage);
     checkStop(res.stop_reason);
     const steps = (res.parsed_output?.steps ?? []).filter((s) => s.title.trim()).slice(0, MAX_STEPS);
@@ -199,7 +201,18 @@ export async function createPlan(
   const notes = await questionNotes(orgId, userId, opts);
   const earlier = await threadFiles(orgId, userId, chatId);
   const attached = [...earlier, ...(notes.files ?? []).filter((f) => !earlier.some((e) => e.id === f.id))];
-  const steps = await draftSteps(orgId, askText(question, { quote: notes.quote }), vault, attached, outside, opts.speed);
+  // Writing a plan counts as an answer: one at a time in a thread, and Stop ends it.
+  const signal = startRun(chatId);
+  let steps: PlanStep[];
+  try {
+    steps = await draftSteps(orgId, askText(question, { quote: notes.quote }), vault, attached, outside, opts.speed, signal);
+  } catch (err) {
+    if (!signal.aborted) throw err;
+    steps = [];
+  } finally {
+    endRun(chatId);
+  }
+  if (signal.aborted) throw new HttpError(CONFLICT, "Stopped.");
   return withOrg(orgId, (db) => insertPlan(db, orgId, userId, chatId, { question, kind: "custom", steps, outside, speed: opts.speed, mode: opts.mode, notes }));
 }
 
@@ -302,8 +315,8 @@ export async function resumePlan(orgId: string, userId: string, planId: string):
 // Running a plan (background job)
 // ---------------------------------------------------------------------------
 
-type StepResult = { output: string; sources: Source[]; agentSteps: AgentStep[]; files: string[]; tableId?: string; memo?: { id: string; filename: string } };
-type RunCtx = { orgId: string; userId: string; plan: PlanRow; vault: { id: string; name: string } | null; about: AnswerNotes; attached: ChatFile[]; last: boolean; index: number };
+type StepResult = { output: string; sources: Source[]; agentSteps: AgentStep[]; files: string[]; tableId?: string; memo?: { id: string; filename: string }; badQuotes?: string[] };
+type RunCtx = { orgId: string; userId: string; plan: PlanRow; vault: { id: string; name: string } | null; about: AnswerNotes; /** The person asked for a draft. */ draft: boolean; attached: ChatFile[]; last: boolean; index: number };
 
 const OPEN_QUESTIONS = "open questions";
 const NONE = new Set(["none", "none."]);
@@ -397,12 +410,16 @@ async function research(ctx: RunCtx): Promise<StepResult> {
     extraSystem: STEP_RULES,
     history: [],
     question: stepPrompt(ctx),
+    said: saidInPlan(plan),
     mode: "ask",
     emit: () => undefined,
   });
   const fresh = r.sources.slice(plan.sources.length);
-  return { output: r.answer, sources: r.sources, agentSteps: r.steps, files: Array.from(new Set(fresh.map((s) => s.filename))) };
+  return { output: r.answer, sources: r.sources, agentSteps: r.steps, files: Array.from(new Set(fresh.map((s) => s.filename))), badQuotes: r.badQuotes };
 }
+
+/** What a step may quote without a source: the person's question, and quotes earlier steps found in the files. */
+const saidInPlan = (plan: PlanRow) => [plan.question, ...(plan.sources.length ? plan.steps.flatMap((s) => goodQuotes(s.output, s.badQuotes)) : [])].join("\n");
 
 function demoMemo(plan: PlanRow): string {
   const facts = plan.notes.facts.map((f) => `- ${f.text}`).join("\n");
@@ -413,7 +430,7 @@ function demoMemo(plan: PlanRow): string {
 
 async function writeAnswer(ctx: RunCtx): Promise<StepResult> {
   const { plan } = ctx;
-  const draft = plan.kind === "dd_memo" || plan.steps[ctx.index].action === "memo";
+  const memoStep = plan.kind === "dd_memo" || plan.steps[ctx.index].action === "memo";
   const answer =
     aiMode() === "demo"
       ? { answer: demoMemo(plan), sources: plan.sources, steps: [] as AgentStep[] }
@@ -427,13 +444,14 @@ async function writeAnswer(ctx: RunCtx): Promise<StepResult> {
           extraSystem: ANSWER_RULES,
           history: [],
           question: stepPrompt(ctx),
-          mode: draft ? "draft" : "ask",
+          said: saidInPlan(plan),
+          mode: memoStep || ctx.draft ? "draft" : "ask",
           emit: () => undefined,
         });
   const memoTitle = plan.kind === "dd_memo" ? "Due diligence memo" : "Plan memo";
-  const memo = draft && ctx.vault ? await saveMemo(ctx.orgId, ctx.userId, ctx.vault.id, memoTitle, answer.answer) : null;
+  const memo = memoStep && ctx.vault ? await saveMemo(ctx.orgId, ctx.userId, ctx.vault.id, memoTitle, answer.answer) : null;
   const saved = memo ? `\n\n_Saved to ${ctx.vault?.name} as ${memo.filename}._` : "";
-  return { output: answer.answer + saved, sources: storedSources(answer.sources), agentSteps: answer.steps, files: [], memo: memo ?? undefined };
+  return { output: answer.answer + saved, sources: storedSources(answer.sources), agentSteps: answer.steps, files: [], memo: memo ?? undefined, badQuotes: answer.badQuotes };
 }
 
 async function save(orgId: string, planId: string, sets: string, args: unknown[]): Promise<PlanRow> {
@@ -468,11 +486,11 @@ export async function runPlanJob(orgId: string, planId: string): Promise<void> {
   const vault = chat.vault_id ? { id: chat.vault_id, name: chat.vault_name ?? "the Vault" } : null;
   await save(orgId, planId, "status = 'running', started_at = COALESCE(started_at, now())", []);
   const attached = await threadFiles(orgId, userId, plan.chat_id);
-  const about = await withOrg(orgId, async (db) => (await db.query<{ notes: AnswerNotes }>("SELECT notes FROM messages WHERE id = $1", [plan.message_id])).rows[0]?.notes ?? {});
-  await inOrg(orgId, () => runFrom(orgId, userId, planId, { vault, about, attached, title: chat.title }), userId);
+  const asked = await withOrg(orgId, async (db) => (await db.query<{ notes: AnswerNotes; mode: ChatMode }>("SELECT notes, mode FROM messages WHERE id = $1", [plan.message_id])).rows[0]);
+  await inOrg(orgId, () => runFrom(orgId, userId, planId, { vault, about: asked?.notes ?? {}, draft: asked?.mode === "draft", attached, title: chat.title }), userId);
 }
 
-async function runFrom(orgId: string, userId: string, planId: string, chat: Pick<RunCtx, "vault" | "about" | "attached"> & { title: string }): Promise<void> {
+async function runFrom(orgId: string, userId: string, planId: string, chat: Pick<RunCtx, "vault" | "about" | "draft" | "attached"> & { title: string }): Promise<void> {
   const plan = await withOrg(orgId, (db) => loadPlan(db, planId));
   if (!plan) return;
   if (plan.status === "stopping" || plan.status === "stopped") {
@@ -480,25 +498,26 @@ async function runFrom(orgId: string, userId: string, planId: string, chat: Pick
     return;
   }
   const i = plan.current;
-  if (i >= plan.steps.length) return;
+  // Every step is done, but the answer was not posted before the last run ended.
+  if (i >= plan.steps.length) return postAnswer(orgId, userId, planId, chat);
   const last = i === plan.steps.length - 1;
   await save(orgId, planId, "steps = $2", [JSON.stringify(withStep(plan.steps, i, { status: "running", output: "" }))]);
   try {
-    const { result, tokens } = await withTally(() => actions[plan.steps[i].action]({ orgId, userId, plan, vault: chat.vault, about: chat.about, attached: chat.attached, last, index: i }));
+    const { result, tokens } = await withTally(() => actions[plan.steps[i].action]({ orgId, userId, plan, vault: chat.vault, about: chat.about, draft: chat.draft, attached: chat.attached, last, index: i }));
     const found = last ? { facts: [], questions: [] } : notesFrom(result.output);
     const notes: PlanNotes = {
       files: Array.from(new Set([...plan.notes.files, ...result.files])),
       facts: [...plan.notes.facts, ...found.facts.map((text) => ({ step: i + 1, text }))],
       questions: Array.from(new Set([...plan.notes.questions, ...found.questions])),
     };
-    const steps = withStep(plan.steps, i, { status: "done", output: result.output, tokens });
+    const steps = withStep(plan.steps, i, { status: "done", output: result.output, tokens, ...(result.badQuotes?.length && { badQuotes: result.badQuotes }) });
     await save(
       orgId,
       planId,
       "steps = $2, current = $3, notes = $4, sources = $5, agent_steps = $6, tokens = tokens + $7, table_id = COALESCE($8, table_id), memo_id = COALESCE($9, memo_id)",
       [JSON.stringify(steps), i + 1, JSON.stringify(notes), JSON.stringify(result.sources), JSON.stringify([...plan.agent_steps, ...result.agentSteps]), tokens, result.tableId ?? null, result.memo?.id ?? null],
     );
-    if (last) return finish(orgId, userId, planId, result, chat.title);
+    if (last) return postAnswer(orgId, userId, planId, chat);
     return runFrom(orgId, userId, planId, chat);
   } catch (err) {
     const known = err instanceof AiError || err instanceof HttpError;
@@ -508,13 +527,32 @@ async function runFrom(orgId: string, userId: string, planId: string, chat: Pick
   }
 }
 
-async function finish(orgId: string, userId: string, planId: string, result: StepResult, title: string): Promise<void> {
+/** Put the finished plan's answer in the thread. When that fails, the plan can be resumed and only this is tried again. */
+async function postAnswer(orgId: string, userId: string, planId: string, chat: { title: string; draft: boolean }): Promise<void> {
+  try {
+    await finish(orgId, userId, planId, chat);
+  } catch (err) {
+    console.error("plan answer", err);
+    await save(orgId, planId, "status = 'failed', error = $2", ["The answer is ready, but it couldn't be added to the thread. Resume the plan to try again."]);
+  }
+}
+
+/** The job ended without saving how the plan went, so let the person resume it. */
+export async function planJobFailed(orgId: string, planId: string): Promise<void> {
+  await withOrg(orgId, (db) =>
+    db.query("UPDATE task_plans SET status = 'failed', error = $2, updated_at = now() WHERE id = $1 AND status = ANY($3)", [planId, "The plan was interrupted. You can resume it.", ACTIVE]),
+  );
+}
+
+async function finish(orgId: string, userId: string, planId: string, { title, draft }: { title: string; draft: boolean }): Promise<void> {
   const plan = await withOrg(orgId, (db) => loadPlan(db, planId));
-  if (!plan) return;
+  const answer = plan?.steps.at(-1);
+  if (!plan || !answer || plan.answer_id) return;
+  const notes: AnswerNotes = answer.badQuotes?.length ? { badQuotes: answer.badQuotes } : {};
   await withOrg(orgId, async (db) => {
     const m = await db.query<{ id: string }>(
-      "INSERT INTO messages (org_id, chat_id, role, content, sources, steps, mode) VALUES ($1, $2, 'assistant', $3, $4, $5, $6) RETURNING id",
-      [orgId, plan.chat_id, result.output, JSON.stringify(citedOnly(result.output, result.sources)), JSON.stringify(plan.agent_steps), plan.kind === "dd_memo" ? "draft" : "ask"],
+      "INSERT INTO messages (org_id, chat_id, role, content, sources, steps, mode, notes) VALUES ($1, $2, 'assistant', $3, $4, $5, $6, $7) RETURNING id",
+      [orgId, plan.chat_id, answer.output, JSON.stringify(citedOnly(answer.output, plan.sources)), JSON.stringify(plan.agent_steps), plan.kind === "dd_memo" || draft ? "draft" : "ask", JSON.stringify(notes)],
     );
     await db.query("UPDATE task_plans SET status = 'done', answer_id = $2, finished_at = now(), updated_at = now() WHERE id = $1", [planId, m.rows[0].id]);
     await db.query("UPDATE chats SET updated_at = now() WHERE id = $1", [plan.chat_id]);

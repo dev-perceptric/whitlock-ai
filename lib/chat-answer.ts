@@ -1,5 +1,6 @@
 import type { Source } from "./ai";
 import { asData, escapeAttr } from "./as-data";
+import { isCiteMark } from "./cite-marks";
 import type { RuleResult } from "./playbooks";
 import type { PlannedEdit } from "./redline";
 import { fold } from "./textmatch";
@@ -9,6 +10,8 @@ import { fold } from "./textmatch";
 /** Extra facts kept with an answer. */
 export type AnswerNotes = {
   stopped?: boolean;
+  /** Why a "remember ..." note was not saved, or not saved in full. */
+  memory?: string;
   /** Quoted wording that is in none of the sources. */
   badQuotes?: string[];
   /** The answer is a question for the person, with these choices. */
@@ -65,19 +68,15 @@ export function askText(text: string, notes: Pick<AnswerNotes, "quote" | "files"
 }
 
 type Turn = { role: "user" | "assistant"; content: string; sources: Source[] };
+type NotedTurn = Turn & { notes: AnswerNotes };
 
 // A citation mark. In "see [2][14]" it matches "[2]" and "[14]"; rejects "[a]".
 // https://regex101.com/?regex=%5C%5B(%5Cd%7B1%2C3%7D)%5C%5D&flags=g&testString=see%20%5B2%5D%5B14%5D%20and%20%5Ba%5D
 const CITE = /\[(\d{1,3})\]/g;
-// Spaces before a citation mark, plus the mark. Matches " [9]" in "Unknown [9]."; rejects "[a]".
-// https://regex101.com/?regex=%20*%5C%5B(%5Cd%7B1%2C3%7D)%5C%5D&flags=g&testString=Unknown%20%5B9%5D.%20%5Ba%5D
-const SPACED_CITE = / *\[(\d{1,3})\]/g;
-// The words before a paragraph number in a case citation. Matches "at" in "UKSC 5 at"; rejects "that".
-// https://regex101.com/?regex=%5Cb(at%7Cparas%3F%7Cparagraphs%3F)%24&flags=i&testString=UKSC%205%20at
-const PINPOINT = /\b(at|paras?|paragraphs?)$/i;
-// Quoted wording on one line. Matches “the notice period” and "the notice period"; rejects a lone ".
-// https://regex101.com/?regex=%E2%80%9C(%5B%5E%E2%80%9C%E2%80%9D%5Cn%5D%2B)%E2%80%9D%7C%22(%5B%5E%22%5Cn%5D%2B)%22&flags=g&testString=%E2%80%9Cthe%20notice%20period%E2%80%9D%20and%20%22x%20y%22
-const QUOTED = /“([^“”\n]+)”|"([^"\n]+)"/g;
+// Quoted wording on one line, with any quoted terms inside it. Matches “the notice period”, “pay the “Base Rent” monthly”
+// and "the notice period"; rejects a lone ".
+// https://regex101.com/?regex=%E2%80%9C((%3F%3A%5B%5E%E2%80%9C%E2%80%9D%5Cn%5D%7C%E2%80%9C%5B%5E%E2%80%9C%E2%80%9D%5Cn%5D*%E2%80%9D)%2B)%E2%80%9D%7C%22(%5B%5E%22%5Cn%5D%2B)%22&flags=g&testString=%E2%80%9Cpay%20the%20%E2%80%9CBase%20Rent%E2%80%9D%20monthly%E2%80%9D%20and%20%22x%20y%22
+const QUOTED = /“((?:[^“”\n]|“[^“”\n]*”)+)”|"([^"\n]+)"/g;
 // Where a writer changed or cut a quote. Matches "..." and "[T]"; rejects "(T)" and ".".
 // https://regex101.com/?regex=%5C.%7B3%2C%7D%7C%E2%80%A6%7C%5C%5B%5B%5E%5C%5D%5D*%5C%5D&flags=g&testString=%5BT%5Dhe%20rent%20...%20due.
 const CHANGED = /\.{3,}|…|\[[^\]]*\]/g;
@@ -90,20 +89,40 @@ const MIN_QUOTE_WORDS = 5;
 const MAX_BAD_QUOTES = 10;
 const COPY_QUOTE_CHARS = 300;
 
+/** Quoted wording long enough to check, with the text that follows it. */
+const quotesIn = (answer: string) =>
+  Array.from(answer.matchAll(QUOTED), (m) => ({ quote: m[1] ?? m[2], after: answer.slice(m.index + m[0].length) })).filter(({ quote }) => quote.trim().split(" ").length >= MIN_QUOTE_WORDS);
+
+/** The quotes of an answer that were checked and found, so a later answer may repeat them. */
+export function goodQuotes(answer: string, bad: string[] = []): string[] {
+  // A full list may have left some out.
+  if (bad.length >= MAX_BAD_QUOTES) return [];
+  return quotesIn(answer).flatMap(({ quote }) => (bad.includes(quote) ? [] : [quote]));
+}
+
+/**
+ * Wording a new answer may quote without a source: what the person wrote, and quotes from earlier
+ * answers that were found in their sources. Other words of an earlier answer are the AI's own.
+ */
+export function saidSoFar(question: string, turns: NotedTurn[]): string {
+  const earlier = turns.flatMap((t) => (t.role === "user" ? [t.content] : t.sources.length ? goodQuotes(t.content, t.notes.badQuotes) : []));
+  return [question, ...earlier].join("\n");
+}
+
 const plain = (s: string) => fold(s).text.toLowerCase();
 const pieces = (quote: string) => quote.split(CHANGED).map((p) => p.replace(EDGES, "")).filter(Boolean);
 
 /**
  * Look for every quoted passage in the sources. A found quote is saved on its source, so
  * opening the source highlights that exact wording. The others are returned in `bad`.
- * `said` is text the quote may also come from: the person's own question and the thread so far.
+ * `said` is text the quote may also come from (see saidSoFar).
  */
 export function checkQuotes(answer: string, sources: Source[], said: string): { sources: Source[]; bad: string[] } {
   if (!sources.length) return { sources, bad: [] };
   const texts = sources.map((s) => plain(s.text));
   const own = plain(said);
   const has = (text: string, quote: string) => pieces(quote).every((p) => text.includes(plain(p).trim()));
-  const quotes = Array.from(answer.matchAll(QUOTED), (m) => ({ quote: m[1] ?? m[2], after: answer.slice(m.index + m[0].length) })).filter(({ quote }) => quote.trim().split(" ").length >= MIN_QUOTE_WORDS);
+  const quotes = quotesIn(answer);
   const checked = quotes.map(({ quote, after }) => {
     const next = Number(after.match(/\[(\d{1,3})\]/)?.[1]);
     const cited = sources.findIndex((s) => s.n === next);
@@ -121,16 +140,26 @@ export function checkQuotes(answer: string, sources: Source[], said: string): { 
   };
 }
 
-/** Keep the cited sources and number them 1, 2, 3 in the order they are used. Numbers with no source are taken out. */
+const numbersOf = (sources: Source[]) => new Set(sources.map((s) => s.n));
+
+/** The source numbers a text cites, in the order they first appear. */
+export function citedNumbers(text: string, sources: Source[]): Set<number> {
+  const known = numbersOf(sources);
+  return new Set(Array.from(text.matchAll(CITE)).flatMap((m) => (isCiteMark(text, m.index, Number(m[1]), known) ? [Number(m[1])] : [])));
+}
+
+/** Change the number in each citation mark and leave every other bracketed number alone. */
+function renumber(text: string, sources: Source[], to: (n: number) => number): string {
+  const known = numbersOf(sources);
+  return text.replace(CITE, (mark, n: string, at: number) => (isCiteMark(text, at, Number(n), known) ? `[${to(Number(n))}]` : mark));
+}
+
+/** Keep the cited sources and number them 1, 2, 3 in the order they are used. Other bracketed numbers, such as "within [30] days", stay as written. */
 export function tidyCitations(answer: string, sources: Source[]): { content: string; sources: Source[] } {
   if (!sources.length) return { content: answer, sources };
   const known = new Map(sources.map((s) => [s.n, s]));
-  const order = Array.from(new Set(Array.from(answer.matchAll(CITE), (m) => Number(m[1])))).filter((n) => known.has(n));
-  const content = answer.replace(SPACED_CITE, (mark, n: string, at: number) => {
-    const next = order.indexOf(Number(n)) + 1;
-    if (next) return mark.replace(n, String(next));
-    return PINPOINT.test(answer.slice(0, at)) ? mark : "";
-  });
+  const order = Array.from(citedNumbers(answer, sources));
+  const content = renumber(answer, sources, (n) => order.indexOf(n) + 1);
   return { content, sources: order.flatMap((n, i) => (known.has(n) ? [{ ...known.get(n)!, n: i + 1 }] : [])) };
 }
 
@@ -147,7 +176,7 @@ export function carrySources(turns: Turn[]): { history: { role: "user" | "assist
         return [s.n, sources.length];
       }),
     );
-    return { role: t.role, content: map.size ? t.content.replace(CITE, (mark, n: string) => (map.has(Number(n)) ? `[${map.get(Number(n))}]` : mark)) : t.content };
+    return { role: t.role, content: renumber(t.content, t.sources, (n) => map.get(n) ?? n) };
   });
   return { history, sources };
 }
