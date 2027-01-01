@@ -10,6 +10,8 @@ import { NewVault } from "@/components/NewVault";
 
 export const metadata = { title: "Vaults · Whitlock" };
 
+const WHO: Record<string, string> = { private: "Private", matter: "Matter team", firm: "Firm" };
+
 function size(bytes: number) {
   if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
@@ -64,7 +66,7 @@ export default async function VaultsPage() {
                   </MetaItem>
                 )}
                 <MetaItem icon={v.visibility === "private" ? Lock : Users} label="Who can see it">
-                  {v.visibility === "private" ? "Private" : "Firm"}
+                  {WHO[v.visibility] ?? "Private"}
                 </MetaItem>
               </Meta>
               {(v.description || v.types.length > 0) && <div className="tile-desc">{v.description || v.types.slice(0, 3).join(", ")}</div>}

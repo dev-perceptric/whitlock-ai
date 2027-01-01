@@ -6,6 +6,6 @@ import { fileVault } from "@/lib/matters";
 export const PUT = route<{ id: string }>(async (req, ctx, { id }) => {
   const body = await readJson(req);
   const matterId = typeof body.matterId === "string" && body.matterId ? body.matterId : null;
-  await withOrg(ctx.org.id, (db) => fileVault(db, ctx.org.id, ctx.user.id, id, matterId));
-  return json({ ok: true });
+  const unshared = await withOrg(ctx.org.id, (db) => fileVault(db, ctx.org.id, ctx.user.id, id, matterId));
+  return json({ ok: true, unshared });
 });

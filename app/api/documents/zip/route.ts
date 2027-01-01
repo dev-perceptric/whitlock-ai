@@ -4,7 +4,7 @@ import { readJson, route } from "@/lib/http";
 
 export const maxDuration = 120;
 
-/** Download the picked files as one zip. */
+/** Download the picked files as one zip. Like single downloads, it works in a read-only firm. */
 export const POST = route(async (req, ctx) => {
   const body = await readJson(req);
   const ids = Array.isArray(body.ids) ? body.ids.filter(isUuid) : [];
@@ -12,4 +12,4 @@ export const POST = route(async (req, ctx) => {
   return new Response(new Uint8Array(zip), {
     headers: { "Content-Type": "application/zip", "Content-Disposition": "attachment; filename*=UTF-8''Whitlock%20files.zip", "Cache-Control": "private, no-store" },
   });
-});
+}, { always: true });

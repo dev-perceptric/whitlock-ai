@@ -2,6 +2,7 @@ import { requireVault } from "@/lib/access";
 import { audit } from "@/lib/audit";
 import { withOrg } from "@/lib/db";
 import { BAD_REQUEST, HttpError, json, readJson, route } from "@/lib/http";
+import { requireFirmUsers } from "@/lib/matters";
 
 type Member = { user_id: string; name: string; email: string; role: "view" | "edit" };
 type FirmPerson = { id: string; name: string; email: string; firm_role: string };
@@ -44,22 +45,19 @@ export const PUT = route<{ id: string }>(async (req, ctx, { id }) => {
   const body = await readJson(req);
   const asked = ["firm", "matter"].includes(String(body.visibility)) ? String(body.visibility) : "private";
   const raw = Array.isArray(body.members) ? body.members.slice(0, MAX_MEMBERS) : [];
-  const wanted = raw
+  const rows = raw
     .map((m) => (m ?? {}) as Record<string, unknown>)
     .filter((m) => typeof m.userId === "string" && ROLES.includes(String(m.role)))
     .map((m) => ({ userId: String(m.userId), role: String(m.role) }));
+  // One row per person. The last one counts.
+  const wanted = [...new Map(rows.map((w) => [w.userId.toLowerCase(), w])).values()];
   await withOrg(ctx.org.id, async (db) => {
     await requireVault(db, ctx.user.id, id, "manage");
     const filed = await db.query<{ matter_id: string | null }>("SELECT matter_id FROM vaults WHERE id = $1", [id]);
     if (asked === "matter" && !filed.rows[0]?.matter_id) throw new HttpError(BAD_REQUEST, "File this Vault under a matter first.");
     const visibility = asked;
     // Only people in this firm can be added.
-    const firm = await db.query<{ user_id: string }>("SELECT user_id FROM memberships WHERE org_id = $1 AND user_id = ANY($2::uuid[])", [
-      ctx.org.id,
-      wanted.map((w) => w.userId),
-    ]);
-    const inFirm = new Set(firm.rows.map((r) => r.user_id));
-    if (wanted.some((w) => !inFirm.has(w.userId))) throw new HttpError(BAD_REQUEST, "Everyone you add must be in this firm.");
+    await requireFirmUsers(db, ctx.org.id, wanted.map((w) => w.userId));
     await db.query("UPDATE vaults SET visibility = $2 WHERE id = $1", [id, visibility]);
     await db.query("DELETE FROM vault_members WHERE vault_id = $1", [id]);
     await db.query(

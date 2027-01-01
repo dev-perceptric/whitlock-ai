@@ -239,6 +239,7 @@ test("only people who can edit the Vault can draft a set, and other firms cannot
   const noDeal = await lib.db.withOrg(orgA, (db) => lib.sets.startDocumentSet(db, orgA, lee, ids.vault, ids.msa));
   await lib.db.query("DELETE FROM jobs WHERE org_id = $1", [orgA]);
   await rejectsWith(lib.sets.runDocumentSet(orgA, noDeal), "buyer and the seller");
+  await lib.sets.documentSetFailed(orgA, noDeal, "The term sheet must name the buyer and the seller."); // What the job does next.
   await lib.sets.runDocumentSet(orgA, noDeal);
   const sets = await lib.db.withOrg(orgB, (db) => db.query("SELECT 1 FROM document_sets"));
   assert.equal(sets.rows.length, 0);

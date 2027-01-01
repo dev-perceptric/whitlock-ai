@@ -53,6 +53,40 @@ function formText(fields: { name: string; type: string; value: string | null }[]
   return filled.length ? `Form fields:\n${filled.map((f) => `${f.name}: ${f.value?.trim()}`).join("\n")}` : "";
 }
 
+/** A PDF with only some of the pages (counted from 1). */
+export async function cutPages(data: Buffer, pages: number[]): Promise<Buffer> {
+  const { getDocumentProxy } = await import("unpdf");
+  const pdf = await getDocumentProxy(new Uint8Array(data));
+  try {
+    return Buffer.from(await pdf.extractPages([{ document: null, includePages: pages.map((p) => p - 1) }]));
+  } finally {
+    await pdf.loadingTask.destroy();
+  }
+}
+
+/** How much of the start of a text file to look at when guessing its encoding. */
+const SAMPLE_BYTES = 4096;
+/** Plain English in UTF-16 has a zero in nearly every second byte. */
+const ZERO_SHARE = 0.3;
+const PAIR = 2;
+
+/** A text file's words, whatever program saved it: UTF-8, UTF-16 or the older Windows encoding. */
+export function decodeText(data: Buffer): string {
+  const starts = (...bytes: number[]) => bytes.every((b, i) => data[i] === b);
+  const as = (encoding: string) => new TextDecoder(encoding).decode(data);
+  if (starts(0xff, 0xfe)) return as("utf-16le");
+  if (starts(0xfe, 0xff)) return as("utf-16be");
+  const sample = data.subarray(0, SAMPLE_BYTES);
+  const zeros = (odd: number) => sample.filter((b, i) => b === 0 && i % PAIR === odd).length / (sample.length / PAIR || 1);
+  if (zeros(1) > ZERO_SHARE && zeros(0) < ZERO_SHARE) return as("utf-16le");
+  if (zeros(0) > ZERO_SHARE && zeros(1) < ZERO_SHARE) return as("utf-16be");
+  const text = as("utf-8");
+  // Bytes that are not UTF-8 come out as U+FFFD. A stray one is damage; mostly those means another encoding.
+  const wide = Array.from(text).filter((c) => c > "\u007f");
+  const bad = wide.filter((c) => c === "\ufffd").length;
+  return bad > wide.length - bad ? as("windows-1252") : text;
+}
+
 /** Extract text, one string per page. Throws a readable error for bad files. */
 export async function readFile(data: Buffer, mime: keyof typeof ACCEPTED): Promise<string[]> {
   if (MAIL_TYPES.includes(mime)) {
@@ -79,7 +113,9 @@ export async function readFile(data: Buffer, mime: keyof typeof ACCEPTED): Promi
   if (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
     const mammoth = await import("mammoth");
     const { value } = await mammoth.extractRawText({ buffer: data });
-    return splitTextPages(value);
+    const { wordExtras } = await import("./office-text");
+    const extras = await wordExtras(data).catch(() => [{ title: "Notes, headers and comments", text: "(Whitlock could not read the footnotes, endnotes, headers, footers or comments of this file.)" }]);
+    return [...splitTextPages(value), ...extras.flatMap((s) => splitTextPages(s.text).map((t) => `${s.title}\n${t.trim()}`))];
   }
-  return splitTextPages(data.toString("utf8"));
+  return splitTextPages(decodeText(data));
 }

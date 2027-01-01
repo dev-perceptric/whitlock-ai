@@ -1,7 +1,8 @@
 import { DOMParser } from "@xmldom/xmldom";
 import JSZip from "jszip";
 
-// Reads the words in Excel and PowerPoint files. Both are zips of XML.
+// Reads the words in Excel and PowerPoint files, and the parts of a Word file around its main text.
+// All are zips of XML.
 
 const MAX_XML_BYTES = 80 * 1024 * 1024;
 const MAX_ROWS = 20_000;
@@ -149,4 +150,55 @@ export async function slideTexts(data: Buffer): Promise<string[]> {
       return [paragraphs(await parts.read(file)), said && `Speaker notes:\n${said}`].filter(Boolean).join("\n\n");
     }),
   );
+}
+
+/** True when the element sits inside another one with this name. */
+const within = (e: Element, name: string): boolean => {
+  const up = e.parentNode as Element | null;
+  return Boolean(up?.nodeName) && (up?.nodeName.split(":").at(-1) === name || within(up as Element, name));
+};
+
+/** The paragraphs of a note, header or comment. Word keeps a second copy of some boxes for old programs ("Fallback"), which is left out. */
+function wordText(from: Document | Element): string {
+  return all(from, "p")
+    .filter((p) => !within(p, "p") && !within(p, "Fallback"))
+    .map((p) => all(p, "t").filter((t) => !within(t, "Fallback")).map((t) => t.textContent ?? "").join("").trim())
+    .filter(Boolean)
+    .join("\n");
+}
+
+/** The ids in the order the main text mentions them, so the numbers match the ones Word shows. */
+const mentioned = (main: Document | null, tag: string) => Array.from(new Set(all(main, tag).map((r) => attr(r, "w:id"))));
+
+/**
+ * What a Word file says outside its main text: footnotes, endnotes, headers, footers and comments.
+ * One section for each kind that has words in it.
+ */
+export async function wordExtras(data: Buffer): Promise<{ title: string; text: string }[]> {
+  const parts = await open(data);
+  const start = all(await parts.read("_rels/.rels"), "Relationship").find((r) => attr(r, "Type").endsWith("/officeDocument"));
+  const target = attr(start, "Target") || "word/document.xml";
+  const file = target.startsWith("/") ? target.slice(1) : target;
+  const at = file.lastIndexOf("/");
+  const own = [...(await links(parts, file.slice(0, at), file.slice(at + 1))).values()];
+  const docs = async (kind: string) => (await Promise.all(own.filter((l) => l.type.endsWith(`/${kind}`)).map((l) => parts.read(l.target)))).filter((d): d is Document => !!d);
+  const main = await parts.read(file);
+
+  const notes = async (kind: "footnote" | "endnote", name: string) => {
+    const order = mentioned(main, `${kind}Reference`);
+    const byId = new Map((await docs(`${kind}s`)).flatMap((d) => all(d, kind)).map((n) => [attr(n, "w:id"), wordText(n)] as const));
+    return order.map((id, i) => ({ n: i + 1, text: byId.get(id) ?? "" })).filter((x) => x.text).map((x) => `${name} ${x.n}: ${x.text}`);
+  };
+  const edges = async (kind: "header" | "footer") => Array.from(new Set((await docs(kind)).map(wordText).filter(Boolean)));
+  const comments = (await docs("comments")).flatMap((d) => all(d, "comment")).map((c) => ({ by: attr(c, "w:author"), text: wordText(c) })).filter((c) => c.text);
+
+  return [
+    { title: "Footnotes", lines: await notes("footnote", "Footnote") },
+    { title: "Endnotes", lines: await notes("endnote", "Endnote") },
+    { title: "Page headers", lines: await edges("header") },
+    { title: "Page footers", lines: await edges("footer") },
+    { title: "Comments in the file", lines: comments.map((c) => `Comment${c.by ? ` by ${c.by}` : ""}: ${c.text}`) },
+  ]
+    .filter((s) => s.lines.length)
+    .map((s) => ({ title: s.title, text: s.lines.join("\n") }));
 }

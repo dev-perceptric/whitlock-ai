@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Briefcase, Lock, LockOpen, Plus, ShieldAlert, ShieldOff } from "lucide-react";
 import { api } from "@/lib/client";
-import { confirmBox } from "./Confirm";
+import { confirmBox, noticeBox } from "./Confirm";
 import { MatterSelect } from "./MatterSelect";
 import { PeoplePicker, TEAM_ROLES } from "./PeoplePicker";
 import { Select } from "./Select";
@@ -138,8 +138,9 @@ export function FileUnderMatter({ vaultId, matter }: { vaultId: string; matter: 
   const { busy, error, run } = useAction();
   const save = () =>
     void run(async () => {
-      await api(`/api/vaults/${vaultId}/matter`, { method: "PUT", body: { matterId: value || null } });
+      const r = await api<{ unshared: number }>(`/api/vaults/${vaultId}/matter`, { method: "PUT", body: { matterId: value || null } });
       setOpen(false);
+      if (r.unshared) await noticeBox(`${r.unshared} shared ${r.unshared === 1 ? "item was" : "items were"} taken out of the old matter's Spaces, so its guests can't see them anymore.`);
     });
   return (
     <>
@@ -159,7 +160,7 @@ export function FileUnderMatter({ vaultId, matter }: { vaultId: string; matter: 
             {
               name: "Matter",
               title: "Which matter is this Vault for?",
-              hint: "Threads about this Vault move with it. A matter's ethical wall applies to everything filed under it.",
+              hint: "Threads about this Vault move with it, and anything shared from it in the old matter's Spaces is taken out. A matter's ethical wall applies to everything filed under it.",
               body: <MatterSelect id="vault-move-matter" value={value} onChange={setValue} />,
             },
           ]}

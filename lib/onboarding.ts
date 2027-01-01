@@ -2,7 +2,7 @@ import "server-only";
 import { query, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { contentHash } from "./dedupe";
-import { ingestFile } from "./vaults";
+import { deleteVault, ingestFile } from "./vaults";
 import { deleteFile } from "./storage";
 import type { Source } from "./ai";
 import {
@@ -132,7 +132,8 @@ async function clearSampleVault(db: Db, vaultId: string): Promise<{ gone: boolea
   );
   const files = await db.query<{ storage_key: string }>(`DELETE FROM documents WHERE id IN (${SAMPLE_DOCS}) RETURNING storage_key`, own);
   const more = (await db.query<{ more: boolean }>(HOLDS_MORE, [vaultId])).rows[0].more;
-  await db.query(more ? "UPDATE vaults SET sample = false WHERE id = $1" : "DELETE FROM vaults WHERE id = $1", [vaultId]);
+  if (more) await db.query("UPDATE vaults SET sample = false WHERE id = $1", [vaultId]);
+  else await deleteVault(db, vaultId);
   return { gone: !more, keys: files.rows.map((f) => f.storage_key).filter(Boolean) };
 }
 

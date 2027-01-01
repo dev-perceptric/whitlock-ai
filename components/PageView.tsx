@@ -12,6 +12,7 @@ const PROBLEM: Record<PageProblem, string> = {
 };
 const NOTE = {
   marked: "",
+  part: "Only the start of the quote was found, so this may be a different passage. Please check the words around it.",
   scan: "This page is a scan, so the quote cannot be marked on the picture. The Text view shows the words Whitlock read.",
   missing: "The quote could not be marked on the page. The Text view shows the words Whitlock read.",
 };

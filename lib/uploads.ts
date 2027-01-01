@@ -1,5 +1,5 @@
 import "server-only";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import path from "node:path";
 import { canEditVault, requireDoc } from "./access";
 import { audit } from "./audit";
@@ -7,10 +7,11 @@ import { storageProblem } from "./billing";
 import { isUuid, withOrg, type Db } from "./db";
 import { HttpError } from "./errors";
 import { enqueue, JobError } from "./jobs";
+import type { MailAttachment } from "./mail";
 import { detectType, MAX_FILE_BYTES } from "./parse";
 import { deleteFile, getFile, getFileRange, fileSize, presignUpload, putFile, putStream, TooLargeError } from "./storage";
 import { ingestBuffer } from "./vaults";
-import { saveVersion } from "./versions";
+import { finishVersion, saveVersion } from "./versions";
 import { readZipEntry, readZipIndex, ZipError, type ZipEntry } from "./zip-index";
 
 // Uploads at deal size. The browser asks for one row per file, sends each file
@@ -22,6 +23,8 @@ export { MAX_FILE_BYTES };
 export const MAX_ZIP_BYTES = 5_368_709_120; // 5 GB
 export const MAX_BATCH_FILES = 5000;
 const MAX_ZIP_FILES = 20_000;
+/** A zip inside a zip inside a zip... is opened this many levels down. */
+export const MAX_ZIP_DEPTH = 5;
 const LINK_SECONDS = 3600;
 const MAX_PATH = 500;
 const MAX_NAME = 255;
@@ -143,10 +146,10 @@ export async function uploadState(orgId: string, userId: string, itemId: string)
   return { status, error };
 }
 
-async function loadItem(db: Db, itemId: string): Promise<(UploadItem & { created_by: string | null }) | null> {
+async function loadItem(db: Db, itemId: string): Promise<(UploadItem & { created_by: string | null; created_at: Date }) | null> {
   if (!isUuid(itemId)) return null;
-  const r = await db.query<UploadItem & { created_by: string | null }>(
-    `SELECT ${ITEM_COLUMNS.split(", ").map((c) => `i.${c}`).join(", ")}, b.created_by FROM upload_items i JOIN upload_batches b ON b.id = i.batch_id WHERE i.id = $1`,
+  const r = await db.query<UploadItem & { created_by: string | null; created_at: Date }>(
+    `SELECT ${ITEM_COLUMNS.split(", ").map((c) => `i.${c}`).join(", ")}, i.created_at, b.created_by FROM upload_items i JOIN upload_batches b ON b.id = i.batch_id WHERE i.id = $1`,
     [itemId],
   );
   return r.rows[0] ?? null;
@@ -219,7 +222,7 @@ export type BatchView = {
   created_at: string;
   counts: Record<ItemStatus, number>;
   total: number;
-  items: { id: string; filename: string; folder: string; status: ItemStatus; error: string | null; kind: ItemKind; document_id: string | null; duplicate: string | null }[];
+  items: { id: string; filename: string; folder: string; status: ItemStatus; error: string | null; kind: ItemKind; document_id: string | null; duplicate: string | null; /** Found inside a zip or an email. */ inside: boolean }[];
 };
 
 const NO_COUNTS: Record<ItemStatus, number> = { waiting: 0, uploaded: 0, processing: 0, ready: 0, failed: 0, duplicate: 0, expanded: 0 };
@@ -233,7 +236,7 @@ export async function recentBatches(orgId: string, userId: string, vaultId: stri
     );
     if (!batches.rows.length) return [];
     const items = await db.query<BatchView["items"][number] & { batch_id: string }>(
-      `SELECT i.batch_id, i.id, i.filename, i.folder_path AS folder, i.status, i.error, i.kind, i.document_id, d.filename AS duplicate
+      `SELECT i.batch_id, i.id, i.filename, i.folder_path AS folder, i.status, i.error, i.kind, i.document_id, d.filename AS duplicate, i.parent_id IS NOT NULL AS inside
          FROM upload_items i LEFT JOIN documents d ON d.id = i.duplicate_of
         WHERE i.batch_id = ANY($1::uuid[]) AND i.version_of IS NULL ORDER BY i.created_at, i.filename`,
       [batches.rows.map((b) => b.id)],
@@ -277,25 +280,30 @@ async function setItem(orgId: string, itemId: string, status: ItemStatus, patch:
   );
 }
 
-/** The job could not finish. Other errors are logged, so the person sees a plain message. */
-export async function uploadItemFailed(orgId: string, itemId: string): Promise<void> {
-  const item = await withOrg(orgId, (db) => loadItem(db, itemId));
-  if (item && ["uploaded", "processing"].includes(item.status)) await setItem(orgId, itemId, "failed", { error: "This file could not be read. Send it again." });
+/** The id of a parent's nth child. Always the same one, so a job that starts over finds the rows it already made. */
+function childId(parentId: string, n: number): string {
+  const h = createHash("sha256").update(`${parentId}:${n}`).digest("hex");
+  // Shaped like a version 8 uuid (made by the app, from a hash).
+  return [h.slice(0, 8), h.slice(8, 12), `8${h.slice(13, 16)}`, `8${h.slice(17, 20)}`, h.slice(20, 32)].join("-");
 }
 
-/** New rows for files found inside a zip or attached to an email, already in storage. */
+/**
+ * Rows for files found inside a zip or attached to an email, in the order given. Rows an earlier
+ * run made are kept as they are, with the status they have now.
+ */
 async function addChildren(
   orgId: string,
   parent: UploadItem,
   children: { filename: string; folder: string; kind: ItemKind; size: number; status: ItemStatus; error: string | null; parentDocumentId: string | null }[],
 ): Promise<{ id: string; storage_key: string; filename: string; status: ItemStatus }[]> {
   if (!children.length) return [];
+  const ids = children.map((_, i) => childId(parent.id, i));
   return withOrg(orgId, async (db) => {
-    const r = await db.query<{ id: string; storage_key: string; filename: string; status: ItemStatus }>(
-      `INSERT INTO upload_items (org_id, batch_id, vault_id, folder_path, filename, size_bytes, kind, status, error, storage_key, parent_id, parent_document_id)
-       SELECT $1, $2, $3, c.folder, c.name, c.size, c.kind, c.status, c.error, '', $4, c.parent_doc
-         FROM unnest($5::text[], $6::text[], $7::bigint[], $8::text[], $9::text[], $10::text[], $11::uuid[]) AS c(folder, name, size, kind, status, error, parent_doc)
-       RETURNING id, storage_key, filename, status`,
+    await db.query(
+      `INSERT INTO upload_items (id, org_id, batch_id, vault_id, folder_path, filename, size_bytes, kind, status, error, storage_key, parent_id, parent_document_id)
+       SELECT c.id, $1, $2, $3, c.folder, c.name, c.size, c.kind, c.status, c.error, c.key, $4, c.parent_doc
+         FROM unnest($5::text[], $6::text[], $7::bigint[], $8::text[], $9::text[], $10::text[], $11::uuid[], $12::uuid[], $13::text[]) AS c(folder, name, size, kind, status, error, parent_doc, id, key)
+       ON CONFLICT (id) DO NOTHING`,
       [
         orgId,
         parent.batch_id,
@@ -308,20 +316,41 @@ async function addChildren(
         children.map((c) => c.status),
         children.map((c) => c.error),
         children.map((c) => c.parentDocumentId),
+        ids,
+        ids.map((id) => uploadKey(orgId, id)),
       ],
     );
-    await db.query("UPDATE upload_items SET storage_key = 'org/' || org_id || '/up/' || id WHERE parent_id = $1 AND storage_key = ''", [parent.id]);
-    return r.rows.map((row) => ({ ...row, storage_key: uploadKey(orgId, row.id) }));
+    const r = await db.query<{ id: string; storage_key: string; filename: string; status: ItemStatus }>(
+      "SELECT id, storage_key, filename, status FROM upload_items WHERE id = ANY($1::uuid[]) ORDER BY array_position($1::uuid[], id)",
+      [ids],
+    );
+    return r.rows;
   });
 }
 
 const SKIP_PARTS = ["__MACOSX", ".DS_Store", "Thumbs.db"];
 const skipEntry = (name: string) => SKIP_PARTS.some((p) => name.split("/").includes(p)) || path.basename(name).startsWith("._");
 
-/** Job: unpack a zip into one row per file, keeping its folders. */
+/** How many zips a zip sits in, counting itself. */
+async function zipDepth(orgId: string, itemId: string): Promise<number> {
+  const r = await withOrg(orgId, (db) =>
+    db.query<{ n: number }>(
+      `WITH RECURSIVE up AS (
+         SELECT id, parent_id FROM upload_items WHERE id = $1
+         UNION ALL
+         SELECT p.id, p.parent_id FROM upload_items p JOIN up ON p.id = up.parent_id WHERE p.kind = 'zip'
+       ) SELECT count(*)::int AS n FROM up`,
+      [itemId],
+    ),
+  );
+  return r.rows[0].n;
+}
+
+/** Job: unpack a zip into one row per file, keeping its folders. Starting over carries on where the last run stopped. */
 async function expandZip(orgId: string, userId: string, item: UploadItem): Promise<void> {
   const size = (await fileSize(item.storage_key)) ?? 0;
   if (size > MAX_ZIP_BYTES) throw new JobError("Zip files can be up to 5 GB.");
+  if ((await zipDepth(orgId, item.id)) > MAX_ZIP_DEPTH) throw new JobError(`This zip sits more than ${MAX_ZIP_DEPTH} zips deep, so it wasn't opened. Unpack it on your computer, then upload the files.`);
   const read = (start: number, length: number) => getFileRange(item.storage_key, start, length);
   const all = await readZipIndex(read, size).catch((err: unknown) => {
     throw new JobError(err instanceof ZipError ? err.message : "This zip file could not be read.");
@@ -329,7 +358,9 @@ async function expandZip(orgId: string, userId: string, item: UploadItem): Promi
   const entries = all.filter((e) => !skipEntry(e.name));
   if (entries.length > MAX_ZIP_FILES) throw new JobError(`A zip can hold up to ${MAX_ZIP_FILES} files.`);
   const unpacked = entries.reduce((n, e) => n + (refuse(e.name, e.size) ? 0 : e.size), 0);
-  const full = await storageProblem(orgId, unpacked);
+  // An earlier run that stopped halfway already passed this check, and its files count as used by now.
+  const started = await withOrg(orgId, (db) => db.query("SELECT 1 FROM upload_items WHERE parent_id = $1 LIMIT 1", [item.id]));
+  const full = started.rows.length ? null : await storageProblem(orgId, unpacked);
   if (full) throw new JobError(full);
   const base = item.folder_path ? `${item.folder_path}/` : "";
   const zipFolder = path.basename(item.filename, path.extname(item.filename));
@@ -349,9 +380,10 @@ async function expandZip(orgId: string, userId: string, item: UploadItem): Promi
       };
     }),
   );
-  // Rows come back in the order they were given.
   await rows.reduce(async (prev, row, i) => {
     await prev;
+    // Copied by an earlier run, which may have stopped before it queued the file.
+    if (row.status === "uploaded") return queueItem(orgId, row.id, userId);
     if (row.status !== "waiting") return;
     await copyEntry(orgId, userId, row, read, entries[i]);
   }, Promise.resolve());
@@ -373,16 +405,40 @@ async function copyEntry(orgId: string, userId: string, row: { id: string; stora
   }
 }
 
+/** Delete a sent file that isn't needed anymore, unless a document still uses it. */
+async function dropSent(orgId: string, key: string): Promise<void> {
+  const used = await withOrg(orgId, (db) => db.query("SELECT 1 FROM documents WHERE storage_key = $1 UNION ALL SELECT 1 FROM document_versions WHERE storage_key = $1 LIMIT 1", [key]));
+  if (!used.rows.length) await deleteFile(key);
+}
+
 /** Job: put a sent file in place as the new version of a document. */
-async function readVersion(orgId: string, userId: string, item: UploadItem, documentId: string): Promise<void> {
+async function readVersion(orgId: string, userId: string, item: UploadItem & { created_at: Date }, documentId: string): Promise<void> {
+  const data = await getFile(item.storage_key);
   try {
-    await saveVersion(orgId, userId, documentId, item.filename, await getFile(item.storage_key));
+    // An earlier run may have saved the version and stopped before it could say so.
+    if (!(await finishVersion(orgId, userId, documentId, data, item.created_at))) await saveVersion(orgId, userId, documentId, item.filename, data);
   } catch (err) {
     if (!(err instanceof HttpError)) throw err;
     return setItem(orgId, item.id, "failed", { error: err.message });
   }
   await setItem(orgId, item.id, "ready", { document_id: documentId });
-  await deleteFile(item.storage_key);
+  await dropSent(orgId, item.storage_key);
+}
+
+/** Job failed for good: say so on the file, so the person can try it again. */
+export async function uploadItemFailed(orgId: string, itemId: string): Promise<void> {
+  const error = "Something went wrong on our side while reading this file. Please try it again.";
+  await withOrg(orgId, async (db) => {
+    const r = await db.query<{ storage_key: string }>("UPDATE upload_items SET status = 'failed', error = $2, updated_at = now() WHERE id = $1 AND status IN ('uploaded', 'processing') RETURNING storage_key", [itemId, error]);
+    if (!r.rows[0]) return;
+    // The document it was being read into, if that got as far as a row without any text.
+    await db.query(
+      `WITH d AS (UPDATE documents d SET status = 'failed', error = $3
+                   WHERE d.storage_key = $2 AND d.status = 'processing' AND NOT EXISTS (SELECT 1 FROM document_pages p WHERE p.document_id = d.id) RETURNING d.id)
+       UPDATE upload_items SET document_id = d.id FROM d WHERE upload_items.id = $1`,
+      [itemId, r.rows[0].storage_key, error],
+    );
+  });
 }
 
 /** Job: read one uploaded file into the Vault. */
@@ -392,8 +448,9 @@ export async function runUploadItem(orgId: string, itemId: string, userId: strin
   await setItem(orgId, itemId, "processing");
   if (item.kind === "zip") {
     await expandZip(orgId, userId, item).catch(async (err: unknown) => {
-      await setItem(orgId, itemId, "failed", { error: err instanceof JobError ? err.message : "This zip file could not be read." });
+      // Any other error is tried again, and uploadItemFailed has the last word.
       if (!(err instanceof JobError)) throw err;
+      await setItem(orgId, itemId, "failed", { error: err.message });
     });
     return;
   }
@@ -416,26 +473,29 @@ export async function runUploadItem(orgId: string, itemId: string, userId: strin
   });
   if (!r.ok && r.duplicateOf) {
     await setItem(orgId, itemId, "duplicate", { duplicate_of: r.duplicateOf.id });
-    await deleteFile(item.storage_key);
+    await dropSent(orgId, item.storage_key);
     return;
   }
   if (!r.ok) return setItem(orgId, itemId, "failed", { error: r.error ?? "Processing failed.", document_id: r.documentId ?? null });
+  // Attachments first: once the email is marked ready, a job that starts over leaves it alone.
+  if (r.attachments?.length) await addAttachments(orgId, userId, item, r.attachments, r.documentId ?? null);
   await setItem(orgId, itemId, "ready", { document_id: r.documentId ?? null, duplicate_of: r.duplicateOf?.id ?? null });
-  if (!r.attachments?.length) return;
+}
+
+/** One row per file attached to an email, each read by its own job. */
+async function addAttachments(orgId: string, userId: string, item: UploadItem, attachments: MailAttachment[], parentDocumentId: string | null): Promise<void> {
   const rows = await addChildren(
     orgId,
     item,
-    r.attachments.map((a) => {
+    attachments.map((a) => {
       const why = refuse(a.filename, a.data.length);
-      return { filename: a.filename.slice(0, MAX_NAME), folder: item.folder_path, kind: "attachment" as const, size: a.data.length, status: why ? ("failed" as const) : ("uploaded" as const), error: why, parentDocumentId: r.documentId ?? null };
+      return { filename: a.filename.slice(0, MAX_NAME), folder: item.folder_path, kind: "attachment" as const, size: a.data.length, status: why ? ("failed" as const) : ("uploaded" as const), error: why, parentDocumentId };
     }),
   );
   await rows.reduce(async (prev, row, i) => {
     await prev;
     if (row.status !== "uploaded") return;
-    const data = r.attachments?.[i]?.data;
-    if (!data) return;
-    await putFile(row.storage_key, data);
+    await putFile(row.storage_key, attachments[i].data);
     await queueItem(orgId, row.id, userId);
   }, Promise.resolve());
 }

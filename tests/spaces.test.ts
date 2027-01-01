@@ -166,6 +166,10 @@ test("questions in any alphabet search a large set of shared files", opts, async
     assert.ok((await first("租金是多少？")).includes("租金四千"));
     assert.ok((await first("Какова арендной платы?")).includes("Арендная"));
     assert.ok((await first("الإيجار كم")).length > 0, "no shared words: the files are still read from the start");
+    const matter = (await db.query<{ matter_id: string }>("SELECT matter_id FROM vaults WHERE id = $1", [ids.vault])).rows[0].matter_id;
+    await db.query("UPDATE vaults SET matter_id = NULL WHERE id = $1", [ids.vault]);
+    for (const q of ["租金是多少？", "Какова арендной платы?", "الإيجار كم"]) assert.equal(await first(q), "", "nothing once the Vault has left the matter");
+    await db.query("UPDATE vaults SET matter_id = $2 WHERE id = $1", [ids.vault, matter]);
     await lib.spaces.removeItem(db, org, lead, ids.space, itemId);
   });
 });

@@ -6,6 +6,7 @@ import { CircleAlert, CircleCheck, Copy, RotateCw, X } from "lucide-react";
 import { api } from "@/lib/client";
 import { sendFile } from "@/lib/send-file";
 import type { PickedFile } from "@/lib/pick-files";
+import { isLost } from "@/lib/upload-rows";
 
 // Big uploads. Files go straight to storage, four at a time, each with its own
 // progress. The server then reads them in the background. A zip is unpacked on
@@ -14,7 +15,7 @@ import type { PickedFile } from "@/lib/pick-files";
 
 type Target = { id: string; filename: string; folder: string; url: string; direct: boolean; index?: number };
 type Status = "waiting" | "uploaded" | "processing" | "ready" | "failed" | "duplicate" | "expanded";
-type ServerItem = { id: string; filename: string; folder: string; status: Status; error: string | null; kind: string; document_id: string | null; duplicate: string | null };
+type ServerItem = { id: string; filename: string; folder: string; status: Status; error: string | null; kind: string; document_id: string | null; duplicate: string | null; inside: boolean };
 type Batch = { id: string; created_at: string; counts: Record<Status, number>; total: number; items: ServerItem[] };
 type Sending = { progress: number; error: string; done: boolean };
 
@@ -38,6 +39,8 @@ export function UploadQueue({ vaultId, folderId }: { vaultId: string; folderId: 
   const [showAll, setShowAll] = useState(false);
   const files = useRef(new Map<string, File>());
   const lastReady = useRef(0);
+  const picker = useRef<HTMLInputElement>(null);
+  const picking = useRef<ServerItem | null>(null);
 
   const refresh = useCallback(async () => {
     const r = await api<{ batches: Batch[] }>(`/api/vaults/${vaultId}/uploads`).catch(() => null);
@@ -115,8 +118,9 @@ export function UploadQueue({ vaultId, folderId }: { vaultId: string; folderId: 
 
   const visible = batches.filter((b) => !hidden.includes(b.id));
   const items = visible.flatMap((b) => b.items).filter((i) => i.kind !== "zip" || i.status !== "expanded");
+  const lost = items.filter((i) => isLost(i, (id) => files.current.has(id)));
   const sendingNow = Object.values(sending).some((s) => !s.done && !s.error);
-  const busy = items.some((i) => !FINAL.includes(i.status)) || sendingNow;
+  const busy = items.some((i) => !FINAL.includes(i.status) && !lost.includes(i)) || sendingNow;
 
   // Leaving or reloading the page stops files that are still being sent, so ask first.
   useEffect(() => {
@@ -143,6 +147,20 @@ export function UploadQueue({ vaultId, folderId }: { vaultId: string; folderId: 
     }
   }
 
+  function choose(item: ServerItem) {
+    picking.current = item;
+    picker.current?.click();
+  }
+
+  async function onChosen(file: File | undefined) {
+    const item = picking.current;
+    if (!file || !item) return;
+    if (file.name !== item.filename) return setError(`That file is called ${file.name}. Please choose ${item.filename}, or upload the other file on its own.`);
+    setError("");
+    files.current.set(item.id, file);
+    await retry(item);
+  }
+
   const failedItems = items.filter((i) => i.status === "failed" || (i.status === "waiting" && sending[i.id]?.error));
   async function retryAll() {
     await failedItems.reduce(async (prev, i) => {
@@ -157,9 +175,9 @@ export function UploadQueue({ vaultId, folderId }: { vaultId: string; folderId: 
   const ready = count("ready");
   const dupes = count("duplicate");
   const failed = failedItems.length;
-  const total = items.length;
+  const total = items.length - lost.length;
   const finished = ready + dupes + count("failed");
-  const sentBytes = items.reduce((n, i) => n + (sending[i.id]?.done || i.status !== "waiting" ? 1 : (sending[i.id]?.progress ?? 0)), 0);
+  const sentBytes = items.filter((i) => !lost.includes(i)).reduce((n, i) => n + (sending[i.id]?.done || i.status !== "waiting" ? 1 : (sending[i.id]?.progress ?? 0)), 0);
   // Half the bar is sending, half is reading on the server.
   const pct = total ? Math.round(((sentBytes + finished) / (HALVES * total)) * PERCENT) : 0;
   const order = (i: ServerItem) => ["failed", "waiting", "uploaded", "processing", "duplicate", "ready"].indexOf(i.status);
@@ -175,6 +193,7 @@ export function UploadQueue({ vaultId, folderId }: { vaultId: string; folderId: 
           {plural(finished, "done", "done")}
           {dupes > 0 && ` · ${plural(dupes, "duplicate skipped", "duplicates skipped")}`}
           {failed > 0 && ` · ${failed} failed`}
+          {lost.length > 0 && ` · ${lost.length} not sent`}
         </strong>
         <span className="spacer" />
         {failed > 0 && (
@@ -194,6 +213,17 @@ export function UploadQueue({ vaultId, folderId }: { vaultId: string; folderId: 
         </div>
       )}
       {error && <div className="alert error">{error}</div>}
+      <input
+        ref={picker}
+        type="file"
+        hidden
+        aria-hidden
+        tabIndex={-1}
+        onChange={(e) => {
+          void onChosen(e.target.files?.[0]);
+          e.target.value = "";
+        }}
+      />
       {refused.length > 0 && (
         <div className="small warn-text">
           Not uploaded: {refused.slice(0, SHOWN).map((r) => `${r.filename} (${r.error})`).join("; ")}
@@ -204,13 +234,24 @@ export function UploadQueue({ vaultId, folderId }: { vaultId: string; folderId: 
         {list.map((i) => {
           const s = sending[i.id];
           const err = i.error || s?.error;
+          const gone = lost.includes(i);
           return (
             <li key={i.id} data-status={i.status} className="upq-row">
               <span className="upq-name" title={i.folder ? `${i.folder}/${i.filename}` : i.filename}>
                 {i.folder && <span className="muted">{i.folder}/</span>}
                 {i.filename}
               </span>
-              {i.status === "waiting" && !err && <span className="small muted">{Math.round((s?.progress ?? 0) * PERCENT)}%</span>}
+              {gone && (
+                <>
+                  <span className="small warn-text">
+                    <CircleAlert size={12} /> Not sent. Choose it again to send it.
+                  </span>
+                  <button className="btn ghost sm" onClick={() => choose(i)}>
+                    Choose file
+                  </button>
+                </>
+              )}
+              {i.status === "waiting" && !err && !gone && <span className="small muted">{Math.round((s?.progress ?? 0) * PERCENT)}%</span>}
               {(i.status === "uploaded" || i.status === "processing") && <span className="small muted">{i.kind === "zip" ? "Unpacking..." : "Reading..."}</span>}
               {i.status === "ready" && <CircleCheck size={ICON} className="ok" aria-label="Done" />}
               {i.status === "duplicate" && (
@@ -218,7 +259,7 @@ export function UploadQueue({ vaultId, folderId }: { vaultId: string; folderId: 
                   <Copy size={12} /> Same as {i.duplicate ?? "a file already here"}
                 </span>
               )}
-              {err && (
+              {err && !gone && (
                 <>
                   <span className="small warn-text">
                     <CircleAlert size={12} /> {err}

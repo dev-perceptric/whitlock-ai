@@ -14,3 +14,13 @@ export function compareText(before: string, after: string): DiffPart[] {
     return { kind, text: p.value.join("") };
   });
 }
+
+type Compared = { from: number; to: number; blankA: boolean; blankB: boolean; same: boolean; cut: boolean };
+
+/** What to say above the redline when it can't speak for itself, or "" when it can. A version with no text is often a scan. */
+export function compareNote({ from, to, blankA, blankB, same, cut }: Compared): string {
+  if (blankA && blankB) return "There's no text to compare. These versions may be scans, so please open the files to check them.";
+  if (blankA || blankB) return `There's no text in v${blankA ? from : to}, so there's nothing to compare it with. It may be a scan.`;
+  if (!same) return "";
+  return cut ? "The parts that were compared have the same text. The rest of these files wasn't checked." : "These versions have the same text.";
+}

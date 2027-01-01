@@ -1,13 +1,24 @@
 const NAME_MAX = 120;
+/** A longer "ending" is part of the name, as in "v1.final draft for the board". */
+const ENDING_MAX = 12;
+
+/** Cut a long name, but keep its ending (".pdf"), because it says how to open the file. */
+function shorten(name: string): string {
+  if (name.length <= NAME_MAX) return name;
+  const dot = name.lastIndexOf(".");
+  const ending = dot > 0 && name.length - dot <= ENDING_MAX ? name.slice(dot) : "";
+  return name.slice(0, NAME_MAX - ending.length).trimEnd() + ending;
+}
 
 /** A name that is safe inside a zip: no folder separators or control characters. */
 export function safeName(name: string): string {
   const bad = new Set(Array.from('/\\:*?"<>|'));
-  const clean = Array.from(name)
-    .map((ch) => (bad.has(ch) || ch.charCodeAt(0) < " ".charCodeAt(0) ? "_" : ch))
-    .join("")
-    .trim()
-    .slice(0, NAME_MAX);
+  const clean = shorten(
+    Array.from(name)
+      .map((ch) => (bad.has(ch) || ch.charCodeAt(0) < " ".charCodeAt(0) ? "_" : ch))
+      .join("")
+      .trim(),
+  );
   return clean === "" || clean === "." || clean === ".." ? "untitled" : clean;
 }
 
