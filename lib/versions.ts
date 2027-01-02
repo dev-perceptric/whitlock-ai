@@ -9,7 +9,7 @@ import { afterReading, canOcr, scanNote, scannedPages } from "./ocr";
 import { chunkPages, detectType, extractPages, MAX_FILE_BYTES } from "./parse";
 import { getFile, putFile, storageKey } from "./storage";
 import { guessDocType } from "./doctype";
-import { BAD_REQUEST, HttpError, notFound } from "./errors";
+import { BAD_REQUEST, CONFLICT, HttpError, notFound } from "./errors";
 import { findDuplicate } from "./vaults";
 
 export type VersionInfo = {
@@ -75,8 +75,8 @@ export async function uploadVersion(orgId: string, userId: string, documentId: s
   return saveVersion(orgId, userId, documentId, file.name, Buffer.from(await file.arrayBuffer()));
 }
 
-/** The same, for bytes that are already in memory. */
-export async function saveVersion(orgId: string, userId: string, documentId: string, name: string, data: Buffer): Promise<{ version: number }> {
+/** The same, for bytes that are already in memory. `expected` is the version they were made from, when that matters. */
+export async function saveVersion(orgId: string, userId: string, documentId: string, name: string, data: Buffer, expected?: number): Promise<{ version: number }> {
   const filename = name.slice(0, MAX_FILENAME) || "untitled";
   const mime = detectType(filename);
   if (!mime) throw new HttpError(BAD_REQUEST, "Unsupported file type. Use PDF, DOCX, XLSX, PPTX, TXT or MD.");
@@ -88,6 +88,7 @@ export async function saveVersion(orgId: string, userId: string, documentId: str
     await requireDoc(db, userId, documentId, "edit");
     return loadCurrent(db, documentId);
   });
+  if (expected !== undefined && current.version !== expected) throw new HttpError(CONFLICT, "Someone saved a newer version of this file while you were editing. Copy your edits, then open it again.");
   if (current.status !== "ready") throw new HttpError(BAD_REQUEST, "Wait for this file to finish processing first.");
 
   const pages = await readPages(data, mime);

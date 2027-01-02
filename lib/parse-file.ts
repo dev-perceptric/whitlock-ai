@@ -87,6 +87,18 @@ export function decodeText(data: Buffer): string {
   return bad > wide.length - bad ? as("windows-1252") : text;
 }
 
+/** The main text of a Word file, with its clause numbers and tables. A file this cannot follow is still read for its words. */
+async function wordMain(data: Buffer): Promise<string[]> {
+  const { readWord, wordPages } = await import("./word-text");
+  try {
+    return wordPages(await readWord(data));
+  } catch (err) {
+    console.warn("word text", err);
+    const mammoth = await import("mammoth");
+    return splitTextPages((await mammoth.extractRawText({ buffer: data })).value);
+  }
+}
+
 /** Extract text, one string per page. Throws a readable error for bad files. */
 export async function readFile(data: Buffer, mime: keyof typeof ACCEPTED): Promise<string[]> {
   if (MAIL_TYPES.includes(mime)) {
@@ -111,11 +123,10 @@ export async function readFile(data: Buffer, mime: keyof typeof ACCEPTED): Promi
     return slideTexts(data);
   }
   if (mime === "application/vnd.openxmlformats-officedocument.wordprocessingml.document") {
-    const mammoth = await import("mammoth");
-    const { value } = await mammoth.extractRawText({ buffer: data });
+    const main = await wordMain(data);
     const { wordExtras } = await import("./office-text");
     const extras = await wordExtras(data).catch(() => [{ title: "Notes, headers and comments", text: "(Whitlock could not read the footnotes, endnotes, headers, footers or comments of this file.)" }]);
-    return [...splitTextPages(value), ...extras.flatMap((s) => splitTextPages(s.text).map((t) => `${s.title}\n${t.trim()}`))];
+    return [...main, ...extras.flatMap((s) => splitTextPages(s.text).map((t) => `${s.title}\n${t.trim()}`))];
   }
   return splitTextPages(decodeText(data));
 }

@@ -150,8 +150,8 @@ const RiskSchema = z.object({
 
 type Risk = z.infer<typeof RiskSchema>["issues"][number];
 
-async function claudeRisks(filename: string, paragraphs: string[]): Promise<Risk[]> {
-  const { text: numbered, leftOut } = fitParagraphs(paragraphs, MAX_PROMPT_CHARS);
+async function claudeRisks(filename: string, paragraphs: string[], labels: string[]): Promise<Risk[]> {
+  const { text: numbered, leftOut } = fitParagraphs(paragraphs, MAX_PROMPT_CHARS, labels);
   const side = (await firmNote()).side;
   try {
     await guardUsage();
@@ -204,8 +204,8 @@ function demoRisks(paragraphs: string[]): Risk[] {
   });
 }
 
-async function riskIssues(filename: string, paragraphs: string[]): Promise<Issue[]> {
-  const risks = aiMode() === "demo" ? demoRisks(paragraphs) : await claudeRisks(filename, paragraphs);
+async function riskIssues(filename: string, paragraphs: string[], labels: string[]): Promise<Issue[]> {
+  const risks = aiMode() === "demo" ? demoRisks(paragraphs) : await claudeRisks(filename, paragraphs, labels);
   return risks.map((r, k) => {
     const wantsEdit = !!r.find.trim() && r.find !== r.replace;
     const edit = wantsEdit ? plannedEdit(paragraphs, { find: r.find, replace: r.replace, reason: `${r.title}: ${r.reason}`, paragraph: r.n - 1 }) : null;
@@ -234,14 +234,16 @@ export async function fullReview(
   loadStats: () => Promise<Record<string, { accepted: number; skipped: number }>>,
   /** What in the file could not be read, from `readDocx`. */
   unread = "",
+  /** The automatic clause number of each paragraph. */
+  labels: string[] = [],
 ): Promise<FullReview> {
   const [playbook, risks] = await Promise.all([
-    pb ? reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), filename, paragraphs) : Promise.resolve([]),
-    riskIssues(filename, paragraphs),
+    pb ? reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), filename, paragraphs, { labels }) : Promise.resolve([]),
+    riskIssues(filename, paragraphs, labels),
   ]);
   const stats = pb ? await loadStats() : {};
   const marked = playbook.map((r) => ({ ...r, usuallySkipped: usuallySkipped(stats[r.ruleId]) }));
-  const issues = [...(unread ? [unreadIssue(unread)] : []), ...(pb ? fromPlaybook(marked, pb, paragraphs) : []), ...risks, ...fromProofread(proofread(paragraphs), paragraphs)];
+  const issues = [...(unread ? [unreadIssue(unread)] : []), ...(pb ? fromPlaybook(marked, pb, paragraphs) : []), ...risks, ...fromProofread(proofread(paragraphs, labels), paragraphs)];
   const order = (i: Issue) => (i.paragraph < 0 ? Number.MAX_SAFE_INTEGER : i.paragraph);
   return {
     issues: issues.sort((a, b) => rank(a.severity) - rank(b.severity) || Number(!!a.usuallySkipped) - Number(!!b.usuallySkipped) || order(a) - order(b)),

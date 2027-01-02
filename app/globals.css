@@ -450,6 +450,48 @@ input:is([type="checkbox"], [type="radio"]):disabled { opacity: 0.45; cursor: no
 .docview-body { flex: 1; overflow-y: auto; padding: 22px; }
 .doc-page { background: #fff; border: 1px solid var(--line); border-radius: 6px; box-shadow: var(--shadow-sm); padding: 34px 40px; margin: 0 auto 18px; max-width: 760px; white-space: pre-wrap; font-family: var(--serif); font-size: 15px; line-height: 1.75; color: #24231f; }
 .doc-page .pno { font-family: var(--sans); font-size: 11.5px; color: var(--faint); margin-bottom: 14px; text-transform: uppercase; letter-spacing: 0.06em; }
+.read-view { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg-2); }
+.read-wait { padding: 22px; }
+.read-where { min-width: 0; max-width: 60%; }
+.read-where .ellipsis { min-width: 0; }
+.read-save { background: var(--bg-2); }
+.read-body { flex: 1; min-height: 0; display: flex; position: relative; }
+.read-outline { position: absolute; inset: 0 auto 0 0; z-index: 2; width: min(320px, 88%); overflow-y: auto; padding: 10px 8px; background: #fff; border-right: 1px solid var(--line); box-shadow: var(--shadow); }
+.read-body.wide .read-outline { position: static; width: 270px; flex: none; box-shadow: none; }
+.read-outline button { display: block; width: 100%; border: 0; background: none; text-align: left; font: inherit; font-size: 13px; line-height: 1.4; color: var(--ink-2); cursor: pointer; border-radius: 6px; padding: 6px 8px 6px calc(8px + var(--deep) * 14px); }
+.read-outline button:is(:hover, .on) { background: var(--bg-2); color: var(--ink); }
+.read-outline button.on { font-weight: 500; }
+.read-scroll { flex: 1; min-width: 0; overflow-y: auto; padding: 18px; overscroll-behavior: contain; }
+.read-scroll:focus-visible { outline: 2px solid var(--line-2); outline-offset: -2px; }
+.read-page { max-width: 760px; margin: 0 auto; padding: 32px clamp(18px, 6%, 52px) 48px; background: #fff; border: 1px solid var(--line); border-radius: 6px; font-family: var(--serif); font-size: var(--read-size); line-height: 1.65; color: #24231f; }
+.read-block { display: flex; gap: 0.7em; margin: 0 0 0.85em; padding-left: calc(var(--deep) * 1.7em); scroll-margin-top: 14px; font: inherit; }
+.read-block:is(h2, h3, h4, h5, h6) { font-weight: 700; line-height: 1.35; margin-top: 1.5em; letter-spacing: 0; }
+h2.read-block { font-size: 1.18em; }
+.read-page > .read-block:first-child { margin-top: 0; }
+.read-no { flex: none; min-width: 1.9em; font-variant-numeric: tabular-nums; color: var(--muted); }
+.read-words { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.read-page mark { color: inherit; background: rgb(255 204 0 / 0.42); border-radius: 2px; }
+.read-page mark.on { background: rgb(255 170 0 / 0.7); }
+.read-page ins { color: #1f7a4d; text-decoration: underline; text-underline-offset: 2px; }
+.read-page del { color: #b3261e; text-decoration: line-through; }
+.read-table { overflow-x: auto; margin: 0 0 1.2em; }
+.read-table table { border-collapse: collapse; width: 100%; font-size: 0.93em; }
+.read-table td { border: 1px solid var(--line-2); padding: 7px 10px; vertical-align: top; min-width: 90px; }
+.read-table tr:first-child { background: var(--bg-2); }
+.read-table .read-block { margin: 0; }
+.read-open { display: block; cursor: text; border-radius: 4px; }
+.read-open:hover { background: var(--bg-2); box-shadow: 0 0 0 4px var(--bg-2); }
+.read-open:focus-visible { outline: 2px solid var(--line-2); outline-offset: 4px; }
+.read-page .changed { position: relative; }
+.read-page .changed::before { content: ""; position: absolute; left: -12px; top: 0.2em; bottom: 0.2em; width: 3px; border-radius: 2px; background: #1f7a4d; }
+.read-view .alert a { text-decoration: underline; text-underline-offset: 2px; }
+.read-type { display: flex; align-items: flex-start; gap: 4px; }
+.read-type textarea { flex: 1; min-width: 0; margin: -3px -6px; padding: 3px 6px; border: 0; border-radius: 4px; outline: 2px solid var(--ink-2); background: #fff; color: inherit; font: inherit; letter-spacing: inherit; resize: none; overflow: hidden; min-height: 0; box-shadow: none; }
+.read-gone .btn { margin-left: 8px; font-family: var(--sans); }
+@media (max-width: 760px) {
+  .read-scroll { padding: 8px; }
+  .read-page { padding: 20px 16px 32px; }
+}
 .doc-full { background: var(--bg-2); min-height: 100vh; }
 
 /* Markdown */

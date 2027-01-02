@@ -9,7 +9,7 @@ import { DOMParser, XMLSerializer } from "@xmldom/xmldom";
 export type Change = { start: number; end: number; insert: string };
 /** Why an edit could not be made, or null when it was. */
 export type Refusal = "overlap" | "protected" | null;
-export type Mark = { author: string; date: string; revision: () => number; comment: number };
+export type Mark = { author: string; date: string; revision: () => number; /** The comment to put on the change, or null for none. */ comment: number | null };
 /** Something in the file that has no readable text, and how many there are. */
 export type Unread = Map<string, number>;
 
@@ -106,6 +106,24 @@ function layoutOf(p: Element): Layout {
 }
 
 export const textOf = (p: Element): string => layoutOf(p).text;
+
+const OFF = new Set(["0", "false", "off"]);
+
+/** The parts of a paragraph's text that are in bold, as [start, end]. `base` is what its style says. */
+export function boldIn(p: Element, base = false): [number, number][] {
+  return layoutOf(p)
+    .pieces.filter((x) => x.end > x.start)
+    .filter((x) => {
+      const b = child(child(x.run, "rPr"), "b");
+      return b ? !OFF.has(val(b)) : base;
+    })
+    .reduce<[number, number][]>((list, x) => {
+      const last = list[list.length - 1];
+      if (last?.[1] === x.start) last[1] = x.end;
+      else list.push([x.start, x.end]);
+      return list;
+    }, []);
+}
 
 /** Count what has no readable text in this part of the file. */
 export function unreadIn(doc: Document, found: Unread): void {
@@ -258,7 +276,8 @@ function directChild(p: Element, node: Element): Element {
   return parent(node) === p ? node : directChild(p, parent(node));
 }
 
-function addComment(p: Element, first: Element, last: Element, id: number): void {
+function addComment(p: Element, first: Element, last: Element, id: number | null): void {
+  if (id === null) return;
   const host = outerParagraph(p);
   const at = { id: String(id) };
   host.insertBefore(make(p, "commentRangeStart", at), directChild(host, first));
@@ -362,4 +381,66 @@ export function writeChange(p: Element, { start, end, insert }: Change, mark: Ma
   }
   copyToFallback(p);
   return null;
+}
+
+/** Put the first words into a paragraph that has none. */
+function fillEmpty(p: Element, text: string, mark: Mark): void {
+  p.appendChild(insertedRun(make(p, "r"), text, mark));
+}
+
+/** Change a paragraph's text, one change at a time from its end, so earlier places stay right. */
+export function writeChanges(p: Element, changes: Change[], mark: Mark): Refusal {
+  if (!textOf(p) && changes.length) {
+    fillEmpty(p, changes.map((c) => c.insert).join(""), mark);
+    return null;
+  }
+  return [...changes].sort((a, b) => b.start - a.start).reduce<Refusal>((no, c) => no ?? writeChange(p, c, mark), null);
+}
+
+/** The run properties of a paragraph's end mark, where Word notes that the paragraph itself was added or taken out. */
+function markProps(p: Element): Element {
+  const pPr = child(p, "pPr") ?? make(p, "pPr");
+  if (!pPr.parentNode) p.insertBefore(pPr, p.firstChild);
+  const found = child(pPr, "rPr");
+  if (found) return found;
+  const rPr = make(p, "rPr");
+  // Word wants these after the other properties, and before the section and the old version.
+  pPr.insertBefore(rPr, kids(pPr).find((k) => ["sectPr", "pPrChange"].includes(k.localName ?? "")) ?? null);
+  return rPr;
+}
+
+const nextTo = (p: Element): Element | undefined => {
+  const list = kids(parent(p));
+  return list.slice(list.indexOf(p) + 1).find((k) => k.localName === "p" || k.localName === "tbl");
+};
+
+/** Take a whole paragraph out as a tracked change. Its break stays when Word needs it: last in a cell, before a table, or at a section's end. */
+export function removeParagraph(p: Element, mark: Mark): Refusal {
+  const text = textOf(p);
+  const refusal = text ? writeChange(p, { start: 0, end: text.length, insert: "" }, mark) : null;
+  if (refusal) return refusal;
+  const holds = kids(p).some((k) => !["pPr", "del", "bookmarkStart", "bookmarkEnd", "proofErr", "commentRangeStart", "commentRangeEnd", "moveFrom"].includes(k.localName ?? "") && !(k.localName === "r" && kids(k).every((x) => ["rPr", "lastRenderedPageBreak"].includes(x.localName ?? ""))));
+  if (holds || nextTo(p)?.localName !== "p" || child(child(p, "pPr"), "sectPr")) return null;
+  const rPr = markProps(p);
+  if (child(rPr, "del")) return null;
+  const del = make(p, "del", { id: String(mark.revision()), author: mark.author, date: mark.date });
+  rPr.insertBefore(del, kids(rPr).find((k) => k.localName !== "ins") ?? null);
+  return null;
+}
+
+const NOT_SHARED = new Set(["sectPr", "pPrChange", "rPr", "pageBreakBefore"]);
+
+/** Add a paragraph after this one as a tracked change, with the look of `like`. Returns it. */
+export function addParagraph(after: Element, like: Element, text: string, mark: Mark): Element {
+  const p = make(after, "p");
+  const pPr = child(like, "pPr")?.cloneNode(true) as Element | undefined;
+  if (pPr) {
+    kids(pPr).filter((k) => NOT_SHARED.has(k.localName ?? "")).forEach((k) => pPr.removeChild(k));
+    p.appendChild(pPr);
+  }
+  markProps(p).appendChild(make(p, "ins", { id: String(mark.revision()), author: mark.author, date: mark.date }));
+  const look = layoutOf(like).pieces.filter((x) => x.end > x.start).pop()?.run ?? make(after, "r");
+  p.appendChild(insertedRun(look, text, mark));
+  putAfter(p, after);
+  return p;
 }

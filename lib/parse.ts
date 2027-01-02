@@ -2,6 +2,7 @@ import "server-only";
 import { parseMail, type ParsedMail } from "./mail";
 import { canReadAway, runAway } from "./parse-away";
 import { cutPages, readFile, type FileType } from "./parse-file";
+import { readWordAll, type WordFile } from "./word-text";
 
 export { ACCEPTED, detectType, MAIL_TYPES, splitTextPages } from "./parse-file";
 
@@ -17,6 +18,11 @@ export async function extractPages(data: Buffer, mime: FileType): Promise<string
 /** A smaller PDF with only these pages (counted from 1), in the order given. */
 export async function slicePdf(data: Buffer, pages: number[]): Promise<Buffer> {
   return canReadAway() ? runAway({ kind: "slice", pages, data }) : cutPages(data, pages);
+}
+
+/** A Word file laid out for reading: clause numbers, headings, tables and pages. */
+export async function readWordFile(data: Buffer): Promise<WordFile> {
+  return canReadAway() ? runAway({ kind: "word", data }) : readWordAll(data);
 }
 
 /** A saved email and its attachments. */

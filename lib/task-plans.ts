@@ -4,6 +4,7 @@ import { z } from "zod";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { aiMode, AiError, checkStop, claude, effortFor, escapeAttr, FALLBACK_BETA, friendly, MODEL, type ChatMode, type Source, type Speed } from "./ai";
+import { placeName } from "./sections";
 import { demoResearch, runAgent, storedSources, type AgentStep } from "./agent";
 import { canSeeVault } from "./access";
 import { goodQuotes } from "./chat-answer";
@@ -396,7 +397,7 @@ async function research(ctx: RunCtx): Promise<StepResult> {
   if (aiMode() === "demo") {
     const r = await demoResearch(ctx.orgId, ctx.vault, `${step.title} ${step.detail}`, plan.sources, ctx.attached);
     const fresh = r.sources.slice(plan.sources.length);
-    const bullets = fresh.map((s) => `- ${s.filename}, page ${s.page}: "${oneLine(s.text.slice(0, DEMO_SNIPPET))}" [${s.n}]`);
+    const bullets = fresh.map((s) => `- ${[s.filename, placeName(s)].filter(Boolean).join(", ")}: "${oneLine(s.text.slice(0, DEMO_SNIPPET))}" [${s.n}]`);
     const output = `${bullets.join("\n") || "Nothing matched in the files."}\n\nOpen questions:\n- Demo mode: no AI read these passages, so check them.`;
     return { output, sources: r.sources, agentSteps: r.steps, files: Array.from(new Set(fresh.map((s) => s.filename))) };
   }

@@ -98,6 +98,8 @@ export type Source = {
   kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "clause";
   url?: string;
   whole?: boolean;
+  /** The section it is in, for a Word file, such as "3.2(a)". */
+  section?: string;
   /** Wording the answer quotes from this source, checked against its text. */
   quote?: string;
 };
@@ -108,13 +110,16 @@ export const CHAT_SYSTEM = `You are Whitlock, an AI assistant for lawyers and le
 
 How to answer:
 - Be accurate, clear, and direct. Use plain English and short paragraphs or lists.
-- When document excerpts are provided, base your answer on them and cite each claim with its source number in square brackets, like [1] or [2][3]. Only cite numbers that appear in the provided sources.
+- When document excerpts are provided, base your answer on them and cite each claim with its source number in square brackets, like [1] or [2][3]. Only cite numbers that appear in the provided sources. To say where something is in a contract, name its section. A source with a part number is a Word file, which has no fixed pages, so never give a page for it.
 - If the excerpts do not contain the answer, say so plainly. Do not guess or invent facts, quotes, cases, or citations.
 - You help with legal work but do not replace a lawyer's judgment. Flag real uncertainty when it matters.`;
 
+/** Word files have no fixed pages, so their pieces are called parts, and the AI names sections instead. */
+export const placeTag = (s: { filename: string; page: number }) => (s.filename.toLowerCase().endsWith(".docx") ? `part="${s.page}"` : `page="${s.page}"`);
+
 function formatSources(sources: Source[]): string {
   return sources
-    .map((s) => `<source n="${s.n}" document="${escapeAttr(s.filename)}" page="${s.page}">\n${asData(s.text)}\n</source>`)
+    .map((s) => `<source n="${s.n}" document="${escapeAttr(s.filename)}" ${placeTag(s)}>\n${asData(s.text)}\n</source>`)
     .join("\n\n");
 }
 

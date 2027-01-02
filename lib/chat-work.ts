@@ -17,8 +17,8 @@ export async function checkPlaybook(orgId: string, userId: string, playbookId: s
   const pb = isUuid(playbookId) ? await withOrg(orgId, (db) => getPlaybook(db, playbookId)) : null;
   if (!pb) throw notFound("Playbook");
   const { doc, file } = await redlineSource(orgId, userId, documentId);
-  const { paragraphs, unread } = await readDocx(file);
-  const found = await inScope({ documentId: doc.id }, () => reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), doc.filename, paragraphs, options));
+  const { paragraphs, labels, unread } = await readDocx(file);
+  const found = await inScope({ documentId: doc.id }, () => reviewDocument(pb.rules.map((r) => ({ ...r, id: r.id ?? "" })), doc.filename, paragraphs, { ...options, labels }));
   const results = sortByChoices(found, await withOrg(orgId, (db) => ruleStats(db, pb.id)));
   const reviewId = await withOrg(orgId, async (db) => {
     const id = await saveReview(db, orgId, userId, pb, doc.id, results);

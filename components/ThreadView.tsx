@@ -32,6 +32,8 @@ import { FileIcon } from "./FileIcon";
 import { Composer, SOURCE_ICONS, type Mode, type OutsideSources } from "./Composer";
 import { OUTSIDE, OUTSIDE_NAMES } from "@/lib/sources";
 import { TranslateText } from "./Translate";
+import { placeName } from "@/lib/sections";
+import { mayLeave } from "@/lib/unsaved";
 import { DocPanel, type DocTarget } from "./DocPanel";
 import { SavePromptButton } from "./PromptDialog";
 import { SaveFiling } from "./SaveFiling";
@@ -53,6 +55,7 @@ export type Source = {
   kind?: "vault" | "web" | "filing" | "case" | "eulaw" | "statute" | "app" | "clause";
   url?: string;
   whole?: boolean;
+  section?: string;
   quote?: string;
 };
 export type AgentStep = { kind: string; text: string; detail?: string };
@@ -326,19 +329,22 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     }
   }
 
-  function openSource(s: Source, among: Source[] = []) {
+  async function openSource(s: Source, among: Source[] = []) {
     if (s.url) {
       window.open(s.url, "_blank", "noopener,noreferrer");
       return;
     }
+    // Another passage of the file that is open keeps any edits. Another file would lose them.
+    if (s.documentId !== doc?.documentId && !(await mayLeave())) return;
     setDraft(null);
     // The previous and next buttons move through this answer's own files.
     const list = among.filter((x) => !x.url);
     setSteps(list.length > 1 ? { list, at: list.indexOf(s) } : null);
-    setDoc({ documentId: s.documentId, vaultId: s.vaultId, filename: s.filename, page: s.page, quote: s.quote ?? (s.whole ? "" : s.text.slice(0, QUOTE_CHARS)) });
+    setDoc({ documentId: s.documentId, vaultId: s.vaultId, filename: s.filename, page: s.page, section: s.section, quote: s.quote ?? (s.whole ? "" : s.text.slice(0, QUOTE_CHARS)) });
   }
 
-  function openFile(f: ChatFile, find = "") {
+  async function openFile(f: ChatFile, find = "") {
+    if (f.id !== doc?.documentId && !(await mayLeave())) return;
     setDraft(null);
     setSteps(null);
     setDoc({ documentId: f.id, vaultId: f.vaultId, filename: f.name, page: null, quote: find });
@@ -348,7 +354,7 @@ export function ThreadView({ chat, messages: initial, demo, allowed, readOnly = 
     return (n: number, key: string) => {
       const s = m.sources.find((x) => x.n === n);
       if (!s) return null;
-      const where = s.url ? s.url : `${s.filename}, page ${s.page}`;
+      const where = s.url ? s.url : [s.filename, placeName(s)].filter(Boolean).join(", ");
       return (
         <button key={key} className={`cite ${s.url ? "web" : ""}`} onClick={() => openSource(s, m.sources)} title={where}>
           {n}
@@ -839,7 +845,7 @@ function SourceRow({ source: s, onOpen }: { source: Source; onOpen: () => void }
       <FileText size={16} className="rp-ic" />
       <span style={{ minWidth: 0 }}>
         <div className="ellipsis">{s.filename}</div>
-        <div className="meta">Cited · page {s.page}</div>
+        <div className="meta">{["Cited", placeName(s)].filter(Boolean).join(" · ")}</div>
       </span>
     </button>
   );

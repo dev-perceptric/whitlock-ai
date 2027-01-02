@@ -1,4 +1,6 @@
 import { findAll, findQuoteIn, findWhole, type Range } from "./pdf-find";
+import { bareQuote } from "./read-find";
+import { readWord, type Block } from "./word-text";
 import { MAX_ZOOM, MIN_ZOOM, type PageFile, type QuoteMark } from "./page-file";
 
 // Draws a Word file as pages in a scrolling box, with tracked changes shown. The file's own
@@ -6,6 +8,8 @@ import { MAX_ZOOM, MIN_ZOOM, type PageFile, type QuoteMark } from "./page-file";
 
 const SIDE_GAP = 32;
 const MAX_FIT_WIDTH = 900;
+/** In a narrow panel the page's white margins are cut before its words get smaller than this. */
+const READABLE = 0.85;
 /** How far above a mark to stop, so the lines before it can be read too. */
 const MARK_MARGIN = 120;
 const HTTP_GONE = [401, 403, 404];
@@ -19,7 +23,12 @@ del { color: #b3261e; text-decoration: line-through; }
 mark { color: inherit; background: rgb(255 204 0 / 0.42); border-radius: 2px; }
 mark.on { background: rgb(255 170 0 / 0.65); }
 a { color: #1a56b0; }
+/* The numbers Word shows, worked out by lib/word-numbers.ts. They replace the ones the drawing library counts. */
+p[data-number]::before { content: attr(data-number) "\\9" !important; }
 `;
+// The start of a rule for the whole page. The library writes its counters there, and a shadow root has none.
+// https://regex101.com/?regex=%3Aroot%5Cb&flags=g&testString=%3Aroot%20%7B%20counter-reset%3A%20a%201%20%7D
+const ROOT = /:root\b/g;
 
 // A link to another site's file inside a style. Matches "url(https://a.com/x)" and "@import 'x'"; rejects "url(data:font/ttf;base64,AA)".
 // https://regex101.com/?regex=url%5C((%3F!%5Cs*%5B%22'%5D%3Fdata%3A)%5B%5E)%5D*%5C)%7C%40import%5B%5E%3B%5D*%3B%3F&flags=gi&testString=url(https%3A%2F%2Fa.com%2Fx)%20url(data%3Afont%2Fttf%3Bbase64%2CAA)
@@ -38,6 +47,7 @@ export class WordPages implements PageFile {
     private box: HTMLElement,
     private sheet: HTMLElement,
     private pages: HTMLElement[],
+    private blocks: Block[],
   ) {}
 
   static async open(url: string, box: HTMLElement, signal: AbortSignal): Promise<WordPages> {
@@ -54,6 +64,9 @@ export class WordPages implements PageFile {
       });
     signal.throwIfAborted();
     clean(sheet, styles);
+    const blocks = await readWord(new Uint8Array(data)).then((f) => f.blocks).catch(() => []);
+    number(sheet, blocks);
+    signal.throwIfAborted();
     const host = document.createElement("div");
     const look = document.createElement("style");
     look.textContent = LOOK;
@@ -61,7 +74,7 @@ export class WordPages implements PageFile {
     box.replaceChildren(host);
     const pages = Array.from(sheet.querySelectorAll<HTMLElement>("section"));
     pages.forEach((p, i) => p.setAttribute("aria-label", `Page ${i + 1}`));
-    const view = new WordPages(box, sheet, pages);
+    const view = new WordPages(box, sheet, pages, blocks);
     view.resize();
     return view;
   }
@@ -101,15 +114,22 @@ export class WordPages implements PageFile {
     const within = -this.top(now) / (now.getBoundingClientRect().height || 1);
     this.sheet.style.setProperty("zoom", "1");
     const width = Math.max(...this.pages.map((p) => p.offsetWidth)) || 1;
-    const fit = Math.min(this.box.clientWidth - SIDE_GAP, MAX_FIT_WIDTH) / width;
+    const look = getComputedStyle(this.pages[0]);
+    const words = width - parseFloat(look.paddingLeft) - parseFloat(look.paddingRight);
+    const room = this.box.clientWidth - SIDE_GAP;
+    const whole = Math.min(room, MAX_FIT_WIDTH) / width;
+    const fit = Math.max(whole, Math.min(room / words, READABLE));
     this.sheet.style.setProperty("zoom", String(fit * this.zoom));
+    this.box.scrollLeft = (this.box.scrollWidth - this.box.clientWidth) / 2;
     if (this.box.scrollTop) this.box.scrollTop += this.top(now) + within * now.getBoundingClientRect().height;
   }
 
   /** Word files are cited by their text, whose pages differ from the drawn ones, so every page is searched: first for the whole quote, then for its start. */
-  async showQuote(quote: string): Promise<QuoteMark> {
+  async showQuote(whole: string): Promise<QuoteMark> {
     this.unmark();
-    for (const [look, mark] of [[findWhole, "marked"], [findQuoteIn, "part"]] as const) {
+    // The drawn numbers are not text, so a quote is also looked for without them.
+    const bare = bareQuote(this.blocks, whole);
+    for (const [look, mark, quote] of [[findWhole, "marked", whole], [findWhole, "marked", bare], [findQuoteIn, "part", bare]] as const) {
       for (const [page, el] of this.pages.entries()) {
         const ranges = look(texts(el, false).map((t) => t.data), quote);
         if (!ranges) continue;
@@ -177,6 +197,25 @@ export class WordPages implements PageFile {
   }
 }
 
+const squeeze = (t: string) => t.replace(/\s+/g, "");
+/** How far ahead to look for a paragraph the library left out or drew elsewhere. */
+const AHEAD = 50;
+
+/** Write each paragraph's real number on it. The drawn paragraphs come in the order of the file. */
+function number(sheet: HTMLElement, blocks: Block[]): void {
+  const drawn = Array.from(sheet.querySelectorAll<HTMLElement>("p")).filter((p) => !p.closest("header, footer"));
+  const words = blocks.map((b) => squeeze(b.text));
+  let at = 0;
+  drawn.forEach((p) => {
+    const text = squeeze(texts(p, false).map((t) => t.data).join(""));
+    const found = words.slice(at, at + AHEAD).indexOf(text);
+    if (found < 0) return;
+    const { label } = blocks[at + found];
+    if (label) p.dataset.number = label;
+    at += found + 1;
+  });
+}
+
 /** The pieces of text on a page, in order. Whitlock never cites deleted words. */
 function texts(page: HTMLElement, deleted: boolean): Text[] {
   const walk = document.createTreeWalker(page, NodeFilter.SHOW_TEXT);
@@ -189,7 +228,7 @@ function texts(page: HTMLElement, deleted: boolean): Text[] {
 function clean(sheet: HTMLElement, styles: HTMLElement): void {
   sheet.querySelectorAll("script, iframe, object, embed").forEach((el) => el.remove());
   styles.querySelectorAll("style").forEach((s) => {
-    s.textContent = (s.textContent ?? "").replace(OUTSIDE, "none");
+    s.textContent = (s.textContent ?? "").replace(OUTSIDE, "none").replace(ROOT, ".sheet");
   });
   sheet.querySelectorAll<HTMLAnchorElement>("a").forEach((a) => {
     const to = a.getAttribute("href") ?? "";

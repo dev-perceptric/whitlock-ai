@@ -13,8 +13,8 @@ const PROBLEM: Record<PageProblem, string> = {
 const NOTE = {
   marked: "",
   part: "Only the start of the quote was found, so this may be a different passage. Please check the words around it.",
-  scan: "This page is a scan, so the quote cannot be marked on the picture. The Text view shows the words Whitlock read.",
-  missing: "The quote could not be marked on the page. The Text view shows the words Whitlock read.",
+  scan: "This page is a scan, so the quote cannot be marked on the picture. The Read view shows the words Whitlock read.",
+  missing: "The quote could not be marked on the page. The Read view shows the words Whitlock read.",
 };
 const PERCENT = 100;
 const RESIZE_WAIT_MS = 150;
@@ -148,7 +148,8 @@ export function PageView({ kind, src, page, quote }: Props) {
   );
 }
 
-function FindBar({ view, onClose }: { view: PageFile | null; onClose: () => void }) {
+/** Find words in a file, and step through the places. */
+export function FindBar({ view, onClose }: { view: Pick<PageFile, "find" | "step" | "place"> | null; onClose: () => void }) {
   const [words, setWords] = useState("");
   const [asked, setAsked] = useState("");
   const [hits, setHits] = useState<number | null>(null);

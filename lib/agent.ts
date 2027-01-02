@@ -24,7 +24,9 @@ import {
   type Source,
   type Speed,
   trackCutOff,
+  placeTag,
 } from "./ai";
+import { withSections } from "./source-sections";
 import { guardUsage, trackUsage } from "./usage";
 import { inReachSql, queryVector, searchChunks } from "./vaults";
 import { readFiling, searchFilings, urlForFilingId } from "./edgar";
@@ -214,7 +216,7 @@ function short(s: string): string {
 }
 
 function sourceTag(n: number, s: Omit<Source, "n">, body: string): string {
-  const where = s.url ? `url="${escapeAttr(s.url)}"` : `page="${s.page}"`;
+  const where = s.url ? `url="${escapeAttr(s.url)}"` : placeTag(s);
   return `<source n="${n}" document="${escapeAttr(s.filename)}" ${where}>\n${asData(body)}\n</source>`;
 }
 
@@ -785,6 +787,11 @@ How to work:
 // ---------------------------------------------------------------------------
 
 export async function runAgent(opts: AgentOptions): Promise<AgentResult> {
+  const result = await answerWith(opts);
+  return { ...result, sources: await withSections(opts.orgId, result.sources) };
+}
+
+async function answerWith(opts: AgentOptions): Promise<AgentResult> {
   const sources: Source[] = [...(opts.startSources ?? [])];
   const steps: AgentStep[] = [];
   const cards: Card[] = [];

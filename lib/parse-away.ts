@@ -4,13 +4,14 @@ import { Worker } from "node:worker_threads";
 import { BAD_REQUEST, HttpError } from "./errors";
 import type { ParsedMail } from "./mail";
 import type { FileType } from "./parse-file";
+import type { WordFile } from "./word-text";
 
 // Files come from outside the firm, and a broken or hostile one can loop forever or eat all
 // the memory. So each file is read in its own thread, with a time and memory limit. If that
 // thread dies, only that file fails.
 
-export type ReadJob = { kind: "pages"; mime: FileType; data: Buffer } | { kind: "mail"; filename: string; data: Buffer } | { kind: "slice"; pages: number[]; data: Buffer };
-type Answer<J extends ReadJob> = J extends { kind: "mail" } ? ParsedMail : J extends { kind: "slice" } ? Buffer : string[];
+export type ReadJob = { kind: "pages"; mime: FileType; data: Buffer } | { kind: "mail"; filename: string; data: Buffer } | { kind: "slice"; pages: number[]; data: Buffer } | { kind: "word"; data: Buffer };
+type Answer<J extends ReadJob> = J extends { kind: "mail" } ? ParsedMail : J extends { kind: "slice" } ? Buffer : J extends { kind: "word" } ? WordFile : string[];
 export type Reply = { ok: true; value: unknown } | { ok: false; error: string };
 type Limits = { script?: string; ms?: number; heapMb?: number };
 
@@ -64,5 +65,6 @@ function asBuffers(value: unknown): unknown {
   if (Array.isArray(value)) return value;
   if (value instanceof Uint8Array) return Buffer.from(value);
   const mail = value as ParsedMail;
+  if (!Array.isArray(mail.attachments)) return value;
   return { ...mail, attachments: mail.attachments.map((a) => ({ ...a, data: Buffer.from(a.data) })) };
 }

@@ -37,6 +37,14 @@ Three tools for deal work: a clause library, a closing checklist and a document 
 - If the server restarts while it's drafting, or the term sheet is deleted, the set shows as failed
   with the reason. Start it again to get a full set.
 
+## Editing in the reading view
+
+- **Edit** opens a Word file for typing. Enter starts a new paragraph, Shift+Enter a new line.
+- **Save new version** keeps the old version. Each change is tracked in the name of the person who typed it.
+- If someone else saved first, nothing is saved and the edits stay on screen.
+- Locked form fields, footnotes, headers and comments can't be edited here. Bold and other formatting can't be changed here.
+- A PDF or text file is edited as a Word copy, which keeps the words and not the layout.
+
 ## Tracked changes in Word files
 
 - Whitlock reads all the text in a paragraph, including links, form fields, tabs, line breaks, text

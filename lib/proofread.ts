@@ -133,7 +133,8 @@ const countOf = (term: string, text: string) => all(new RegExp(`\\b${escapeRe(te
 // https://regex101.com/?regex=%5B%22%E2%80%9C%5DSeller%5B%22%E2%80%9D%5D&flags=g&testString=%22Seller%22%20Seller
 const quotedCount = (term: string, text: string) => all(new RegExp(`["“]${escapeRe(term)}["”]`, "g"), text).length;
 
-type Para = { text: string; i: number };
+/** `label` is the number Word writes by itself. */
+type Para = { text: string; i: number; label?: string };
 
 function definitions(paras: Para[]): { term: string; paragraph: number }[] {
   const found = paras.flatMap((p) => all(DEFINITION_RE, p.text).map((m) => ({ term: (m[1] ?? m[2] ?? "").trim(), paragraph: p.i })));
@@ -142,9 +143,9 @@ function definitions(paras: Para[]): { term: string; paragraph: number }[] {
 
 function numbering(paras: Para[]): { number: string; paragraph: number; heading: string }[] {
   return paras
-    .map((p) => ({ m: NUMBERED_RE.exec(p.text), p }))
+    .map((p) => ({ m: NUMBERED_RE.exec(p.label ? `${p.label} ` : p.text), p }))
     .filter((x): x is { m: RegExpExecArray; p: Para } => !!x.m)
-    .map(({ m, p }) => ({ number: m[1], paragraph: p.i, heading: p.text.slice(m[0].length).split(". ")[0].trim() }));
+    .map(({ m, p }) => ({ number: m[1], paragraph: p.i, heading: (p.label ? p.text : p.text.slice(m[0].length)).split(". ")[0].trim() }));
 }
 
 function unusedTerms(defs: { term: string; paragraph: number }[], paras: Para[], text: string): ProofIssue[] {
@@ -293,8 +294,8 @@ function numberingGaps(numbers: { number: string; paragraph: number }[]): ProofI
 }
 
 /** Every issue the proofreader finds, in the order of the document. */
-export function proofread(paragraphs: string[]): ProofIssue[] {
-  const paras = paragraphs.map((text, i) => ({ text, i })).filter((p) => p.text.trim());
+export function proofread(paragraphs: string[], labels: string[] = []): ProofIssue[] {
+  const paras = paragraphs.map((text, i) => ({ text, i, label: labels[i] })).filter((p) => p.text.trim());
   const text = paras.map((p) => p.text).join("\n");
   const defs = definitions(paras);
   const numbers = numbering(paras);

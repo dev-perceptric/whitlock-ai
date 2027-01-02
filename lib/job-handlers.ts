@@ -12,6 +12,7 @@ import { indexFirm, indexMarket, MARKET_EVERY_MS, marketPerType } from "./market
 import { syncApps } from "./nango-files";
 import { runUploadItem, uploadItemFailed } from "./uploads";
 import { embedDocument } from "./embed";
+import { rereadAll, rereadFirm } from "./reread";
 import { readContract } from "./contract-terms";
 import { documentSetFailed, runDocumentSet } from "./document-set";
 import { factsFailed, runFacts } from "./facts";
@@ -56,6 +57,10 @@ registerJob("embed", {
     await embedDocument(job.org_id ?? "", id(job.payload.documentId));
   },
 });
+
+// Word files saved before automatic clause numbers could be read: read them again, once.
+registerJob("reread-word-all", { run: () => rereadAll() });
+registerJob("reread-word", { run: (job) => rereadFirm(job.org_id ?? "") });
 
 registerJob("task-plan", {
   run: (job) => inScope({ planId: id(job.payload.planId) }, () => runPlanJob(job.org_id ?? "", id(job.payload.planId))),
@@ -179,6 +184,7 @@ export async function startJobs(): Promise<void> {
   startWorker();
   await enqueue("backup-upload", null, {}, { uniqueKey: "backup-upload" });
   await enqueue("nightly-cleanup", null, {}, { uniqueKey: "nightly-cleanup", delayMs: HOUR_MS });
+  await enqueue("reread-word-all", null, {}, { uniqueKey: "reread-word-all" });
   await enqueue("trial-emails", null, {}, { uniqueKey: "trial-emails" });
   await enqueue("date-alerts", null, {}, { uniqueKey: "date-alerts", delayMs: HOUR_MS });
   await enqueue("reg-watch", null, {}, { uniqueKey: "reg-watch", delayMs: HOUR_MS });

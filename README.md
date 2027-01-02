@@ -2,8 +2,8 @@
 
 AI workspace for law firms. Each firm gets its own private space with:
 
-- **Chat**: ask legal questions, or ask about the files in a Vault. Answers cite the file and page. A quote that cannot be found in the file is flagged. You can stop an answer, try again, and copy it with its sources. Attach files to a question, ask about one part of an answer, check a file against a playbook, or ask for suggested edits that download as tracked changes in Word.
-- **Vault**: folders of PDF, Word, Excel, PowerPoint, text and email files. Click a citation to see the quote marked on the real PDF or Word page. Rename files, or download several as one zip. Accept or reject the tracked changes in a Word file, and open any older version.
+- **Chat**: ask legal questions, or ask about the files in a Vault. Answers cite the file, and the page of a PDF or the section of a Word file. A quote that cannot be found in the file is flagged. You can stop an answer, try again, and copy it with its sources. Attach files to a question, ask about one part of an answer, check a file against a playbook, or ask for suggested edits that download as tracked changes in Word.
+- **Vault**: folders of PDF, Word, Excel, PowerPoint, text and email files. Click a citation to see the quote marked on the real PDF or Word page. Rename files, or download several as one zip. Read any file with an outline, search and larger text. Edit a Word file in place, and each save is a new version with your changes tracked. Accept or reject the tracked changes in a Word file, and open any older version.
 - **Review tables**: ask the same questions of every file in a Vault. Each cell shows the answer, the exact quote and the page. Run one cell again, change a column, or let Whitlock write the question. Edits made by hand are kept. Export to Excel (with a Sources sheet) or CSV.
 - **Playbooks**: your negotiation rules. Import the guide you already have, then check a contract against it. A rule Whitlock could not check is marked as not checked.
 - **Personal injury cases**: read medical records into a chronology, add up the bills, see what's missing, write the letters that ask for it, watch the limitations date, and draft a demand letter that cites the records. See [docs/INJURY.md](docs/INJURY.md).
@@ -89,6 +89,9 @@ lib/ai.ts       all Claude calls, plus demo mode
 lib/parse.ts    reading a file's text, chunking
 lib/parse-away.ts reads each file in its own thread, with time and memory limits
 lib/outbound.ts calls to outside services, with a time limit
+lib/word-text.ts reads a Word file: clause numbers, headings, tables and pages
+lib/word-edit.ts saves typed edits as tracked changes
+lib/reread.ts reads older Word files again, once, to add their clause numbers
 lib/tracked-changes.ts lists, accepts and rejects tracked changes in a Word file
 lib/usage-report.ts AI use and cost by matter, person and kind of work
 lib/handover.ts moves a leaver's work to a colleague

@@ -1,4 +1,5 @@
 import "server-only";
+import { numberTag } from "./paragraph-number";
 import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
 import { z } from "zod";
 import { AiError, aiMode, checkStop, claude, escapeAttr, asData, FALLBACK_BETA, friendly, MODEL } from "./ai";
@@ -122,18 +123,18 @@ function rulesBlock(rules: Rule[]): string {
 }
 
 /** How to judge: strict asks for the preferred position even where a fallback would do. Notes are about this deal only. */
-export type ReviewOptions = { strict?: boolean; notes?: string; /** Paragraphs already dropped before this check. */ leftOut?: number };
+export type ReviewOptions = { strict?: boolean; notes?: string; /** Paragraphs already dropped before this check. */ leftOut?: number; /** The automatic clause number of each paragraph. */ labels?: string[] };
 
 /** Check each rule against the document's paragraphs. Suggested edits are snapped to the document's own text. */
 export async function reviewDocument(rules: (Rule & { id: string })[], filename: string, paragraphs: string[], options: ReviewOptions = {}): Promise<RuleResult[]> {
-  const fit = fitParagraphs(paragraphs, MAX_CONTRACT_CHARS);
+  const fit = fitParagraphs(paragraphs, MAX_CONTRACT_CHARS, options.labels);
   const raw = aiMode() === "demo" ? demoReview(rules, paragraphs) : await claudeReview(rules, filename, fit.text, options);
   return resultsFrom(rules, raw, paragraphs, fit.leftOut + (options.leftOut ?? 0));
 }
 
 /** The contract as numbered paragraphs, whole paragraphs only, up to `max` characters. `leftOut` counts the ones that did not fit. */
-export function fitParagraphs(paragraphs: string[], max: number): { text: string; leftOut: number } {
-  const lines = paragraphs.map((p, i) => ({ p, n: i + 1 })).filter(({ p }) => p.trim()).map(({ p, n }) => `<p n="${n}">${asData(p)}</p>`);
+export function fitParagraphs(paragraphs: string[], max: number, labels: string[] = []): { text: string; leftOut: number } {
+  const lines = paragraphs.map((p, i) => ({ p, n: i + 1 })).filter(({ p }) => p.trim()).map(({ p, n }) => `<p n="${n}"${numberTag(labels[n - 1])}>${asData(p)}</p>`);
   let used = 0;
   const cut = lines.findIndex((line) => (used += line.length + 1) > max);
   const kept = cut < 0 ? lines : lines.slice(0, cut);

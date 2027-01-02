@@ -1,5 +1,6 @@
 import { withOrg } from "@/lib/db";
 import { AiError, streamChat } from "@/lib/ai";
+import { withSections } from "@/lib/source-sections";
 import { guestRoute } from "@/lib/guests";
 import { guestSources, guestVector, logActivity, questionInput } from "@/lib/spaces";
 import { HttpError, json, readJson } from "@/lib/http";
@@ -22,7 +23,7 @@ export const POST = guestRoute(async (req, guest) => {
   const vector = await guestVector(question);
   const sources = await withOrg(guest.orgId, (db) => guestSources(db, guest.spaceId, question, vector));
   const answer = await answerFrom([], question, sources, "ask", NO_OP);
-  const cited = sources.map((s) => ({ n: s.n, documentId: s.documentId, filename: s.filename, page: s.page, text: s.text }));
+  const cited = (await withSections(guest.orgId, sources)).map((s) => ({ n: s.n, documentId: s.documentId, filename: s.filename, page: s.page, section: s.section, text: s.text }));
   const id = await withOrg(guest.orgId, async (db) => {
     const r = await db.query<{ id: string }>(
       "INSERT INTO space_questions (org_id, space_id, guest_id, question, answer, sources) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id",

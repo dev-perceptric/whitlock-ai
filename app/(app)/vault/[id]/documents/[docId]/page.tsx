@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { BookCheck, Cloud, Download, Eye, FileText, History, MessageSquare, MoreHorizontal, Paperclip, PenLine, Quote, ShieldCheck, UserRound } from "lucide-react";
 import { requireOrgPage } from "@/lib/auth";
 import { isUuid, withOrg } from "@/lib/db";
-import { getDocumentPages, getVault } from "@/lib/vaults";
+import { getVault } from "@/lib/vaults";
 import { Crumbs } from "@/components/Crumbs";
 import { Meta, MetaItem } from "@/components/Meta";
 import { AddToSpace } from "@/components/Spaces";
@@ -15,7 +15,7 @@ import { Redline } from "@/components/Redline";
 import { CitationCheck } from "@/components/CitationCheck";
 import { outsideAllowed } from "@/lib/orgs";
 import { vaultAccess } from "@/lib/access";
-import { listVersions, versionPages } from "@/lib/versions";
+import { listVersions } from "@/lib/versions";
 import { TrackedChanges } from "@/components/TrackedChanges";
 import { formatDate } from "@/lib/client";
 import { NewVersion } from "@/components/NewVersion";
@@ -45,7 +45,7 @@ export default async function DocumentPage({
   searchParams,
 }: {
   params: Promise<{ id: string; docId: string }>;
-  searchParams: Promise<{ page?: string; q?: string; v?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; v?: string; edit?: string }>;
 }) {
   const { id, docId } = await params;
   const sp = await searchParams;
@@ -80,7 +80,6 @@ export default async function DocumentPage({
       vault,
       access,
       doc: d.rows[0],
-      pages: await getDocumentPages(db, docId),
       versions: await listVersions(db, docId),
       playbooks: (await listPlaybooks(db)).map((p) => ({ id: p.id, name: p.name })),
       checks: await latestReviews(db, docId),
@@ -101,12 +100,13 @@ export default async function DocumentPage({
   if (!data) notFound();
   // An older version is shown on its own, without the tools that work on the current file.
   const old = data.versions.find((v) => !v.current && String(v.version) === sp.v);
-  const oldPages = old ? await withOrg(ctx.org.id, (db) => versionPages(db, docId, old.version)) : null;
   const here = `/vault/${data.vault.id}/documents/${data.doc.id}`;
   const caseLaw = (await outsideAllowed(ctx.org.id)).caselaw;
   const target = Number(sp.page);
   const quote = typeof sp.q === "string" ? sp.q.slice(0, 2000) : "";
-  const pageCount = (oldPages ?? data.pages).length;
+  // A Word file has no fixed pages: they depend on the program that opens it.
+  const isWord = pageKind(old?.filename ?? data.doc.filename) === "word";
+  const pageCount = old?.page_count ?? data.doc.page_count;
   const sourceName = data.doc.source_label ?? SOURCE_LABEL[data.doc.source_provider ?? ""] ?? "a connected account";
   const inOpenMatter = Boolean(data.vault.matter_id) && !data.access.closed;
   const fileTools = !old && (data.access.edit || inOpenMatter || isAdmin(ctx.role));
@@ -166,15 +166,17 @@ export default async function DocumentPage({
             <span className="dot" style={{ background: docTypeColor(data.doc.doc_type) }} />
             {data.doc.doc_type || "Other"}
           </span>
-          <MetaItem icon={FileText} label="Length">
-            {pageCount} {pageCount === 1 ? "page" : "pages"}
-          </MetaItem>
+          {!isWord && (
+            <MetaItem icon={FileText} label="Length">
+              {pageCount} {pageCount === 1 ? "page" : "pages"}
+            </MetaItem>
+          )}
           {data.versions.length === 1 && (
             <MetaItem icon={UserRound} label="Added by">
               {data.versions[0].author ?? "Former member"}, {formatDate(data.versions[0].created_at)}
             </MetaItem>
           )}
-          {quote && target > 0 && (
+          {quote && target > 0 && !isWord && (
             <MetaItem icon={Quote} label="Quote">
               Quote on page {target}
             </MetaItem>
@@ -220,7 +222,7 @@ export default async function DocumentPage({
                       {v.current && <span className="muted small"> · current</span>}
                     </div>
                     <div className="who">
-                      {v.author ?? "Former member"} · {formatDate(v.created_at)} · {v.page_count} {v.page_count === 1 ? "page" : "pages"}
+                      {v.author ?? "Former member"} · {formatDate(v.created_at)}{pageKind(v.filename) !== "word" && ` · ${v.page_count} ${v.page_count === 1 ? "page" : "pages"}`}
                     </div>
                   </span>
                   {v.version !== (old?.version ?? data.versions[0].version) && (
@@ -269,10 +271,14 @@ export default async function DocumentPage({
           </div>
         )}
         <FilePages
-          key={`pages-${old?.version ?? data.versions[0].version}`}
+          key={`pages-${old?.version ?? "now"}`}
+          documentId={data.doc.id}
+          vaultId={data.vault.id}
+          old={old?.version ?? null}
+          current={old?.version ?? data.versions[0].version}
+          startEditing={sp.edit === "1" && !old}
           src={old ? `/api/documents/${data.doc.id}/versions/${old.version}/file` : `/api/documents/${data.doc.id}/file`}
           filename={old?.filename ?? data.doc.filename}
-          pages={oldPages ?? data.pages}
           page={Number.isInteger(target) && target > 0 ? target : null}
           quote={quote}
         />

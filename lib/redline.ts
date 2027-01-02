@@ -6,6 +6,8 @@ import { escapeAttr, asData, aiMode, AiError, checkStop, claude, FALLBACK_BETA, 
 import { guardUsage, trackUsage } from "./usage";
 import { cleanInsert, closeXml, openXml, paragraphsOf, textOf, unreadIn, writeChange, type Change, type Unread } from "./redline-xml";
 import { placeFind, type Why } from "./textmatch";
+import { numberTag, withoutNumber } from "./paragraph-number";
+import { readWord } from "./word-text";
 import { withFirm } from "./firm-profile";
 
 // Redlines: Claude proposes edits as {find, replace, reason}. We write each
@@ -127,7 +129,7 @@ function unreadNote(found: Unread): string {
 }
 
 /** The paragraphs of a .docx, and a note when the file has something in it that Whitlock can't read. */
-export async function readDocx(data: Buffer): Promise<{ paragraphs: string[]; unread: string }> {
+export async function readDocx(data: Buffer): Promise<{ paragraphs: string[]; labels: string[]; unread: string }> {
   const zip = await JSZip.loadAsync(data);
   const xml = await zip.file(DOC_PATH)?.async("string");
   if (!xml) throw noBody();
@@ -135,7 +137,9 @@ export async function readDocx(data: Buffer): Promise<{ paragraphs: string[]; un
   const found: Unread = new Map();
   unreadIn(doc, found);
   await sideText(zip, found);
-  return { paragraphs: paragraphsOf(doc).map(textOf), unread: unreadNote(found) };
+  // The numbers Word writes by itself, such as "3.2". Without them the AI cannot tell which clause is Section 3.2.
+  const labels = (await readWord(data)).blocks.map((b) => b.label);
+  return { paragraphs: paragraphsOf(doc).map(textOf), labels, unread: unreadNote(found) };
 }
 
 // ---------------------------------------------------------------------------
@@ -264,20 +268,24 @@ const PlanSchema = z.object({
 });
 
 /** Ask Claude for a list of edits. Each is checked against the paragraphs. */
-export async function planRedline(instructions: string, filename: string, paragraphs: string[]): Promise<PlannedEdit[]> {
-  const edits = aiMode() === "demo" ? demoPlan(paragraphs) : await claudePlan(instructions, filename, paragraphs);
+export async function planRedline(instructions: string, filename: string, paragraphs: string[], labels: string[] = []): Promise<PlannedEdit[]> {
+  const edits = aiMode() === "demo" ? demoPlan(paragraphs) : await claudePlan(instructions, filename, paragraphs, labels);
   return edits.map((e) => plannedEdit(paragraphs, e));
 }
 
 /** Match an edit to the file's own text (curly quotes, long dashes, extra spaces) and to its paragraph. */
 export function plannedEdit(paragraphs: string[], e: Edit): PlannedEdit {
-  const at = placeFind(paragraphs, e.find, e.paragraph);
-  return { find: at.find, replace: e.replace, reason: e.reason, ...(at.why ? { found: false, why: at.why } : { found: true, paragraph: at.paragraph }) };
+  const first = placeFind(paragraphs, e.find, e.paragraph);
+  // The AI may copy the number in front of a clause, which Word writes by itself and is not in the text.
+  const bare = first.why === "missing" ? withoutNumber(e) : null;
+  const at = bare ? placeFind(paragraphs, bare.find, e.paragraph) : first;
+  const replace = bare && !at.why ? bare.replace : e.replace;
+  return { find: at.find, replace, reason: e.reason, ...(at.why ? { found: false, why: at.why } : { found: true, paragraph: at.paragraph }) };
 }
 
 /** The document as numbered paragraphs, in parts of up to `max` characters. Every paragraph is in one part. */
-export function numberedParts(paragraphs: string[], max: number): string[] {
-  const lines = paragraphs.map((p, i) => ({ p, i })).filter(({ p }) => p.trim()).map(({ p, i }) => `<p n="${i + 1}">${asData(p)}</p>`);
+export function numberedParts(paragraphs: string[], max: number, labels: string[] = []): string[] {
+  const lines = paragraphs.map((p, i) => ({ p, i })).filter(({ p }) => p.trim()).map(({ p, i }) => `<p n="${i + 1}"${numberTag(labels[i])}>${asData(p)}</p>`);
   const parts = lines.reduce<{ lines: string[]; size: number }[]>((done, line) => {
     const last = done[done.length - 1];
     if (!last || last.size + line.length + 1 > max) done.push({ lines: [line], size: line.length + 1 });
@@ -293,8 +301,8 @@ export function numberedParts(paragraphs: string[], max: number): string[] {
 const partNote = (n: number, of: number) => `This is part ${n} of ${of} of a long document. Only edit text in this part, and don't add a clause just because it is not here.\n\n`;
 
 /** Plan a long document one part at a time, so its last pages are read too. */
-async function claudePlan(instructions: string, filename: string, paragraphs: string[]): Promise<Edit[]> {
-  const parts = numberedParts(paragraphs, MAX_PROMPT_CHARS);
+async function claudePlan(instructions: string, filename: string, paragraphs: string[], labels: string[]): Promise<Edit[]> {
+  const parts = numberedParts(paragraphs, MAX_PROMPT_CHARS, labels);
   return (await Promise.all(parts.map((part, i) => planPart(`${parts.length > 1 ? partNote(i + 1, parts.length) : ""}Instructions: ${instructions}`, filename, part)))).flat();
 }
 
@@ -310,7 +318,8 @@ async function planPart(ask: string, filename: string, numbered: string): Promis
       system: await withFirm(
         "You are a careful transactional lawyer marking up a document. Propose precise edits that carry out the user's instructions. " +
         "Each edit's `find` must be copied character for character from a single paragraph and must be unique in the document. " +
-        "Keep each edit as small as it can be while still clear. Do not rewrite text that does not need to change."),
+        "Keep each edit as small as it can be while still clear. Do not rewrite text that does not need to change. " +
+        "A `number` on a paragraph is its automatic clause number. It tells you which Section it is, and it is not part of the text."),
       messages: [{ role: "user", content: `<document name="${escapeAttr(filename)}">\n${numbered}\n</document>\n\n${ask}` }],
     });
     await trackUsage(res.usage);

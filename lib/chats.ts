@@ -2,6 +2,7 @@ import "server-only";
 import { isUuid, withOrg, type Db } from "./db";
 import { audit } from "./audit";
 import { streamChat, type ChatMode, type ChatTurn, type Source, type Speed } from "./ai";
+import { withSections } from "./source-sections";
 import { mentionsClauses, runAgent, storedSources, type AgentResult, type AgentStep } from "./agent";
 import { findSources, getVault, inReachSql, queryVector, WHOLE_VAULT_CHARS } from "./vaults";
 import { canSeeVault, isWalled, logWallBlock } from "./access";
@@ -337,5 +338,5 @@ async function quickAnswer(
   emit({ type: "status", text: mode === "draft" ? "Drafting" : "Writing the answer" });
   const answer = await streamChat(history, text, found, mode, (delta) => emit({ type: "delta", text: delta }), speed, { earlier, signal });
   const checked = checkQuotes(answer, [...earlier, ...(found ?? [])], said);
-  return { answer, sources: storedSources(checked.sources), steps: [], badQuotes: checked.bad };
+  return { answer, sources: await withSections(orgId, storedSources(checked.sources)), steps: [], badQuotes: checked.bad };
 }

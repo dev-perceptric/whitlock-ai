@@ -1,3 +1,4 @@
+import { placeName } from "./sections";
 import type { Source } from "./ai";
 import { asData, escapeAttr } from "./as-data";
 import { isCiteMark } from "./cite-marks";
@@ -182,7 +183,7 @@ export function carrySources(turns: Turn[]): { history: { role: "user" | "assist
   return { history, sources };
 }
 
-const whereOf = (s: Source) => (s.url ? `${s.filename}, ${s.url}` : `${s.filename}, page ${s.page}`);
+const whereOf = (s: Source) => (s.url ? `${s.filename}, ${s.url}` : [s.filename, placeName(s)].filter(Boolean).join(", "));
 
 /** The answer with its list of sources, ready to paste into an email or a memo. */
 export function copyText(content: string, sources: Source[]): string {
